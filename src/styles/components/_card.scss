@@ -80,7 +80,7 @@ $link-controls: 'button, a[href], input, select, textarea, summary, iframe, vide
       @include m.state-layer(t.color('on-surface'), 'hover');
     }
 
-    &:active.#{$component}--interactive:where(:not(.#{$component}--dragging)):where(:not(.#{$component}--link), :has(> .#{$component}__link[href]:active)) {
+    &:is(:active, .#{$component}--keyboard-pressed).#{$component}--interactive:where(:not(.#{$component}--dragging)):where(:not(.#{$component}--link), :has(> .#{$component}__link[href]:active)) {
       @include m.elevation(1);
       &:where(:not(:has(> .#{$component}__link > .#{base.$prefix}-ripple))) {
         @include m.state-layer(t.color('on-surface'), 'pressed');
@@ -109,7 +109,7 @@ $link-controls: 'button, a[href], input, select, textarea, summary, iframe, vide
       @include m.state-layer(t.color('on-surface'), 'hover');
     }
 
-    &:active.#{$component}--interactive:where(:not(.#{$component}--dragging)):where(:not(.#{$component}--link), :has(> .#{$component}__link[href]:active)) {
+    &:is(:active, .#{$component}--keyboard-pressed).#{$component}--interactive:where(:not(.#{$component}--dragging)):where(:not(.#{$component}--link), :has(> .#{$component}__link[href]:active)) {
       @include m.elevation(0);
       &:where(:not(:has(> .#{$component}__link > .#{base.$prefix}-ripple))) {
         @include m.state-layer(t.color('on-surface'), 'pressed');
@@ -156,7 +156,7 @@ $link-controls: 'button, a[href], input, select, textarea, summary, iframe, vide
       border-color: t.color('on-surface'); // FocusOutlineColor
     }
 
-    &:active.#{$component}--interactive:where(:not(.#{$component}--dragging)):where(:not(.#{$component}--link), :has(> .#{$component}__link[href]:active)) {
+    &:is(:active, .#{$component}--keyboard-pressed).#{$component}--interactive:where(:not(.#{$component}--dragging)):where(:not(.#{$component}--link), :has(> .#{$component}__link[href]:active)) {
       @include m.elevation(0);
       &:where(:not(:has(> .#{$component}__link > .#{base.$prefix}-ripple))) {
         @include m.state-layer(t.color('on-surface'), 'pressed');
@@ -190,6 +190,18 @@ $link-controls: 'button, a[href], input, select, textarea, summary, iframe, vide
     @include m.state-layer(t.color('on-surface'), 'focus');
   }
   
+  // The keyboard press uses the ripple surface without a pointer origin.
+  // When there is no ripple, the variant's pressed state layer draws it.
+  &--keyboard-pressed:where(:not(.#{$component}--dragging, .#{$component}--state-disabled, [aria-disabled="true"])) {
+    > .#{base.$prefix}-ripple:not(:has(> .#{base.$prefix}-ripple-wave.active:not(.fade-out)))::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: currentColor;
+      opacity: v.state('pressed-state-layer-opacity');
+    }
+  }
+
   // === Modifiers ===
   
   // Interactive cards

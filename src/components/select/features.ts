@@ -9,7 +9,7 @@ import { withSuffixText } from "../text-field/features/suffix-text";
 import { createOnDemandMenu, type OnDemandMenu } from "../menu/on-demand";
 import { MenuItem, MenuContent, MenuDivider, MenuPosition, MenuVariant } from "../menu/types";
 import { MENU } from "../menu/inner";
-import { SelectOption, SelectConfig, SelectComponent, BaseComponent } from "./types";
+import { SelectOption, SelectOptionInput, SelectDivider, SelectConfig, SelectComponent, BaseComponent } from "./types";
 import { warnUnknownValue } from "../../core/utils/warn";
 import { activeElementOf } from "../../core/dom/focus";
 import { createPendingMenuKeys } from "../../core/dom/pending-keys";
@@ -47,12 +47,15 @@ const menuDensityStep = (value: unknown): 0 | -1 | -2 | -3 | undefined => {
   return step === 0 || step === -1 || step === -2 || step === -3 ? step : undefined;
 };
 
+type WideConfig = SelectConfig<SelectOptionInput>;
+type SelectableInput = Exclude<SelectOptionInput, SelectDivider>;
+
 /**
  * The menu's density: the explicit step if one is given, on the option or the
  * select; else a compact field's dense step. The field's density does not move
  * the menu otherwise.
  */
-export const menuDensityFor = (config: SelectConfig, fieldDensity: string): 0 | -1 | -2 | -3 | undefined =>
+export const menuDensityFor = (config: WideConfig, fieldDensity: string): 0 | -1 | -2 | -3 | undefined =>
   menuDensityStep(config.menu?.density ?? config.menuDensity) ?? (fieldDensity === "compact" ? -3 : undefined);
 
 /** What a select carries for its API's setDensity, after the menu exists. */
@@ -70,12 +73,12 @@ export interface SelectMenuVariantOwner {
  * inside a `submenu`), skipping dividers and submenu-opener items.
  */
 const findOption = (
-  options: readonly SelectOption[],
+  options: readonly SelectOptionInput[],
   id: string,
 ): SelectOption | undefined => {
   for (const opt of options) {
-    if (!opt || ("type" in opt && (opt as { type?: unknown }).type === "divider")) continue;
-    if (!opt.hasSubmenu && opt.id === id) return opt;
+    if (!opt || isDivider(opt)) continue;
+    if (!opt.hasSubmenu && opt.id === id) return plainOption(opt);
     if (Array.isArray(opt.submenu)) {
       const nested = findOption(opt.submenu, id);
       if (nested) return nested;
@@ -85,16 +88,24 @@ const findOption = (
 };
 
 /**
- * Clones the option tree (every option object and nested `submenu` array) so
- * callers inspecting `getOptions()` cannot mutate internal state.
+ * Clones the selectable option tree (excluding divider entries, cloning every
+ * option object and nested `submenu` array) so callers inspecting
+ * `getOptions()` cannot mutate internal state.
  */
-const cloneOptions = (options: readonly SelectOption[]): SelectOption[] =>
-  options.map((opt) => {
-    if (!opt || typeof opt !== "object") return opt;
-    return Array.isArray(opt.submenu)
-      ? { ...opt, submenu: cloneOptions(opt.submenu) }
-      : { ...opt };
-  });
+const cloneOptions = (options: readonly SelectOptionInput[]): SelectOption[] =>
+  options
+    .filter((opt): opt is SelectableInput => !isDivider(opt))
+    .map((opt): SelectOption => {
+      if (!opt || typeof opt !== "object") return opt as SelectOption;
+      return plainOption(opt, true);
+    });
+
+// A selected leaf normally has no submenu. If input supplied one anyway,
+// expose a divider-free copy without changing the identity of ordinary leaves.
+const plainOption = (option: SelectableInput, clone = false): SelectOption =>
+  Array.isArray(option.submenu)
+    ? { ...option, submenu: cloneOptions(option.submenu) }
+    : (clone ? { ...option } : option) as SelectOption;
 
 /**
  * Creates a text field for the select component
@@ -102,7 +113,7 @@ const cloneOptions = (options: readonly SelectOption[]): SelectOption[] =>
  * @returns Function that enhances a component with text field functionality
  */
 export const withTextField =
-  (config: SelectConfig) =>
+  (config: WideConfig) =>
   <C extends object>(
     component: C,
   ): C & Required<Pick<BaseComponent, "element" | "textField">> => {
@@ -203,8 +214,12 @@ export const withTextField =
  * Whether menu item data is a select option. Callers can replace the menu
  * items through `config.menu`, so the data is not known to be one.
  */
-const isSelectOption = (value: unknown): value is SelectOption =>
-  typeof value === "object" && value !== null && "id" in value && "text" in value;
+const isSelectOption = (value: unknown): value is SelectableInput =>
+  typeof value === "object" &&
+  value !== null &&
+  !("type" in value && (value as { type?: unknown }).type === "divider") &&
+  "id" in value &&
+  "text" in value;
 
 /**
  * Recursively processes select options to create menu items
@@ -219,11 +234,11 @@ const isSelectOption = (value: unknown): value is SelectOption =>
  * branch it is true in, but leaves the union intact in the branch after it,
  * so every field read below would still see MenuDivider.
  */
-const isDivider = (option: SelectOption | MenuDivider): option is MenuDivider =>
-  "type" in option && option.type === "divider";
+const isDivider = (option: SelectOptionInput | MenuDivider): option is SelectDivider | MenuDivider =>
+  typeof option === "object" && option !== null && "type" in option && option.type === "divider";
 
 const processMenuItems = (
-  options: Array<SelectOption | MenuDivider>
+  options: Array<SelectOptionInput | MenuDivider>
 ): MenuContent[] => {
   return options.map((option): MenuContent => {
     if (isDivider(option)) {
@@ -356,8 +371,8 @@ const setupCombobox = (
   component: BaseComponent,
   textField: NonNullable<BaseComponent["textField"]>,
   menu: OnDemandMenu,
-  state: { options: SelectOption[]; selectedOption: SelectOption | null },
-  choose: (option: SelectOption, originalEvent?: Event) => void,
+  state: { options: SelectOptionInput[]; selectedOption: SelectOption | null },
+  choose: (option: SelectableInput, originalEvent?: Event) => void,
   prefix: string,
 ): void => {
   const input = textField.input as HTMLInputElement;
@@ -397,9 +412,12 @@ const setupCombobox = (
       (option) =>
         option.getAttribute("aria-disabled") !== "true" && option.checkVisibility?.() !== false,
     );
-  const optionFor = (element: HTMLElement | null): SelectOption | undefined =>
+  const optionFor = (element: HTMLElement | null): SelectableInput | undefined =>
     element
-      ? state.options.find((option) => String(option.id) === element.getAttribute("data-id"))
+      ? state.options.find(
+          (option): option is SelectableInput =>
+            !isDivider(option) && String(option.id) === element.getAttribute("data-id"),
+        )
       : undefined;
 
   // The option's top inside the scrolling list. `offsetTop` is layout, so the
@@ -684,7 +702,7 @@ const setupCombobox = (
  * @returns Function that enhances a component with menu functionality
  */
 export const withMenu =
-  (config: SelectConfig, getComponent: () => SelectComponent) =>
+  (config: WideConfig, getComponent: () => SelectComponent) =>
   // Without a text field the component comes back without menu and select
   <C extends BaseComponent>(component: C): C & Pick<BaseComponent, typeof MENU | "select"> => {
     if (!component.textField) {
@@ -715,7 +733,7 @@ export const withMenu =
     // input keeps focus and owns the keyboard, and the popup is a listbox whose
     // active option the input points at. Options with submenus cannot live in a
     // listbox, so such a select stays a menu button.
-    const listbox = !state.options.some((option) => option && option.hasSubmenu);
+    const listbox = !state.options.some((option) => !isDivider(option) && option.hasSubmenu);
 
     const prefix = config.prefix || DEFAULT_PREFIX;
     const menuClass = `${prefix}-select__menu`;
@@ -742,7 +760,7 @@ export const withMenu =
       density: _menuOptionDensity,
       selectedIndicator: menuOptionIndicator,
       ...menuRest
-    } = (config.menu ?? {}) as NonNullable<SelectConfig["menu"]> & { class?: string };
+    } = (config.menu ?? {}) as NonNullable<WideConfig["menu"]> & { class?: string };
     const explicitMenuVariant = menuRest.variant !== undefined;
     const menuRootClassFor = (baseline: boolean, variant: MenuVariant | undefined): string =>
       [
@@ -834,7 +852,8 @@ export const withMenu =
     textField.input.addEventListener("focus", preload, { once: true });
 
     // Selecting an option, by pointer or by key
-    const choose = (option: SelectOption, originalEvent?: Event) => {
+    const choose = (input: SelectableInput, originalEvent?: Event) => {
+      const option = plainOption(input);
       state.selectedOption = option;
 
       // Update text field

@@ -5463,6 +5463,11 @@
       "status": "public"
     },
     {
+      "name": "SelectDivider",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "SelectEvent",
       "kind": "type",
       "status": "public"
@@ -5474,6 +5479,11 @@
     },
     {
       "name": "SelectOption",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "SelectOptionInput",
       "kind": "type",
       "status": "public"
     },

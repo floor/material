@@ -13,10 +13,10 @@ const plan: GuardPlan = { base, head, jobs: [{ check: "fixture", command: "true"
 const command: RunRecord = { command: "true", exitCode: 0, seconds: 1 };
 const rules = await Bun.file(".github/merge-evidence-rules.json").json() as MergeEvidenceRules;
 
-function inScratch<T>(testIn: (dir: string) => T): T {
+async function inScratch<T>(testIn: (dir: string) => T | Promise<T>): Promise<T> {
   const dir = mkdtempSync(join(tmpdir(), "gate-evidence-"));
   try {
-    return testIn(dir);
+    return await testIn(dir);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -85,19 +85,20 @@ test("7b. an applicable browser unit cannot be reported as not applicable", () =
   expect(verifyGateLogCoverage(unavailable, jobs, rules, { browserPlan }).invalidNa).toHaveLength(1);
 });
 
-test("8. an empty CLI lane records its completion and covers its part", () => inScratch((dir) => {
+test("8. an empty CLI lane records its completion and covers its part", () => inScratch(async (dir) => {
   const actual = Bun.spawnSync(["git", "rev-parse", "HEAD"]).stdout.toString().trim();
   const localPlan = { ...plan, base: actual, head: actual };
   const planPath = join(dir, "plan.json");
   const script = resolve("scripts/gate-log.ts");
   const paths = [1, 2, 3, 4].map((part) => join(dir, `part-${part}.jsonl`));
   writeFileSync(planPath, JSON.stringify(localPlan));
-  for (const [index, path] of paths.entries()) {
-    const run = Bun.spawnSync([process.execPath, script, "run", "--plan", planPath, "--out", path, "--chunk", `${index + 1}/4`], {
+  await Promise.all(paths.map(async (path, index) => {
+    const child = Bun.spawn([process.execPath, script, "run", "--plan", planPath, "--out", path, "--chunk", `${index + 1}/4`], {
       stdout: "pipe", stderr: "pipe",
     });
-    expect(run.exitCode, run.stderr.toString()).toBe(0);
-  }
+    const [stderr, exitCode] = await Promise.all([new Response(child.stderr).text(), child.exited]);
+    expect(exitCode, stderr).toBe(0);
+  }));
   const lines = readFileSync(paths[3]!, "utf8").trimEnd().split("\n").map((line) => JSON.parse(line));
   expect(lines).toHaveLength(2);
   expect(lines[0]).toMatchObject({ type: "start", part: 4, parts: 4, packing: "seconds", items: [] });
