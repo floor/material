@@ -9,8 +9,8 @@ import type { Page } from "playwright";
  * before the label text" — the leading placement stays the default; the end
  * is the factory's opt-in for a trailing action such as a Next button
  * (m3.material.io/components/buttons/guidelines, read 2026-10-30). This
- * checks the wiring: the attribute at mount, the insets the component swaps
- * for an end icon at the default and text variants, the explicit "start"
+ * checks the wiring: the attribute at mount, the insets at the default
+ * and text variants, the explicit "start"
  * value, and the attribute changed and removed after upgrade.
  */
 export async function checkButtonIconPosition(page: Page, check: (name: string) => void): Promise<void> {
@@ -40,13 +40,12 @@ export async function checkButtonIconPosition(page: Page, check: (name: string) 
     const out: Record<string, unknown> = {};
 
     // At mount, at the default size and variant: the icon trails the label
-    // and the small icon inset swaps to the end side (16 before the label,
-    // 12 beside the icon).
+    // and the small filled button keeps 16px on both sides.
     const end = mk({ icon: ICON, "icon-position": "end" }, "Next");
     await settle();
     out.end = look(end);
 
-    // The text variant swaps the same way: 16 before the label, 12 after.
+    // The text variant swaps its asymmetric insets: 16 before the label, 12 after.
     const textEnd = mk({ icon: ICON, "icon-position": "end", variant: "text" }, "Next");
     await settle();
     out.textEnd = look(textEnd);
@@ -73,19 +72,19 @@ export async function checkButtonIconPosition(page: Page, check: (name: string) 
     return out;
   });
 
-  assert.deepEqual(result.end, { endClass: true, iconAfterLabel: true, padding: "16px/12px" });
-  check("button element: icon-position end at mount places the icon after the label and swaps the small insets");
+  assert.deepEqual(result.end, { endClass: true, iconAfterLabel: true, padding: "16px/16px" });
+  check("button element: icon-position end at mount places the icon after the label with even small insets");
 
   assert.deepEqual(result.textEnd, { endClass: true, iconAfterLabel: true, padding: "16px/12px" });
-  check("button element: icon-position end swaps the text variant's insets the same way");
+  check("button element: icon-position end swaps the text variant's asymmetric insets");
 
-  assert.deepEqual(result.start, { endClass: false, iconAfterLabel: false, padding: "12px/16px" });
+  assert.deepEqual(result.start, { endClass: false, iconAfterLabel: false, padding: "16px/16px" });
   check("button element: icon-position start keeps the leading icon and its insets");
 
   assert.deepEqual(result.bare, { hasIcon: false });
   check("button element: icon-position without an icon places nothing");
 
-  assert.deepEqual(result.movedToEnd, { endClass: true, iconAfterLabel: true, padding: "16px/12px" });
-  assert.deepEqual(result.movedBack, { endClass: false, iconAfterLabel: false, padding: "12px/16px" });
+  assert.deepEqual(result.movedToEnd, { endClass: true, iconAfterLabel: true, padding: "16px/16px" });
+  assert.deepEqual(result.movedBack, { endClass: false, iconAfterLabel: false, padding: "16px/16px" });
   check("button element: icon-position changed after upgrade moves the icon, and removing it moves it back");
 }
