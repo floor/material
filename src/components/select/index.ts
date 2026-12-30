@@ -21,6 +21,7 @@ export type {
   SelectVariant,
   SelectComponent,
   SelectOption,
+  SelectOptionInput,
   SelectDivider,
   SelectEvent,
   SelectChangeEvent

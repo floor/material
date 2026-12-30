@@ -1,11 +1,11 @@
 // src/components/select/config.ts
 
 import { createComponentConfig } from "../../core/config/component";
-import { SelectConfig, SelectOption, SelectDivider, BaseComponent, ApiOptions } from "./types";
+import { SelectConfig, SelectOptionInput, BaseComponent, ApiOptions } from "./types";
 import { SELECT_DEFAULTS } from "./constants";
 import { MENU } from "../menu/inner";
 
-type WideConfig = SelectConfig<SelectOption | SelectDivider>;
+type WideConfig = SelectConfig<SelectOptionInput>;
 
 /**
  * Default configuration for the Select component
