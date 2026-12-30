@@ -100,9 +100,7 @@ export const getApiConfig = (comp: EventComponent & LifecycleComponent) => ({
     off: (event: string, handler: EventCallback) => comp.off(event, handler),
     emit: (event: string, data?: unknown) => comp.emit(event, data),
   },
-  lifecycle: {
-    destroy: () => comp.lifecycle.destroy(),
-  },
+  lifecycle: comp.lifecycle,
 });
 
 export default defaultConfig;
