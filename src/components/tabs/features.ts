@@ -381,7 +381,8 @@ export const withIndicator =
       }, 10);
     };
 
-    // Keep the indicator on the active tab after initial layout, scroll or resize.
+    // Keep the indicator on the active tab after initial layout or resize. A scroll
+    // of the row carries both.
     const updateIndicator = () => {
       const activeTab = component.tabs.find((tab) => tab.isActive());
       if (activeTab) {
@@ -393,10 +394,6 @@ export const withIndicator =
     // the first layout in a browser; measurement only runs when anchors are absent.
     updateIndicator();
     setTimeout(updateIndicator, 50);
-
-    if (scrollContainer) {
-      scrollContainer.addEventListener("scroll", updateIndicator);
-    }
 
     // Watch for window resize to update indicator
     const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateIndicator) : null;
@@ -450,10 +447,6 @@ export const withIndicator =
       indicator.destroy();
       resizeObserver?.disconnect();
       mutationObserver.disconnect();
-
-      if (scrollContainer) {
-        scrollContainer.removeEventListener("scroll", updateIndicator);
-      }
 
       // Call original destroy if it exists
       if (typeof originalDestroy === "function") {
