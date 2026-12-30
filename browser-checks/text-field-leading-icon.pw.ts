@@ -286,7 +286,7 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
             const root = field.shadowRoot!;
             root.querySelector<HTMLButtonElement>("[part~=leading-icon]")!.focus();
             field.setAttribute("type", "multiline");
-            return root.activeElement?.matches("[part~=leading-icon]")
+            return root.activeElement?.matches("[part~=leading-icon]") === true
               && root.querySelector("[part~=input]")?.localName === "textarea";
           });
           check(retained, `${tag}: rebuilding as a multiline field keeps focus on its leading button`);
