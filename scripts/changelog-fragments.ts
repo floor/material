@@ -403,17 +403,19 @@ interface ReleaseCommit {
   name: string;
 }
 
-async function releaseCreditErrors(head: string): Promise<string[]> {
+async function releaseCreditErrors(head: string, options: RunOptions = {}): Promise<string[]> {
+  const { cwd } = options;
+  const env = options.env ?? process.env;
   let version: string;
   try {
-    const pkg = JSON.parse(await git(["show", `${head}:package.json`])) as { version?: unknown };
+    const pkg = JSON.parse(await git(["show", `${head}:package.json`], { cwd })) as { version?: unknown };
     if (typeof pkg.version !== "string") return [];
     version = pkg.version;
   } catch {
     return [];
   }
   if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) return [];
-  const changelog = await git(["show", `${head}:CHANGELOG.md`]);
+  const changelog = await git(["show", `${head}:CHANGELOG.md`], { cwd });
   let section: string;
   try {
     section = changelogSection(changelog, version);
@@ -423,12 +425,12 @@ async function releaseCreditErrors(head: string): Promise<string[]> {
   }
   const previous = previousReleaseTag(changelog, version);
   if (!previous) return [];
-  const raw = await git(["log", `${previous}..${head}`, "--format=%H%x09%ae%x09%an%x00"]);
+  const raw = await git(["log", `${previous}..${head}`, "--format=%H%x09%ae%x09%an%x00"], { cwd });
   const commits: ReleaseCommit[] = raw.split("\0").map(record => record.trim()).filter(Boolean).map(record => {
     const [sha = "", email = "", ...name] = record.split("\t");
     return { sha, email, name: name.join("\t") };
   });
-  const handles = await handlesFromCommitAuthors(commits, githubCreditApi().commitAuthor);
+  const handles = await handlesFromCommitAuthors(commits, githubCreditApi(env).commitAuthor);
   return outsideCreditErrors(section, version, handles);
 }
 
@@ -828,7 +830,7 @@ export async function runCheck(options: RunOptions = {}): Promise<{ ok: boolean;
     }
   }
   if (isReleasePullRequest(branch, env.CHANGELOG_BASE_REF, env.CHANGELOG_PR_LABELS)) {
-    errors.push(...await releaseCreditErrors(head));
+    errors.push(...await releaseCreditErrors(head, { cwd, env }));
   }
   if (errors.length > 0) return { ok: false, output: "", errors };
   if (isReleaseBranch(branch)) {

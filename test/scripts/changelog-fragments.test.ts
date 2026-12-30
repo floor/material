@@ -1211,5 +1211,79 @@ describe("maintainer note draft", () => {
       expect(await Bun.file(join(cwd, ".changes/pr-50.md")).text()).toBe("Section: Fixed\n\n**Button**: cli smoke test (#50)\n");
       rmSync(join(cwd, ".changes/pr-50.md"));
     });
+
+    test("runCheck({ cwd, env }) checks release outside credits in the target cwd and env", async () => {
+      const releaseCwd = mkdtempSync(join(tmpdir(), "material-changelog-release-credit-"));
+      const rGit = (args: string[], extraEnv: Record<string, string> = {}) => {
+        const res = Bun.spawnSync(["git", ...args], { cwd: releaseCwd, env: { ...gitEnv, ...extraEnv }, stdout: "pipe", stderr: "pipe" });
+        if (!res.success) throw new Error(`git ${args[0]} failed: ${res.stderr.toString()}`);
+        return res.stdout.toString().trim();
+      };
+      const apiCalls: string[] = [];
+      const api = Bun.serve({
+        hostname: "127.0.0.1",
+        port: 0,
+        fetch(req) {
+          apiCalls.push(new URL(req.url).pathname);
+          return Response.json({ author: { login: "alice-contrib", type: "User" } });
+        },
+      });
+      try {
+        rGit(["init", "--quiet"]);
+        const baseChangelog = "# Changelog\n\n## [3.14.0] - 2026-11-15\n\n### Fixed\n\n- **Button**: Earlier fix. (#10)\n";
+        writeFileSync(join(releaseCwd, "package.json"), JSON.stringify({ name: "material", version: "3.14.0" }, null, 2));
+        writeFileSync(join(releaseCwd, "CHANGELOG.md"), baseChangelog);
+        rGit(["add", "--all"]);
+        rGit(["commit", "--quiet", "-m", "chore(release): 3.14.0"]);
+        const baseSha = rGit(["rev-parse", "HEAD"]);
+        rGit(["tag", "v3.14.0"]);
+
+        const nextChangelog = [
+          "# Changelog",
+          "",
+          "## [3.14.1] - 2026-11-16",
+          "",
+          "### Fixed",
+          "",
+          "- **Button**: Missing credit fix. (#11)",
+          "",
+          "## [3.14.0] - 2026-11-15",
+          "",
+          "### Fixed",
+          "",
+          "- **Button**: Earlier fix. (#10)",
+          "",
+          "[3.14.1]: https://github.com/floor/material/compare/v3.14.0...v3.14.1",
+          "",
+        ].join("\n");
+        writeFileSync(join(releaseCwd, "package.json"), JSON.stringify({ name: "material", version: "3.14.1" }, null, 2));
+        writeFileSync(join(releaseCwd, "CHANGELOG.md"), nextChangelog);
+        rGit(["add", "--all"]);
+        rGit(["commit", "--quiet", "-m", "fix(button): outside fix"], {
+          GIT_AUTHOR_NAME: "Alice",
+          GIT_AUTHOR_EMAIL: "alice@external.example",
+        });
+        const headSha = rGit(["rev-parse", "HEAD"]);
+
+        const checkRes = await runCheck({
+          cwd: releaseCwd,
+          env: {
+            GITHUB_EVENT_NAME: "pull_request",
+            GITHUB_HEAD_REF: "release/3.14.1",
+            CHANGELOG_BASE: baseSha,
+            CHANGELOG_BASE_REF: "main",
+            CHANGELOG_HEAD: headSha,
+            GITHUB_API_URL: api.url.origin,
+            GITHUB_REPOSITORY: "floor/material",
+          },
+        });
+        expect(apiCalls.some(path => path.endsWith(`/repos/floor/material/commits/${headSha}`))).toBe(true);
+        expect(checkRes.ok).toBe(false);
+        expect(checkRes.errors.join("\n")).toContain("@alice-contrib");
+      } finally {
+        api.stop(true);
+        rmSync(releaseCwd, { recursive: true, force: true });
+      }
+    });
   });
 });
