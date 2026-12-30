@@ -427,8 +427,9 @@ describe("a main release import into next", () => {
   test("allows the exact stable section, link and main source change on a two-parent merge into next", () => {
     fixture(({ commit, check, base, main }) => {
       const head = commit("sync", resolved, [base, main]);
-      expect(check(head).stdout.toString()).toContain("verified main merge into next");
-      expect(check(head).exitCode).toBe(0);
+      const accepted = check(head);
+      expect(accepted.stdout.toString()).toContain("verified main merge into next");
+      expect(accepted.exitCode).toBe(0);
       expect(check(head, "main").exitCode).toBe(1);
     });
   });
@@ -470,15 +471,31 @@ describe("a main release import into next", () => {
     });
   });
 
+  const twoStable = imported.replace(section, newerSection + section).replace(link, newerLink + "\n" + link);
+
   test("accepts two stable releases together in descending version order", () => {
     fixture(({ commit, check, base, main }) => {
-      const valid = imported.replace(section, newerSection + section).replace(link, newerLink + "\n" + link);
-      expect(check(commit("ordered import", { ...resolved, "CHANGELOG.md": valid }, [base, main])).exitCode).toBe(0);
-      const advanced = valid.replace("v3.15.0-next.1...HEAD", "v3.14.3...HEAD");
+      expect(check(commit("ordered import", { ...resolved, "CHANGELOG.md": twoStable }, [base, main])).exitCode).toBe(0);
+    });
+  });
+
+  test("accepts advancing the unreleased comparison to the newest imported release", () => {
+    fixture(({ commit, check, base, main }) => {
+      const advanced = twoStable.replace("v3.15.0-next.1...HEAD", "v3.14.3...HEAD");
       expect(check(commit("advance to newest import", { ...resolved, "CHANGELOG.md": advanced }, [base, main])).exitCode).toBe(0);
-      const oldComparison = advanced.replace("v3.14.3...HEAD", "v3.14.2...HEAD");
+    });
+  });
+
+  test("rejects advancing the unreleased comparison to an older imported release", () => {
+    fixture(({ commit, check, base, main }) => {
+      const oldComparison = twoStable.replace("v3.15.0-next.1...HEAD", "v3.14.2...HEAD");
       expect(check(commit("advance to older import", { ...resolved, "CHANGELOG.md": oldComparison }, [base, main])).exitCode).toBe(1);
-      const reversed = valid.replace(newerSection + section, section + newerSection);
+    });
+  });
+
+  test("rejects two stable releases imported in ascending version order", () => {
+    fixture(({ commit, check, base, main }) => {
+      const reversed = twoStable.replace(newerSection + section, section + newerSection);
       expect(check(commit("reversed import", { ...resolved, "CHANGELOG.md": reversed }, [base, main])).exitCode).toBe(1);
     });
   });
@@ -582,7 +599,18 @@ describe("a main release import into next", () => {
       const unexplained = check(head);
       expect(unexplained.exitCode).toBe(1);
       expect(unexplained.stderr.toString()).toContain("Merge-resolution: src/measured.ts");
+    });
+  });
+
+  test("a named resolution accepts a hand-resolved main-touched path", () => {
+    fixture(({ commit, check, base, main }) => {
+      const head = commit("sync", { ...resolved, "src/measured.ts": "hand resolution" }, [base, main]);
       expect(check(head, "next", "Merge-resolution: src/measured.ts").exitCode).toBe(0);
+    });
+  });
+
+  test("a fragment accepts a hand-resolved main-touched path", () => {
+    fixture(({ commit, check, base, main }) => {
       const fragmentHead = commit("sync with fragment", {
         ...resolved,
         "src/measured.ts": "hand resolution",
