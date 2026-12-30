@@ -92,4 +92,32 @@ describe("createTextFieldGroup rows (two-axis card form, #2064)", () => {
     f1.destroy();
     f2.destroy();
   });
+
+  test("rows mark block joins only where a clean field overlaps the adjacent row", async () => {
+    const fields = ["A", "B", "C", "D"].map((label) => createTextField({ label }));
+    const group = mount(createTextFieldGroup({ fields, rows: [2, 2], ariaLabel: "Grid" }));
+    const joins = () => fields.map((field) => ({
+      top: field.element.hasAttribute("data-mtrl-rows-top"),
+      end: field.element.hasAttribute("data-mtrl-rows-end"),
+    }));
+    expect(joins()).toEqual([
+      { top: false, end: true },
+      { top: false, end: true },
+      { top: true, end: false },
+      { top: true, end: false },
+    ]);
+    fields[0]!.setError(true, "Required");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(joins()).toEqual([
+      { top: false, end: false },
+      { top: false, end: true },
+      { top: false, end: false },
+      { top: true, end: false },
+    ]);
+    fields[1]!.setError(true, "Required");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(joins().every((join) => !join.top && !join.end)).toBe(true);
+    group.destroy();
+    expect(fields.every((field) => !field.element.hasAttribute("data-mtrl-rows-top") && !field.element.hasAttribute("data-mtrl-rows-end"))).toBe(true);
+  });
 });

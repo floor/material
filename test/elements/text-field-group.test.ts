@@ -317,7 +317,7 @@ describe("<m-text-field-group> rows: one visible default slot, shadow style only
     expect(nthRule(css, 2).body).toContain(`inline-size:calc((100% + 2px) / 2 - 2px)`.replace(/\s+/g, ""));
     expect(nthRule(css, 3).body).toContain(`margin-inline-start:calc(1 * (100% + 2px) / 2)`.replace(/\s+/g, ""));
     expect(() => nthRule(css, 4)).toThrow();
-    expect(norm(css)).toContain("slot::slotted(m-text-field[hidden],m-text-field[type=\"hidden\"i]){display:none}".replace(/\s+/g, ""));
+    expect(norm(css)).toContain("slot::slotted(m-text-field:is([hidden],[type=\"hidden\"i])){display:none}");
     for (const el of [card, mm, cvc]) fieldIsUntouched(el);
     expect(hiddenField.getAttribute("style")).toBeNull();
     expect(typeHidden.getAttribute("style")).toBeNull();
@@ -601,5 +601,242 @@ describe("<m-text-field-group> rows: one visible default slot, shadow style only
     expect(inputB.value).toBe("");
     expect(a.firstElementChild).toBe(inputA);
     expect(b.firstElementChild).toBe(inputB);
+  });
+});
+
+describe("<m-text-field-group> review cases: upgrade waits and SSR nonce", () => {
+  test("waits once per group for the field tag when a defined child has no open shadow root", async () => {
+    class BareField extends dom.window.HTMLElement {}
+    dom.window.customElements.define("spin-text-field", BareField);
+    const registry = dom.window.customElements;
+    const original = registry.whenDefined.bind(registry);
+    let waits = 0;
+    registry.whenDefined = (name: string) => {
+      if (name === "spin-text-field") {
+        waits += 1;
+        if (waits > 1) return new Promise<CustomElementConstructor>(() => {});
+      }
+      return original(name);
+    };
+    try {
+      defineTextFieldGroup({ prefix: "spin" });
+      const group = document.createElement("spin-text-field-group");
+      const field = document.createElement("spin-text-field");
+      group.appendChild(field);
+      document.body.appendChild(group);
+      await tick();
+      await tick();
+      expect(waits).toBeLessThanOrEqual(1);
+    } finally {
+      registry.whenDefined = original;
+    }
+  });
+
+  test("keeps the SSR rows style nonce through the upgrade", async () => {
+    const tag = "ssr-text-field-group";
+    const fieldTag = "ssr-text-field";
+    const group = document.createElement(tag);
+    group.setAttribute("rows", "1,2");
+    group.setAttribute("aria-label", "Card");
+    for (let i = 0; i < 3; i++) {
+      const field = document.createElement(fieldTag);
+      field.setAttribute("label", `Field ${i + 1}`);
+      group.appendChild(field);
+    }
+    document.body.appendChild(group);
+    const root = group.attachShadow({ mode: "open" });
+    const serverStyle = document.createElement("style");
+    serverStyle.setAttribute("data-mtrl-rows", "");
+    serverStyle.setAttribute("nonce", "ssr-nonce-123");
+    serverStyle.textContent = "/* server rows style */";
+    root.append(serverStyle, document.createElement("slot"));
+    Object.defineProperty(group, "attachShadow", {
+      configurable: true,
+      value: () => { root.replaceChildren(); return root; },
+    });
+    expect(root.querySelector("style[data-mtrl-rows]")?.getAttribute("nonce")).toBe("ssr-nonce-123");
+    defineTextFieldGroup({ prefix: "ssr" });
+    await tick();
+    const rowsStyles = root.querySelectorAll("style[data-mtrl-rows]");
+    expect(rowsStyles.length).toBe(1);
+    expect(rowsStyles[0]!.getAttribute("nonce")).toBe("ssr-nonce-123");
+    expect(rowsStyles[0]!.textContent).toContain("@supports selector(:nth-child(1 of *))");
+  });
+});
+
+describe("<m-text-field-group> Leander review cases: corners, SSR adoption, text edits", () => {
+  const serverCorner = "var(--mtrl-sys-shape-corner-extra-small, 4px)";
+  const cornerProp = (name: string): string => `--mtrl-text-field-corner-${name}`;
+
+  test("waits once for a named custom child without an open shadow root and without rows", async () => {
+    class NamedExtra extends dom.window.HTMLElement {}
+    dom.window.customElements.define("extra-text-field", NamedExtra);
+    const registry = dom.window.customElements;
+    const original = registry.whenDefined.bind(registry);
+    let waits = 0;
+    registry.whenDefined = (name: string) => {
+      if (name === "extra-text-field") {
+        waits += 1;
+        if (waits > 1) return new Promise<CustomElementConstructor>(() => {});
+      }
+      return original(name);
+    };
+    try {
+      defineTextFieldGroup({ prefix: "extra" });
+      const group = document.createElement("extra-text-field-group");
+      const field = document.createElement("extra-text-field");
+      field.setAttribute("slot", "extra");
+      group.appendChild(field);
+      document.body.appendChild(group);
+      await tick();
+      await tick();
+      expect(waits).toBeLessThanOrEqual(1);
+    } finally {
+      registry.whenDefined = original;
+    }
+  });
+
+  test("waits once for a hidden field whose definition loads after the group, and keeps it out of rows", async () => {
+    const registry = dom.window.customElements;
+    const original = registry.whenDefined.bind(registry);
+    let waits = 0;
+    registry.whenDefined = (name: string) => {
+      if (name === "mute-text-field") {
+        waits += 1;
+        if (waits > 1) return new Promise<CustomElementConstructor>(() => {});
+        return original(name);
+      }
+      return original(name);
+    };
+    try {
+      defineTextFieldGroup({ prefix: "mute" });
+      const group = document.createElement("mute-text-field-group");
+      group.setAttribute("rows", "1,1");
+      const a = document.createElement("mute-text-field");
+      const hidden = document.createElement("mute-text-field");
+      hidden.setAttribute("hidden", "");
+      const c = document.createElement("mute-text-field");
+      group.append(a, hidden, c);
+      document.body.appendChild(group);
+      await tick();
+      const before = rowsCss(group);
+      expect(nthRule(before, 1)).toBeDefined();
+      expect(nthRule(before, 2)).toBeDefined();
+      expect(() => nthRule(before, 3)).toThrow();
+      expect(norm(before)).toContain("mute-text-field:is([hidden],[type=\"hidden\"i])");
+      class LaterField extends dom.window.HTMLElement {}
+      registry.define("mute-text-field", LaterField);
+      await tick();
+      await tick();
+      expect(waits).toBeLessThanOrEqual(1);
+      expect(rowsCss(group)).toContain("@supports selector(:nth-child(1 of *))");
+      expect(nthRule(rowsCss(group), 2)).toBeDefined();
+    } finally {
+      registry.whenDefined = original;
+    }
+  });
+
+  test("takes over server-written corners and clears them on an error while keeping the caller's own", async () => {
+    defineTextFieldGroup({ prefix: "srv" });
+    const group = document.createElement("srv-text-field-group");
+    group.setAttribute("data-mtrl-ssr", "");
+    const a = document.createElement("srv-text-field");
+    const b = document.createElement("srv-text-field");
+    const c = document.createElement("srv-text-field");
+    a.style.setProperty(cornerProp("ss"), "7px"); // caller's own
+    a.style.setProperty(cornerProp("es"), serverCorner);
+    a.style.setProperty(cornerProp("ee"), serverCorner);
+    for (const name of ["ss", "se", "es", "ee"]) b.style.setProperty(cornerProp(name), serverCorner);
+    c.style.setProperty(cornerProp("ss"), serverCorner);
+    c.style.setProperty(cornerProp("se"), serverCorner);
+    group.append(a, b, c);
+    document.body.appendChild(group);
+    await tick();
+    b.classList.add("mtrl-text-field--error");
+    await tick();
+    expect(a.style.getPropertyValue(cornerProp("ss"))).toBe("7px");
+    for (const name of ["se", "es", "ee"]) expect(a.style.getPropertyValue(cornerProp(name)), `a ${name}`).toBe("");
+    for (const name of ["ss", "se", "es", "ee"]) expect(b.style.getPropertyValue(cornerProp(name)), `b ${name}`).toBe("");
+    for (const name of ["ss", "se", "es", "ee"]) expect(c.style.getPropertyValue(cornerProp(name)), `c ${name}`).toBe("");
+  });
+
+  test("releases server vertical corners when four fields recover into rows=1,2", async () => {
+    defineTextFieldGroup({ prefix: "four" });
+    const group = document.createElement("four-text-field-group");
+    group.setAttribute("data-mtrl-ssr", "");
+    group.setAttribute("rows", "1,2");
+    const fields = ["A", "B", "C", "D"].map((label) => {
+      const el = document.createElement("four-text-field");
+      el.setAttribute("label", label);
+      return el;
+    });
+    // What SSR wrote for the initial mismatch fallback: vertical corners.
+    for (const name of ["es", "ee"]) fields[0]!.style.setProperty(cornerProp(name), serverCorner);
+    for (const name of ["ss", "se", "es", "ee"]) {
+      fields[1]!.style.setProperty(cornerProp(name), serverCorner);
+      fields[2]!.style.setProperty(cornerProp(name), serverCorner);
+    }
+    for (const name of ["ss", "se"]) fields[3]!.style.setProperty(cornerProp(name), serverCorner);
+    group.append(...fields);
+    document.body.appendChild(group);
+    await tick();
+    fields[3]!.remove();
+    await tick();
+    expect(rowsCss(group)).toContain("@supports selector(:nth-child(1 of *))");
+    for (const field of fields.slice(0, 3)) {
+      expect(field.getAttribute("style") ?? "").toBe("");
+    }
+  });
+
+  test("row corners follow overlapping clean neighbours, not any clean field in the next row", async () => {
+    const group = document.createElement("m-text-field-group");
+    group.setAttribute("rows", "2,2");
+    const fields = ["A", "B", "C", "D"].map((label) => makeField("m", { label }));
+    group.append(...fields);
+    document.body.appendChild(group);
+    fields[0]!.setAttribute("error", "");
+    await tick();
+    const css = rowsCss(group);
+    const c = nthRule(css, 3).body;
+    expect(c).toContain(corner("se"));
+    expect(c).toContain(corner("ee"));
+    expect(c).not.toContain(corner("ss"));
+    expect(c).not.toContain(corner("es"));
+    const d = nthRule(css, 4).body;
+    expect(d).toContain(corner("ss"));
+    expect(d).toContain(corner("se"));
+    expect(d).toContain(corner("es"));
+    expect(d).not.toContain(corner("ee"));
+
+    const mixed = document.createElement("m-text-field-group");
+    mixed.setAttribute("rows", "2,3");
+    const five = ["A", "B", "C", "D", "E"].map((label) => makeField("m", { label }));
+    mixed.append(...five);
+    document.body.appendChild(mixed);
+    five[0]!.setAttribute("error", "");
+    await tick();
+    const mixedCss = rowsCss(mixed);
+    const firstLower = nthRule(mixedCss, 3).body;
+    expect(firstLower).not.toContain(corner("ss"));
+    expect(firstLower).toContain(corner("se"));
+    expect(firstLower).toContain(corner("ee"));
+    const middleLower = nthRule(mixedCss, 4).body;
+    expect(middleLower).toContain(corner("ss"));
+    expect(middleLower).toContain(corner("se"));
+  });
+
+  test("leaves the grid when a direct blank text node becomes nonblank through .data", async () => {
+    const group = document.createElement("m-text-field-group");
+    group.setAttribute("rows", "1,1");
+    const blank = document.createTextNode(" \t ");
+    group.append(makeField("m", { label: "A" }), blank, makeField("m", { label: "B" }));
+    document.body.appendChild(group);
+    await tick();
+    expect(rowsCss(group)).toContain("@supports selector(:nth-child(1 of *))");
+    blank.data = "Label";
+    await tick();
+    expect(rowsCss(group)).toBe("");
+    const fields = Array.from(group.children).filter((el) => el.localName === "m-text-field") as HTMLElement[];
+    expect(fields[0]!.style.getPropertyValue("--mtrl-text-field-corner-es")).toContain("extra-small");
   });
 });

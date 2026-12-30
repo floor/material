@@ -118,61 +118,37 @@ const assertCorners = (label: string, actual: Corners, expected: [number, number
   check(ok, `${label}: corners [${actual.tl},${actual.tr},${actual.br},${actual.bl}] expected [${tl},${tr},${br},${bl}]`);
 };
 
-type LogicalCorner = { ss: boolean; se: boolean; es: boolean; ee: boolean };
-const logicalCorners = (rows: readonly number[], errors: readonly boolean[]): LogicalCorner[] => {
-  const hasClean = (row: number): boolean => {
-    let start = 0;
-    for (let r = 0; r < row; r++) start += rows[r]!;
-    for (let i = 0; i < rows[row]!; i++) if (!errors[start + i]) return true;
-    return false;
-  };
-  const out: LogicalCorner[] = [];
-  let index = 0;
-  for (let r = 0; r < rows.length; r++) {
-    const count = rows[r]!;
-    const topClean = r > 0 && hasClean(r - 1);
-    const bottomClean = r < rows.length - 1 && hasClean(r + 1);
-    for (let c = 0; c < count; c++, index++) {
-      const error = errors[index]!;
-      if (error) { out.push({ ss: false, se: false, es: false, ee: false }); continue; }
-      const prevClean = c > 0 && !errors[index - 1];
-      const nextClean = c < count - 1 && !errors[index + 1];
-      out.push({
-        ss: topClean || prevClean,
-        se: topClean || nextClean,
-        es: bottomClean || prevClean,
-        ee: bottomClean || nextClean,
-      });
-    }
-  }
-  return out;
-};
-const physicalCorners = (logical: LogicalCorner[], dir: "ltr" | "rtl"): [number, number, number, number] => {
-  const value = (on: boolean): number => (on ? 4 : 16);
-  if (dir === "ltr") return [value(logical.ss), value(logical.se), value(logical.ee), value(logical.es)];
-  return [value(logical.se), value(logical.ss), value(logical.es), value(logical.ee)];
-};
+type CornerTuple = [number, number, number, number];
+
+// Explicit physical radii [tl, tr, br, bl] expected in each scenario, written
+// out rather than derived from the same rule the element implements.
+const CLEAN_1_2_LTR: CornerTuple[] = [[16, 16, 4, 4], [4, 4, 4, 16], [4, 4, 16, 4]];
+const CLEAN_1_2_RTL: CornerTuple[] = [[16, 16, 4, 4], [4, 4, 16, 4], [4, 4, 4, 16]];
+const CLEAN_2_2_LTR: CornerTuple[] = [[16, 4, 4, 4], [4, 16, 4, 4], [4, 4, 4, 16], [4, 4, 16, 4]];
+const CLEAN_2_3_LTR: CornerTuple[] = [[16, 4, 4, 4], [4, 16, 4, 4], [4, 4, 4, 16], [4, 4, 4, 4], [4, 4, 16, 4]];
+const CLEAN_2_3_RTL: CornerTuple[] = [[4, 16, 4, 4], [16, 4, 4, 4], [4, 4, 16, 4], [4, 4, 4, 4], [4, 4, 4, 16]];
+const ERROR_1_2_MM_LTR: CornerTuple[] = [[16, 16, 4, 4], [16, 16, 16, 16], [4, 4, 16, 16]];
+const ERROR_1_2_MM_RTL: CornerTuple[] = [[16, 16, 4, 4], [16, 16, 16, 16], [4, 4, 16, 16]];
+const ERROR_1_2_BOTH: CornerTuple[] = [[16, 16, 16, 16], [16, 16, 16, 16], [16, 16, 16, 16]];
+const ERROR_2_2_A_LTR: CornerTuple[] = [[16, 16, 16, 16], [16, 16, 4, 4], [16, 4, 4, 16], [4, 4, 16, 4]];
+const ERROR_2_2_A_RTL: CornerTuple[] = [[16, 16, 16, 16], [16, 16, 4, 4], [4, 16, 16, 4], [4, 4, 4, 16]];
+const ERROR_2_3_A_LTR: CornerTuple[] = [[16, 16, 16, 16], [16, 16, 4, 4], [16, 4, 4, 16], [4, 4, 4, 4], [4, 4, 16, 4]];
+const ERROR_2_3_A_RTL: CornerTuple[] = [[16, 16, 16, 16], [16, 16, 4, 4], [4, 16, 16, 4], [4, 4, 4, 4], [4, 4, 4, 16]];
 
 const expectedGeometry = (
-  container: GroupMeasure["container"], rows: readonly number[], dir: "ltr" | "rtl", errors: readonly boolean[],
-): { boxes: Array<{ left: number; right: number; top: number; width: number }>; corners: Array<[number, number, number, number]> } => {
+  container: GroupMeasure["container"], rows: readonly number[], dir: "ltr" | "rtl",
+): { boxes: Array<{ left: number; right: number; width: number }> } => {
   const W = container.width;
-  const boxes: Array<{ left: number; right: number; top: number; width: number }> = [];
-  const corners = logicalCorners(rows, errors).map((logical) => physicalCorners(logical, dir));
-  let rowTop = container.top;
-  let index = 0;
+  const boxes: Array<{ left: number; right: number; width: number }> = [];
   for (const count of rows) {
     const width = (W + 2) / count - 2;
-    let rowBottom = rowTop;
-    for (let j = 0; j < count; j++, index++) {
+    for (let j = 0; j < count; j++) {
       const offset = (j * (W + 2)) / count;
       const left = dir === "ltr" ? container.left + offset : container.right - offset - width;
-      boxes.push({ left, right: left + width, top: rowTop, width });
-      rowBottom = Math.max(rowBottom, rowTop + 40);
+      boxes.push({ left, right: left + width, width });
     }
-    rowTop = rowBottom + 2;
   }
-  return { boxes, corners };
+  return { boxes };
 };
 
 const runEngine = async (engine: "chromium" | "firefox" | "webkit", host: Browser | BrowserContext): Promise<void> => {
@@ -256,6 +232,7 @@ const runEngine = async (engine: "chromium" | "firefox" | "webkit", host: Browse
             const cs = getComputedStyle(painted);
             const fieldBox = (rootEl.querySelector(`.${fieldClass}__field`) ?? rootEl) as HTMLElement;
             const rect = fieldBox.getBoundingClientRect();
+            const rootRect = rootEl.getBoundingClientRect();
             return {
               corners: {
                 tl: parseFloat(cs.borderTopLeftRadius),
@@ -263,8 +240,8 @@ const runEngine = async (engine: "chromium" | "firefox" | "webkit", host: Browse
                 br: parseFloat(cs.borderBottomRightRadius),
                 bl: parseFloat(cs.borderBottomLeftRadius),
               },
-              left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom,
-              width: rect.width, height: rect.height,
+              left: rect.left, right: rect.right, width: rect.width,
+              top: rootRect.top, bottom: rootRect.bottom, height: rootRect.height,
             };
           }),
         };
@@ -285,16 +262,15 @@ const runEngine = async (engine: "chromium" | "firefox" | "webkit", host: Browse
     };
 
     const checkLayout = (
-      label: string, measured: GroupMeasure, rows: number[], dir: "ltr" | "rtl", errors: boolean[],
-      customCorners?: Array<[number, number, number, number]>,
+      label: string, measured: GroupMeasure, rows: number[], dir: "ltr" | "rtl", expectedCorners: CornerTuple[],
     ): void => {
       const { fields, container } = measured;
       check(fields.length === rows.reduce((a, b) => a + b, 0), `${label}: measured ${fields.length} fields`);
       if (fields.length !== rows.reduce((a, b) => a + b, 0)) return;
-      const expected = expectedGeometry(container, rows, dir, errors);
-      const rowTops: number[] = [];
+      const expected = expectedGeometry(container, rows, dir);
       let index = 0;
       let rowTop = container.top;
+      const rowBottoms: number[] = [];
       for (let r = 0; r < rows.length; r++) {
         const count = rows[r]!;
         let rowBottom = rowTop;
@@ -305,10 +281,10 @@ const runEngine = async (engine: "chromium" | "firefox" | "webkit", host: Browse
           check(near(f.left, box.left, 0.7), `${label} field ${index}: left ${f.left.toFixed(2)} expected ${box.left.toFixed(2)}`);
           check(near(f.right, box.right, 0.7), `${label} field ${index}: right ${f.right.toFixed(2)} expected ${box.right.toFixed(2)}`);
           check(near(f.top, rowTop, 0.7), `${label} field ${index}: top ${f.top.toFixed(2)} expected ${rowTop.toFixed(2)}`);
-          assertCorners(`${label} field ${index}`, f.corners, customCorners?.[index] ?? expected.corners[index]!);
+          assertCorners(`${label} field ${index}`, f.corners, expectedCorners[index]!);
           rowBottom = Math.max(rowBottom, f.bottom);
         }
-        rowTops.push(rowTop);
+        rowBottoms.push(rowBottom);
         rowTop = rowBottom + 2;
       }
       // Inline gap inside each row is 2px; row gap is 2px.
@@ -325,7 +301,7 @@ const runEngine = async (engine: "chromium" | "firefox" | "webkit", host: Browse
       }
       if (rows.length > 1) {
         const firstNext = fields[rows[0]!]!;
-        check(near(firstNext.top - rowTops[0]! - fields[0]!.height, 2, 0.7), `${label}: row gap expected 2px`);
+        check(near(firstNext.top - rowBottoms[0]!, 2, 0.7), `${label}: row gap expected 2px`);
       }
     };
 
@@ -336,11 +312,13 @@ const runEngine = async (engine: "chromium" | "firefox" | "webkit", host: Browse
         // leaves authored attributes untouched.
         await build("factory", dir, [...rows]);
         const factory = await measure("factory");
-        checkLayout(`${engine} factory ${rowsKey} ${dir}`, factory, [...rows], dir, rows.map(() => false));
+        checkLayout(`${engine} factory ${rowsKey} ${dir}`, factory, [...rows], dir,
+          rowsKey === "1+2" ? (dir === "ltr" ? CLEAN_1_2_LTR : CLEAN_1_2_RTL) : (dir === "ltr" ? CLEAN_2_3_LTR : CLEAN_2_3_RTL));
 
         await build("element", dir, [...rows]);
         const element = await measure("element");
-        checkLayout(`${engine} element ${rowsKey} ${dir}`, element, [...rows], dir, rows.map(() => false));
+        checkLayout(`${engine} element ${rowsKey} ${dir}`, element, [...rows], dir,
+          rowsKey === "1+2" ? (dir === "ltr" ? CLEAN_1_2_LTR : CLEAN_1_2_RTL) : (dir === "ltr" ? CLEAN_2_3_LTR : CLEAN_2_3_RTL));
         for (let i = 0; i < rows.reduce((a, b) => a + b, 0); i++) {
           const a = factory.fields[i]!;
           const b = element.fields[i]!;
@@ -392,21 +370,36 @@ const runEngine = async (engine: "chromium" | "firefox" | "webkit", host: Browse
       const errorRows = [1, 2];
       await build("factory", dir, errorRows);
       await setError("factory", 1, true);
-      checkLayout(`${engine} factory 1+2 ${dir} error MM`, await measure("factory"), errorRows, dir, [false, true, false]);
+      checkLayout(`${engine} factory 1+2 ${dir} error MM`, await measure("factory"), errorRows, dir,
+        dir === "ltr" ? ERROR_1_2_MM_LTR : ERROR_1_2_MM_RTL);
       await setError("factory", 2, true);
-      checkLayout(`${engine} factory 1+2 ${dir} error both`, await measure("factory"), errorRows, dir, [false, true, true]);
+      checkLayout(`${engine} factory 1+2 ${dir} error both`, await measure("factory"), errorRows, dir, ERROR_1_2_BOTH);
       await setError("factory", 1, false);
       await setError("factory", 2, false);
 
       await build("element", dir, errorRows);
       await setError("element", 1, true);
       const errEl = await measure("element");
-      checkLayout(`${engine} element 1+2 ${dir} error MM`, errEl, errorRows, dir, [false, true, false]);
+      checkLayout(`${engine} element 1+2 ${dir} error MM`, errEl, errorRows, dir,
+        dir === "ltr" ? ERROR_1_2_MM_LTR : ERROR_1_2_MM_RTL);
       await setError("element", 2, true);
-      checkLayout(`${engine} element 1+2 ${dir} error both`, await measure("element"), errorRows, dir, [false, true, true]);
+      checkLayout(`${engine} element 1+2 ${dir} error both`, await measure("element"), errorRows, dir, ERROR_1_2_BOTH);
       await setError("element", 1, false);
       await setError("element", 2, false);
-      checkLayout(`${engine} element 1+2 ${dir} errors cleared`, await measure("element"), errorRows, dir, [false, false, false]);
+      checkLayout(`${engine} element 1+2 ${dir} errors cleared`, await measure("element"), errorRows, dir,
+        dir === "ltr" ? CLEAN_1_2_LTR : CLEAN_1_2_RTL);
+
+      for (const [pattern, expectedLtr, expectedRtl] of [
+        [[2, 2], ERROR_2_2_A_LTR, ERROR_2_2_A_RTL],
+        [[2, 3], ERROR_2_3_A_LTR, ERROR_2_3_A_RTL],
+      ] as const) {
+        const expected = dir === "ltr" ? expectedLtr : expectedRtl;
+        for (const api of ["factory", "element"] as const) {
+          await build(api, dir, [...pattern]);
+          await setError(api, 0, true);
+          checkLayout(`${engine} ${api} ${pattern.join("+")} ${dir} error A`, await measure(api), [...pattern], dir, [...expected]);
+        }
+      }
     }
 
     // Focus, edits and the group name while rows are active.
@@ -455,7 +448,7 @@ const runEngine = async (engine: "chromium" | "firefox" | "webkit", host: Browse
       await settle(page);
       // DOM order is now B, C, A with rows 1,2: B / C A.
       const movedLayout = await measure("element");
-      checkLayout(`${tag} 1+2`, { ...movedLayout, fields: movedLayout.fields }, [1, 2], "ltr", [false, false, false]);
+      checkLayout(`${tag} 1+2`, { ...movedLayout, fields: movedLayout.fields }, [1, 2], "ltr", CLEAN_1_2_LTR);
       // Check labels follow the order: field 0 should be B (width W), fields 1,2 C/A (half width).
       const labelOrder = await page.evaluate(() => Array.from((window as unknown as { _group: HTMLElement })._group.children).map((c) => c.getAttribute("label")));
       check(JSON.stringify(labelOrder) === JSON.stringify(["Field 2", "Field 3", "Field 1"]), `${tag}: order ${JSON.stringify(labelOrder)}`);
@@ -471,7 +464,7 @@ const runEngine = async (engine: "chromium" | "firefox" | "webkit", host: Browse
         host.appendChild(host.children[0]!); // A moves from row 0 col 0 to row 1 col 1 (same row count)
       });
       await settle(page);
-      checkLayout(`${tag} 2+2`, await measure("element"), [2, 2], "ltr", [false, false, false, false]);
+      checkLayout(`${tag} 2+2`, await measure("element"), [2, 2], "ltr", CLEAN_2_2_LTR);
       const labelOrder2 = await page.evaluate(() => Array.from((window as unknown as { _group: HTMLElement })._group.children).map((c) => c.getAttribute("label")));
       check(JSON.stringify(labelOrder2) === JSON.stringify(["Field 2", "Field 3", "Field 4", "Field 1"]), `${tag} 2+2: order ${JSON.stringify(labelOrder2)}`);
     }
@@ -507,7 +500,7 @@ const runEngine = async (engine: "chromium" | "firefox" | "webkit", host: Browse
       });
       await settle(page);
       const initial = await measure("element");
-      checkLayout(`${tag} active`, initial, [1, 2], "ltr", [false, false, false]);
+      checkLayout(`${tag} active`, initial, [1, 2], "ltr", CLEAN_1_2_LTR);
       const namedAttrs = await page.evaluate(() => {
         const w = window as unknown as { _group: HTMLElement; _named: HTMLElement[] };
         return {
@@ -555,7 +548,7 @@ const runEngine = async (engine: "chromium" | "firefox" | "webkit", host: Browse
         w._group.appendChild(w._els[2]!);
       });
       await settle(page);
-      checkLayout(`${tag} recovered`, await measure("element"), [1, 2], "ltr", [false, false, false]);
+      checkLayout(`${tag} recovered`, await measure("element"), [1, 2], "ltr", CLEAN_1_2_LTR);
       const recovered = await page.evaluate(() => {
         const w = window as unknown as { _group: HTMLElement; _named: HTMLElement[]; _els: HTMLElement[] };
         return {
@@ -640,7 +633,7 @@ const runEngine = async (engine: "chromium" | "firefox" | "webkit", host: Browse
         Object.assign(window, { _group: group, _els: fields, _hiddenField: hiddenField, _typeHidden: typeHidden, _native: native });
       });
       await settle(page);
-      checkLayout(`${tag} active`, await measure("element"), [1, 2], "ltr", [false, false, false]);
+      checkLayout(`${tag} active`, await measure("element"), [1, 2], "ltr", CLEAN_1_2_LTR);
       const hiddenState = await page.evaluate(() => {
         const w = window as unknown as { _group: HTMLElement; _hiddenField: HTMLElement; _typeHidden: HTMLElement; _native: HTMLElement; _els: HTMLElement[] };
         const root = w._group.shadowRoot!;
@@ -659,7 +652,7 @@ const runEngine = async (engine: "chromium" | "firefox" | "webkit", host: Browse
           fieldsUntouched: w._els.every((el) => !el.hasAttribute("style") && !el.hasAttribute("slot")),
         };
       });
-      check(hiddenState.css.includes("m-text-field[hidden]"), `${tag}: suppression selector missing`);
+      check(hiddenState.css.includes("m-text-field:is([hidden],[type=\"hidden\" i])"), `${tag}: suppression selector missing`);
       check(hiddenState.hiddenDisplay === "none" && hiddenState.typeDisplay === "none", `${tag}: excluded fields displayed ${hiddenState.hiddenDisplay}/${hiddenState.typeDisplay}`);
       check(hiddenState.hiddenStyle === null && hiddenState.typeStyle === null && hiddenState.hiddenSlot === null && hiddenState.typeSlot === null, `${tag}: excluded fields mutated`);
       check(hiddenState.hiddenBox.width === 0 && hiddenState.typeBox.width === 0 && hiddenState.nativeBox.width === 0, `${tag}: hidden boxes not suppressed`);
@@ -678,7 +671,7 @@ const runEngine = async (engine: "chromium" | "firefox" | "webkit", host: Browse
       check(!unhidden.hasRowsStyle && unhidden.width > 100, `${tag}: unhide did not fall back (${JSON.stringify(unhidden)})`);
       await page.evaluate(() => (window as unknown as { _hiddenField: HTMLElement })._hiddenField.setAttribute("hidden", ""));
       await settle(page);
-      checkLayout(`${tag} re-hidden`, await measure("element"), [1, 2], "ltr", [false, false, false]);
+      checkLayout(`${tag} re-hidden`, await measure("element"), [1, 2], "ltr", CLEAN_1_2_LTR);
       // type=hidden -> text also mismatches, then recovers.
       await page.evaluate(() => (window as unknown as { _typeHidden: HTMLElement })._typeHidden.setAttribute("type", "text"));
       await settle(page);
@@ -686,7 +679,7 @@ const runEngine = async (engine: "chromium" | "firefox" | "webkit", host: Browse
       check(!typed, `${tag}: type change did not fall back`);
       await page.evaluate(() => (window as unknown as { _typeHidden: HTMLElement })._typeHidden.setAttribute("type", "hidden"));
       await settle(page);
-      checkLayout(`${tag} re-typed`, await measure("element"), [1, 2], "ltr", [false, false, false]);
+      checkLayout(`${tag} re-typed`, await measure("element"), [1, 2], "ltr", CLEAN_1_2_LTR);
     }
 
     // Foreign content, forwarded slot, nonblank text fall back to the axis.
@@ -753,7 +746,7 @@ const runEngine = async (engine: "chromium" | "firefox" | "webkit", host: Browse
         Object.assign(window, { _group: group, _els: [a, b] });
       });
       await settle(page);
-      checkLayout(`${tag} active`, await measure("element"), [1, 1], "ltr", [false, false], [[7, 16, 4, 4], [9, 4, 16, 16]]);
+      checkLayout(`${tag} active`, await measure("element"), [1, 1], "ltr", [[7, 16, 4, 4], [9, 4, 16, 16]]);
       const inRows = await page.evaluate(() => {
         const w = window as unknown as { _els: HTMLElement[] };
         return { a: w._els[0]!.style.getPropertyValue("--mtrl-text-field-corner-ss"), b: w._els[1]!.style.getPropertyValue("--mtrl-text-field-corner-ss") };
@@ -793,7 +786,7 @@ const runEngine = async (engine: "chromium" | "firefox" | "webkit", host: Browse
     {
       const tag = `${engine} element custom prefix`;
       await build("element", "ltr", [1, 2], { prefix: "x-tf" });
-      checkLayout(`${tag} 1+2`, await measure("element"), [1, 2], "ltr", [false, false, false]);
+      checkLayout(`${tag} 1+2`, await measure("element"), [1, 2], "ltr", CLEAN_1_2_LTR);
       const custom = await page.evaluate(() => {
         const w = window as unknown as { _group: HTMLElement; _els: HTMLElement[] };
         const css = w._group.shadowRoot!.querySelector("style[data-mtrl-rows]")?.textContent ?? "";
@@ -1110,7 +1103,7 @@ const measureHydrated = async (page: Page): Promise<HydratedMeasure> =>
 const checkHydrated = (label: string, m: HydratedMeasure, rows: readonly number[], dir: "ltr" | "rtl"): void => {
   check(m.fields.length === rows.reduce((a, b) => a + b, 0), `${label}: measured ${m.fields.length} fields with shadow roots`);
   if (m.fields.length !== rows.reduce((a, b) => a + b, 0)) return;
-  const expected = expectedGeometry(m.container, [...rows], dir, rows.map(() => false));
+  const expected = expectedGeometry(m.container, [...rows], dir);
   let rowTop = m.container.top;
   let index = 0;
   for (const count of rows) {
@@ -1122,7 +1115,7 @@ const checkHydrated = (label: string, m: HydratedMeasure, rows: readonly number[
       check(near(field.left, box.left, 0.7), `${label} field ${index}: left ${field.left.toFixed(2)} expected ${box.left.toFixed(2)}`);
       check(near(field.right, box.right, 0.7), `${label} field ${index}: right ${field.right.toFixed(2)} expected ${box.right.toFixed(2)}`);
       check(near(field.top, rowTop, 0.7), `${label} field ${index}: top ${field.top.toFixed(2)} expected ${rowTop.toFixed(2)}`);
-      assertCorners(`${label} field ${index}`, field.corners, expected.corners[index]!);
+      assertCorners(`${label} field ${index}`, field.corners, CLEAN_1_2_LTR[index]!);
       rowBottom = Math.max(rowBottom, field.bottom);
     }
     rowTop = rowBottom + 2;
@@ -1166,6 +1159,7 @@ const hydrateApp = async (engine: string, context: BrowserContext, app: string):
     await settle(page);
     const after = await measureHydrated(page);
     checkHydrated(`${engine} hydration ${app} after hydration`, after, [1, 2], "ltr");
+    if (app === "direct") check(after.styleNonce === "rows-nonce", `${engine} hydration direct after upgrade: nonce ${after.styleNonce}`);
     for (const error of errors) failures.push(`${engine} hydration ${app}: page error ${error}`);
     for (const warning of warnings) {
       if (/hydrat|mismatch|error/i.test(warning)) failures.push(`${engine} hydration ${app}: warning ${warning}`);

@@ -78,7 +78,7 @@ test("direct SSR renders rows=\"1,2\" as shadow grid CSS and leaves authored fie
   expect(fields[3]!.hasAttribute("hidden")).toBe(true);
   const template = shadowTemplate(html);
   const css = rowsStyle(template)!.textContent ?? "";
-  expect(css.replace(/\s+/g, "")).toContain("slot::slotted(m-text-field[hidden],m-text-field[type=\"hidden\"i]){display:none}");
+  expect(css.replace(/\s+/g, "")).toContain("slot::slotted(m-text-field:is([hidden],[type=\"hidden\"i])){display:none}");
   // Hidden field excluded: the three visible fields get rules 1..3, not 4.
   expect(css).toContain("slot::slotted(:nth-child(2 of ");
   expect(css).toContain("slot::slotted(:nth-child(3 of ");
