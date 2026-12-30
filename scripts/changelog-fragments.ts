@@ -616,8 +616,8 @@ async function assembleCommand(version: string | undefined, date: string | undef
   console.log(`\nAssembled ${fragments.length - result.skipped.length} fragment(s) into ${version}${result.skipped.length ? ` (skipped ${result.skipped.length} already released: ${result.skipped.join(", ")})` : ""}; deleted ${fragments.map(fragment => fragment.path).join(", ")}.`);
 }
 
-async function git(args: string[], options: { encoding?: BufferEncoding; allowExitOne?: boolean } = {}): Promise<string> {
-  const child = Bun.spawn(["git", ...args], { stdout: "pipe", stderr: "pipe" });
+async function git(args: string[], options: { encoding?: BufferEncoding; allowExitOne?: boolean; cwd?: string } = {}): Promise<string> {
+  const child = Bun.spawn(["git", ...args], { stdout: "pipe", stderr: "pipe", cwd: options.cwd });
   const [stdout, stderr, code] = await Promise.all([
     new Response(child.stdout).arrayBuffer(),
     new Response(child.stderr).text(),
@@ -629,8 +629,8 @@ async function git(args: string[], options: { encoding?: BufferEncoding; allowEx
   return Buffer.from(stdout).toString(options.encoding ?? "utf8");
 }
 
-async function treeEntries(ref: string, path: string): Promise<Map<string, string>> {
-  const entries = await git(["ls-tree", "-r", "--full-tree", "-z", ref, "--", path]);
+async function treeEntries(ref: string, path: string, cwd?: string): Promise<Map<string, string>> {
+  const entries = await git(["ls-tree", "-r", "--full-tree", "-z", ref, "--", path], { cwd });
   const files = new Map<string, string>();
   for (const entry of entries.split("\0").filter(Boolean)) {
     const tab = entry.indexOf("\t");
@@ -640,8 +640,8 @@ async function treeEntries(ref: string, path: string): Promise<Map<string, strin
   return files;
 }
 
-async function verifySourceImports(common: string, base: string, head: string, main: string, touched: readonly string[], declarations: readonly string[]) {
-  const mainChanges = parseNameStatus(await git(["diff", "--name-status", "-z", common, main]));
+async function verifySourceImports(common: string, base: string, head: string, main: string, touched: readonly string[], declarations: readonly string[], cwd?: string) {
+  const mainChanges = parseNameStatus(await git(["diff", "--name-status", "-z", common, main], { cwd }));
   const mainPaths = new Set(touchedPaths(mainChanges));
   const relevant = [...new Set(touched)].filter(path => path.startsWith("src/") && mainPaths.has(path));
   const sourcePaths = new Set<string>();
@@ -649,14 +649,14 @@ async function verifySourceImports(common: string, base: string, head: string, m
   if (relevant.length === 0) return { sourcePaths, handResolved };
 
   const [merge, headEntries, mainEntries] = await Promise.all([
-    git(["merge-tree", "--write-tree", "--name-only", "--no-messages", "-z", base, main], { allowExitOne: true }),
-    treeEntries(head, "src"),
-    treeEntries(main, "src"),
+    git(["merge-tree", "--write-tree", "--name-only", "--no-messages", "-z", base, main], { allowExitOne: true, cwd }),
+    treeEntries(head, "src", cwd),
+    treeEntries(main, "src", cwd),
   ]);
   const [tree, ...unmerged] = merge.split("\0");
   if (!tree) throw new Error("git merge-tree did not return a tree");
   const conflicts = new Set(unmerged);
-  const mergedEntries = await treeEntries(tree, "src");
+  const mergedEntries = await treeEntries(tree, "src", cwd);
   for (const path of relevant) {
     const proposed = headEntries.get(path);
     if (proposed === mainEntries.get(path) || (!conflicts.has(path) && proposed === mergedEntries.get(path))) {
@@ -670,13 +670,13 @@ async function verifySourceImports(common: string, base: string, head: string, m
 }
 
 async function verifyConsumedFragments(
-  base: string, main: string, changes: readonly Change[], imported: readonly ChangelogBlock[],
+  base: string, main: string, changes: readonly Change[], imported: readonly ChangelogBlock[], cwd?: string,
 ): Promise<Set<string>> {
   const consumed = new Set<string>();
   const deleted = changes.filter(change => change.status.startsWith("D") && isFragment(change.path));
   if (!imported.length || !deleted.length) return consumed;
 
-  const mainEntries = await treeEntries(main, FRAGMENT_DIR);
+  const mainEntries = await treeEntries(main, FRAGMENT_DIR, cwd);
   // A patch release cherry-picks fixes from next onto a release branch cut
   // from main (after the merge-base), so consumed fragments may exist on next
   // without existing in common. Require that main no longer carries the
@@ -696,7 +696,7 @@ async function verifyConsumedFragments(
     }
   }
   await Promise.all(candidates.map(async ({ path }) => {
-    const source = await git(["show", `${base}:${path}`]);
+    const source = await git(["show", `${base}:${path}`], { cwd });
     try {
       if (releasedEntries.has(renderSection([parseFragment(path, source)]))) consumed.add(path);
     } catch {
@@ -707,18 +707,18 @@ async function verifyConsumedFragments(
 }
 
 async function verifyMainSync(
-  base: string, head: string, changes: readonly Change[], touched: readonly string[], declarations: readonly string[],
+  base: string, head: string, changes: readonly Change[], touched: readonly string[], declarations: readonly string[], cwd?: string,
 ): Promise<MainSync | string> {
-  const [, firstParent, mainParent, ...extra] = (await git(["rev-list", "--parents", "-n", "1", head])).trim().split(" ");
-  const baseOid = (await git(["rev-parse", base])).trim();
+  const [, firstParent, mainParent, ...extra] = (await git(["rev-list", "--parents", "-n", "1", head], { cwd })).trim().split(" ");
+  const baseOid = (await git(["rev-parse", base], { cwd })).trim();
   if (!firstParent || !mainParent || extra.length || firstParent !== baseOid) {
     return "the PR tip must be a two-parent merge with the PR base as its first parent";
   }
-  const mainAncestor = (await git(["merge-base", mainParent, "refs/remotes/origin/main"], { allowExitOne: true })).trim();
+  const mainAncestor = (await git(["merge-base", mainParent, "refs/remotes/origin/main"], { allowExitOne: true, cwd })).trim();
   if (mainAncestor !== mainParent) return "the second parent must be an ancestor of origin/main";
 
   const [basePkgRaw, headPkgRaw, mainPkgRaw] = await Promise.all(
-    [base, head, mainParent].map(ref => git(["show", `${ref}:package.json`]).catch(() => "")),
+    [base, head, mainParent].map(ref => git(["show", `${ref}:package.json`], { cwd }).catch(() => "")),
   );
   if (headPkgRaw.trim() && mainPkgRaw.trim()) {
     const headVersion = (JSON.parse(headPkgRaw) as { version?: string }).version;
@@ -738,14 +738,14 @@ async function verifyMainSync(
   if (touched.includes("CHANGELOG.md")) {
     // Latin-1 maps the bytes one-to-one, including UTF-8 and line endings.
     const [before, proposed, released] = await Promise.all([base, head, mainParent].map(
-      ref => git(["show", `${ref}:CHANGELOG.md`], { encoding: "latin1" }),
+      ref => git(["show", `${ref}:CHANGELOG.md`], { encoding: "latin1", cwd }),
     ));
     imported = importsReleasedSections(before!, proposed!, released!);
   }
-  const common = (await git(["merge-base", base, mainParent])).trim();
+  const common = (await git(["merge-base", base, mainParent], { cwd })).trim();
   const [consumedFragments, sourceImports] = await Promise.all([
-    verifyConsumedFragments(base, mainParent, changes, imported ?? []),
-    verifySourceImports(common, base, head, mainParent, touched, declarations),
+    verifyConsumedFragments(base, mainParent, changes, imported ?? [], cwd),
+    verifySourceImports(common, base, head, mainParent, touched, declarations, cwd),
   ]);
   return { allowChangelog: imported !== undefined, consumedFragments, ...sourceImports };
 }
@@ -760,48 +760,56 @@ function defaultBaseRefFor(base: string): string | undefined {
   return undefined;
 }
 
-async function inspectPullRequestDiff() {
-  const base = process.env.CHANGELOG_BASE ?? "origin/next";
-  const baseRef = process.env.CHANGELOG_BASE_REF ?? defaultBaseRefFor(base);
-  const branch = process.env.GITHUB_HEAD_REF ?? (await git(["rev-parse", "--abbrev-ref", "HEAD"])).trim();
-  const head = process.env.CHANGELOG_HEAD ?? "HEAD";
+export interface RunOptions {
+  cwd?: string;
+  env?: Readonly<Record<string, string | undefined>>;
+}
+
+async function inspectPullRequestDiff(options: RunOptions = {}) {
+  const env = options.env ?? process.env;
+  const cwd = options.cwd;
+  const base = env.CHANGELOG_BASE ?? "origin/next";
+  const baseRef = env.CHANGELOG_BASE_REF ?? defaultBaseRefFor(base);
+  const branch = env.GITHUB_HEAD_REF ?? (await git(["rev-parse", "--abbrev-ref", "HEAD"], { cwd })).trim();
+  const head = env.CHANGELOG_HEAD ?? "HEAD";
   // The pull request's own changes start at the merge base. Diffing the base
   // tip against a head that branched earlier would blame the pull request for
   // CHANGELOG.md and src/ that landed on the base afterwards.
-  const mergeBase = (await git(["merge-base", base, head], { allowExitOne: true })).trim();
+  const mergeBase = (await git(["merge-base", base, head], { allowExitOne: true, cwd })).trim();
   if (mergeBase === "") {
     throw new Error(`changelog:check: no merge base between ${base} and ${head}`);
   }
-  const changes = parseNameStatus(await git(["diff", "--name-status", "-z", mergeBase, head]));
+  const changes = parseNameStatus(await git(["diff", "--name-status", "-z", mergeBase, head], { cwd }));
   const touched = touchedPaths(changes);
   const changelogChanged = touched.includes("CHANGELOG.md") && !isChangelogStyleBranch(branch);
   const resolutionPrefix = "Merge-resolution: ";
-  const declarations = (process.env.CHANGELOG_PR_BODY ?? "").split(/\r?\n/)
+  const declarations = (env.CHANGELOG_PR_BODY ?? "").split(/\r?\n/)
     .filter(line => line.startsWith(resolutionPrefix))
     .map(line => line.slice(resolutionPrefix.length));
   const mainSync = baseRef === "next" && !isReleaseBranch(branch) &&
       (changelogChanged || declarations.length > 0 || touched.some(path => path.startsWith("src/")))
-    ? await verifyMainSync(base, head, changes, touched, declarations)
+    ? await verifyMainSync(base, head, changes, touched, declarations, cwd)
     : undefined;
   const verified = typeof mainSync === "object" ? mainSync : undefined;
   const decision = diffNoteDecision(changes, verified);
   return { branch, head, changes, changelogChanged, resolutionPrefix, declarations, mainSync, verified, decision };
 }
 
-async function checkCommand(): Promise<void> {
-  const event = process.env.GITHUB_EVENT_NAME;
+export async function runCheck(options: RunOptions = {}): Promise<{ ok: boolean; output: string; errors: string[] }> {
+  const env = options.env ?? process.env;
+  const cwd = options.cwd;
+  const event = env.GITHUB_EVENT_NAME;
   if (event !== undefined && event !== "pull_request") {
-    console.log(`changelog:check: ${event}; fragments are checked on pull requests only`);
-    return;
+    return { ok: true, output: `changelog:check: ${event}; fragments are checked on pull requests only`, errors: [] };
   }
   const { branch, head, changes, changelogChanged, resolutionPrefix, declarations, mainSync, verified, decision } =
-    await inspectPullRequestDiff();
+    await inspectPullRequestDiff(options);
   const fragments = new Map<string, string>();
   for (const change of changes) {
     // Every fragment that exists after the change is parsed, so an edit to an
     // existing fragment cannot pass here and break the release assembler.
     if (!change.status.startsWith("D") && isFragment(change.path)) {
-      fragments.set(change.path, await git(["show", `${head}:${change.path}`]));
+      fragments.set(change.path, await git(["show", `${head}:${change.path}`], { cwd }));
     }
   }
   const errors = lintChanges({ branch, changes, fragments, mainSync: verified });
@@ -819,63 +827,74 @@ async function checkCommand(): Promise<void> {
       if (!verified.sourcePaths.has(path)) errors.push(`${path}: add a fragment or include "${resolutionPrefix}${path}" in the PR body`);
     }
   }
-  if (isReleasePullRequest(branch, process.env.CHANGELOG_BASE_REF, process.env.CHANGELOG_PR_LABELS)) {
+  if (isReleasePullRequest(branch, env.CHANGELOG_BASE_REF, env.CHANGELOG_PR_LABELS)) {
     errors.push(...await releaseCreditErrors(head));
   }
-  if (errors.length > 0) {
-    for (const error of errors) console.error(`changelog:check: ${error}`);
-    throw new Error(`${errors.length} changelog rule(s) failed`);
-  }
+  if (errors.length > 0) return { ok: false, output: "", errors };
   if (isReleaseBranch(branch)) {
-    console.log(`changelog:check: release branch; ${changes.filter(change => change.path === "CHANGELOG.md").length} CHANGELOG.md change(s)`);
-    return;
+    return { ok: true, output: `changelog:check: release branch; ${changes.filter(change => change.path === "CHANGELOG.md").length} CHANGELOG.md change(s)`, errors: [] };
   }
   if (decision.needsNote) {
-    console.log("changelog:check: notice: src/ change has no .changes/ note; a maintainer can draft .changes/pr-<N>.md before merge");
-    return;
+    return { ok: true, output: "changelog:check: notice: src/ change has no .changes/ note; a maintainer can draft .changes/pr-<N>.md before merge", errors: [] };
   }
   if (verified) {
-    console.log(`changelog:check: verified main merge into next; ${added} fragment(s)`);
-    return;
+    return { ok: true, output: `changelog:check: verified main merge into next; ${added} fragment(s)`, errors: [] };
   }
-  console.log(`changelog:check: ${added} fragment(s); ${decision.srcPaths.length > 0 ? "src/ change has one" : "no src/ change"}`);
+  return { ok: true, output: `changelog:check: ${added} fragment(s); ${decision.srcPaths.length > 0 ? "src/ change has one" : "no src/ change"}`, errors: [] };
 }
 
-async function draftCommand(rawNumber: string | undefined, rawTitle: string | undefined): Promise<void> {
+async function checkCommand(): Promise<void> {
+  const result = await runCheck();
+  if (!result.ok) {
+    for (const error of result.errors) console.error(`changelog:check: ${error}`);
+    throw new Error(`${result.errors.length} changelog rule(s) failed`);
+  }
+  console.log(result.output);
+}
+
+export async function runDraft(
+  rawNumber: string | undefined,
+  rawTitle: string | undefined,
+  options: RunOptions = {},
+): Promise<{ status: "release" | "exists" | "not-needed" | "written"; output: string; path?: string; content?: string }> {
+  const env = options.env ?? process.env;
+  const cwd = options.cwd ?? ".";
   const pr = rawNumber ? Number(rawNumber) : NaN;
-  const title = (rawTitle ?? process.env.CHANGELOG_PR_TITLE ?? "").trim();
+  const title = (rawTitle ?? env.CHANGELOG_PR_TITLE ?? "").trim();
   if (!Number.isSafeInteger(pr) || pr <= 0) {
     throw new Error("usage: bun run changelog:draft <pr-number> <title>");
   }
-  const { branch, head, decision } = await inspectPullRequestDiff();
+  const { branch, head, decision } = await inspectPullRequestDiff(options);
   if (isReleaseBranch(branch)) {
-    console.log("changelog:draft: release branch; nothing written");
-    return;
+    return { status: "release", output: "changelog:draft: release branch; nothing written" };
   }
   if (decision.addedNotes.length > 0) {
     for (const path of decision.addedNotes) {
-      fragmentEntry(parseFragment(path, await git(["show", `${head}:${path}`])));
+      fragmentEntry(parseFragment(path, await git(["show", `${head}:${path}`], { cwd })));
     }
-    console.log(`changelog:draft: valid new note already present (${decision.addedNotes.join(", ")}); nothing written`);
-    return;
+    return { status: "exists", output: `changelog:draft: valid new note already present (${decision.addedNotes.join(", ")}); nothing written` };
   }
   if (!decision.needsNote) {
-    console.log("changelog:draft: no new src/ change needing a note; nothing written");
-    return;
+    return { status: "not-needed", output: "changelog:draft: no new src/ change needing a note; nothing written" };
   }
   const draft = fragmentFromPullRequestTitle(title, pr, decision.srcPaths);
   const content = `Section: ${draft.section}\n\n${draft.text}\n`;
   fragmentEntry(parseFragment(draft.path, content));
-  await mkdir(FRAGMENT_DIR, { recursive: true });
+  await mkdir(join(cwd, FRAGMENT_DIR), { recursive: true });
   try {
-    await writeFile(draft.path, content, { flag: "wx" });
+    await writeFile(join(cwd, draft.path), content, { flag: "wx" });
   } catch (error) {
     if ((error as NodeJS.ErrnoException)?.code === "EEXIST") {
       throw new Error(`changelog:draft: ${draft.path} already exists; refusing to overwrite`);
     }
     throw error;
   }
-  console.log(`changelog:draft: wrote ${draft.path}\n${content}`);
+  return { status: "written", output: `changelog:draft: wrote ${draft.path}\n${content}`, path: draft.path, content };
+}
+
+async function draftCommand(rawNumber: string | undefined, rawTitle: string | undefined): Promise<void> {
+  const result = await runDraft(rawNumber, rawTitle);
+  console.log(result.output);
 }
 
 async function main(): Promise<void> {
