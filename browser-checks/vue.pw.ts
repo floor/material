@@ -233,10 +233,15 @@ test("vue adapter SSR and hydration", async ({ page }) => {
     assert.equal(await oneWay.isChecked(), true);
     const deferred = page.getByRole("textbox", { name: "Deferred input" });
     await deferred.fill("new");
+    await page.waitForFunction(() => document.getElementById("deferred-status")?.textContent === "loading");
     assert.equal(await deferred.inputValue(), "new");
     assert.equal(await page.locator("#deferred-model").textContent(), "old");
     await page.evaluate(() => (window as unknown as Win).api.acceptDeferred());
     assert.equal(await page.locator("#deferred-model").textContent(), "new");
+    const deferredCheckbox = page.getByRole("checkbox", { name: "Deferred checkbox" });
+    await deferredCheckbox.click();
+    await page.waitForFunction(() => document.getElementById("deferred-checked-status")?.textContent === "loading");
+    assert.equal(await deferredCheckbox.isChecked(), true);
     const namedAction = page.getByRole("button", { name: "Run named action" });
     await namedAction.click();
     assert.equal(await page.locator("#named-action-value").textContent(), "null");
@@ -250,6 +255,32 @@ test("vue adapter SSR and hydration", async ({ page }) => {
     await action.click();
     assert.equal(await page.locator("#action-value").textContent(), "undefined");
     assert.equal(await action.getAttribute("aria-pressed"), "true");
+    const releaseCounts = await page.evaluate(() => {
+      const w = window as unknown as Win;
+      return { updates: w.api.activationUpdates.length, models: w.api.activationModels.length };
+    });
+    await action.click();
+    assert.deepEqual(
+      await page.evaluate(({ updates, models }) => {
+        const w = window as unknown as Win;
+        return {
+          updates: w.api.activationUpdates.slice(updates),
+          models: w.api.activationModels.slice(models),
+        };
+      }, releaseCounts),
+      { updates: [null], models: [null] }
+    );
+    await action.click();
+    assert.deepEqual(
+      await page.evaluate(({ updates, models }) => {
+        const w = window as unknown as Win;
+        return {
+          updates: w.api.activationUpdates.slice(updates),
+          models: w.api.activationModels.slice(models),
+        };
+      }, releaseCounts),
+      { updates: [null, "action"], models: [null, "action"] }
+    );
     const releaseCheckbox = page.getByRole("checkbox", { name: "Release checkbox" });
     await releaseCheckbox.click();
     assert.equal(await page.locator("#released-checked").textContent(), "undefined");
