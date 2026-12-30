@@ -648,12 +648,15 @@ test("raised SSR labels do not animate on upgrade", async ({ page }) => {
     const results = await page.evaluate(async () => {
       const rows = [...document.querySelectorAll<HTMLElement>("[data-case]")];
       const read = () => rows.map(row => {
-        const label = row.firstElementChild!.shadowRoot!.querySelector<HTMLElement>(".mtrl-text-field__label")!;
+        const root = row.firstElementChild!.shadowRoot!;
+        const label = root.querySelector<HTMLElement>(".mtrl-text-field__label")!;
         const box = label.getBoundingClientRect();
+        const field = root.querySelector(".mtrl-text-field__field")!.getBoundingClientRect();
         const style = getComputedStyle(label);
         return {
-          box: [box.x, box.y, box.width, box.height],
+          box: [box.x - field.x, box.y - field.y, box.width, box.height],
           transform: style.transform,
+          origin: style.transformOrigin,
           transitions: label.getAnimations().map(anim => (anim as CSSTransition).transitionProperty).filter(Boolean),
           raised: style.transform !== "none" && Math.abs(new DOMMatrixReadOnly(style.transform).a - 0.75) <= 0.001,
         };
@@ -678,19 +681,16 @@ test("raised SSR labels do not animate on upgrade", async ({ page }) => {
         return {
           name: row.dataset.case!,
           frames: frames.length,
-          initial: initial.box,
-          settled: final.box,
-          beforeToSettled: delta(initial.box, final.box),
+            beforeToSettled: delta(initial.box, final.box),
           drift: final.box.map((_, axis) => Math.max(...observations.map(frame => delta(frame.box, final.box)[axis]!))),
           transitions: [...new Set(observations.flatMap(frame => frame.transitions))],
-          initialTransform: initial.transform,
-          settledTransform: final.transform,
+          origin: [initial.origin, observations[0]!.origin, final.origin],
           raised: initial.raised && observations.every(frame => frame.raised),
         };
       });
     });
     for (const row of results) {
-      const info = `${reducedMotion} ${row.name}: ${row.frames} frames, SSR → settled [${row.beforeToSettled.map(n => n.toFixed(2))}], peak [${row.drift.map(n => n.toFixed(2))}] px, transitions [${row.transitions}], raised=${row.raised}, transform ${row.initialTransform} → ${row.settledTransform}`;
+      const info = `${reducedMotion} ${row.name}: ${row.frames} frames, SSR → settled [${row.beforeToSettled.map(n => n.toFixed(2))}], peak [${row.drift.map(n => n.toFixed(2))}] px, transitions [${row.transitions}], raised=${row.raised}, SSR / first / settled origin [${row.origin.join(" / ")}]`;
       console.log(info);
       if (!row.raised || row.transitions.length || row.drift.some(n => n > LIMIT)) failures.push(info);
     }
