@@ -22,7 +22,7 @@
  * exact stable release notes from main into next. CI supplies the PR refs.
  */
 import { readdirSync } from "node:fs";
-import { readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { checkForwardMergeVersionFloor } from "./release/forward-merge";
 import { githubCreditApi, handlesFromCommitAuthors, outsideCreditErrors } from "./outside-credit";
@@ -124,12 +124,14 @@ const displayNames: Readonly<Record<string, string>> = {
 };
 // "Components" is a core change every component receives (the lifecycle, the element base).
 const extraScopes = ["Components", "Themes", "SSR", "Shapes"] as const;
-const componentNames = new Set([
-  ...readdirSync(new URL("../src/components/", import.meta.url), { withFileTypes: true })
-    .filter(entry => entry.isDirectory())
-    .map(({ name }) => displayNames[name] ?? name[0]!.toUpperCase() + name.slice(1).replaceAll("-", " ")),
-  ...extraScopes,
-]);
+const componentScopes = new Map<string, string>();
+for (const entry of readdirSync(new URL("../src/components/", import.meta.url), { withFileTypes: true })) {
+  if (!entry.isDirectory()) continue;
+  const { name } = entry;
+  componentScopes.set(name, displayNames[name] ?? name[0]!.toUpperCase() + name.slice(1).replaceAll("-", " "));
+}
+for (const scope of extraScopes) componentScopes.set(scope.toLowerCase(), scope);
+const componentNames = new Set([...componentScopes.values()]);
 export const MAX_ENTRY_LENGTH = 160;
 
 export interface ChangelogEntry {
@@ -160,6 +162,58 @@ export function fragmentEntry({ path, section, text, migration }: Fragment): Cha
     throw new Error(`${path}: name the replacement with “Use X instead.”`);
   }
   return { type: section, component: heading[1]!, summary, pr: Number(reference[2]) };
+}
+
+const TITLE_SECTIONS: Readonly<Record<string, Section>> = {
+  feat: "Added",
+  fix: "Fixed",
+  perf: "Changed",
+  refactor: "Changed",
+  revert: "Changed",
+  chore: "Changed",
+  docs: "Changed",
+  test: "Changed",
+  ci: "Changed",
+  build: "Changed",
+  style: "Changed",
+  security: "Security",
+};
+
+function componentFromSourcePaths(paths: readonly string[]): string | undefined {
+  if (paths.length === 0) return undefined;
+  const names = new Set<string>();
+  for (const path of paths) {
+    const match =
+      /^src\/components\/([^/]+)\//.exec(path) ??
+      /^src\/styles\/components\/_([^/]+)\.scss$/.exec(path) ??
+      /^src\/styles\/elements\/_?([^/]+)\.scss$/.exec(path) ??
+      /^src\/elements\/([^/]+)\.ts$/.exec(path);
+    const name = match?.[1];
+    if (name && componentScopes.has(name)) names.add(componentScopes.get(name)!);
+  }
+  return names.size === 1 ? [...names][0] : "Components";
+}
+
+/** Derive a proposed `.changes/pr-<N>.md` draft from a conventional pull request title and changed `src/` paths. */
+export function fragmentFromPullRequestTitle(title: string, pr: number, srcPaths: readonly string[] = []): Fragment {
+  const trimmed = title.trim();
+  if (/[\r\n]/.test(trimmed)) throw new Error("the pull request title must be one line");
+  const match = /^([a-zA-Z]+)(?:\(([^()]+)\))?(!)?: (.+)$/.exec(trimmed);
+  if (!match) throw new Error(`title ${JSON.stringify(trimmed)} is not conventional (like "fix(menu): the menu reopens")`);
+  const type = match[1]!.toLowerCase();
+  if (!Object.hasOwn(TITLE_SECTIONS, type)) throw new Error(`title type ${JSON.stringify(type)} has no changelog section`);
+  if (!Number.isSafeInteger(pr) || pr <= 0) throw new Error(`pull request number ${JSON.stringify(pr)} is invalid`);
+  const scope = match[2]?.trim().toLowerCase();
+  const derivedComponent = (scope ? componentScopes.get(scope) : undefined) ?? componentFromSourcePaths(srcPaths);
+  if (!derivedComponent) throw new Error(`title scope ${JSON.stringify(scope ?? "")} is not a component and no changed src/ path names one`);
+  const section = match[3] ? "Changed" : TITLE_SECTIONS[type]!;
+  const suffix = ` (#${pr})`;
+  let summary = match[4]!.trim();
+  if (summary.endsWith(suffix)) summary = summary.slice(0, -suffix.length).trimEnd();
+  if (!summary) throw new Error("title summary is empty");
+  const fragment: Fragment = { path: `${FRAGMENT_DIR}/pr-${pr}.md`, section, text: `**${derivedComponent}**: ${summary}${suffix}` };
+  fragmentEntry(fragment);
+  return fragment;
 }
 
 const byPath = (a: Fragment, b: Fragment): number => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
@@ -395,26 +449,37 @@ export interface ChangeSet {
   mainSync?: MainSync;
 }
 
+export interface NoteDecision {
+  srcPaths: string[];
+  addedNotes: string[];
+  needsNote: boolean;
+}
+
+/** Shared PR diff decision: counts both rename paths, subtracts verified main imports, and treats only added notes as coverage. */
+export function diffNoteDecision(
+  changes: readonly Change[],
+  mainSync?: Pick<MainSync, "sourcePaths">,
+): NoteDecision {
+  const touched = touchedPaths(changes);
+  const srcPaths = [...new Set(touched.filter(path => path.startsWith("src/") && !mainSync?.sourcePaths.has(path)))].sort();
+  const addedNotes = changes.filter(change => isFragment(change.path) && change.status.startsWith("A")).map(change => change.path);
+  return { srcPaths, addedNotes, needsNote: srcPaths.length > 0 && addedNotes.length === 0 };
+}
+
 /** The rules a pull request's diff must satisfy. Returns one message per failure. */
 export function lintChanges({ branch, changes, fragments, mainSync }: ChangeSet): string[] {
   const errors: string[] = [];
-  // A rename touches both names: a move out of src/ still changed src code,
-  // and a move onto CHANGELOG.md is still a direct changelog edit.
+  // A rename touches both names: a move onto CHANGELOG.md is still a direct
+  // changelog edit, and moving a fragment away is still a deletion.
   const touched = touchedPaths(changes);
-  const added = changes.filter(change => change.status.startsWith("A"));
-  const fragmentsAdded = added.filter(change => isFragment(change.path));
   const removedFragment = changes.find(change =>
     (change.status.startsWith("D") && isFragment(change.path) && !mainSync?.consumedFragments.has(change.path)) ||
     (change.status.startsWith("R") && change.from !== undefined && isFragment(change.from)));
-  const needsFragment = touched.some(path => path.startsWith("src/") && !mainSync?.sourcePaths.has(path));
   const release = isReleaseBranch(branch);
 
   if (!release) {
     if (touched.includes("CHANGELOG.md") && !isChangelogStyleBranch(branch) && !mainSync?.allowChangelog) {
       errors.push("CHANGELOG.md: a pull request adds .changes/<slug>.md instead; only release/* branches edit CHANGELOG.md");
-    }
-    if (needsFragment && fragmentsAdded.length === 0) {
-      errors.push(`src/: a change under src/ needs one ${FRAGMENT_DIR}/<slug>.md fragment`);
     }
     if (removedFragment) {
       errors.push(`${removedFragment.from ?? removedFragment.path}: fragments are deleted by the release assembler, not by a pull request`);
@@ -678,13 +743,9 @@ async function verifyMainSync(
   return { allowChangelog: imported !== undefined, consumedFragments, ...sourceImports };
 }
 
-async function checkCommand(): Promise<void> {
-  const event = process.env.GITHUB_EVENT_NAME;
-  if (event !== undefined && event !== "pull_request") {
-    console.log(`changelog:check: ${event}; fragments are checked on pull requests only`);
-    return;
-  }
-  const base = process.env.CHANGELOG_BASE ?? "origin/main";
+async function inspectPullRequestDiff(defaultBase: string, defaultBaseRef?: string) {
+  const base = process.env.CHANGELOG_BASE ?? defaultBase;
+  const baseRef = process.env.CHANGELOG_BASE_REF ?? defaultBaseRef;
   const branch = process.env.GITHUB_HEAD_REF ?? (await git(["rev-parse", "--abbrev-ref", "HEAD"])).trim();
   const head = process.env.CHANGELOG_HEAD ?? "HEAD";
   // The pull request's own changes start at the merge base. Diffing the base
@@ -701,10 +762,23 @@ async function checkCommand(): Promise<void> {
   const declarations = (process.env.CHANGELOG_PR_BODY ?? "").split(/\r?\n/)
     .filter(line => line.startsWith(resolutionPrefix))
     .map(line => line.slice(resolutionPrefix.length));
-  const mainSync = process.env.CHANGELOG_BASE_REF === "next" && !isReleaseBranch(branch) &&
+  const mainSync = baseRef === "next" && !isReleaseBranch(branch) &&
       (changelogChanged || declarations.length > 0 || touched.some(path => path.startsWith("src/")))
     ? await verifyMainSync(base, head, changes, touched, declarations)
     : undefined;
+  const verified = typeof mainSync === "object" ? mainSync : undefined;
+  const decision = diffNoteDecision(changes, verified);
+  return { branch, head, changes, changelogChanged, resolutionPrefix, declarations, mainSync, verified, decision };
+}
+
+async function checkCommand(): Promise<void> {
+  const event = process.env.GITHUB_EVENT_NAME;
+  if (event !== undefined && event !== "pull_request") {
+    console.log(`changelog:check: ${event}; fragments are checked on pull requests only`);
+    return;
+  }
+  const { branch, head, changes, changelogChanged, resolutionPrefix, declarations, mainSync, verified, decision } =
+    await inspectPullRequestDiff("origin/main");
   const fragments = new Map<string, string>();
   for (const change of changes) {
     // Every fragment that exists after the change is parsed, so an edit to an
@@ -713,7 +787,6 @@ async function checkCommand(): Promise<void> {
       fragments.set(change.path, await git(["show", `${head}:${change.path}`]));
     }
   }
-  const verified = typeof mainSync === "object" ? mainSync : undefined;
   const errors = lintChanges({ branch, changes, fragments, mainSync: verified });
   if (changelogChanged && typeof mainSync === "string") {
     errors.push(`CHANGELOG.md: main release import rejected because ${mainSync}`);
@@ -723,7 +796,7 @@ async function checkCommand(): Promise<void> {
   for (const path of declarations) {
     if (!verified?.handResolved.has(path)) errors.push(`${resolutionPrefix}${path} does not name a hand-resolved source path`);
   }
-  const added = changes.filter(change => isFragment(change.path) && change.status.startsWith("A")).length;
+  const added = decision.addedNotes.length;
   if (!added && verified) {
     for (const path of verified.handResolved) {
       if (!verified.sourcePaths.has(path)) errors.push(`${path}: add a fragment or include "${resolutionPrefix}${path}" in the PR body`);
@@ -740,11 +813,52 @@ async function checkCommand(): Promise<void> {
     console.log(`changelog:check: release branch; ${changes.filter(change => change.path === "CHANGELOG.md").length} CHANGELOG.md change(s)`);
     return;
   }
+  if (decision.needsNote) {
+    console.log("changelog:check: notice: src/ change has no .changes/ note; a maintainer can draft .changes/pr-<N>.md before merge");
+    return;
+  }
   if (verified) {
     console.log(`changelog:check: verified main merge into next; ${added} fragment(s)`);
     return;
   }
-  console.log(`changelog:check: ${added} fragment(s); ${changes.some(change => change.path.startsWith("src/")) ? "src/ change has one" : "no src/ change"}`);
+  console.log(`changelog:check: ${added} fragment(s); ${decision.srcPaths.length > 0 ? "src/ change has one" : "no src/ change"}`);
+}
+
+async function draftCommand(rawNumber: string | undefined, rawTitle: string | undefined): Promise<void> {
+  const pr = rawNumber ? Number(rawNumber) : NaN;
+  const title = (rawTitle ?? process.env.CHANGELOG_PR_TITLE ?? "").trim();
+  if (!Number.isSafeInteger(pr) || pr <= 0) {
+    throw new Error("usage: bun run changelog:draft <pr-number> <title>");
+  }
+  const { branch, head, decision } = await inspectPullRequestDiff("origin/next", "next");
+  if (isReleaseBranch(branch)) {
+    console.log("changelog:draft: release branch; nothing written");
+    return;
+  }
+  if (decision.addedNotes.length > 0) {
+    for (const path of decision.addedNotes) {
+      fragmentEntry(parseFragment(path, await git(["show", `${head}:${path}`])));
+    }
+    console.log(`changelog:draft: valid new note already present (${decision.addedNotes.join(", ")}); nothing written`);
+    return;
+  }
+  if (!decision.needsNote) {
+    console.log("changelog:draft: no new src/ change needing a note; nothing written");
+    return;
+  }
+  const draft = fragmentFromPullRequestTitle(title, pr, decision.srcPaths);
+  const content = `Section: ${draft.section}\n\n${draft.text}\n`;
+  fragmentEntry(parseFragment(draft.path, content));
+  await mkdir(FRAGMENT_DIR, { recursive: true });
+  try {
+    await writeFile(draft.path, content, { flag: "wx" });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code === "EEXIST") {
+      throw new Error(`changelog:draft: ${draft.path} already exists; refusing to overwrite`);
+    }
+    throw error;
+  }
+  console.log(`changelog:draft: wrote ${draft.path}\n${content}`);
 }
 
 async function main(): Promise<void> {
@@ -763,7 +877,11 @@ async function main(): Promise<void> {
     await checkCommand();
     return;
   }
-  throw new Error("usage: bun run scripts/changelog-fragments.ts <assemble <version> <date>|json <version>|check>");
+  if (command === "draft") {
+    await draftCommand(args[0], args.length > 1 ? args.slice(1).join(" ") : undefined);
+    return;
+  }
+  throw new Error("usage: bun run scripts/changelog-fragments.ts <assemble <version> <date>|json <version>|check|draft <pr> <title>>");
 }
 
 if (import.meta.main) {
