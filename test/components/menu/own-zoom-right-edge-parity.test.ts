@@ -80,7 +80,10 @@ const positionCase = (
   posName: "left" | "middle" | "right",
   widthMode: "auto" | "100%",
   menuOwnZoom = "1",
+  geometry: { position?: string; naturalHeight?: number; openerTop?: number } = {},
 ): StyleValues => {
+  const naturalHeight = geometry.naturalHeight ?? NATURAL.height;
+  const openerTop = geometry.openerTop ?? OPENER_TOP;
   const hostRect = host.positioned
     ? rect(100, 50, (500 + host.border * 2) * host.zoom, (300 + host.border * 2) * host.zoom)
     : null;
@@ -116,14 +119,14 @@ const positionCase = (
         getBoundingClientRect: () => {
           const width = Number.isFinite(parseFloat(tempStyle.width)) ? parseFloat(tempStyle.width) : NATURAL.width;
           const maxHeight = parseFloat(tempStyle.maxHeight);
-          const height = Number.isFinite(maxHeight) ? Math.min(NATURAL.height, maxHeight) : NATURAL.height;
+          const height = Number.isFinite(maxHeight) ? Math.min(naturalHeight, maxHeight) : naturalHeight;
           return rect(0, 0, width * host.zoom * Number(menuOwnZoom), height * host.zoom * Number(menuOwnZoom));
         },
       };
     },
   };
   const opener: any = {
-    getBoundingClientRect: () => rect(OPENER_LEFT[posName]!, OPENER_TOP, OPENER_WIDTH, OPENER_HEIGHT),
+    getBoundingClientRect: () => rect(OPENER_LEFT[posName]!, openerTop, OPENER_WIDTH, OPENER_HEIGHT),
     closest: () => null,
     __computed: { direction: dir, zoom: "1" },
   };
@@ -140,7 +143,7 @@ const positionCase = (
 
   const config: any = { offset: 8, autoFlip: false, ...(widthMode === "100%" ? { width: "100%" } : {}) };
   const positioner = createPositioner({ getClass: (name: string) => `mtrl-${name}`, element: menu } as any, config);
-  positioner.positionElement(menu, opener, "bottom-start", false);
+  positioner.positionElement(menu, opener, geometry.position ?? "bottom-start", false);
   return {
     top: menuStyle.top ?? "",
     left: menuStyle.left ?? "",
@@ -227,6 +230,105 @@ const NEXT_39D2845AD: Record<string, string> = {
   "zoomed/rtl/right/100%": "134.49999999999997px|777px||75px|192px",
 };
 
+const TALL_SIDE_HOST: HostSpec = {
+  name: "zoomed-tall", positioned: true, zoom: 0.8, border: 5, scrollLeft: 0, scrollTop: 0,
+  overflow: "visible", overflowX: "visible", overflowY: "visible",
+};
+
+// Recorded from next 39d2845ad with the tall side geometry: 800x400 viewport,
+// 160x500 natural menu, opener top 48, right-start, zoomed host (0.8, 5px
+// border) and no menu's own zoom. top|left|right|width|maxHeight.
+const TALL_SIDE_NEXT_39D2845AD: Record<string, string> = {
+  "ltr/auto": "-7.5px|5px|||304px",
+  "ltr/100%": "-7.5px|5px||75px|304px",
+  "rtl/auto": "-7.5px|5px|||304px",
+  "rtl/100%": "-7.5px|5px||75px|304px",
+};
+
+// A submenu mounted under body while its config still names the parent menu's
+// scroller: host zoom 0.8, 5px border, scrollTop 90. With no submenu own zoom
+// next measures it in that scroller; with its own zoom 0.7 the real body mount
+// is used instead.
+const submenuCase = (menuOwnZoom = "1"): StyleValues => {
+  const hostZoom = 0.8;
+  const border = 5;
+  const scrollerRect = rect(40, 20, (620 + border * 2) * hostZoom, (320 + border * 2) * hostZoom);
+  const bodyChildren = new Set<object>();
+  const scrollerChildren = new Set<object>();
+  const body: any = {
+    children: bodyChildren,
+    appendChild(child: object) { bodyChildren.add(child); return child; },
+    removeChild(child: object) { bodyChildren.delete(child); return child; },
+  };
+  const menu: any = {};
+  const scroller: any = {
+    getBoundingClientRect: () => scrollerRect,
+    clientLeft: border,
+    clientTop: border,
+    clientWidth: 620,
+    clientHeight: 320,
+    scrollLeft: 0,
+    scrollTop: 90,
+    currentCSSZoom: hostZoom,
+    __computed: { direction: "ltr", zoom: String(hostZoom), overflow: "auto", overflowX: "auto", overflowY: "auto" },
+    children: scrollerChildren,
+    appendChild(child: object) { scrollerChildren.add(child); return child; },
+    removeChild(child: object) { scrollerChildren.delete(child); return child; },
+    contains: (node: unknown) => scrollerChildren.has(node as object),
+  };
+  const parentMenuRect = rect(120, 100, 160, 300);
+  const menuStyle: Record<string, any> = {};
+  Object.assign(menu, {
+    style: menuStyle,
+    classList: classList(),
+    parentElement: body,
+    offsetParent: body,
+    currentCSSZoom: Number(menuOwnZoom),
+    __computed: { direction: "ltr", zoom: menuOwnZoom, overflow: "visible", overflowX: "visible", overflowY: "visible" },
+    cloneNode: () => {
+      const tempStyle: Record<string, any> = { ...menuStyle };
+      const clone: any = {
+        style: tempStyle,
+        classList: classList(),
+        getBoundingClientRect: () => {
+          const inScroller = scrollerChildren.has(clone);
+          const zoom = (inScroller ? hostZoom : 1) * Number(menuOwnZoom);
+          const maxHeight = parseFloat(tempStyle.maxHeight);
+          const height = Number.isFinite(maxHeight) ? Math.min(NATURAL.height, maxHeight) : NATURAL.height;
+          return rect(0, 0, NATURAL.width * zoom, height * zoom);
+        },
+      };
+      return clone;
+    },
+  });
+  const opener: any = {
+    getBoundingClientRect: () => rect(160, 120, 100, 32),
+    closest: () => ({ getBoundingClientRect: () => parentMenuRect }),
+    __computed: { direction: "ltr", zoom: "1" },
+  };
+
+  (globalThis as any).window = { innerWidth: VIEWPORT.width, innerHeight: VIEWPORT.height, pageXOffset: 0, pageYOffset: 0 };
+  (globalThis as any).document = { documentElement: { scrollLeft: 0, scrollTop: 0 }, body };
+  (globalThis as any).getComputedStyle = (element: any) => ({
+    direction: element?.__computed?.direction ?? "ltr",
+    zoom: element?.__computed?.zoom ?? "1",
+    overflow: element?.__computed?.overflow ?? "visible",
+    overflowX: element?.__computed?.overflowX ?? "visible",
+    overflowY: element?.__computed?.overflowY ?? "visible",
+  });
+
+  const config: any = { container: scroller, offset: 0, autoFlip: false };
+  const positioner = createPositioner({ getClass: (name: string) => `mtrl-${name}`, element: menu } as any, config);
+  positioner.positionElement(menu, opener, "right-start", true);
+  return {
+    top: menuStyle.top ?? "",
+    left: menuStyle.left ?? "",
+    right: menuStyle.right ?? "",
+    width: menuStyle.width ?? "",
+    maxHeight: menuStyle.maxHeight ?? "",
+  };
+};
+
 describe("menu without its own zoom matches next 39d2845ad style values (#2307)", () => {
   test("top, left, right, width and maxHeight match next 39d2845ad for every host/edge/width", () => {
     const failures: string[] = [];
@@ -254,5 +356,31 @@ describe("menu without its own zoom matches next 39d2845ad style values (#2307)"
     expect(zoomed.right).toBe("");
     // The written left is in the menu's own pixels: left * 0.7 + width * 0.7 = 800 - 16.
     expect(parseFloat(zoomed.left) * 0.7 + NATURAL.width * 0.7).toBeCloseTo(784, 6);
+  });
+
+  test("tall side-menu cases match next 39d2845ad when only the host has zoom", () => {
+    const failures: string[] = [];
+    for (const dir of ["ltr", "rtl"] as const) {
+      for (const widthMode of ["auto", "100%"] as const) {
+        const key = `${dir}/${widthMode}`;
+        const value = positionCase(TALL_SIDE_HOST, dir, "left", widthMode, "1", {
+          position: "right-start", naturalHeight: 500, openerTop: 48,
+        });
+        const actual = `${value.top}|${value.left}|${value.right}|${value.width}|${value.maxHeight}`;
+        if (actual !== TALL_SIDE_NEXT_39D2845AD[key]) failures.push(`${key}: expected ${TALL_SIDE_NEXT_39D2845AD[key]}, got ${actual}`);
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+
+  test("submenu under body uses next's scroller measurement without own zoom and the real body mount with it", () => {
+    const plain = submenuCase("1");
+    expect(`${plain.top}|${plain.left}|${plain.right}`).toBe("210px|295px|");
+    const zoomed = submenuCase("0.7");
+    expect(zoomed.right).toBe("");
+    // Real body mount: right-start at parent menu right 280 / item top 120,
+    // divided by the submenu's own 0.7 zoom.
+    expect(parseFloat(zoomed.left)).toBeCloseTo(280 / 0.7, 6);
+    expect(parseFloat(zoomed.top)).toBeCloseTo(120 / 0.7, 6);
   });
 });
