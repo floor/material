@@ -1147,8 +1147,8 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
     const group = workflow.concurrency?.group ?? "";
     expect(group).toContain("github.run_id");
     expect(group).toContain("github.event.pull_request.number");
-    expect(group).toContain("github.event.action == 'opened' || github.event.action == 'synchronize'");
-    expect(group).toContain("github.run_id");
+    expect(group).toContain("github.event.action != 'edited' && github.event.action != 'reopened'");
+    expect(group).toContain("github.event.action != 'labeled' || github.event.label.name == 'full-ci'");
     expect(group).not.toContain("github.ref");
   });
 });

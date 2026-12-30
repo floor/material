@@ -1,13 +1,11 @@
 // test/build/ci-concurrency.test.ts
 //
-// Parsed .github/workflows/ci.yml: a push cancels the pull request group and
-// older-head runs outside it; a text edit and an unrelated label start no
-// jobs in their own run group; a full-ci label never shares a group with
-// another run of the same head. queue is absent.
+// Parsed .github/workflows/ci.yml concurrency: a new commit may cancel the
+// earlier run; opened and the full-ci label wait in the pull request group;
+// edited and reopened use their own run group, so nothing at the same commit
+// is cancelled or thrown away. A text edit starts no jobs and publishes no
+// check named ci-ok. queue is absent.
 import { describe, expect, test } from "bun:test";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { runInNewContext } from "node:vm";
 import { isIgnoredCiLabelRun } from "../../scripts/main-ci-proof";
 
@@ -20,9 +18,6 @@ interface Concurrency {
 interface Job {
   name?: string;
   if?: string;
-  needs?: string | string[];
-  permissions?: Record<string, string>;
-  steps: { name?: string; run?: string; env?: Record<string, string> }[];
 }
 
 interface PullRequestEvent {
@@ -219,14 +214,23 @@ describe("CI concurrency for pull request events", () => {
     expect(groupOf(run)).toBe("ci-run-90");
   });
 
-  test("labeled full-ci uses its own run group and does not cancel the run of the same commit", () => {
+  test("labeled waits and does not cancel the run of the same commit", () => {
     const fullCi = event("labeled", { label: "full-ci" });
     expect(cancelInProgress(fullCi)).toBe(false);
-    expect(groupOf(fullCi)).toBe("ci-run-90");
+    expect(groupOf(fullCi)).toBe("ci-pr-17");
 
     const unrelated = event("labeled", { label: "backport" });
     expect(cancelInProgress(unrelated)).toBe(false);
     expect(groupOf(unrelated)).toBe("ci-run-90");
+  });
+
+  test("a full-ci label shares the group with a push and is cancelled by it", () => {
+    const fullCi = event("labeled", { label: "full-ci" });
+    const push = event("synchronize");
+    expect(groupOf(fullCi)).toBe(groupOf(push));
+    expect(groupOf(fullCi)).toBe("ci-pr-17");
+    expect(cancelInProgress(fullCi)).toBe(false);
+    expect(cancelInProgress(push)).toBe(true);
   });
 
   test("queue is absent", () => {
@@ -234,7 +238,7 @@ describe("CI concurrency for pull request events", () => {
   });
 });
 
-describe("CI traps for a superseded or idle pull request run", () => {
+describe("CI text edit starts no jobs and publishes no ci-ok", () => {
   test("a text edit creates no check named ci-ok or check", () => {
     const text = event("edited");
     expect(jobName("ci-ok", text)).toBe("ci-ok (text ignored)");
@@ -259,17 +263,6 @@ describe("CI traps for a superseded or idle pull request run", () => {
     expect(groupOf(event("synchronize"))).toBe("ci-pr-17");
   });
 
-  test("a second full-ci label cannot cancel a waiting full-ci run of the same head", () => {
-    const first = event("labeled", { label: "full-ci", run_id: 90 });
-    const second = event("labeled", { label: "full-ci", run_id: 91 });
-    expect(cancelInProgress(first)).toBe(false);
-    expect(cancelInProgress(second)).toBe(false);
-    expect(groupOf(first)).toBe("ci-run-90");
-    expect(groupOf(second)).toBe("ci-run-91");
-    expect(groupOf(first)).not.toBe(groupOf(event("opened")));
-    expect(groupOf(second)).not.toBe(groupOf(first));
-  });
-
   test("readers on main skip a text-edit run and review-current does not pick a CI run", async () => {
     const text = event("edited");
     const title = displayTitle(text);
@@ -292,72 +285,6 @@ describe("CI traps for a superseded or idle pull request run", () => {
       expect(source).not.toContain("actions/runs");
       expect(source).not.toContain("workflow_runs");
       expect(source).not.toContain("ci.yml/runs");
-    }
-  });
-});
-
-describe("CI stops older-head runs of the same pull request", () => {
-  test("synchronize cancels older heads and leaves the same head, other pull requests, and finished runs", async () => {
-    const job = workflow.jobs["stop-superseded"];
-    expect(job?.if).toBe("github.event_name == 'pull_request' && github.event.action == 'synchronize'");
-    expect(job?.permissions).toEqual({ actions: "write", contents: "read" });
-    expect([workflow.jobs["ci-ok"]?.needs].flat()).toContain("stop-superseded");
-    const script = job?.steps[0]?.run;
-    if (!script) throw new Error("stop-superseded must cancel older-head runs");
-
-    const head = "a".repeat(40);
-    const older = "b".repeat(40);
-    const runs = {
-      workflow_runs: [
-        { id: 1, status: "in_progress", head_sha: older, head_branch: "feat", head_repository: { id: 9 }, pull_requests: [{ number: 17 }] },
-        { id: 2, status: "in_progress", head_sha: head, head_branch: "feat", head_repository: { id: 9 }, pull_requests: [{ number: 17 }] },
-        { id: 3, status: "queued", head_sha: older, head_branch: "other", head_repository: { id: 9 }, pull_requests: [{ number: 18 }] },
-        { id: 4, status: "completed", head_sha: older, head_branch: "feat", head_repository: { id: 9 }, pull_requests: [{ number: 17 }] },
-        { id: 5, status: "waiting", head_sha: older, head_branch: "feat", head_repository: { id: 8 }, pull_requests: [] },
-        { id: 90, status: "in_progress", head_sha: head, head_branch: "feat", head_repository: { id: 9 }, pull_requests: [{ number: 17 }] },
-      ],
-    };
-    const dir = await mkdtemp(join(tmpdir(), "ci-stop-"));
-    const logFile = join(dir, "gh.log");
-    try {
-      await writeFile(logFile, "");
-      const child = Bun.spawnSync(["bash", "-c", `
-        gh() {
-          printf '%s\\n' "$*" >> "$GH_LOG"
-          case "$*" in
-            *"/ci.yml/runs"*)
-              printf '%s\\n' "$RUNS" | jq -r '.workflow_runs[] | [.id, .status, .head_sha, .head_branch, (.head_repository.id // 0), ([.pull_requests[].number] | join(","))] | @tsv'
-              ;;
-            *"/cancel") return 0 ;;
-            *) printf 'completed\\n' ;;
-          esac
-        }
-        ${script}
-      `], {
-        env: {
-          ...process.env,
-          GH_LOG: logFile,
-          RUNS: JSON.stringify(runs),
-          GITHUB_REPOSITORY: "owner/library",
-          GITHUB_RUN_ID: "90",
-          PR_HEAD_SHA: head,
-          PR_NUMBER: "17",
-          HEAD_REF: "feat",
-          HEAD_REPO_ID: "8",
-        },
-        stdout: "pipe",
-        stderr: "pipe",
-      });
-      expect(child.exitCode, child.stderr.toString()).toBe(0);
-      const log = await readFile(logFile, "utf8");
-      expect(log).toContain("/actions/runs/1/cancel");
-      expect(log).toContain("/actions/runs/5/cancel");
-      expect(log).not.toContain("/actions/runs/2/cancel");
-      expect(log).not.toContain("/actions/runs/3/cancel");
-      expect(log).not.toContain("/actions/runs/4/cancel");
-      expect(log).not.toContain("/actions/runs/90/cancel");
-    } finally {
-      await rm(dir, { recursive: true, force: true });
     }
   });
 });
