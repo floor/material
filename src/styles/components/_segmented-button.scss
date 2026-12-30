@@ -191,6 +191,64 @@ $segment: "#{$component}__segment";
     }
   }
 
+  @include m.high-contrast {
+    .#{$segment} {
+      &::before {
+        border-color: CanvasText;
+      }
+
+      &::after {
+        box-sizing: border-box;
+        background-color: transparent;
+        opacity: 0;
+        transition: none;
+      }
+
+      &:not(:disabled) {
+        @media (hover: hover) and (pointer: fine) {
+          &:hover::after {
+            opacity: 1;
+            border: 2px solid Highlight;
+          }
+        }
+
+        &:active::after {
+          opacity: 1;
+          border: 3px solid Highlight;
+        }
+      }
+
+      &:disabled {
+        color: GrayText;
+
+        &::before {
+          border-color: GrayText;
+        }
+      }
+    }
+
+    .#{$segment}--selected:not(:disabled) {
+      color: HighlightText;
+
+      &::before {
+        background-color: Highlight;
+        border-color: Highlight;
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        &:hover::after {
+          opacity: 1;
+          border: 2px solid HighlightText;
+        }
+      }
+
+      &:active::after {
+        opacity: 1;
+        border: 3px solid HighlightText;
+      }
+    }
+  }
+
   // The content: 12dp from the segment's outer edge, as Compose measures
   // ContentPadding with the outline drawn inside it (Modifier.border takes no
   // layout space); 8dp between the icon or checkmark and the label
