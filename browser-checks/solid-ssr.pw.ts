@@ -137,7 +137,7 @@ const bundle = async (entry: string, target: "browser" | "bun"): Promise<string>
 let html: string;
 let scrollFieldHtml = "";
 let head: string;
-let renderScenario: (shape: Shape, mode: "async" | "stream") => Promise<{ html: string; fetches: number; children: number }>;
+let renderScenario: (shape: Shape, mode: "async" | "stream") => Promise<{ html: string; shell?: string; fetches: number; children: number }>;
 let client: string;
 let asyncClient: string;
 let scenarioHTML = "";
@@ -206,17 +206,26 @@ export const renderScrollField = (): string => renderToString(() => <ScrollField
 export const hydrationScript = (): string => generateHydrationScript();
 export const renderScenario = async (shape: Shape, mode: "async" | "stream") => {
   counts.fetches = counts.children = 0;
-  const app = () => <AsyncApp shape={shape} />;
+  const shellWritten = mode === "stream" ? Promise.withResolvers<void>() : undefined;
+  const app = () => <AsyncApp shape={shape} shellWritten={shellWritten?.promise} />;
+  let shell: string | undefined;
   const html = mode === "async"
     ? await renderToStringAsync(app, { timeoutMs: 2500 })
     : await new Promise<string>((resolve, reject) => {
       let output = "";
       renderToStream(app, { onError: reject }).pipe({
-        write(chunk: string) { output += chunk; },
+        write(chunk: string) {
+          if (shell === undefined) {
+            shell = chunk;
+            // Keep the resource pending until the renderer writes the shell.
+            shellWritten?.resolve();
+          }
+          output += chunk;
+        },
         end() { resolve(output); },
       });
     });
-  return { html, ...counts };
+  return { html, shell, ...counts };
 };
 `);
   await Bun.write(join(dir, "client.tsx"), `import { hydrate } from "solid-js/web";
@@ -407,7 +416,7 @@ test("solid ssr", async ({ launch }) => {
           assert.equal(result.fetches, 1, `${name}: fetcher runs once`);
           assert.match(scenarioHTML, /<template shadowrootmode="open"/, `${name}: declarative template missing`);
           assert.match(scenarioHTML, /loaded/, `${name}: resolved resource missing`);
-          if (mode === "stream" && shape !== "F") assert.match(scenarioHTML, /pending/, `${name}: streamed the pending shell`);
+          if (mode === "stream" && shape !== "F") assert.match(result.shell ?? "", /pending/, `${name}: streamed the pending shell`);
           // F has no boundary to re-render its unresolved light DOM; Solid still
           // serializes the resource for hydration. The other shapes re-render once.
           assert.equal(result.children, shape === "D" ? 0 : shape === "F" ? 1 : 2, `${name}: no duplicate child render`);
