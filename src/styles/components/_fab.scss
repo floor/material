@@ -58,14 +58,6 @@ $component: '#{base.$prefix}-fab';
   &:focus-visible {
     @include m.focus-ring($wrap: false);
   }
-
-  @include m.high-contrast {
-    // The open list menu trigger already paints an overlay with its own focus ring.
-    $menu: '#{base.$prefix}-fab-menu';
-    &:not(:focus-visible, :disabled, [aria-disabled="true"], .#{$component}--disabled, .#{$menu}--list.#{$menu}--open .#{$menu}__fab) {
-      @include m.high-contrast-edge;
-    }
-  }
   
   // Default FAB size (56dp)
   width: 56px;
@@ -221,6 +213,41 @@ $component: '#{base.$prefix}-fab';
 
     &.#{$component}--lowered {
       background-color: t.color('surface-container-low');
+    }
+  }
+
+  @include m.high-contrast {
+    // The open list menu trigger already paints an overlay with its own focus ring.
+    $menu: '#{base.$prefix}-fab-menu';
+    &:not(:disabled, [aria-disabled="true"], .#{$component}--disabled) {
+      &:not(:focus-visible, .#{$menu}--list.#{$menu}--open .#{$menu}__fab) {
+        @include m.high-contrast-edge;
+      }
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        box-sizing: border-box;
+        background-color: transparent;
+        opacity: 0;
+        transition: none;
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        &:hover::before {
+          opacity: 1;
+          border: 2px solid Highlight;
+        }
+      }
+
+      &:active::before,
+      &.#{$component}--active::before {
+        opacity: 1;
+        border: 3px solid Highlight;
+      }
     }
   }
 
