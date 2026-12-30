@@ -13,13 +13,14 @@ type Mtrl = {
   createDatePicker: (config: DatePickerConfig) => DatePickerComponent;
   createTimePicker: (config: TimePickerConfig) => TimePickerComponent;
 };
-type KeyTrace = { type: string; key: string; keyCode: number; isComposing: boolean; trusted: boolean; target: string };
+type KeyTrace = { type: string; key?: string; keyCode?: number; isComposing?: boolean; trusted: boolean; target: string };
 type Fixture = Window & {
   mtrl: Mtrl;
   __date?: DatePickerComponent;
   __time?: TimePickerComponent;
   __events?: string[];
   __trace?: KeyTrace[];
+  __submits?: number;
 };
 type DateConfig = DatePickerConfig & { variant: "docked" | "modal" | "modal-input" | "fullscreen"; selectionMode?: "single" | "range" };
 type DateSnapshot = {
@@ -67,6 +68,9 @@ async function installTrace(page: Page) {
         });
       }, true);
     }
+    document.addEventListener("compositionend", (event) => {
+      w.__trace!.push({ type: "compositionend", trusted: event.isTrusted, target: name(event.target) });
+    }, true);
   });
 }
 
@@ -130,13 +134,20 @@ async function mountTime(page: Page) {
     mount.replaceChildren();
     w.__events = [];
     w.__trace = [];
+    w.__submits = 0;
+    const form = document.createElement("form");
+    form.addEventListener("submit", (event) => { event.preventDefault(); w.__submits = (w.__submits ?? 0) + 1; });
+    const submit = document.createElement("button"); submit.type = "submit"; submit.tabIndex = -1; submit.textContent = "Submit";
+    const host = document.createElement("div");
+    form.append(submit, host);
+    mount.append(form);
     const picker = w.mtrl.createTimePicker({ type: "input", value: "09:30" } as TimePickerConfig);
     picker.on("input", () => w.__events!.push("input"));
     picker.on("change", () => w.__events!.push("change"));
     picker.on("open", () => w.__events!.push("open"));
     picker.on("close", () => w.__events!.push("close"));
     w.__time = picker;
-    mount.append(picker.element);
+    host.append(picker.element);
     picker.open();
     picker.dialogElement.querySelector<HTMLInputElement>(".mtrl-time-picker__hours")!.focus();
   });
@@ -283,12 +294,43 @@ test("Date picker and time picker leave composing Enter, Escape, and arrows to t
           await session.send("Input.imeSetComposition", { text: "12", selectionStart: 2, selectionEnd: 2 });
           await page.waitForTimeout(30);
           const before = await readTime(page);
-          await page.keyboard.press(item.key);
+          if (item.key === "Enter") {
+            // Real composition order: composing keydown, compositionend, plain keyup.
+            await page.keyboard.down("Enter");
+            await page.waitForTimeout(20);
+            await session.send("Input.insertText", { text: "12" });
+            await page.waitForTimeout(20);
+            await page.keyboard.up("Enter");
+          } else {
+            await page.keyboard.press(item.key);
+          }
           await page.waitForTimeout(60);
           const after = await readTime(page);
           const trace = await page.evaluate(() => (window as unknown as Fixture).__trace!.splice(0));
           const diffs = blockedTimeDiff(before, after);
-          diffs.push(...traceDiff(trace, item.key));
+          if (item.key === "Enter") {
+            const select = trace.filter(entry =>
+              (entry.type === "keydown" || entry.type === "keyup") && entry.key === "Enter"
+              || entry.type === "compositionend");
+            const order = select.map(entry => entry.type === "compositionend"
+              ? `compositionend:${entry.target}`
+              : `${entry.type}:${entry.isComposing ? "composing" : "plain"}:${entry.trusted ? "trusted" : "untrusted"}:${entry.target}`);
+            if (JSON.stringify(order) !== JSON.stringify([
+              "keydown:composing:trusted:time:hour",
+              "compositionend:time:hour",
+              "keyup:plain:trusted:time:hour",
+            ])) diffs.push(`event order:${JSON.stringify(order)}`);
+            const submits = await page.evaluate(() => (window as unknown as Fixture).__submits ?? 0);
+            if (submits !== 0) diffs.push(`form submits after composing Enter:${submits}`);
+            await page.keyboard.press("Enter");
+            await page.waitForTimeout(60);
+            const afterNormal = await readTime(page);
+            if (afterNormal.active !== "time:minute") diffs.push(`next normal Enter focus:${afterNormal.active}`);
+            const submitsAfter = await page.evaluate(() => (window as unknown as Fixture).__submits ?? 0);
+            if (submitsAfter !== 0) diffs.push(`form submits after normal Enter:${submitsAfter}`);
+          } else {
+            diffs.push(...traceDiff(trace, item.key));
+          }
           return diffs;
         });
       }
@@ -317,5 +359,8 @@ test("Date picker and time picker leave composing Enter, Escape, and arrows to t
     await harness.close();
   }
   console.log(`PICKER_IME_TOTAL total=${total} pass=${total - failures.length} fail=${failures.length}`);
+  const submits = await harness.page.evaluate(() => (window as unknown as Fixture).__submits ?? 0);
+  console.log(`PICKER_IME_SUBMITS ${submits}`);
+  assert.equal(submits, 0, "Enter in the picker form must not submit the form");
   assert.equal(failures.length, 0, failures.join("\n"));
 });
