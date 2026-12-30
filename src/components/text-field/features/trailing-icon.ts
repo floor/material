@@ -193,9 +193,7 @@ export const withTrailingIcon = <T extends TrailingIconConfig & object>(config: 
         fieldOf(component).appendChild(element);
       }
       component.element.classList.add(`${PREFIX}-${NAME}--with-trailing-icon`);
-      if (component.input) {
-        component.input.classList.add(`${PREFIX}-${NAME}__input--with-trailing-icon`);
-      }
+      if (component.input) component.input.classList.add(`${PREFIX}-${NAME}__input--with-trailing-icon`);
       slot = element;
       return element;
     };
@@ -207,9 +205,7 @@ export const withTrailingIcon = <T extends TrailingIconConfig & object>(config: 
       // that was no longer in the document and nothing appeared.
       slot = null;
       component.element.classList.remove(`${PREFIX}-${NAME}--with-trailing-icon`);
-      if (component.input) {
-        component.input.classList.remove(`${PREFIX}-${NAME}__input--with-trailing-icon`);
-      }
+      if (component.input) component.input.classList.remove(`${PREFIX}-${NAME}__input--with-trailing-icon`);
     };
 
     const directionalClass = `${PREFIX}-icon--directional`;

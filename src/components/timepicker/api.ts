@@ -18,6 +18,7 @@ import type { ElementComponent } from '../../core/compose/component';
 import { compat } from '../../compat/hooks';
 import { setFormValue } from '../../core/dom/form-value';
 import { createFocusTrap } from '../../core/dom/focus';
+import { isImeComposing } from '../../core/dom/ime';
 import { onModalEscape, type ModalEscape } from '../../core/dom/layer';
 
 interface ApiOptions {
@@ -468,6 +469,7 @@ export const createTimePickerAPI = (
   // The dialog is in the component's element, which can sit in a form: Enter
   // in its fields moves between them and must not submit that form.
   dialog.addEventListener('keydown', (event) => {
+    if (isImeComposing(event)) return;
     if (event.key === 'Enter' && event.target instanceof HTMLInputElement) event.preventDefault();
   });
 
