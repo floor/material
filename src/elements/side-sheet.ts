@@ -27,6 +27,7 @@
 
 import createSideSheet from "../components/side-sheet";
 import type { SideSheetComponent, SideSheetConfig } from "../components/side-sheet/types";
+import { PREFIX } from "../core/config";
 import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 import { headlineSlot, setHeadline, setSheetOpen, sheetSetup, syncSheet, type SheetParts } from "./sheet";
 
@@ -74,7 +75,12 @@ const sideSheetSpec = {
   slots: ["headline"] as const,
   create: (config) => create(config as SideSheetElementConfig),
   styles: ["icon-button", "side-sheet"],
-  hostStyles: ":host{display:contents}",
+  get hostStyles(): string {
+    const sheet = `.${PREFIX}-side-sheet`;
+    return `:host{display:contents}` +
+      `:host(:not(:defined)) ${sheet}--end:not(${sheet}--open):not(${sheet}--detached) ${sheet}__container{transform:none;inset-inline-end:calc(-1 * var(--${PREFIX}-side-sheet-width,256px))}` +
+      `:host(:not(:defined)) ${sheet}--start:not(${sheet}--open):not(${sheet}--detached) ${sheet}__container{transform:none;inset-inline-start:calc(-1 * var(--${PREFIX}-side-sheet-width,256px))}`;
+  },
   attributes: {
     open: { type: "boolean", update: (c, v) => setSheetOpen(c, !!v) },
     modal: { type: "boolean", config: "modal" },
