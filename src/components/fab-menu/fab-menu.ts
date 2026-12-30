@@ -193,7 +193,7 @@ export const composeFabMenu = (
   // What the last open() of the menu presentation was called with
   let asked: [Event | undefined, "mouse" | "keyboard"] = [undefined, "keyboard"];
 
-  const pendingKeys = createPendingMenuKeys(button, event => close(event));
+  const pendingKeys = createPendingMenuKeys(button, event => close(event), { getPopup: () => menu?.element });
   const setOpened = (next: boolean) => {
     if (next === opened) return;
     opened = next;

@@ -79,6 +79,10 @@ export const withDrag = () => <C extends DragComponent>(component: C) => {
     style.maxHeight = `${next <= span ? full - next : peek}px`;
     style.transform = `translateY(${next <= span ? 0 : next - span}px)`;
   };
+  const isSheetTransition = (animation: Animation): animation is CSSTransition => {
+    const property = (animation as Partial<CSSTransition>).transitionProperty;
+    return property === "transform" || property === "max-height";
+  };
   const clear = (): void => { style.transition = style.maxHeight = style.transform = ""; };
   const settle = (next: BottomSheetState, token: number): void => {
     void node.offsetHeight;
@@ -89,10 +93,12 @@ export const withDrag = () => <C extends DragComponent>(component: C) => {
       if (reduced || next !== HIDDEN) { style.maxHeight = ""; return; }
       requestAnimationFrame(() => {
         if (token !== gesture) return;
-        const pending = (node.getAnimations?.() ?? []).filter((animation) => animation.playState === "running");
+        const pending = (node.getAnimations?.() ?? []).filter(
+          (animation) => isSheetTransition(animation) && animation.playState === "running",
+        );
         const drop = (): void => { if (token === gesture) style.maxHeight = ""; };
         if (!pending.length) drop();
-        else void Promise.all(pending.map((animation) => animation.finished.then(drop, drop)));
+        else void Promise.all(pending.map((animation) => animation.finished.then(() => {}, () => {}))).then(drop);
       });
     });
   };
@@ -131,7 +137,7 @@ export const withDrag = () => <C extends DragComponent>(component: C) => {
     gesture += 1; dragging = true;
     const seen = node.getBoundingClientRect();
     const rootBox = root.getBoundingClientRect();
-    for (const animation of node.getAnimations?.() ?? []) animation.cancel();
+    for (const animation of (node.getAnimations?.() ?? []).filter(isSheetTransition)) animation.cancel();
     style.transition = "none";
     const heightOf = (value: string): number => { style.maxHeight = value; return node.getBoundingClientRect().height; };
     full = heightOf("100%");

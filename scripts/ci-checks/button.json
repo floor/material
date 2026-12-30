@@ -1,5 +1,7 @@
 {
   "checks": [
+    "a11y-name-role-e:check",
+    "a18-card-actions:check",
     "button-disabled-container:check",
     "button-part-position:check",
     "button-profile:check",
@@ -12,6 +14,7 @@
     "spring-tokens:check",
     "toolbar-collapse-label:check",
     "toolbar-vibrant-selected-button:check",
+    "undefined-defaults:check",
     "upgrade-focus-rest:check"
   ]
 }

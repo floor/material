@@ -31,6 +31,278 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.22] - 2026-12-29
+
+#### Thanks to our contributors
+
+- **@Beehtrix** — normalizes unknown initial `shape` to `flat` and keeps the `mtrl-progress--wavy` class in sync on live updates (#2406)
+
+### Fixed
+
+- **Progress**: An unknown initial `shape` normalizes to `flat`, and `setShape()` keeps the `mtrl-progress--wavy` class in sync. (#2406)
+- **Dialog**: The browser check of the divider lines waits until the dialog is visible. The published package is unchanged. (#2484)
+
+## [3.23.21] - 2026-12-29
+
+### Fixed
+
+- **Components**: A merged pull request that waits for its patch release no longer shows a failed check. The published package is unchanged. (#2503)
+
+## [3.23.20] - 2026-12-29
+
+#### Thanks to our contributors
+
+- **@imanhaikal** — removes `aria-label` on `<m-button>` and `<m-icon-button>` when cleared (#2408)
+
+### Fixed
+
+- **Button**: Clearing `aria-label` on `<m-button>` or `<m-icon-button>` now removes the attribute instead of leaving it empty. (#2408)
+
+## [3.23.19] - 2026-12-29
+
+#### Thanks to our contributors
+
+- **@Murtuza-Chawala** — keeps an indeterminate progress indicator free of a numeric accessibility value (#2363)
+
+### Fixed
+
+- **Progress**: Updating an indeterminate indicator no longer exposes a numeric accessibility value. (#2363)
+
+## [3.23.18] - 2026-12-29
+
+### Fixed
+
+- **Components**: In Solid, `data-*`, `aria-*` and other hyphenated names on a component now reach the element as attributes. (#2462)
+
+## [3.23.17] - 2026-12-29
+
+#### Thanks to our contributors
+
+A warm thank you to the people whose fixes, tests and measurements against the Material Design specs have shaped `material`:
+
+- **@chenxiaokeng666-prog** — dialog scrim dismissal test coverage (#1010)
+- **@Harshitranjan07** — measured the bottom app bar's corners against the spec (#1284)
+- **@jay23606** — fixes and tests across date picker, toolbar, chips, carousel, menu, select, sheets, icon button, tabs and spec checks (#1024, #1025, #1110, #1111, #1112, #1506, #1578, #1579, #1583, #1586, #1596, #1599)
+- **@kartikbhai23** — measured the default FAB's corners against the spec (#1297)
+- **@kumarayush08740-rgb** — spec checks for the date picker, floating toolbar and dialog (#1886, #1887, #1888)
+- **@luckey8031** — measured the loading indicator's corners against the spec (#1863, ships in 3.24.0)
+- **@mikhno351** — Windows declaration path handling and `shapeClip`/`polygonClip` shape helpers (#1995, #1999)
+- **@mir-ashiq** — radio, search, and dialog test coverage plus dialog headline colour measurement (#1014, #1015, #1021, #1029)
+- **@Murtuza-Chawala** — progress and divider fixes, loading indicator tests and README links (#2375, #2378, #2381, #2382, ships in upcoming releases)
+- **@NginxL** — made the tooltip's `zIndex` option work, and tests for tabs, toolbar and menu options (#916, #917, #918, #919)
+- **@TariQMah** — measured the large badge's label font against the spec (#1756)
+- **@vuloc080611** — snackbar, dialog, navigation rail, drawer, and time picker tests plus spec checks for the bottom app bar and segmented buttons (#1701, #1705, #1706, #1740, #1741, #1757, #1758)
+
+### Fixed
+
+- **SSR**: Solid and React preserve edits to text fields, checkboxes and selects during hydration. Later app writes still apply. (#2358)
+- **Text field**: Svelte hydration keeps edits made before mounting, including text and caret position, and updates the binding. (#2355)
+- **Text field**: Vue keeps text and the caret through hydration and updates the bound model once. (#2357)
+
+### Changed
+
+- **Components**: Contributor workflows, tests and release tooling were updated; apart from the README, only the fixes change the package. (#2441)
+
+## [3.23.16] - 2026-12-28
+
+### Changed
+
+- **Components**: Svelte wrappers without named slots ship less code and preserve their server-rendered markup. (#2353)
+
+### Fixed
+
+- **Date picker**: Keep docked calendar open and focused when `ArrowDown` follows typed `Enter` instead of re-committing on blur and closing. (#2340)
+- **Date picker**: Hide the focus indicator on pointer opens in WebKit and restore it on keyboard input. (#1468)
+- **Date picker**: Emit `open` on `<dialog>` and `aria-expanded="true"` on the trigger when server-rendering `<m-datepicker variant="docked" open>`. (#2339)
+- **Components**: Defaults still apply when an option is explicitly `undefined`, so optional values can be passed through unchanged. (#1458)
+- **Navigation drawer**: Collapsible section rows grow and shrink from the header with the menu's scale and fade again, as in 3.23.10, without a gap. (#2349)
+- **Menu**: Keep disabled menu items and select options free of hover and pressed state layers and shape morphs while preserving keyboard focus layers. (#2344)
+- **Time picker**: OK respects a listener clearing the value without firing a second change. (#2337)
+- **Time picker**: Empty dialogs open with the current time adjusted to the allowed range and steps. The value stays empty until OK. (#2338)
+
+## [3.23.15] - 2026-12-27
+
+### Fixed
+
+- **Scroll field**: Honour `--mtrl-scroll-field-padding-inline` at every size (`small`, `medium`, `large`) for both the class and the element. (#2333)
+- **Time picker**: Commit inline choices before emitting `input` so listeners, getters, and form data already read the new time. (#2336)
+
+## [3.23.14] - 2026-12-27
+
+### Fixed
+
+- **Scroll field**: Server-rendered rows keep their spacing when a time picker or scroll field upgrades. (#2332)
+- **Time picker**: Inline AM/PM and mode controls align with the fields, with 8 px gaps and 48 px touch targets. (#2327)
+
+## [3.23.13] - 2026-12-27
+
+### Fixed
+
+- **Button group**: Selected-only labels with multiple parts stay on one line and expand in step with the button padding and gap. (#2321)
+- **Menu**: Placement and matched width follow the menu's zoom when it differs from its opener's. (#2298)
+- **Menu**: Menus keep navigation keys pressed while opening. During opening, Enter or Space selects only after navigation or type-ahead. (#2322)
+- **Navigation rail**: The menu button keeps and holds its ripple wave when expanding or collapsing the rail. (#2299)
+- **Scroll field**: React, Vue, Solid and Svelte keep the requested value when the choices and value arrive together. (#2305)
+- **Search**: Full-screen search updates the header height and corners as it opens and closes, so the input moves directly to its final position. (#2303)
+- **Select**: Submenu selects queue and replay keyboard navigation keys pressed while the menu is opening. (#2309)
+- **Slider**: Keep the centered track fill anchored at the midpoint and clear of the handle while it settles across the center. (#2312)
+- **Slider**: Show the stop marker only at the inactive end of a standard continuous slider. (#2308)
+- **Slider**: Apply the Material 3 selected tick colours in enabled and disabled states. (#2310)
+- **Slider**: Apply both values when a range moves up in any wrapper. Honour new values when Svelte changes bounds or switches range mode. (#2306)
+- **Time picker**: The dial/keyboard toggle button keeps its ripple wave when switching between picker modes. (#2302)
+
+## [3.23.12] - 2026-12-27
+
+### Fixed
+
+- **List**: Trailing `m-checkbox` and `m-switch` keep their own checked state and change events in single or non-selectable lists. (#2318)
+- **List**: Stopping a button click inside a row no longer silences later `activate` and `change` events. (#2319)
+
+## [3.23.11] - 2026-12-26
+
+### Fixed
+
+- **Button group**: Selected-only labels animate to their actual text width, in step with the button padding and gap. (#2293)
+- **Navigation drawer**: Opening scrim dimming now fades in 250 ms instead of 450 ms (no visible overshoot; opacity stops at 1). (#2295)
+- **Navigation drawer**: Collapsible sections reveal their rows in step with the panel height. (#2294)
+- **Extended FAB**: Entrance animation uses emphasized decelerate instead of CSS `ease`, and expand uses `cubic-bezier(0, 0, 0, 1)`. (#2295)
+- **List**: A trailing `<m-checkbox>` or `<m-switch>` element in a row takes part in the row's selection and takes the row's name. (#2288)
+- **List**: Refreshing list rows preserves the focus of existing row controls. (#2283)
+- **Side sheet**: Opening scrim dimming now fades in 250 ms instead of 450 ms (no visible overshoot; opacity stops at 1). (#2295)
+
+## [3.23.10] - 2026-12-26
+
+### Fixed
+
+- **Bottom sheet**: Opening and closing are one spring; expanding and collapsing run the full spring to the content's real height. (#2292)
+- **Top app bar**: On scroll, the bar separates by its colour alone, with no drop shadow, as Material describes. (#2296)
+
+## [3.23.9] - 2026-12-26
+
+### Fixed
+
+- **Scaffold**: Standard `<m-drawer>` in a leading or trailing slot fills the region height like `<m-navigation-drawer>`. (#2271)
+
+## [3.23.8] - 2026-12-25
+
+### Fixed
+
+- **Navigation drawer**: Dock, corners, slide and overshoot guard follow the nearest direction in RTL. (#2268)
+- **Components**: The tabs, drawer and search 1px lines stay even at fractional zoom and keep user height, background and border overrides. (#2266)
+- **Components**: Fade native scrims for modal sheets, the drawer, the navigation rail, and docked search. (#2264)
+
+## [3.23.7] - 2026-12-25
+
+### Fixed
+
+- **Time picker**: Use the dialog’s scrim timing when opening and closing the time and date pickers. (#2261)
+- **Scroll field**: Opening or focusing a scroll field or scroll time picker by mouse, touch or script no longer shows the keyboard focus ring. (#2263)
+- **Dialog**: Paint header and footer dividers at the same thickness at fractional zoom. (#2257)
+- **Scaffold**: A centred `<m-app-bar>` in a split layout pane bar is centred on its bar, as the factory bar is. (#2258)
+- **Scaffold**: An app bar nested in a factory scaffold top or bottom bar keeps its outside absolute position and z-index. (#2260)
+
+## [3.23.6] - 2026-12-25
+
+### Fixed
+
+- **Search**: Updated suggestion match highlighting in place as the query changes without resetting the highlighted row. (#2250)
+- **Components**: Closed docked-edge overshoot seams on modal bottom sheets and Chromium/Firefox modal drawers; a faint trace stays on WebKit drawers. (#2251)
+- **Scaffold**: Kept factory top and bottom app bars in flow when using `dist/styles.css` with `dist/styles/scaffold.css`. (#2254)
+
+## [3.23.5] - 2026-12-25
+
+### Fixed
+
+- **Side sheet**: Round all four corners of docked modal side sheets to CornerLarge (16px) with clear outer corner cut-outs (#2249)
+
+## [3.23.4] - 2026-12-25
+
+### Fixed
+
+- **Tabs**: Centre text and badges together, size the primary indicator to both, and truncate long labels in narrow fixed tabs. (#2245)
+- **Scaffold**: fill leading and trailing height for slotted `<m-navigation-rail>` and standard `<m-navigation-drawer>` elements (#2244)
+
+## [3.23.3] - 2026-12-25
+
+### Fixed
+
+- **Components**: Clarified how opt-in m- styles work with elements and factories. (#2016)
+
+## [3.23.2] - 2026-12-24
+
+### Fixed
+
+- **Scaffold**: Back brings the list in from the start in compact list-detail layouts, mirrored in RTL. (#2215)
+
+## [3.23.1] - 2026-12-24
+
+### Fixed
+
+- **Components**: merge-evidence reports a pull request missing only its gate log or signatures as pending, not failed; a real refusal still fails. (#2206)
+
+## [3.23.0] - 2026-12-24
+
+Scaffold layouts as data with custom fixed-and-flexible panes, breakpoint-driven containers and visibility, linked SSR, and M3 breakpoints, space, spacing and layout-grid utilities; adaptive Dialog and Menu overlays, Menu point entry and density, directional icons and RTL/LTR islands, Sass `if()` migration, and Text field input direction and accessibility fixes. Tarball compressed: 1,211,821 B (+54,339 B vs 3.22.1; unpacked 6,837,535 B, 1,491 files); packed `all-js` 185,575 B gzip (+4,369 B); component `all` 185,407 B gzip (+4,477 B).
+
+### Added
+
+- **Components**: opt into a responsive dialog or a selection button that opens a radio sheet at compact widths and a menu at wider widths. (#2153)
+- **Scaffold**: Added m.breakpoint() (default $of: pane; $of: panes = area) and mtrl-scaffold-frame, mtrl-scaffold-panes, mtrl-scaffold-pane containers. (#2096)
+- **Scaffold**: opt into breakpoint classes that show or hide content by viewport width, or hide it by scaffold pane width. (#2159)
+- **Scaffold**: resolve Material breakpoints from one Sass map through `material/styles/breakpoints` and local frame values (#2138)
+- **Components**: Add `.mtrl-icon--directional` and `iconDirectional` / `icon-directional` flags for RTL glyph mirroring. (#2167)
+- **Components**: Added Sass M3 layout values $layout-margins, $pane-spacer, $pane-fixed-widths, layout-margin(), and pane-fixed-width(). (#1896)
+- **Components**: Add an opt-in Material column grid with viewport, container, and scaffold pane modes and clamped column spans. (#2154)
+- **Components**: Add opt-in logical margin, padding, and gap utilities through `material/styles/spacing`, with scoped token overrides. (#2134)
+- **Components**: Add the Material 3 spacing scale through Sass and the opt-in `material/styles/space` sheet. (#2133)
+- **Menu**: open at a point with `openAt()` or `<m-menu>.showAt()`, or opt into right-click, touch hold, and keyboard context actions (#2031)
+- **Components**: observe Material breakpoint changes for a mounted element or viewport with the opt-in `material/core/breakpoints` entry. (#2152)
+- **Components**: cap reading width with the optional measure utility or the Sass measure mixin. Both adapt to font size and available space. (#2151)
+- **Components**: Add an opt-in full-width scaffold layout for mixing edge-to-edge and inset content in a single pane or feed. (#2162)
+- **Components**: Publish four scaffold content offsets for aligning pane content below bars, with a frame-relative rhythm and per-pane overrides. (#2157)
+- **Scaffold**: render custom fixed-and-flexible pane layouts with per-pane reflow, resizing, and adaptive navigation (#2101)
+- **Scaffold**: export `defineLayout`, `serializeLayout`, and the five layout presets as data (#2101)
+- **Scaffold**: opt into shared stylesheets in server-rendered scaffolds with `styles: "link"` and `cssBase` (#2124)
+- **Text field**: Add `inputDir` / `input-dir` (default `auto`, `ltr` for email/url/tel) and field-direction input padding. (#2164)
+
+### Changed
+
+- **Components**: Breakpoints follow M3 window size classes; utility classes stay on sm/md/lg/xl at 600/840/1200/1600 px (was 960/1280/1920). (#1896)
+- **Menu**: Move menu/select density to `--mtrl-density` with 48px touch slots, compact fine-pointer pitch, `targetSize`, and `--mtrl-menu-target-min`. (#2156)
+- **Slider**: The layout guide and slider example show how to keep media controls left-to-right on right-to-left pages. (#2166)
+
+### Fixed
+
+- **Scaffold**: Scaffolds with the same pane widths and different breakpoint profiles keep their own pane layouts when mounted together. (#2197)
+- **Scaffold**: Narrow React and Solid pane and defaultPane props to the layout's pane names. (#2128)
+- **Dialog**: use `width < 600px` instead of `max-width: 600px` for compact rules in dialog, top app bar, and extended FAB so 600px stays medium (#2126)
+- **Components**: viewport upper-bound media queries emit negated ranges so the exact 600/840/1200/1600px bounds survive CSS minification (#2148)
+- **Menu**: read shadow hosts via the shared cross-realm `shadowHost` helper in touch-hold resolution (#2031)
+- **Text field**: Include the required asterisk in the accessible name and add trailingIconStatus (trailing-icon-status) for status icons. (#2066)
+- **Components**: Replace deprecated Sass `if()` calls with `@if`/`@else` so Dart Sass 1.95+ compiles without `if-function` warnings. (#2150)
+- **Scaffold**: preserve preset layout typing and infer custom pane names for visibility, adapter events, and element refs. (#2101)
+- **Scaffold**: serve page and generated layout rules from external stylesheets in linked SSR mode so they apply under `style-src 'self'` (#2136)
+- **Scaffold**: keep nested split-pane widths stable through upgrade when rendered on the server (#2123)
+- **Scaffold**: apply insets and outer margins once when nested in a pane, and ignore nested events in adapters (#2097)
+- **Scaffold**: report the panes that actually appear or disappear when the scaffold resizes, including when panes reflow (#2114)
+- **Scaffold**: Render custom Svelte pane and pane-bar snippets instead of dropping slots outside the preset names. (#2125)
+- **Scaffold**: Preserve generic custom layout inference and camelCase pane snippet props in Svelte templates. (#2127)
+- **Tooltip**: cancel a touch hold when the row's `data-id` changes or the pressed `.mtrl-list__action` leaves or hides (#2199)
+- **Tooltip**: `start`/`end` on top/bottom mirror with direction in RTL, and the caret follows the mirrored edge (#2155)
+
+## [3.22.1] - 2026-12-23
+
+### Fixed
+
+- **Bottom sheet**: defer drag arming past 4 px movement so handle clicks animate cleanly and keep short partial sheets open (#2058)
+- **Dialog**: use `not (width >= 600px)` for compact rules in dialog, top app bar, and extended FAB so 600px stays medium (#2130)
+- **FAB menu**: The scrolling list reaches the window edge past the close button, so items scroll behind it. (#1935)
+- **Menu**: `setItems` (and `select.setOptions`) releases the old items' listeners on rebuild, so repeated rebuilds no longer leak them. (#2081)
+- **Components**: Ripple positions are checked once after parsing, not once per element, so pages with many ripples no longer slow down quadratically. (#2027)
+- **Select**: honour `menu: { dense: true }` on select menus by scoping the select item height and typography rule away from `.mtrl-menu--dense` (#2074)
+- **Select**: `setValue()`, `getOptions()`, `setOptions()`, and submenu selection now resolve and mark options inside nested submenus (#2072)
+- **Text field**: Character counters now expose an accessible label stating current and total allowable characters. (#2098)
+
 ## [3.22.0] - 2026-12-21
 
 Connected text-field groups, Expressive filled Select variants with keyboard focus ring and option ripple, CSS `shape()` clip-path helpers, Material Button/IconButton controls in Dialog, Side sheet and Rich tooltip, M3 date-picker state-layer conformance, and unclipped scrolling FAB menu shadows. Tarball compressed: 1,155,954 B (+5,660 B vs 3.21.1; unpacked 6,593,800 B, 1,451 files); packed `all-js` 180,583 B gzip (+1,524 B); component `all` 180,231 B gzip (+1,582 B).
@@ -629,7 +901,31 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.22.0...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.22...HEAD
+[3.23.22]: https://github.com/floor/material/compare/v3.23.21...v3.23.22
+[3.23.21]: https://github.com/floor/material/compare/v3.23.20...v3.23.21
+[3.23.20]: https://github.com/floor/material/compare/v3.23.19...v3.23.20
+[3.23.19]: https://github.com/floor/material/compare/v3.23.18...v3.23.19
+[3.23.18]: https://github.com/floor/material/compare/v3.23.17...v3.23.18
+[3.23.17]: https://github.com/floor/material/compare/v3.23.16...v3.23.17
+[3.23.16]: https://github.com/floor/material/compare/v3.23.15...v3.23.16
+[3.23.15]: https://github.com/floor/material/compare/v3.23.14...v3.23.15
+[3.23.14]: https://github.com/floor/material/compare/v3.23.13...v3.23.14
+[3.23.13]: https://github.com/floor/material/compare/v3.23.12...v3.23.13
+[3.23.12]: https://github.com/floor/material/compare/v3.23.11...v3.23.12
+[3.23.11]: https://github.com/floor/material/compare/v3.23.10...v3.23.11
+[3.23.10]: https://github.com/floor/material/compare/v3.23.9...v3.23.10
+[3.23.9]: https://github.com/floor/material/compare/v3.23.8...v3.23.9
+[3.23.8]: https://github.com/floor/material/compare/v3.23.7...v3.23.8
+[3.23.7]: https://github.com/floor/material/compare/v3.23.6...v3.23.7
+[3.23.6]: https://github.com/floor/material/compare/v3.23.5...v3.23.6
+[3.23.5]: https://github.com/floor/material/compare/v3.23.4...v3.23.5
+[3.23.4]: https://github.com/floor/material/compare/v3.23.3...v3.23.4
+[3.23.3]: https://github.com/floor/material/compare/v3.23.2...v3.23.3
+[3.23.2]: https://github.com/floor/material/compare/v3.23.1...v3.23.2
+[3.23.1]: https://github.com/floor/material/compare/v3.23.0...v3.23.1
+[3.23.0]: https://github.com/floor/material/compare/v3.22.1...v3.23.0
+[3.22.1]: https://github.com/floor/material/compare/v3.22.0...v3.22.1
 [3.22.0]: https://github.com/floor/material/compare/v3.21.1...v3.22.0
 [3.21.1]: https://github.com/floor/material/compare/v3.21.0...v3.21.1
 [3.21.0]: https://github.com/floor/material/compare/v3.20.2...v3.21.0

@@ -28,7 +28,7 @@
   overflow: hidden;
   @include m.typography('title-large');
 
-  &[type='center'] {
+  &:is([type='center'], [headline-align='center']):not([type='medium'], [type='large']) {
     justify-content: center;
   }
 
@@ -56,7 +56,6 @@
     @include m.typography('headline-medium');
 
     &[subtitle]:not([subtitle='']) { min-block-size: 136px; }
-    &[headline-align='center'] { justify-content: center; }
   }
 
   &[type='large-flexible'] {
@@ -137,7 +136,7 @@
       translate: 0 -50%;
     }
 
-    &:not([type='center'], [type='medium'], [type='large']) {
+    &:not([type='center'], [headline-align='center'], [type='medium'], [type='large']) {
       &:has(> [slot='leading']) {
         padding-inline-start: 68px;
         > #{$title} { inset-inline-start: 68px; }
@@ -148,11 +147,34 @@
       &:has(> :nth-child(3 of [slot='trailing'])) > #{$title} { inset-inline-end: 148px; }
     }
 
-    &[type='center'] > #{$title} {
-      inset-inline: 0;
-      justify-self: center;
-      margin-inline: auto;
-      text-align: center;
+    // The upgraded bar's columns: the title on the bar's centre, or between the
+    // controls where it does not fit there. The areas name one column more than
+    // the template sizes, so that each side has its width in a property of its own.
+    // `::before` fills the first one, which leaves the middle to what comes next: a
+    // child, plain text, which no selector can place, or `::after` with the headline.
+    &:is([type='center'], [headline-align='center']):not([type='medium'], [type='large']) {
+      display: grid;
+      grid-template: '. . .' 64px / minmax(16px, 1fr) minmax(0, max-content);
+      grid-auto-columns: minmax(4px, 1fr);
+      padding: 0;
+
+      &::before { content: ''; }
+
+      // In flow, so that it sizes its column. The auto margins centre it in a
+      // host the page has given another display, too.
+      > #{$title} {
+        position: relative;
+        inset-inline: auto;
+        display: block;
+        align-self: start;
+        min-inline-size: min-content;
+        margin-inline: auto;
+      }
+
+      &:has(> [slot='leading']) { grid-template-columns: minmax(68px, 1fr) minmax(0, max-content); }
+      &:has(> [slot='trailing']) { grid-auto-columns: minmax(52px, 1fr); }
+      &:has(> :nth-child(2 of [slot='trailing'])) { grid-auto-columns: minmax(100px, 1fr); }
+      &:has(> :nth-child(3 of [slot='trailing'])) { grid-auto-columns: minmax(148px, 1fr); }
     }
 
     &:is([type='medium'], [type='large']) {

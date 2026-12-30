@@ -63,7 +63,9 @@ export const syncSheet = (host: HTMLElement, component: SheetComponent, parts: S
     container.removeAttribute("aria-label");
     container.removeAttribute("aria-labelledby");
   }
-  const label = host.getAttribute("aria-label") ?? (named ? null : host.getAttribute("title"));
+  const aria = host.getAttribute("aria-label");
+  const titleAttr = host.getAttribute("title");
+  const label = (aria?.trim() ? aria : null) ?? (named ? null : titleAttr?.trim() ? titleAttr : null);
   if (label !== null) {
     surface.setAttribute("aria-label", label);
     surface.removeAttribute("aria-labelledby");

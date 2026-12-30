@@ -33,9 +33,9 @@ test("CI and the gate include every explicitly requested Playwright project", ()
       ...selected.filter((group) => group.checks.includes(check))
         .map((group): [string, string[]] => [`selected ${group.group}`, group.browsers.split(/\s+/)]),
       ["selector", selected.filter((group) => group.checks.includes(check)).flatMap((group) => group.browsers.split(/\s+/))],
-      ["guard jobs", guards.filter((job) => job.check === check).map((job) => job.engine)],
+      ["guard jobs", guards.filter((job) => job.check === check).flatMap((job) => job.engines ?? (job.engine ? [job.engine] : []))],
       ["gate engines", declaredEnginesOfCheck(check)],
-      ["full gate jobs", gateJobs.filter((job) => job.check === check).map((job) => job.engine)],
+      ["full gate jobs", gateJobs.filter((job) => job.check === check).flatMap((job) => job.engines ?? (job.engine ? [job.engine] : []))],
     ];
     for (const [source, engines] of choices) {
       for (const engine of required) {

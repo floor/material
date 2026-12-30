@@ -27,10 +27,13 @@ describe('slider colours', () => {
     expect(value(`${root}__dot`, 'background')).toBe('var(--mtrl-slider-stop-color)');
   });
 
-  test('ticks on the inactive track take the colour, ticks on the active track the container', () => {
+  test('selected ticks use their stop colour and the active-track inset icon retains the container colour', () => {
     expect(value(`${root}__ticks`, 'color')).toBe('var(--mtrl-slider-track-color)');
     expect(value(root, '--mtrl-slider-tick-color')).toBe('var(--mtrl-slider-on-color, var(--mtrl-slider-inactive-track-color))');
-    expect(value(`${root}__ticks--active`, 'color')).toBe('var(--mtrl-slider-tick-color)');
+    expect(value(`${root}__inset-icon`, 'color')).toBe('var(--mtrl-slider-tick-color)');
+    expect(value(root, '--mtrl-slider-active-tick-color')).toBe('var(--mtrl-slider-on-color, var(--mtrl-slider-active-stop-color))');
+    expect(value(`${root}__ticks--active`, 'color')).toBe('var(--mtrl-slider-active-tick-color)');
+    expect(value(`${root}--baseline`, '--mtrl-slider-active-tick-color')).toBe('var(--mtrl-slider-tick-color)');
   });
 
   test('the other colours pair with their own container', () => {
@@ -45,6 +48,7 @@ describe('slider colours', () => {
     expect(value(disabled, '--mtrl-slider-tick-opacity')).toBe('0.38');
     expect(value(disabled, '--mtrl-slider-inactive-opacity')).toBe('0.12');
     expect(value(disabled, '--mtrl-slider-active-tick-opacity')).toBe('0.12');
+    expect(value(disabled, '--mtrl-slider-active-tick-color')).toBe('var(--mtrl-slider-active-stop-color)');
   });
 });
 

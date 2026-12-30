@@ -173,6 +173,14 @@ export async function regenerateReleaseArtifacts(cwd: string, files: readonly st
     if (!reason) throw new Error(detail.trim());
     for (const id of parseStaleMatrixComponents(reason)) components.add(id);
   }
+  if (await Bun.file(join(cwd, "conformance/matrix/index.json")).exists()) {
+    const { changedComponents } = await import("../conformance/matrix-changes");
+    const { readMatrixIndex } = await import("../conformance/matrix-store");
+    const { components: ids } = await readMatrixIndex(cwd);
+    const parent = await command(cwd, ["git", "rev-parse", "--verify", "HEAD~1"], true);
+    const base = parent.code === 0 ? parent.stdout.trim() : undefined;
+    for (const id of await changedComponents(cwd, ids, base)) components.add(id);
+  }
   if (components.size > 0) {
     const roster = await Bun.file(join(cwd, "conformance/matrix/index.json")).json() as { components: string[] };
     const selected = roster.components.filter(id => components.has(id));
@@ -185,11 +193,13 @@ export async function regenerateReleaseArtifacts(cwd: string, files: readonly st
         `--components=${batch}`]);
     }
   }
+  // The receiving branch owns its provenance contract, including hashes on older patch lines.
   await command(cwd, ["bun", "run", "matrix:provenance"]);
   await command(cwd, ["bun", "run", "pins:check"]);
   await command(cwd, ["bun", "run", "combined-stylesheet-pins:check"]);
   await command(cwd, ["bun", "run", "styles-package:check"]);
-  await command(cwd, ["bun", "test", "test/styles/sass-config.test.ts", "test/styles/typography-stylesheet.test.ts"]);
+  await command(cwd, ["bun", "test", "--isolate", "test/styles/sass-config.test.ts"]);
+  await command(cwd, ["bun", "test", "--isolate", "test/styles/typography-stylesheet.test.ts"]);
   await command(cwd, ["bun", "scripts/ci-checks.ts", "select", "--json"]);
 
   const paths = [...new Set([...pathList(await git(cwd, "diff", "--name-only", "-z", "HEAD")),

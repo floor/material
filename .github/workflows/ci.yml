@@ -35,6 +35,13 @@
 # elapsed time to fixed thresholds and fail on a busy runner, which would make
 # this red for reasons that are not about the code.
 name: CI
+run-name: >-
+  ${{ github.event_name == 'pull_request' &&
+    (github.event.action == 'labeled' && github.event.label.name != 'full-ci' &&
+      format('CI ignored label on PR #{0} · run {1}', github.event.number, github.run_id) ||
+      format('CI PR #{0} against {1}{2}', github.event.number, github.event.pull_request.base.sha,
+        (github.event.label.name == 'full-ci' || contains(github.event.pull_request.labels.*.name, 'full-ci')) && ' (full-ci)' || '')) ||
+    format('CI · {0} · {1}', github.event_name, github.ref_name) }}
 
 on:
   push:
@@ -42,7 +49,7 @@ on:
       - main
       - next
   pull_request:
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened, edited, labeled]
   # The merge queue: GitHub builds main plus the queued pull requests and asks
   # for the required check on that commit. Every job runs, as on main.
   merge_group:
@@ -61,13 +68,17 @@ permissions:
   contents: read
   actions: read
 
-# A newer push to the same pull request cancels the run it replaces. A push to
-# main, a merge queue run and the nightly each have a group of their own, so
-# none cancels or waits on another. cancel-in-progress is true only for a pull
-# request: a merge queue run is never cancelled by this workflow.
+# A new commit supersedes the earlier run. Opening and the full-ci label share
+# the pull request group and wait. Editing, reopening, unrelated labels and
+# non-PR runs use their own groups, so a run of the same commit is neither
+# cancelled nor thrown away.
+# https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
 concurrency:
-  group: "${{ github.event_name == 'pull_request' && format('ci-{0}', github.event.pull_request.number) || format('ci-{0}', github.run_id) }}"
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: >-
+    ${{ github.event_name == 'pull_request' && github.event.action != 'edited' && github.event.action != 'reopened' &&
+      (github.event.action != 'labeled' || github.event.label.name == 'full-ci') &&
+      format('ci-pr-{0}', github.event.pull_request.number) || format('ci-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
 
 jobs:
   # First. A pull request is classified from its diff against the base, with a
@@ -76,7 +87,14 @@ jobs:
   # to package.json's version, read as JSON. A fetch of the base that fails
   # runs every job instead of exiting.
   changes:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.head_ref, 'release/') || (github.base_ref == 'main' && github.head_ref == 'next') || contains(github.event.pull_request.labels.*.name, 'full-ci')
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'full-ci') ||
+      (github.event.action != 'labeled' &&
+       (github.event.pull_request.head.repo.full_name != github.repository ||
+        startsWith(github.head_ref, 'release/') ||
+        (github.base_ref == 'main' && github.head_ref == 'next') ||
+        contains(github.event.pull_request.labels.*.name, 'full-ci')))
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -84,7 +102,9 @@ jobs:
       pull-requests: read
       statuses: read
     outputs:
-      covered: ${{ steps.proof.outcome == 'success' && steps.proof.outputs.covered == 'true' }}
+      covered: ${{ (steps.proof.outcome == 'success' && steps.proof.outputs.covered == 'true') || steps.same_ci.outputs.result != '' }}
+      previous_ci: ${{ steps.same_ci.outputs.result }}
+      previous_ci_run: ${{ steps.same_ci.outputs.run }}
       library: ${{ steps.release_scope.outputs.library || steps.classify.outputs.library }}
       checks: ${{ steps.release_scope.outputs.checks || steps.classify.outputs.checks }}
       docs_only: ${{ steps.release_scope.outputs.docs_only || steps.classify.outputs.docs_only }}
@@ -100,6 +120,50 @@ jobs:
       release_base: ${{ steps.release.outputs.sha }}
       nightly_next_revision: ${{ steps.nightly_next.outputs.sha }}
     steps:
+      - name: Check for an earlier full run on this pull request, head and base
+        id: same_ci
+        if: >-
+          github.event_name == 'pull_request' &&
+          ((github.event.action == 'opened' && contains(github.event.pull_request.labels.*.name, 'full-ci')) ||
+           (github.event.action == 'labeled' && github.event.label.name == 'full-ci'))
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_NUMBER: ${{ github.event.number }}
+          RELEASE_SCOPE: ${{ github.base_ref == 'main' && (startsWith(github.head_ref, 'release/') || github.head_ref == 'next') &&
+            github.event.pull_request.head.repo.full_name == github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          title="CI PR #$PR_NUMBER against $PR_BASE_SHA"
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs"
+          # A fork or release PR can already have full CI without the label.
+          # For those runs check that the browser and comparator jobs ran.
+          if ! previous=$(gh api "$runs?event=pull_request&head_sha=$PR_HEAD_SHA&per_page=100" |
+            jq -r --arg title "$title" --arg head "$PR_HEAD_SHA" --arg run "$GITHUB_RUN_ID" '
+              [.workflow_runs[] | select((.id | tostring) != $run and .head_sha == $head and .status == "completed" and
+                (.display_title == $title or .display_title == ($title + " (full-ci)")))] |
+              max_by(.id) | select(. != null) |
+              [.id, .conclusion, (.display_title == ($title + " (full-ci)"))] | @tsv'); then
+            echo "::warning::Could not read the previous CI run; running full CI"
+            exit 0
+          fi
+          read -r id result forced <<< "$previous"
+          case "$result" in success|failure|timed_out) ;; *) exit 0 ;; esac
+          jobs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" |
+            jq -cs '[.[].jobs[]]') || exit 0
+          reused=$(jq -r '[.[] | select(.name == "ci-ok") | .steps[]? | .name |
+            capture("^Reuse full CI run (?<id>[1-9][0-9]*)$").id] | first // empty' <<< "$jobs")
+          if [ -z "$reused" ] && [ "$forced" != true ]; then
+            # The label changes release scope even when the previous matrix was full.
+            [ "$RELEASE_SCOPE" != true ] || exit 0
+            jq -e '[.[] | select(.conclusion != "skipped" and .conclusion != null) | .name] |
+              any(startswith("browser (")) and any(startswith("comparator ("))' <<< "$jobs" >/dev/null || exit 0
+          fi
+          run="${reused:-$id}"
+          echo "Using full CI run $run on the same pull request, head and base ($result)"
+          printf 'result=%s\nrun=%s\n' "$result" "$run" >> "$GITHUB_OUTPUT"
       - id: nightly_next
         if: (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.nightly == true))
         shell: bash
@@ -131,6 +195,29 @@ jobs:
             emit run_all true
             exit 0
           }
+          # Print both commit ids and both tree ids in every case, including
+          # when they differ or one cannot be read. A depth-1 checkout lists
+          # HEAD as shallow, so resolve the first parent by its commit id from
+          # `git cat-file -p HEAD` after fetching it.
+          parents=$(git cat-file -p HEAD | awk '/^parent / { n++ } END { print n+0 }')
+          first=$(git cat-file -p HEAD | awk '/^parent / { print $2; exit }')
+          if [ "$parents" -eq 2 ] && [ -n "$first" ] && ! git rev-parse --verify --quiet "${first}^{commit}" >/dev/null; then
+            git fetch --quiet --depth=1 origin "$first" || true
+          fi
+          head_commit=$(git rev-parse --verify HEAD 2>/dev/null || true)
+          first_commit=""
+          first_tree=""
+          if [ -n "$first" ]; then
+            first_commit=$(git rev-parse --verify "${first}^{commit}" 2>/dev/null || true)
+            if [ -n "$first_commit" ]; then
+              first_tree=$(git rev-parse --verify "${first_commit}^{tree}" 2>/dev/null || true)
+            fi
+          fi
+          head_tree=$(git rev-parse --verify 'HEAD^{tree}' 2>/dev/null || true)
+          echo "tested merge commit: ${head_commit:-unreadable}"
+          echo "first parent commit: ${first_commit:-unreadable}"
+          echo "tested merge tree: ${head_tree:-unreadable}"
+          echo "first parent tree: ${first_tree:-unreadable}"
           if [ "$EVENT_NAME" != "pull_request" ]; then
             echo "event $EVENT_NAME: no path filter"
             run_all_outputs
@@ -193,7 +280,7 @@ jobs:
             echo "file $file library=$hit_library checks=$hit_checks doc=$doc"
           done <<< "$names"
           if [ "$counted" -eq 0 ]; then
-            echo "empty diff: running the browser jobs"
+            echo "empty diff: the browser selection decides"
             checks=true
             docs_only=false
           fi
@@ -216,7 +303,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           CI_CHANGED_FILES: ${{ runner.temp }}/changed-files.txt
-          CI_LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+          CI_LABELS: ${{ (github.event.label.name == 'full-ci' || contains(github.event.pull_request.labels.*.name, 'full-ci')) && 'full-ci' || '' }}
         run: bun scripts/release-scope.ts
       # The browser matrix of this run: every check, or the fast tier of a pull
       # request. A failure here fails the job, and `ci-ok` with it: a run never
@@ -232,7 +319,7 @@ jobs:
           CI_FAST_TIER: ${{ vars.CI_FAST_TIER }}
           # Only a pull request into the branch the merge queue protects takes the fast tier.
           CI_BASE_REF: ${{ github.base_ref }}
-          CI_LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+          CI_LABELS: ${{ (github.event.label.name == 'full-ci' || contains(github.event.pull_request.labels.*.name, 'full-ci')) && 'full-ci' || '' }}
           CI_RUN_ALL: ${{ steps.release_scope.outputs.run_all || steps.classify.outputs.run_all }}
           CI_RELEASE_TYPE: ${{ steps.release_scope.outputs.release_type }}
           CI_PACKAGE_JSON_VERSION_ONLY: ${{ steps.release_scope.outputs.package_json_version_only }}
@@ -537,9 +624,11 @@ jobs:
           CHANGELOG_BASE_REF: ${{ github.event.pull_request.base.ref }}
           CHANGELOG_HEAD: ${{ github.event.pull_request.head.sha }}
           CHANGELOG_PR_BODY: ${{ github.event.pull_request.body }}
+          CHANGELOG_PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: bun run changelog:check
       - name: Tests
-        run: bun test
+        run: bun test --isolate
 
   # The build alone, so the jobs that read dist/ start as soon as it exists.
   build:
@@ -606,10 +695,13 @@ jobs:
           ref: ${{ needs.changes.outputs.nightly_next_revision }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Find the previous release on the base history
+      - name: Choose the size baseline
         id: release
+        shell: bash
         env:
-          BASE_SHA: ${{ needs.changes.outputs.nightly_next_revision || github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || github.sha }}
+          BASE_SHA: ${{ needs.changes.outputs.nightly_next_revision || github.event.merge_group.base_sha || github.event.before || github.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           GH_TOKEN: ${{ github.token }}
           # refs/heads/gh-readonly-queue/main/pr-<number>-<sha>: the pull request at the head of the group.
@@ -617,9 +709,19 @@ jobs:
         run: |
           base="$BASE_SHA"
           if [[ "$base" =~ ^0+$ ]]; then base="$GITHUB_SHA"; fi
-          tag=$(git describe --tags --match 'v*' --abbrev=0 "$base")
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "sha=$(git rev-parse "$tag^{commit}")" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            if ! [[ "$PR_BASE_SHA" =~ ^[0-9a-f]{40}$ ]] || [[ "$PR_BASE_SHA" =~ ^0+$ ]]; then
+              echo "::error::Missing or invalid pull request base SHA"
+              exit 1
+            fi
+            # The event base can lag the base of the merge tree being built.
+            read -r base tested_head extra <<< "$(git show -s --format=%P HEAD)"
+            if [ -z "$base" ] || [ -z "$tested_head" ] || [ -n "$extra" ] || [ "$tested_head" != "$PR_HEAD_SHA" ]; then
+              echo "::error::Unexpected tested pull request merge parents; expected two parents with the pull request head second"
+              exit 1
+            fi
+          fi
+          candidate=false
           # The merge queue tests the tree that reaches main: a release is a
           # candidate there as it is on its pull request.
           if [ "$GITHUB_EVENT_NAME" = pull_request ] || [ "$GITHUB_EVENT_NAME" = merge_group ]; then
@@ -646,8 +748,16 @@ jobs:
               fi
             fi
             if [[ "$title" == release:* || "$base_version" != "$head_version" ]]; then
+              candidate=true
               echo 'candidate=true' >> "$GITHUB_OUTPUT"
             fi
+          fi
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && [ "$candidate" = false ]; then
+            echo "sha=$base" >> "$GITHUB_OUTPUT"
+          else
+            tag=$(git describe --tags --match 'v*' --abbrev=0 "$base")
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+            echo "sha=$(git rev-parse "$tag^{commit}")" >> "$GITHUB_OUTPUT"
           fi
       - name: Check out the size baseline
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -666,7 +776,7 @@ jobs:
       - name: Report Bun store cache
         run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
       - run: bun install --frozen-lockfile
-      - name: Build the previous release
+      - name: Build the size baseline
         working-directory: .size-release-base
         run: |
           bun install --frozen-lockfile
@@ -703,7 +813,7 @@ jobs:
         run: bun run ssr-comments:check
       - name: Packed SSR on Node and Bun, and browser isolation
         run: bun run ssr-consumer:check
-      - name: Measure the previous release
+      - name: Measure the size baseline
         working-directory: .size-release-base
         run: |
           # Use the same pack and Vite measurements on both checkouts.
@@ -717,6 +827,9 @@ jobs:
       - name: Packed imports and size measurements
         run: bun run size:check
       - name: Public Sass entries compile from the packed package
+        env:
+          MTRL_SIZE_BASE: .size-release-base
+          MTRL_SIZE_BASE_SHA: ${{ steps.release.outputs.sha }}
         run: bun run styles-package:check
       - name: README examples, specifiers and links against the packed package
         run: bun run readme:check
@@ -757,14 +870,29 @@ jobs:
             elif [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/next ]; then
               branch=next
             fi
-            gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls" |
-              jq -r --arg sha "$sha" --arg branch "$branch" '[.[] | select(.merged_at != null and .merge_commit_sha == $sha and .base.ref == $branch) | .body // ""][0] // ""' \
-              > analysis/size-push-pr-body.txt
+            pulls=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls")
+            merged_found=$(jq -r --arg sha "$sha" --arg branch "$branch" '[.[] | select(.merged_at != null and .merge_commit_sha == $sha and .base.ref == $branch)] | length' <<< "$pulls")
+            if [ "$merged_found" -gt 0 ]; then
+              jq -r --arg sha "$sha" --arg branch "$branch" '[.[] | select(.merged_at != null and .merge_commit_sha == $sha and .base.ref == $branch) | .body // ""][0] // ""' <<< "$pulls" \
+                > analysis/size-push-pr-body.txt
+            elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ -z "$NIGHTLY_NEXT_REVISION" ]; then
+              head_ref="${GITHUB_REF#refs/heads/}"
+              if [ "$GITHUB_REF" = "refs/heads/$head_ref" ] && [[ "$head_ref" =~ ^forward-merge/v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+                jq -r --arg sha "$GITHUB_SHA" --arg head "$head_ref" --arg repo "$GITHUB_REPOSITORY" \
+                  '[.[] | select(.state == "open" and .merged_at == null and .head.sha == $sha and .head.ref == $head and .head.repo.full_name == $repo and .base.ref == "next" and .user.login == "github-actions[bot]") | .body // ""][0] // ""' \
+                  <<< "$pulls" > analysis/size-push-pr-body.txt
+              else
+                : > analysis/size-push-pr-body.txt
+              fi
+            else
+              : > analysis/size-push-pr-body.txt
+            fi
           fi
       # Nightly runs and direct pushes to next report growth as warnings.
-      - name: Report and gate growth since the previous release
+      - name: Report and gate package growth
         env:
           MTRL_SIZE_BASE: .size-release-base
+          MTRL_SIZE_BASE_SHA: ${{ steps.release.outputs.sha }}
           MTRL_SIZE_TAG: ${{ steps.release.outputs.tag }}
           MTRL_SIZE_RELEASE: ${{ steps.release.outputs.candidate }}
           NIGHTLY_NEXT_REVISION: ${{ needs.changes.outputs.nightly_next_revision }}
@@ -846,16 +974,16 @@ jobs:
           retention-days: 7
 
       - name: Record PR merge and size evidence
-        # A full run or scoped patch release records merge proof for stable publish.
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (needs.changes.outputs.full == 'true' || needs.changes.outputs.release_type == 'patch')
+        # Only release-based size measurements can certify a subsequent publish.
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && steps.release.outputs.candidate == 'true' && (needs.changes.outputs.full == 'true' || needs.changes.outputs.release_type == 'patch')
         env:
           MTRL_SIZE_TAG: ${{ steps.release.outputs.tag }}
           MTRL_SIZE_BASE_SHA: ${{ steps.release.outputs.sha }}
           MTRL_RELEASE_SCOPE: ${{ needs.changes.outputs.release_type }}
         run: bun scripts/main-ci-proof.ts record
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        # A full run or scoped patch release records merge proof for stable publish.
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (needs.changes.outputs.full == 'true' || needs.changes.outputs.release_type == 'patch')
+        # Only release-based size measurements can certify a subsequent publish.
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && steps.release.outputs.candidate == 'true' && (needs.changes.outputs.full == 'true' || needs.changes.outputs.release_type == 'patch')
         continue-on-error: true
         with:
           name: pr-merge-proof
@@ -1404,6 +1532,8 @@ jobs:
     if: >-
       !cancelled() &&
       github.event_name == 'pull_request' &&
+      (github.event.action != 'labeled' || github.event.label.name == 'full-ci') &&
+      needs.changes.outputs.previous_ci == '' &&
       github.base_ref == 'main' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       needs.changes.outputs.release_type != 'docs' &&
@@ -1444,16 +1574,23 @@ jobs:
           bun scripts/release-rehearsal.ts
 
   ci-ok:
-    if: always()
+    name: ${{ github.event.action == 'labeled' && github.event.label.name != 'full-ci' && 'ci-ok (label ignored)' || 'ci-ok' }}
+    if: always() && (github.event.action != 'labeled' || github.event.label.name == 'full-ci')
     needs: [changes, static, tests, build, package, size-comment, browser, identity, comparators, ssr-worker, release-rehearsal]
     runs-on: ubuntu-24.04
     steps:
-      - name: Every job passed or was skipped
+      - name: ${{ needs.changes.outputs.previous_ci_run != '' && format('Reuse full CI run {0}', needs.changes.outputs.previous_ci_run) || 'Every job passed or was skipped' }}
         env:
-          LOCAL_GATES: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'release/') && !(github.base_ref == 'main' && github.head_ref == 'next') && !contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+          LOCAL_GATES: ${{ github.event_name == 'pull_request' && github.event.action != 'labeled' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'release/') && !(github.base_ref == 'main' && github.head_ref == 'next') && !contains(github.event.pull_request.labels.*.name, 'full-ci') }}
           RELEASE_PR: ${{ github.event_name == 'pull_request' && (startsWith(github.head_ref, 'release/') || (github.base_ref == 'main' && github.head_ref == 'next')) }}
           RELEASE_TYPE: ${{ needs.changes.outputs.release_type }}
+          PREVIOUS_CI: ${{ needs.changes.outputs.previous_ci }}
         run: |
+          if [ -n "$PREVIOUS_CI" ]; then
+            echo "Earlier full CI result: $PREVIOUS_CI"
+            if [ '${{ needs.changes.result }}' = success ] && [ "$PREVIOUS_CI" = success ]; then exit 0; fi
+            exit 1
+          fi
           if [ "$RELEASE_PR" = true ]; then
             if [ '${{ needs.changes.result }}' != success ]; then
               echo '::error::Release pull request requires changes to succeed (got ${{ needs.changes.result }})'
@@ -1561,7 +1698,8 @@ jobs:
   # The status the main ruleset requires today. It follows ci-ok, so a skipped
   # browser job stays green here until branch protection moves to ci-ok.
   check:
-    if: always()
+    name: ${{ github.event.action == 'labeled' && github.event.label.name != 'full-ci' && 'check (label ignored)' || 'check' }}
+    if: always() && (github.event.action != 'labeled' || github.event.label.name == 'full-ci')
     needs: [ci-ok, changes]
     runs-on: ubuntu-24.04
     permissions:

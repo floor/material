@@ -266,6 +266,7 @@
         "m3Token": "md.comp.loading-indicator.container.shape",
         "case": "default/indeterminate/light",
         "element": "root",
+        "variant": "default",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -275,11 +276,14 @@
           "read": "2026-12-06"
         },
         "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+          "value": "CornerFull",
+          "file": "LoadingIndicatorTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 39,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/LoadingIndicatorTokens.kt#L39",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
         },
         "material": {
           "value": "CornerFull",
@@ -290,15 +294,12 @@
         },
         "status": {
           "spec": "match",
-          "compose": "no-value"
+          "compose": "match"
         },
         "note": "",
         "issue": null
       }
     ]
   },
-  "provenance": {
-    "inputHash": "f9f25e79b96d67f67782b59fb1b5a5e6d3a5881726608e93b4bf9b55a9487dc5",
-    "measurementHash": "5e00827101cd1832a62f8c5af9bf4d91734034778dc96f44adf842356ce2c4a4"
-  }
+  "measured": "2026-12-25"
 }

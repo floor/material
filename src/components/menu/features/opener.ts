@@ -1,6 +1,7 @@
 // src/components/menu/features/opener.ts
 
 import { createMenuTasks } from "./tasks";
+import { bindContextOpener } from "./context-opener";
 import {
   MenuConfig,
   MenuFeatureHost,
@@ -36,6 +37,18 @@ const withOpener =
   // type a union of enhanced and not, which collapsed to C and erased this
   // feature from the pipeline type. The host type requires the element.
   const tasks = createMenuTasks();
+  let disposeContext: (() => void) | undefined;
+  let restoreFocusFrame: number | null = null;
+  let blurTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const cancelRestoreFocus = (): void => {
+    tasks.cancelAnimationFrame(restoreFocusFrame);
+    restoreFocusFrame = null;
+  };
+  const cancelBlurTimer = (): void => {
+    tasks.clearTimeout(blurTimer);
+    blurTimer = null;
+  };
 
   // The keyboard feature already tracks Tab navigation for its handlers; the
   // same key press decides whether focus returns to the opener.
@@ -198,11 +211,15 @@ const withOpener =
     // When manualOpen is true, the opener is only used for positioning —
     // the consumer calls open()/close() themselves.
     if (!config.manualOpen) {
-      // Add click handler
-      openerElement.addEventListener("click", handleOpenerClick);
-
-      // Add keyboard handlers
-      openerElement.addEventListener("keydown", handleOpenerKeydown);
+      disposeContext?.();
+      if (config.contextMenu) {
+        disposeContext = bindContextOpener(openerElement, (x, y, event) => component.menu?.openAt(x, y, event),
+          () => !tasks.destroyed && state.openerElement === openerElement && openerElement.isConnected &&
+            !openerElement.closest(":disabled,[inert],[hidden],[aria-disabled=true],dialog:not([open])"));
+      } else {
+        openerElement.addEventListener("click", handleOpenerClick);
+        openerElement.addEventListener("keydown", handleOpenerKeydown);
+      }
 
       // Add blur/focusout handler to close menu when opener loses focus
       openerElement.addEventListener("blur", handleOpenerBlur);
@@ -235,7 +252,7 @@ const withOpener =
     if (syncLiveState && component.menu?.isOpen()) {
       openerElement.setAttribute("aria-expanded", "true");
       setOpenerActive(true);
-      component.position?.positionMenu(openerElement);
+      component.menu.reposition();
     }
   };
 
@@ -291,17 +308,17 @@ const withOpener =
   const restoreFocusToOpener = (): void => {
     // Skip if we don't have a valid opener
     if (!state.openerElement) return;
+    cancelRestoreFocus();
 
     // Case 1: Component with focus method
     const openerComponent = state.openerComponent;
     if (openerComponent && typeof openerComponent.focus === "function") {
-      tasks.requestAnimationFrame(() => {
+      restoreFocusFrame = tasks.requestAnimationFrame(() => {
+        restoreFocusFrame = null;
         openerComponent.focus!();
       });
       return;
     }
-
-    // Case
 
     // Case 2: Component with input that can be focused (like text field)
     if (
@@ -310,7 +327,8 @@ const withOpener =
       openerComponent.input instanceof HTMLElement
     ) {
       const input = openerComponent.input;
-      tasks.requestAnimationFrame(() => {
+      restoreFocusFrame = tasks.requestAnimationFrame(() => {
+        restoreFocusFrame = null;
         input.focus();
       });
       return;
@@ -319,7 +337,8 @@ const withOpener =
     // Case 3: Default - focus the element directly
     const openerElement = state.openerElement;
     if (!openerElement) return;
-    tasks.requestAnimationFrame(() => {
+    restoreFocusFrame = tasks.requestAnimationFrame(() => {
+      restoreFocusFrame = null;
       openerElement.focus();
     });
   };
@@ -395,7 +414,9 @@ const withOpener =
 
     // If this is tab navigation, always close the menu regardless of next focus target
     if (isTabNavigationActive()) {
-      tasks.setTimeout(() => {
+      cancelBlurTimer();
+      blurTimer = tasks.setTimeout(() => {
+        blurTimer = null;
         // Verify menu is still open (may have been closed in the meantime)
         if (component.menu && component.menu.isOpen()) {
           // Close the menu but don't restore focus
@@ -427,7 +448,9 @@ const withOpener =
 
     // Wait a brief moment to ensure we're not in the middle of another operation
     // This helps prevent conflicts with click handlers
-    tasks.setTimeout(() => {
+    cancelBlurTimer();
+    blurTimer = tasks.setTimeout(() => {
+      blurTimer = null;
       // Verify menu is still open (may have been closed in the meantime)
       if (component.menu && component.menu.isOpen()) {
         // Close the menu but don't restore focus since focus has moved elsewhere
@@ -441,6 +464,10 @@ const withOpener =
    */
   const cleanup = (): void => {
     tasks.cancelAll();
+    restoreFocusFrame = null;
+    blurTimer = null;
+    disposeContext?.();
+    disposeContext = undefined;
     if (state.openerElement) {
       if (!config.manualOpen) {
         state.openerElement.removeEventListener("click", handleOpenerClick);
@@ -505,6 +532,8 @@ const withOpener =
 
   // Listen for menu state changes to update opener
   component.on("open", () => {
+    cancelRestoreFocus();
+    cancelBlurTimer();
     if (state.openerElement && !config.listbox) {
       syncMenuName(state.openerElement);
       state.openerElement.setAttribute("aria-expanded", "true");
@@ -512,7 +541,8 @@ const withOpener =
     }
   });
 
-  component.on("close", (event: { restoreFocus?: boolean }) => {
+  component.on("close", (event: { restoreFocus?: boolean; focusTarget?: HTMLElement }) => {
+    cancelBlurTimer();
     if (state.openerElement && !config.listbox) {
       // Always update ARIA attributes
       state.openerElement.setAttribute("aria-expanded", "false");
@@ -520,7 +550,8 @@ const withOpener =
 
       // Handle focus restoration when requested
       if (event.restoreFocus && !isTabNavigationActive()) {
-        restoreFocusToOpener();
+        if (event.focusTarget?.isConnected && event.focusTarget !== state.openerElement) event.focusTarget.focus({ preventScroll: true });
+        else restoreFocusToOpener();
       }
     }
   });

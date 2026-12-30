@@ -2,9 +2,12 @@
   "checks": [
     "datepicker-deferred:check",
     "datepicker-menu-buttons:check",
+    "datepicker-mouse-open-focus:check",
     "datepicker-pressed-state:check",
+    "forced-colors-edges-firefox:check",
     "forced-colors-edges:check",
     "form-reconnect:check",
-    "modal-focus-trap:check"
+    "modal-focus-trap:check",
+    "picker-scrim-motion:check"
   ]
 }

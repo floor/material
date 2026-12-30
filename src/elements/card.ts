@@ -8,7 +8,8 @@
  *   headline names the card (`headline` and `subhead` attributes are the
  *   fallback text; `heading-level` picks `h1`–`h6`, defaulting to `3`, and
  *   exposes `headingLevel` in frameworks);
- * - the default slot: the supporting content, padded;
+ * - the default slot: supporting content with padding by default. Set
+ *   `padding="false"` on `<m-card>` to remove that padding;
  * - `actions`: the row of actions at the bottom.
  *   `actions-align` takes `start`, `center`, `end` (default), or
  *   `space-between`, as the factory's `actionsConfig.align`. Start/end follow
@@ -35,7 +36,7 @@ import { keepingSingleControl } from "./keep";
 import createCard from "../components/card";
 import { cardLink, setCardLinkDisabled, syncCardLinkFallback } from "../components/card/link";
 import { syncCardHeadline } from "../components/card/api";
-import { createCardActions, createCardContent, createCardHeader, createCardMedia } from "../components/card/content";
+import { createCardActions, createCardContent, createCardHeader, createCardMedia, NESTED_ACTION_SELECTOR } from "../components/card/content";
 import type { CardActionsConfig, CardComponent, CardConfig, CardHeaderConfig } from "../components/card/types";
 import { PREFIX } from "../core/config";
 import { defineElement, type Config, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
@@ -45,6 +46,7 @@ const REGIONS: readonly Region[] = ["media", "avatar", "header-icon", "headline"
 
 interface CardElementConfig extends CardConfig {
   regions?: Region[];
+  padding?: boolean;
   headline?: string;
   subhead?: string;
   headingLevel?: CardHeaderConfig["headingLevel"];
@@ -126,14 +128,14 @@ const header = (config: CardElementConfig, regions: Region[]): HTMLElement => {
 };
 
 const create = (config: CardElementConfig): CardComponent => {
-  const { regions = [], headline, subhead, headingLevel, ariaLabel, actionsAlign = "end", authoredHeading = false, ...rest } = config;
+  const { regions = [], padding, headline, subhead, headingLevel, ariaLabel, actionsAlign = "end", authoredHeading = false, ...rest } = config;
   const card = createCard({ ...rest, aria: ariaLabel?.trim() ? { label: ariaLabel } : undefined });
   const has = (region: Region): boolean => regions.includes(region);
   if (has("media")) card.addMedia(createCardMedia({ element: slot("media") }));
   if (has("avatar") || has("header-icon") || has("headline") || has("subhead") || has("header-action")) {
     card.setHeader(header({ headline, subhead, headingLevel, authoredHeading }, regions));
   }
-  if (has("content")) card.addContent(createCardContent({ children: [slot()] }));
+  if (has("content")) card.addContent(createCardContent({ children: [slot()], padding }));
   if (has("actions")) {
     // Given as `actions`, the slot would be named "Action 1" for having no text.
     const actions = createCardActions({ align: actionsAlign });
@@ -162,10 +164,23 @@ const syncHeadline = (host: HTMLElement, component: CardComponent): void => {
   syncCardLinkFallback(component.element, body.map(node => node.textContent).join(" "), component.config.href);
 };
 
+/**
+ * `promote-child-actions` looks for actions in the card, which holds only
+ * slots here: the host's children are checked too, whatever slot they fill.
+ */
+const syncPromotion = (host: HTMLElement, { element, config }: CardComponent): void => {
+  if (!config.clickable || !config.promoteChildActions || config.href !== undefined) return;
+  const promoted = [host, element].some(root => root.querySelector(NESTED_ACTION_SELECTOR));
+  element.setAttribute("role", promoted ? "article" : "button");
+  if (promoted || element.getAttribute("aria-disabled") === "true") element.removeAttribute("tabindex");
+  else element.setAttribute("tabindex", "0");
+};
+
 /** A change to the regions needs a rebuild. Changes within a headline can update its name in place. */
 const updateCard = (host: HTMLElement, component: CardComponent): boolean => {
   if (layoutOf(regionsOf(host), hasAuthoredHeading(host)) !== builtRegions.get(component)) return false;
   syncHeadline(host, component);
+  syncPromotion(host, component);
   return true;
 };
 
@@ -211,6 +226,7 @@ const cardSpec = {
     href: { type: "string", config: "href" },
     target: { type: "string", config: "target" },
     rel: { type: "string", config: "rel" },
+    padding: { type: "boolean-value", config: "padding", default: true },
     ripple: { type: "boolean-value", config: "ripple", default: true },
     "no-ripple": { type: "boolean" },
     "promote-child-actions": { type: "boolean", config: "promoteChildActions" },
@@ -229,6 +245,7 @@ const cardSpec = {
   config: readCard,
   setup: (host, c) => {
     syncHeadline(host, c);
+    syncPromotion(host, c);
     setDisabled(c, host.hasAttribute("disabled"));
   },
   observeChildren: updateCard,

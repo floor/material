@@ -34,7 +34,7 @@ const reads = (text: string) => text.match(READS) ?? [];
 // own root, while tooltips, cards and FABs never read it. The exhaustive scan
 // below keeps a new sheet from joining this list by accident.
 const DENSIFYING: Record<string, string[]> = {
-  components: ["button", "button-group", "drawer", "icon-button", "list", "segmented-button", "split-button", "text-field", "toolbar"],
+  components: ["button", "button-group", "drawer", "icon-button", "list", "menu", "segmented-button", "select", "split-button", "text-field", "toolbar"],
   // The drawer and navigation-drawer tags share one rule set (shared-drawer).
   elements: ["button", "button-group", "field", "icon-button", "list", "shared-drawer", "text-field"],
 };
@@ -101,13 +101,18 @@ describe("which sheets read the property", () => {
 
 describe("a fixed surface stops the scale at its root", () => {
   for (const [name, selector] of Object.entries(PINNED)) {
-    test(`${name} pins the property at 0 and never reads it`, () => {
+    test(`${name} pins the property at 0${name === "menu" ? " and translates explicit steps on its list" : " and never reads it"}`, () => {
       const css = compile(`components/${name}`);
       const start = css.indexOf(`.${selector} {`);
       expect(start, `${name} has no .${selector} rule`).toBeGreaterThanOrEqual(0);
       const block = css.slice(start, css.indexOf("\n}", start));
       expect(block).toContain(`${PROPERTY}: 0;`);
-      expect(css).not.toContain(`var(${PROPERTY}`);
+      if (name === "menu") {
+        expect(css).toContain(`.mtrl-menu[density="-1"] > .mtrl-menu__list {\n  ${PROPERTY}: -1;\n}`);
+        expect(css).toContain(`.mtrl-menu[density="-3"] > .mtrl-menu__list {\n  ${PROPERTY}: -3;\n}`);
+      } else {
+        expect(css).not.toContain(`var(${PROPERTY}`);
+      }
     });
   }
 

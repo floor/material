@@ -1,9 +1,13 @@
 {
   "checks": [
+    "forced-colors-edges-firefox:check",
     "forced-colors-edges:check",
     "form-control-state:check",
     "form-reconnect:check",
+    "lines-fractional-zoom:check",
+    "native-modal-scrims:check",
     "search-focus-margins:check",
+    "search-fullscreen-jump:check",
     "search-input-focus:check",
     "search-pressed-state:check",
     "search-trailing-space:check",
