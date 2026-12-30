@@ -6,6 +6,7 @@ import { withCounter } from "../text-field/features/counter";
 import { withLeadingIcon } from "../text-field/features/leading-icon";
 import { withPrefixText } from "../text-field/features/prefix-text";
 import { withSuffixText } from "../text-field/features/suffix-text";
+import type { TextFieldConfig } from "../text-field/types";
 import { createOnDemandMenu, type OnDemandMenu } from "../menu/on-demand";
 import { MenuItem, MenuContent, MenuDivider, MenuPosition, MenuVariant } from "../menu/types";
 import { MENU } from "../menu/inner";
@@ -148,7 +149,12 @@ export const withTextField =
         error: config.error,
         trailingIcon: dropdownIcon,
         readonly: true, // Make readonly since selection happens via menu
-      },
+        // A select's field is always one line: rows and suggestions are not
+        // composed for it, and these two keys keep app-wide text-field
+        // defaults from turning it into a textarea.
+        multiline: false,
+        type: "text",
+      } as TextFieldConfig & { multiline?: boolean },
       // Select exposes textField: TextFieldComponent, so its optional setters
       // must keep reaching these features. Rows and suggestions are not
       // reachable from that API and stay out.
