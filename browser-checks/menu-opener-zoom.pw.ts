@@ -404,7 +404,7 @@ test("placing the same auto-width menu twice at the right edge preserves its wid
   );
 });
 
-test("deeper submenu under body uses the real mount with its own zoom and stays with next without it (#2307)", async ({ page }) => {
+test("deeper submenu under body uses the real body mount with and without its own zoom (#2307, #2546)", async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 400 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(server.url.toString());
@@ -476,25 +476,22 @@ test("deeper submenu under body uses the real mount with its own zoom and stays 
     const menu = document.querySelector<HTMLElement>(".mtrl-menu--submenu.mtrl-menu--visible")!;
     const parent = document.querySelector<HTMLElement>("#probe-menu")!;
     const item = parent.querySelector<HTMLElement>("[role=menuitem]")!;
-    const scroller = document.querySelector<HTMLElement>("#scroller")!;
-    const sr = scroller.getBoundingClientRect();
+    const mr = menu.getBoundingClientRect();
     const pr = parent.getBoundingClientRect();
     const ir = item.getBoundingClientRect();
-    const zoom = 0.8;
-    const border = 5;
-    const portLeft = sr.left + border * zoom;
-    const portTop = sr.top + border * zoom;
     return {
+      dx: mr.left - pr.right,
+      dy: mr.top - ir.top,
       left: parseFloat(menu.style.left),
       top: parseFloat(menu.style.top),
       right: menu.style.right,
-      expectedLeft: (pr.right - portLeft) / zoom + scroller.scrollLeft,
-      expectedTop: (ir.top - portTop) / zoom + scroller.scrollTop,
+      parentRight: pr.right,
+      itemTop: ir.top,
     };
   });
-  assert.ok(Math.abs(plain.left - plain.expectedLeft) <= 1,
-    `unzoomed submenu must stay with next's scroller placement: ${JSON.stringify(plain)}`);
-  assert.ok(Math.abs(plain.top - plain.expectedTop) <= 1,
-    `unzoomed submenu must stay with next's scroller placement: ${JSON.stringify(plain)}`);
+  assert.ok(Math.abs(plain.dx) <= 1 && Math.abs(plain.dy) <= 1,
+    `unzoomed submenu must use the real body mount (#2546): ${JSON.stringify(plain)}`);
+  assert.ok(Math.abs(plain.left - plain.parentRight) <= 1 && Math.abs(plain.top - plain.itemTop) <= 1,
+    `unzoomed submenu body coordinates (#2546): ${JSON.stringify(plain)}`);
   assert.equal(plain.right, "");
 });

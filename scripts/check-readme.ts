@@ -29,11 +29,12 @@
  *   to this repository's CHANGELOG.md on GitHub names one of its headings.
  *
  * With `--online` it also fetches every external link and fails on anything but
- * a 200, and on an md3.io anchor the fetched page has no heading for. A 403 from
- * npmjs.com that carries its Cloudflare challenge is unverifiable: reported,
- * counted apart, and neither a pass nor a failure. CI does not pass the flag: a
- * pull request must not fail because another site is down. Run it by hand when a
- * link changes.
+ * a 200, and on an md3.io anchor the fetched page has no heading for. md3.io
+ * requests send User-Agent `floor-check/readme`, so our own checks can be told
+ * from readers. A 403 from npmjs.com that carries its Cloudflare challenge is
+ * unverifiable: reported, counted apart, and neither a pass nor a failure. CI
+ * does not pass the flag: a pull request must not fail because another site is
+ * down. Run it by hand when a link changes.
  *
  * Not checked here: `css` and `bash` blocks other than the install line, and the
  * prose. A reviewer reads those.
@@ -47,6 +48,7 @@ import * as sass from "sass";
 import { createPackageFixture, run } from "./package-fixture";
 import { FILES, headingSlugs, installSectionProblems, parse, readmeSentences, type Block } from "./readme-blocks";
 import { classifyLink } from "./readme-links";
+import { createReadmeOnlineFetch, md3AnchorFound } from "./readme-online";
 import { README_SIZE_ROWS, formatReadmeSize, readmeSizeTable } from "./readme-sizes";
 
 import { COMPONENTS } from "./size";
@@ -149,17 +151,13 @@ for (const doc of docs) {
 // Each is reported where it is fetched, and counted apart in the summary.
 let unverifiable = 0;
 if (online) {
+  const fetchOnlineLink = createReadmeOnlineFetch();
   for (const link of [...external].sort()) {
-    // GitHub answers 429 or 503 to a burst of requests: ask those once more.
-    let response = await fetch(link, { redirect: "manual" }).catch((error: Error) => error);
-    if (!(response instanceof Error) && [429, 503].includes(response.status)) {
-      await Bun.sleep(5_000);
-      response = await fetch(link, { redirect: "manual" }).catch((error: Error) => error);
-    }
-    const status = response instanceof Error ? response.message : String(response.status);
+    const fetched = await fetchOnlineLink(link);
+    const status = fetched.status;
     // npm answers a burst with Cloudflare's challenge: a 403 that says nothing
     // about the link. It is unverifiable — reported, counted apart, not failed.
-    if (!(response instanceof Error) && classifyLink(link, response.status, response.headers) === "unverifiable") {
+    if (!fetched.error && fetched.headers && classifyLink(link, Number(status), fetched.headers) === "unverifiable") {
       unverifiable += 1;
       console.log(`${status}  ${link}  (unverifiable: npm's Cloudflare challenge)`);
       continue;
@@ -167,8 +165,7 @@ if (online) {
     const pending = PENDING.includes(link);
     const anchor = link.startsWith("https://md3.io/") ? link.split("#")[1] : undefined;
     // An md3.io link with an anchor names a heading of the page it fetched.
-    const found = anchor === undefined || response instanceof Error || status !== "200"
-      || (await response.text()).includes(`id="${anchor}"`);
+    const found = md3AnchorFound(link, fetched);
     console.log(`${status}  ${link}${found ? "" : "  (no such anchor in the page)"}`);
     if (pending) {
       const live = status === "200" && found;

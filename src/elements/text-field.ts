@@ -36,7 +36,7 @@ import { resolveInputDir } from "../components/text-field/config";
 import type { TextFieldComponent, TextFieldConfig, TextFieldTrailingPayload } from "../components/text-field/types";
 import { shadowHost } from "../core/dom/shadow-host";
 import { defineElement, type AttributeValue, type DefineOptions, type ElementHost, type ElementInstance, type ElementSpec } from "./define";
-import { keepingText, TEXT_ORIGIN } from "./keep-text";
+import { keepingText, syncUpgradedTextFieldDirection, TEXT_ORIGIN } from "./keep-text";
 
 /** The text field, with the methods the element adds to it. */
 export type TextFieldElementComponent = TextFieldComponent & {
@@ -331,6 +331,7 @@ const textFieldSpec = {
     disable: (c, disabled) => void (disabled ? c.disable() : c.enable()),
   },
   setup: (host, c) => {
+    syncUpgradedTextFieldDirection(host, c.element);
     // The rendered input records its original type before any script can
     // switch it. The marker also distinguishes older markup at upgrade.
     c.input.setAttribute(TEXT_ORIGIN, acceptsState(host, c) ? "editable" : "protected");

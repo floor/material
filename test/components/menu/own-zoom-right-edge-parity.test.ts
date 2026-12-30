@@ -373,9 +373,10 @@ describe("menu without its own zoom matches next 39d2845ad style values (#2307)"
     expect(failures).toEqual([]);
   });
 
-  test("submenu under body uses next's scroller measurement without own zoom and the real body mount with it", () => {
+  test("submenu under body uses the real body mount with and without own zoom", () => {
     const plain = submenuCase("1");
-    expect(`${plain.top}|${plain.left}|${plain.right}`).toBe("210px|295px|");
+    // Real body mount (#2546): right-start at parent menu right 280 / item top 120.
+    expect(`${plain.top}|${plain.left}|${plain.right}`).toBe("120px|280px|");
     const zoomed = submenuCase("0.7");
     expect(zoomed.right).toBe("");
     // Real body mount: right-start at parent menu right 280 / item top 120,
