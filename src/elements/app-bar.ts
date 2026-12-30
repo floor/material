@@ -179,6 +179,7 @@ const followScrollTarget = (host: HTMLElement, component: TopAppBarComponent): (
 /** The app bar's one spec, under the tag name Material gives it. */
 export const createBarSpec = (name: string) => ({
   name,
+  configName: "top-app-bar",
   slots: ["leading", "trailing", "image"] as const,
   create: (config) => create(config as TopAppBarConfig),
   styles: ["top-app-bar"],

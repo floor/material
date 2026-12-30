@@ -234,8 +234,8 @@ const searchSpec = {
       update: (c, v) => void c.setViewMode(v === "fullscreen" ? "fullscreen" : "docked"),
     },
     // #263: the width range, in place; the `no-` switches recreate the search.
-    "min-width": { type: "string", config: "widthMin", update: (c, v) => setWidth(c, "min", v) },
-    "max-width": { type: "string", config: "widthMax", update: (c, v) => setWidth(c, "max", v) },
+    "min-width": { type: "string", config: "widthMin", global: false, update: (c, v) => setWidth(c, "min", v) },
+    "max-width": { type: "string", config: "widthMax", global: false, update: (c, v) => setWidth(c, "max", v) },
     "no-clear-button": { type: "boolean", config: "noClearButton" },
     "no-expand-on-focus": { type: "boolean", config: "noExpandOnFocus" },
     "no-collapse-on-blur": { type: "boolean", config: "noCollapseOnBlur" },
@@ -260,7 +260,7 @@ const searchSpec = {
     /** Markup (HTML), not a person's name or an image URL. Not sanitized by default: see Markup and sanitizing. */
     avatar: { type: "string", config: "avatar" },
     "avatar-label": { type: "string", config: "avatarLabel" },
-    open: { type: "boolean", config: "open", update: (c, v) => setOpen(c, !!v) },
+    open: { type: "boolean", config: "open", global: false, update: (c, v) => setOpen(c, !!v) },
     disabled: { type: "boolean", config: "disabled", update: (c, v) => setDisabled(c, !!v) },
     "aria-label": {
       type: "string",
