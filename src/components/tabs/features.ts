@@ -400,6 +400,10 @@ export const withIndicator =
 
     resizeObserver?.observe(scrollContainer);
 
+    // A tab added or removed before the active one moves it within the row.
+    const rowObserver = new MutationObserver(updateIndicator);
+    rowObserver.observe(scrollContainer, { childList: true });
+
     // Add MutationObserver to detect tab state changes
     const mutationObserver = new MutationObserver((mutations) => {
       // The DOM-measured indicator must follow an in-place badge update,
@@ -446,6 +450,7 @@ export const withIndicator =
     component.destroy = function () {
       indicator.destroy();
       resizeObserver?.disconnect();
+      rowObserver.disconnect();
       mutationObserver.disconnect();
 
       // Call original destroy if it exists
