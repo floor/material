@@ -539,6 +539,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
   // The live properties an attribute is the default of, and those attributes.
   const backed = [...(spec.model ? [spec.model] : []), ...(spec.defaults ?? [])];
   const backing = new Set(backed.map(kebab));
+  const styleEntries = [`host:${spec.name}`, ...SHADOW_BASE_STYLES, ...spec.styles] as const;
 
   class MElement extends HTMLElement implements ElementHost<C> {
     static formAssociated = !!spec.form;
@@ -559,6 +560,8 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     #dirty = false;
     /** Teardown callbacks, allocated on the first one. */
     #cleanup: Array<() => void> | null = null;
+    /** The document the shadow root's sheets were built for. */
+    #styledDocument: Document | null = null;
     /** Event subscriptions to undo at teardown, without a closure per event. */
     #offs: Array<[Subscribable, string, (payload: never) => void]> | null = null;
     #unfollow: () => void = noop;
@@ -687,8 +690,16 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       this.#upgradeProperties();
       if (!this.component) this.#build();
       // A host that kept its component was moved, or was built before it was
-      // connected: its direction is the new place's.
-      else this.#followDirection();
+      // connected: its direction is the new place's, and sheets constructed
+      // for its old document cannot style the new one.
+      else {
+        this.#followDirection();
+        const root = this.shadowRoot as ShadowRoot;
+        if (this.ownerDocument !== this.#styledDocument && root.adoptedStyleSheets !== undefined) {
+          applyStyles(root, styleEntries);
+          this.#styledDocument = this.ownerDocument;
+        }
+      }
     }
 
     disconnectedCallback(): void {
@@ -886,7 +897,8 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       // read again after the component it is restyled for exists.
       this.#followDirection();
       const root = this.shadowRoot as ShadowRoot;
-      applyStyles(root, [`host:${spec.name}`, ...SHADOW_BASE_STYLES, ...spec.styles]);
+      applyStyles(root, styleEntries);
+      this.#styledDocument = this.ownerDocument;
       const component = spec.create(this.#config());
       this.component = component;
       // A factory that did not place the slot leaves the element without one.
