@@ -114,7 +114,7 @@ export interface FormSpec<C> {
    */
   state?: (component: C, host: HTMLElement) => string | null;
   /** Whether a restoration state may be applied to this host. */
-  acceptsState?: (host: HTMLElement, component: C | null) => boolean;
+  acceptsState?: (host: HTMLElement, component: C | null, state?: string) => boolean;
   restore?: (component: C, state: string) => void;
   disable?: (component: C, disabled: boolean) => void;
   /**
@@ -433,6 +433,13 @@ const isSpaceCode = (code: number): boolean =>
 
 /** Shared empties: an element that never used them allocates nothing. */
 const noop = (): void => {};
+const STATE_PREFIX = "\x1em1:";
+const STATE_END = "\x1f";
+const decodeState = (state: string, tag: string): string | null => {
+  const expected = STATE_PREFIX + tag + STATE_END;
+  if (state.startsWith(expected)) return state.slice(expected.length);
+  return state.startsWith(STATE_PREFIX) ? null : state;
+};
 const noEntries: ReadonlyArray<readonly [string, unknown]> = [];
 const noCleanup: ReadonlyArray<() => void> = [];
 const noOffs: ReadonlyArray<[Subscribable, string, (payload: never) => void]> = [];
@@ -742,13 +749,15 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
 
     formStateRestoreCallback(state: unknown): void {
       const form = spec.form;
-      if (typeof state !== "string" || !form?.restore || form.acceptsState?.(this, this.component) === false) return;
+      if (typeof state !== "string" || !form?.restore) return;
+      const decoded = decodeState(state, this.localName);
+      if (decoded === null || form.acceptsState?.(this, this.component, decoded) === false) return;
       if (!this.component) {
-        this.#restoreState = state; // applied once the component is built
+        this.#restoreState = decoded; // applied once the component is built
         return;
       }
+      this.#quietly(() => form.restore?.(this.component as C, decoded));
       this.#dirty = true; // a restored state is the user's, as natively
-      this.#quietly(() => form.restore?.(this.component as C, state));
       this.#keepHydrationEdit();
       this.#syncForm();
     }
@@ -934,9 +943,9 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       if (this.#restoreState !== null) {
         const state = this.#restoreState;
         this.#restoreState = null;
-        if (spec.form?.acceptsState?.(this, component) !== false) {
-          this.#dirty = true;
+        if (spec.form?.acceptsState?.(this, component, state) !== false) {
           this.#quietly(() => spec.form?.restore?.(component, state));
+          this.#dirty = true;
           this.#keepHydrationEdit();
         }
       }
@@ -1049,8 +1058,10 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       const internals = this.internals;
       if (!form || !internals || !this.component) return;
       const value = form.value(this.component, this);
-      if (form.state) internals.setFormValue(value, form.state(this.component, this));
-      else internals.setFormValue(value);
+      if (form.state) {
+        const state = form.state(this.component, this);
+        internals.setFormValue(value, state === null ? null : STATE_PREFIX + this.localName + STATE_END + state);
+      } else internals.setFormValue(value);
       // Not again while it stays valid: setting the validity was most of a
       // property set's cost, and a toggled checkbox that is not required
       // stays valid. The internals say whether they already are;
