@@ -29,6 +29,7 @@ import {
   onMounted,
   onUpdated,
   ref,
+  toHandlerKey,
   cloneVNode,
   Comment,
   Fragment,
@@ -152,11 +153,14 @@ const tag = (nodes: VNode[], slot: string): VNode[] =>
           : [cloneVNode(node, { slot })]);
 
 /** The default slot's nodes, then every named slot's, tagged. */
-const slotted = (slots: Slots): VNode[] => [
-  ...(slots.default?.() ?? []),
-  ...Object.entries(slots).flatMap(([name, render]) =>
-    name === "default" || name.startsWith("_") || typeof render !== "function" ? [] : tag(render(), name)),
-];
+const slotted = (slots: Slots): VNode[] => {
+  const out = [...(slots.default?.() ?? [])];
+  for (const name in slots) {
+    const render = slots[name];
+    if (name !== "default" && name[0] !== "_" && typeof render === "function") out.push(...tag(render(), name));
+  }
+  return out;
+};
 
 /** A generated declaration component: its attributes, plus any HTML attribute for the host. */
 export type MDeclaration<A> = FunctionalComponent<A & Omit<VueHostAttributes, keyof A>>;
@@ -175,6 +179,7 @@ export const createComponent = <S, E extends HTMLElement>(
   const described = describe(spec);
   const { attributes, properties, events, model, form } = described;
   const isTextField = spec.name === "text-field";
+  const discrete = !/field|search/.test(spec.name);
   const props = [...attributes.keys(), ...properties, ...(model ? ["modelValue"] : []), ...(form ? ["name"] : [])];
   const emits = [...events, ...properties.map((p) => `update:${p}`), ...(model ? ["update:modelValue"] : [])];
 
@@ -184,9 +189,11 @@ export const createComponent = <S, E extends HTMLElement>(
       const element = ref<E | null>(null);
       expose({ get element() { return element.value; } });
 
+      /** The bound prop key for the model property (`modelValue` when set, else `model`). */
+      const modelKey = (): string => (props.modelValue !== undefined ? "modelValue" : model!);
+
       /** A live property's value from its props: `modelValue` stands in for the model property. */
-      const live = (property: string): unknown =>
-        property === model && props.modelValue !== undefined ? props.modelValue : props[property];
+      const live = (property: string): unknown => props[property === model ? modelKey() : property];
 
       const host = (): Record<string, unknown> => {
         const result: Record<string, unknown> = { ref: element };
@@ -194,7 +201,7 @@ export const createComponent = <S, E extends HTMLElement>(
           // Vue writes a key the element has as a property; a shadowed
           // attribute (`checked`) shares its name with the live property, so
           // the browser gets it as an attribute below instead.
-          if (attribute.shadowed && isBrowser) continue;
+          if (isBrowser && attribute.shadowed) continue;
           // Vue turns an absent prop into false when the element exposes a
           // boolean property. Force an attribute write so undefined removes it.
           result[isBrowser && attribute.type === "boolean-value" ? `^${attribute.name}` : attribute.name] =
@@ -215,38 +222,49 @@ export const createComponent = <S, E extends HTMLElement>(
 
       let pending = 0;
       let published: unknown;
-      const publishModel = (el: E, target: Record<string, unknown>, canReconcile: boolean): void => {
+      const publishModel = (target: Record<string, unknown>, canReconcile: boolean): void => {
         if (!model) return;
         const value = target[model];
         const prop = live(model);
-        if (sameModelValue(pending || prop === undefined ? published : prop, value)) return;
-        const vnode = instance.vnode;
+        if (sameModelValue(pending || prop === undefined ? published : prop, value)) {
+          if (pending && canReconcile) pending = 2;
+          return;
+        }
         const was = pending;
-        pending = canReconcile ? 2 : pending || 1;
+        const vnode = instance.vnode;
+        pending |= canReconcile ? 2 : 1;
         published = value;
         emit(`update:${model}`, value);
         emit("update:modelValue", value);
-        if (was) return;
-        void nextTick(() => {
-          const mode = pending;
-          pending = 0;
-          // Vue can replace the wrapper vnode when the bound value changes
-          // and changes back, without calling the wrapper's updated hook.
-          if (mode < 2 || element.value !== el || instance.vnode === vnode) return;
-          const p = live(model);
-          if (p !== undefined && instance.vnode.props?.[`onUpdate:${props.modelValue === undefined ? model : "modelValue"}`] && !sameModelValue(p, target[model])) {
-            target[model] = published = p;
-          }
-        });
+        if (!was) {
+          void nextTick(() => {
+            const mode = pending;
+            pending = 0;
+            // Reconcile discrete choices only (never input events or text-entry
+            // components): a choice whose parent listens to the event, renders,
+            // and still holds the old value goes back to the app's value.
+            const p = live(model);
+            if (
+              mode > 1 &&
+              (element.value as unknown) === target &&
+              instance.vnode !== vnode &&
+              p !== undefined &&
+              instance.vnode.props?.[toHandlerKey(`update:${modelKey()}`)] &&
+              !sameModelValue(p, target[model])
+            ) {
+              target[model] = published = p;
+            }
+          });
+        }
       };
       const listener = (event: Event): void => {
-        const el = event.currentTarget as E;
-        if (ownEventsOnly && event.target !== el) return;
-        const target = el as unknown as Record<string, unknown>;
-        const canReconcile = !isTextField && !!instance.vnode.props?.[`on${event.type[0]!.toUpperCase()}${event.type.slice(1)}`];
-        publishModel(el, target, canReconcile);
-        emit(event.type, event);
-        publishModel(el, target, canReconcile);
+        const target = event.currentTarget as unknown as Record<string, unknown>;
+        if (ownEventsOnly && (event.target as unknown) !== target) return;
+        const { type } = event;
+        const canReconcile = discrete && type !== "input" && !!instance.vnode.props?.[toHandlerKey(type)];
+        publishModel(target, canReconcile);
+        emit(type, event);
+        publishModel(target, canReconcile);
         for (const property of properties) {
           const value = target[property];
           if (property !== model && value !== live(property)) emit(`update:${property}`, value);
@@ -264,14 +282,13 @@ export const createComponent = <S, E extends HTMLElement>(
         const v = live("value");
         if (isTextField && edited?.includes("value") && v !== undefined) {
           const value = (el as HTMLElement & { value: string }).value;
-          if (value !== v) emit(props.modelValue !== undefined ? "update:modelValue" : "update:value", value);
+          if (value !== v) emit(`update:${modelKey()}`, value);
         }
         for (const event of events) el.addEventListener(event, listener);
       });
       onUpdated(sync);
       onBeforeUnmount(() => {
-        const el = element.value;
-        if (el) for (const event of events) el.removeEventListener(event, listener);
+        for (const event of events) element.value?.removeEventListener(event, listener);
       });
 
       return () => {
@@ -297,13 +314,9 @@ export const createComponent = <S, E extends HTMLElement>(
         }
         // A promise is an object, and Vue would treat it as a slot. The
         // static vnode pushes its children straight into the SSR buffer.
-        return h(
-          tag,
-          hostProps,
-          isStr
-            ? (inner ? [createStaticVNode(inner, 1)] : nodes)
-            : [Object.assign(createStaticVNode("", 1), { children: inner })]
-        );
+        const held = inner ? createStaticVNode(isStr ? inner : "", 1) : null;
+        if (held && !isStr) held.children = inner as unknown as string;
+        return h(tag, hostProps, held ? [held] : nodes);
       };
     },
     { name, props, emits }
