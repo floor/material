@@ -1,0 +1,273 @@
+// browser-checks/forced-colors-list-states.pw.ts
+//
+// #2359: verifies list row actions, single-select listbox options, and
+// selected rows without a checkbox or radio keep distinct rest, selected,
+// hover, focus, and press states in forced-colors mode across Chromium,
+// Firefox, and WebKit (following the #1469 pattern).
+import assert from "node:assert/strict";
+import { resolve, sep } from "node:path";
+import { settle } from "../scripts/browser-settle";
+import { engines, test, type Browser, type Page } from "./fixtures";
+
+engines("chromium", "firefox", "webkit");
+
+const dist = resolve(process.env.FORCED_COLORS_DIST ?? resolve(import.meta.dir, "../dist"));
+let server: ReturnType<typeof Bun.serve> | undefined;
+
+test.beforeAll(async () => {
+  assert(await Bun.file(resolve(dist, "styles.css")).exists(), "run bun run build first");
+  server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    async fetch(request) {
+      const { pathname } = new URL(request.url);
+      if (pathname === "/") {
+        return new Response(`<!doctype html><html data-theme="baseline"><meta charset="utf-8">
+          <link rel="stylesheet" href="/dist/styles.css">
+          <style>
+            body { margin: 24px; background: Canvas; }
+            main { display: flex; flex-direction: column; gap: 24px; width: 320px; }
+            #palette { color: HighlightText; background: Highlight; border-color: CanvasText; outline-color: GrayText; forced-color-adjust: none; }
+          </style>
+          <button id="before">Before</button><span id="palette">Palette</span><main></main>`,
+          { headers: { "Content-Type": "text/html" } });
+      }
+      const file = Bun.file(resolve(dist, pathname.slice("/dist/".length)));
+      if (pathname.startsWith("/dist/") && file.name?.startsWith(dist + sep) && await file.exists()) {
+        return new Response(file);
+      }
+      return new Response(null, { status: 404 });
+    },
+  });
+});
+
+test.afterAll(() => {
+  server?.stop(true);
+});
+
+async function mountControls(page: Page) {
+  await page.goto(server!.url.href);
+  await page.evaluate(async () => {
+    const entry = "/dist/index.js";
+    const mtrl = await import(entry) as typeof import("../src/index");
+    const stage = document.querySelector("main")!;
+
+    const standard = mtrl.createList({
+      ariaLabel: "Standard list",
+      items: [
+        { id: "sel", headline: "Selected row", selected: true },
+        { id: "unsel", headline: "Unselected row" },
+        { id: "dis", headline: "Disabled row", disabled: true },
+      ],
+    });
+    standard.element.id = "list-standard";
+
+    const listbox = mtrl.withSingleSelectListbox(mtrl.createList({
+      ariaLabel: "Option list",
+      items: [
+        { id: "opt-sel", headline: "Selected option", selected: true },
+        { id: "opt-unsel", headline: "Unselected option" },
+        { id: "opt-dis", headline: "Disabled option", disabled: true },
+      ],
+    }));
+    listbox.element.id = "list-options";
+
+    stage.append(standard.element, listbox.element);
+  });
+  assert(await page.evaluate(() => matchMedia("(forced-colors: active)").matches), "forced colours active");
+  await settle(page);
+}
+
+async function beforeLayer(page: Page, selector: string) {
+  return page.locator(selector).evaluate((el) => {
+    const s = getComputedStyle(el, "::before");
+    return {
+      width: s.borderTopWidth,
+      style: s.borderTopStyle,
+      color: s.borderTopColor,
+      opacity: s.opacity,
+    };
+  });
+}
+
+async function rowColors(page: Page, selector: string) {
+  return page.locator(selector).evaluate((el) => {
+    const row = getComputedStyle(el);
+    const headline = el.querySelector(".mtrl-list__headline");
+    return {
+      bg: row.backgroundColor,
+      headlineColor: headline ? getComputedStyle(headline).color : row.color,
+    };
+  });
+}
+
+async function elementOutline(page: Page, selector: string) {
+  return page.locator(selector).evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { width: s.outlineWidth, style: s.outlineStyle, offset: s.outlineOffset };
+  });
+}
+
+async function openContext(browser: Browser, mobile: boolean) {
+  return browser.newContext({
+    forcedColors: "active",
+    colorScheme: "light",
+    reducedMotion: "reduce",
+    viewport: mobile ? { width: 390, height: 844 } : { width: 960, height: 640 },
+    hasTouch: mobile,
+    ...(mobile ? { isMobile: true } : {}),
+  });
+}
+
+test("list keeps distinct selected, hover, focus, and press in forced colours (pointer, keyboard, touch)", async ({ browser, browserName }) => {
+  const failures: string[] = [];
+  const check = (ok: boolean, msg: string) => { if (!ok) failures.push(msg); };
+  const tabKey = browserName === "webkit" ? "Alt+Tab" : "Tab";
+
+  const desktop = await openContext(browser, false);
+  try {
+    const page = await desktop.newPage();
+    await mountControls(page);
+    const palette = await page.locator("#palette").evaluate((el) => {
+      const s = getComputedStyle(el);
+      return {
+        highlight: s.backgroundColor,
+        highlightText: s.color,
+        grayText: s.outlineColor,
+      };
+    });
+
+    // Selected rows without checkbox/radio keep a clear Highlight / HighlightText marker.
+    for (const sel of [
+      '#list-standard [data-id="sel"]',
+      '#list-options [data-id="opt-sel"]',
+    ]) {
+      const colors = await rowColors(page, sel);
+      check(
+        colors.bg === palette.highlight && colors.headlineColor === palette.highlightText,
+        `${sel} selected row expected Highlight bg / HighlightText headline, got ${JSON.stringify(colors)} (palette=${JSON.stringify(palette)})`,
+      );
+    }
+
+    // Unselected rows do not paint Highlight background.
+    for (const sel of [
+      '#list-standard [data-id="unsel"]',
+      '#list-options [data-id="opt-unsel"]',
+    ]) {
+      const colors = await rowColors(page, sel);
+      check(
+        colors.bg !== palette.highlight,
+        `${sel} unselected row should not have Highlight bg: ${JSON.stringify(colors)}`,
+      );
+    }
+
+    const targets = [
+      { sel: '#list-standard [data-id="unsel"] > .mtrl-list__action', ringColor: palette.highlight, label: "Highlight", isButton: true },
+      { sel: '#list-standard [data-id="sel"] > .mtrl-list__action', ringColor: palette.highlightText, label: "HighlightText", isButton: true },
+      { sel: '#list-options [data-id="opt-unsel"]', ringColor: palette.highlight, label: "Highlight", isButton: false },
+      { sel: '#list-options [data-id="opt-sel"]', ringColor: palette.highlightText, label: "HighlightText", isButton: false },
+    ];
+
+    for (const { sel, ringColor, label, isButton } of targets) {
+      const restBefore = await beforeLayer(page, sel);
+      check(restBefore.width === "0px" || restBefore.opacity === "0", `${sel} rest ::before hidden: ${JSON.stringify(restBefore)}`);
+
+      const box = await page.locator(sel).boundingBox();
+      assert(box, `missing box for ${sel}`);
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await settle(page);
+      const hoverBefore = await beforeLayer(page, sel);
+      check(
+        hoverBefore.width === "2px" && hoverBefore.style === "solid" && hoverBefore.opacity === "1" && hoverBefore.color === ringColor,
+        `${sel} hover ::before expected 2px solid ${label} opacity 1, got ${JSON.stringify(hoverBefore)}`,
+      );
+
+      await page.mouse.down();
+      await settle(page);
+      const pressBefore = await beforeLayer(page, sel);
+      check(
+        pressBefore.width === "3px" && pressBefore.style === "solid" && pressBefore.opacity === "1" && pressBefore.color === ringColor,
+        `${sel} pointer press ::before expected 3px solid ${label} opacity 1, got ${JSON.stringify(pressBefore)}`,
+      );
+      await page.mouse.up();
+      await page.mouse.move(2, 2);
+      await settle(page);
+
+      await mountControls(page);
+      await page.locator("#before").focus();
+      await page.keyboard.press(tabKey);
+      await page.locator(sel).focus();
+      await settle(page);
+      const focusOutline = await elementOutline(page, sel);
+      check(
+        focusOutline.width === "3px" && focusOutline.style === "solid" && focusOutline.offset === "-3px",
+        `${sel} focus outline expected 3px solid offset -3px, got ${JSON.stringify(focusOutline)}`,
+      );
+
+      if (isButton) {
+        await page.keyboard.down("Space");
+        await settle(page);
+        const spaceOutline = await elementOutline(page, sel);
+        check(
+          spaceOutline.width === "3px" && spaceOutline.style === "solid",
+          `${sel} focus ring lost during Space press: ${JSON.stringify(spaceOutline)}`,
+        );
+        if (browserName !== "firefox") {
+          const spaceBefore = await beforeLayer(page, sel);
+          check(
+            spaceBefore.width === "3px" && spaceBefore.style === "solid" && spaceBefore.opacity === "1" && spaceBefore.color === ringColor,
+            `${sel} Space press ::before expected 3px solid ${label} opacity 1, got ${JSON.stringify(spaceBefore)}`,
+          );
+        }
+        await page.keyboard.up("Space");
+      }
+      await mountControls(page);
+    }
+
+    // Disabled rows must not paint hover borders.
+    for (const sel of [
+      '#list-standard [data-id="dis"] > .mtrl-list__action',
+      '#list-options [data-id="opt-dis"]',
+    ]) {
+      const box = await page.locator(sel).boundingBox();
+      assert(box, `missing box for ${sel}`);
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await settle(page);
+      const disHover = await beforeLayer(page, sel);
+      check(disHover.width === "0px" || disHover.opacity === "0", `${sel} disabled must have no hover border: ${JSON.stringify(disHover)}`);
+    }
+  } finally {
+    await desktop.close();
+  }
+
+  if (browserName !== "firefox") {
+    const mobile = await openContext(browser, true);
+    try {
+      const page = await mobile.newPage();
+      await mountControls(page);
+      const fineHover = await page.evaluate(() => matchMedia("(hover: hover) and (pointer: fine)").matches);
+      check(!fineHover, "mobile viewport should not match (hover: hover) and (pointer: fine)");
+
+      for (const sel of [
+        '#list-standard [data-id="unsel"] > .mtrl-list__action',
+        '#list-options [data-id="opt-unsel"]',
+      ]) {
+        const box = await page.locator(sel).boundingBox();
+        assert(box, `missing mobile box for ${sel}`);
+        await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+        await settle(page, {
+          until: () => page.locator(sel).evaluate((el) => !el.matches(":active")),
+        });
+        const afterTap = await beforeLayer(page, sel);
+        check(
+          afterTap.width === "0px" || afterTap.opacity === "0",
+          `${sel} touch tap left sticky hover border behind: ${JSON.stringify(afterTap)}`,
+        );
+      }
+    } finally {
+      await mobile.close();
+    }
+  }
+
+  assert.equal(failures.length, 0, `[${browserName}] ${failures.length} failure(s):\n${failures.join("\n")}`);
+});
