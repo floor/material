@@ -174,6 +174,7 @@ const githubOf = (run: PullRequestEvent) => ({
   run_id: String(run.run_id),
   head_ref: run.head_ref ?? "fix/example",
   base_ref: run.base_ref ?? "next",
+  repository: "floor/material",
   event: {
     action: run.action,
     number: run.number,
@@ -196,7 +197,14 @@ const githubOf = (run: PullRequestEvent) => ({
 const evalGithub = (source: string, run: PullRequestEvent): unknown => {
   const expression = unwrap(source).replaceAll("github.event.pull_request.labels.*.name", "github.event.pull_request.labels");
   return runInNewContext(expression, {
+    cancelled: () => false,
     github: githubOf(run),
+    needs: {
+      changes: {
+        result: "success",
+        outputs: { previous_ci: "", previous_ci_run: "", release_type: "minor", nightly_next_revision: "" },
+      },
+    },
     startsWith: (value: string, prefix: string) => (value ?? "").startsWith(prefix),
     contains: (value: string | string[], item: string) => (value ?? "").includes(item),
     format: (template: string, ...args: unknown[]) =>
@@ -331,9 +339,15 @@ describe("CI text edit starts no jobs and publishes no ci-ok", () => {
   });
 
   test("an edit of any pull request into main runs as today", () => {
-    runsAsToday(ignoredEdit({ base_ref: "main", head_ref: "docs/example", head_repo: "contributor/material" }));
-    runsAsToday(ignoredEdit({ base_ref: "main", head_ref: "release/3.24.0", head_repo: "floor/material" }));
-    runsAsToday(ignoredEdit({ base_ref: "main", head_ref: "next", head_repo: "floor/material" }));
+    const docsIntoMain = ignoredEdit({ base_ref: "main", head_ref: "docs/example", head_repo: "contributor/material" });
+    const releaseIntoMain = ignoredEdit({ base_ref: "main", head_ref: "release/3.24.0", head_repo: "floor/material" });
+    const nextIntoMain = ignoredEdit({ base_ref: "main", head_ref: "next", head_repo: "floor/material" });
+    runsAsToday(docsIntoMain);
+    runsAsToday(releaseIntoMain);
+    runsAsToday(nextIntoMain);
+    expect(jobIf("release-rehearsal", docsIntoMain)).toBe(false);
+    expect(jobIf("release-rehearsal", releaseIntoMain)).toBe(true);
+    expect(jobIf("release-rehearsal", nextIntoMain)).toBe(true);
   });
 
   test("a Size line in the old or new body is not an ignored edit, removal included", () => {
