@@ -597,7 +597,8 @@ test("drawer", async ({ launch, browserName }) => {
     assert.equal(timing.chevronEasing, 'cubic-bezier(0.3, 0, 0, 1)', `the chevron turns on the emphasized curve: ${timing.chevronEasing}`);
     const frames = await motionPage.evaluate(async () => {
       const rows: Array<{ t: number; panel: number; paintedRow: boolean; fraction: number; op: number; rowH: number }> = [];
-      document.querySelector('.mtrl-drawer__item-toggle[data-id="labels"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      const click = new MouseEvent('click', { bubbles: true });
+      document.querySelector('.mtrl-drawer__item-toggle[data-id="labels"]')!.dispatchEvent(click);
       const panel = document.querySelector('.mtrl-drawer__group-items') as HTMLElement;
       const inner = panel.querySelector('.mtrl-drawer__group-items-inner') as HTMLElement;
       const row = inner.querySelector('.mtrl-drawer__item') as HTMLElement;
@@ -606,10 +607,12 @@ test("drawer", async ({ launch, browserName }) => {
         animation instanceof CSSTransition && animation.transitionProperty === "grid-template-rows");
       if (!reveal) throw new Error("Missing drawer height transition");
       // The transition clock starts when the browser applies the style change.
+      const timing: { startLag: number | null } = { startLag: null };
       const deadline = performance.now() + 450;
       await new Promise<void>((done) => {
         const tick = () => {
           const t = Number(reveal.currentTime);
+          if (timing.startLag === null && reveal.startTime !== null) timing.startLag = Number(reveal.startTime) - click.timeStamp;
           const panelH = panel.getBoundingClientRect().height;
           const probeY = panel.getBoundingClientRect().top + panelH - 2;
           const probeX = panel.getBoundingClientRect().left + panel.getBoundingClientRect().width / 2;
@@ -620,7 +623,7 @@ test("drawer", async ({ launch, browserName }) => {
         };
         tick();
       });
-      return { rows, full: +full.toFixed(1) };
+      return { rows, full: +full.toFixed(1), startLag: timing.startLag };
     });
     const frames_rows = frames.rows;
     assert.ok(frames_rows.length >= 8, `the open was sampled per frame (${frames_rows.length} frames)`);
@@ -645,6 +648,12 @@ test("drawer", async ({ launch, browserName }) => {
     assert.ok(painted, "the rows paint to the panel's visible bottom on every frame");
     const maxPanel = Math.max(...frames_rows.map(f => f.panel));
     assert.ok(maxPanel <= 112.5, `no spring overshoot on the panel height (max ${maxPanel.toFixed(1)})`);
+    // The transition clock keeps the curve comparison independent of a late
+    // first paint; this one wall-clock bound still catches a reveal that
+    // starts late after the click.
+    const startLag = frames.startLag;
+    assert.ok(startLag !== null, 'the reveal starts within the sampled window');
+    assert.ok(startLag <= 100, `the reveal starts within 100ms of the click (${startLag.toFixed(1)}ms late)`);
     const at100 = frames_rows.find(f => f.t >= 100)!;
     assert.ok(at100.fraction > 0.5, `the emphasized curve starts fast: past half at ~100ms of 250 (fraction ${at100.fraction.toFixed(2)})`);
     const at250 = frames_rows.find(f => f.t >= 250)!;
