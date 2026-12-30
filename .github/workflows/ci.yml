@@ -68,15 +68,17 @@ permissions:
   contents: read
   actions: read
 
-# Pull request changes supersede the earlier run. The opening and full-ci
-# label events share a group and wait for an earlier run to finish, so changes
-# can check its result before scheduling the matrix. Unrelated labels and
-# non-PR runs use their own groups.
+# A new commit supersedes the earlier run. Opening and the full-ci label share
+# the pull request group and wait. Editing, reopening, unrelated labels and
+# non-PR runs use their own groups, so a run of the same commit is neither
+# cancelled nor thrown away.
+# https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
 concurrency:
   group: >-
-    ${{ github.event_name == 'pull_request' && (github.event.action != 'labeled' || github.event.label.name == 'full-ci') &&
+    ${{ github.event_name == 'pull_request' && github.event.action != 'edited' && github.event.action != 'reopened' &&
+      (github.event.action != 'labeled' || github.event.label.name == 'full-ci') &&
       format('ci-pr-{0}', github.event.pull_request.number) || format('ci-run-{0}', github.run_id) }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'opened' && github.event.action != 'labeled' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
 
 jobs:
   # First. A pull request is classified from its diff against the base, with a

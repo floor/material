@@ -28,7 +28,7 @@ interface Workflow {
   on?: { workflow_dispatch?: { inputs?: Record<string, unknown> } };
   jobs: Record<string, Job>;
   permissions?: Record<string, string>;
-  concurrency?: { group?: string; "cancel-in-progress"?: string };
+  concurrency?: { group?: string; queue?: string; "cancel-in-progress"?: string };
 }
 
 // Bun parses YAML; the installed @types/bun does not declare it yet.
@@ -1143,10 +1143,11 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
   });
 
   test("cancels a superseded pull request run and never a run on main", () => {
-    expect(workflow.concurrency?.["cancel-in-progress"]).toBe("${{ github.event_name == 'pull_request' && github.event.action != 'opened' && github.event.action != 'labeled' }}");
+    expect(workflow.concurrency?.["cancel-in-progress"]).toBe("${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}");
     const group = workflow.concurrency?.group ?? "";
     expect(group).toContain("github.run_id");
     expect(group).toContain("github.event.pull_request.number");
+    expect(group).toContain("github.event.action != 'edited' && github.event.action != 'reopened'");
     expect(group).toContain("github.event.action != 'labeled' || github.event.label.name == 'full-ci'");
     expect(group).not.toContain("github.ref");
   });
