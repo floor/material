@@ -847,6 +847,7 @@
     "adaptive-overlays:check": "bunx --bun playwright test browser-checks/adaptive-overlays.pw.ts",
     "menu-deferred:check": "bunx --bun playwright test browser-checks/menu-deferred.pw.ts && bunx --bun playwright test browser-checks/menu-hidden-opener.pw.ts && bunx --bun playwright test browser-checks/menu-zoom.pw.ts",
     "menu-container-space:check": "bunx --bun playwright test browser-checks/menu-container-space.pw.ts",
+    "card-space-press:check": "bunx --bun playwright test browser-checks/card-space-press.pw.ts",
     "card-state-layers:check": "bunx --bun playwright test browser-checks/card-state-layers.pw.ts",
     "card-last-region:check": "bunx --bun playwright test browser-checks/card-last-region.pw.ts",
     "input-chip-selection:check": "bunx --bun playwright test browser-checks/input-chip-selection.pw.ts",
