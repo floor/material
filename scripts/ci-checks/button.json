@@ -3,6 +3,7 @@
     "a11y-name-role-e:check",
     "a18-card-actions:check",
     "button-disabled-container:check",
+    "button-document-adopt:check",
     "button-part-position:check",
     "button-profile:check",
     "button-selected-square:check",

@@ -11,6 +11,7 @@
  */
 
 import { DEFAULT_CLASS_PREFIX, PREFIX } from "../core/config";
+import { shadowHost } from "../core/dom/shadow-host";
 
 /** The tag prefix: `<m-switch>`. The pre-upgrade CSS is built for it. */
 export const DEFAULT_PREFIX = "m";
@@ -123,7 +124,24 @@ export const styleText = (name: string): string | undefined => {
 /** Identifies only fallback nodes inserted by applyStyles, never authored styles. */
 export const isFallbackStyle = (node: Node): boolean => fallbackStyles.has(node);
 
-const sheets = new Map<string, CSSStyleSheet>();
+interface SheetStore {
+  s: Map<string, CSSStyleSheet>;
+  l: Map<string, CSSStyleSheet[]>;
+}
+
+// Constructed sheets belong to the document that constructed them, and can
+// only be adopted by shadow roots in that document. Each document therefore
+// gets its own sheets and sheet lists; a root with no document (the style
+// fallback tests) shares the fallback store.
+let documentStores = new WeakMap<Document, SheetStore>();
+let fallbackStore: SheetStore = { s: new Map(), l: new Map() };
+
+const storeFor = (document: Document | undefined): SheetStore => {
+  if (!document) return fallbackStore;
+  let store = documentStores.get(document);
+  if (!store) documentStores.set(document, store = { s: new Map(), l: new Map() });
+  return store;
+};
 
 /**
  * Registers the CSS text of style entries, keyed as in `componentStyles`.
@@ -139,8 +157,8 @@ export const registerStyles = (css: Record<string, string>): void => {
     sources.set(name, text);
   }
   rewritten.clear();
-  sheets.clear();
-  sheetLists.clear();
+  documentStores = new WeakMap();
+  fallbackStore = { s: new Map(), l: new Map() };
 };
 
 /**
@@ -153,19 +171,32 @@ export const registerStyles = (css: Record<string, string>): void => {
  */
 export const hasStyles = (name: string): boolean => sources.has(name);
 
-const canAdopt = (): boolean =>
-  typeof CSSStyleSheet === "function" &&
-  "replaceSync" in CSSStyleSheet.prototype &&
-  typeof ShadowRoot === "function" &&
-  "adoptedStyleSheets" in ShadowRoot.prototype;
+interface SheetRealm {
+  Sheet?: typeof CSSStyleSheet;
+  adoptable: boolean;
+  document?: Document;
+}
 
-const sheetFor = (name: string, text: string): CSSStyleSheet => {
+const realmOf = (root: ShadowRoot): SheetRealm => {
+  const document = root.ownerDocument ?? shadowHost(root)?.ownerDocument;
+  const view = document?.defaultView as (Window & typeof globalThis) | null | undefined;
+  const Sheet = document
+    ? view?.CSSStyleSheet
+    : (typeof CSSStyleSheet === "function" ? CSSStyleSheet : undefined);
+  const Proto = document
+    ? view?.ShadowRoot
+    : (typeof ShadowRoot === "function" ? ShadowRoot : undefined);
+  const adoptable = !!Sheet && "replaceSync" in Sheet.prototype && !!Proto && "adoptedStyleSheets" in Proto.prototype;
+  return { Sheet, adoptable, document };
+};
+
+const sheetFor = (store: SheetStore, Sheet: typeof CSSStyleSheet, name: string, text: string): CSSStyleSheet => {
   const key = PREFIX === DEFAULT_CLASS_PREFIX ? name : `${PREFIX}\0${name}`;
-  let sheet = sheets.get(key);
+  let sheet = store.s.get(key);
   if (!sheet) {
-    sheet = new CSSStyleSheet();
+    sheet = new Sheet();
     sheet.replaceSync(text);
-    sheets.set(key, sheet);
+    store.s.set(key, sheet);
   }
   return sheet;
 };
@@ -233,24 +264,39 @@ export const styleNames = (names: readonly string[]): readonly string[] =>
 /**
  * Applies the registered entries to a shadow root, in the given order.
  * Falls back to `<style>` elements where constructable stylesheets are missing.
- * The sheet list is memoized per entry list: one element class maps its names
- * to sheets once, and every instance assigns the same list — the setter copies
- * it into the root's own frozen array.
+ * The sheet list is memoized per document and entry list: one element class
+ * maps its names to sheets once per document, and every instance in that
+ * document assigns the same list — the setter copies it into the root's own
+ * frozen array. A sheet constructed in one document cannot be adopted by a
+ * shadow root in another, so a moved element adopts sheets made in its new
+ * document.
  */
-const sheetLists = new Map<string, CSSStyleSheet[]>();
 export const applyStyles = (root: ShadowRoot, names: readonly string[]): void => {
   const known = styleNames(names).filter((name) => sources.has(name));
-  if (canAdopt()) {
+  const realm = realmOf(root);
+  // An adopted root can keep fallback nodes from its previous document.
+  for (let child = root.firstElementChild; child;) {
+    const next = child.nextElementSibling;
+    if (fallbackStyles.has(child)) child.remove();
+    child = next;
+  }
+  if (realm.adoptable && realm.Sheet) {
     // JSON, not a join: a name may itself contain the join character, and
     // ["a\nb"] must never alias ["a", "b"].
     const key = PREFIX === DEFAULT_CLASS_PREFIX ? JSON.stringify(known) : `${PREFIX}\0${JSON.stringify(known)}`;
-    let list = sheetLists.get(key);
-    if (!list) sheetLists.set(key, (list = known.map((name) => sheetFor(name, styleText(name) as string))));
+    const store = storeFor(realm.document);
+    let list = store.l.get(key);
+    if (!list) {
+      list = known.map((name) => sheetFor(store, realm.Sheet!, name, styleText(name) as string));
+      store.l.set(key, list);
+    }
     root.adoptedStyleSheets = list;
     return;
   }
+  if (root.adoptedStyleSheets?.length) root.adoptedStyleSheets = [];
+  const target = realm.document ?? document;
   for (const name of known) {
-    const style = document.createElement("style");
+    const style = target.createElement("style");
     style.textContent = styleText(name) as string;
     fallbackStyles.add(style);
     root.append(style);
