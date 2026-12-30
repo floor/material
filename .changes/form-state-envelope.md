@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Components**: Tag form restoration state with the element's tag so a foreign or malformed state is refused. (#2377)
+**Components**: After a page reload in Firefox, a form field no longer takes over the saved value of a different kind of field. (#2377)
