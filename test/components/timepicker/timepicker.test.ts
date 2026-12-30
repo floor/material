@@ -593,3 +593,85 @@ describe("a native modal dialog", () => {
     } finally { picker.destroy(); trigger.remove(); }
   });
 });
+
+describe("IME composition keys in the time picker input fields", () => {
+  const enterEvent = (mode: "composing" | "keyCode229", type: "keydown" | "keyup", key = "Enter"): KeyboardEvent => {
+    const event = new dom.window.KeyboardEvent(type, { key, bubbles: true, cancelable: true });
+    Object.defineProperty(event, "isComposing", { get: () => mode === "composing" });
+    if (mode === "keyCode229") {
+      Object.defineProperty(event, "keyCode", { get: () => 229 });
+      Object.defineProperty(event, "which", { get: () => 229 });
+    }
+    return event;
+  };
+
+  for (const mode of ["composing", "keyCode229"] as const) {
+    test(`arrows (${mode}) do not step or move between the input fields`, () => {
+      const picker = mount({ type: TIME_PICKER_TYPE.INPUT, value: "09:30" });
+      const inputs = mock(() => {});
+      try {
+        picker.on("input", inputs).open();
+        const hours = picker.dialogElement.querySelector<HTMLInputElement>(TIMEPICKER_SELECTORS.HOURS_INPUT)!;
+        const minutes = picker.dialogElement.querySelector<HTMLInputElement>(TIMEPICKER_SELECTORS.MINUTES_INPUT)!;
+        const beforeValue = hours.value;
+        const beforeNow = hours.getAttribute("aria-valuenow");
+        hours.focus();
+        for (const key of ["ArrowUp", "ArrowDown"] as const) {
+          const event = enterEvent(mode, "keydown", key);
+          hours.dispatchEvent(event);
+          expect(event.defaultPrevented).toBe(false);
+          expect(hours.value).toBe(beforeValue);
+          expect(hours.getAttribute("aria-valuenow")).toBe(beforeNow);
+        }
+        hours.setSelectionRange(hours.value.length, hours.value.length);
+        const right = enterEvent(mode, "keydown", "ArrowRight");
+        hours.dispatchEvent(right);
+        expect(right.defaultPrevented).toBe(false);
+        expect(document.activeElement).toBe(hours);
+        minutes.focus();
+        minutes.setSelectionRange(0, 0);
+        const left = enterEvent(mode, "keydown", "ArrowLeft");
+        minutes.dispatchEvent(left);
+        expect(left.defaultPrevented).toBe(false);
+        expect(document.activeElement).toBe(minutes);
+        expect(inputs).not.toHaveBeenCalled();
+        const normal = new dom.window.KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true });
+        hours.focus();
+        hours.dispatchEvent(normal);
+        expect(normal.defaultPrevented).toBe(true);
+        expect(hours.value).not.toBe(beforeValue);
+      } finally { picker.destroy(); }
+    });
+
+    test(`Enter keydown (${mode}), compositionend, plain keyup do nothing; the next normal Enter works`, () => {
+      const picker = mount({ type: TIME_PICKER_TYPE.INPUT, value: "09:30" });
+      const inputs = mock(() => {});
+      try {
+        picker.on("input", inputs).open();
+        const hours = picker.dialogElement.querySelector<HTMLInputElement>(TIMEPICKER_SELECTORS.HOURS_INPUT)!;
+        const minutes = picker.dialogElement.querySelector<HTMLInputElement>(TIMEPICKER_SELECTORS.MINUTES_INPUT)!;
+        hours.focus();
+        hours.value = "10";
+        const keydown = enterEvent(mode, "keydown", "Enter");
+        hours.dispatchEvent(keydown);
+        expect(keydown.defaultPrevented).toBe(false);
+        hours.dispatchEvent(new dom.window.Event("compositionend", { bubbles: true }));
+        const keyup = new dom.window.KeyboardEvent("keyup", { key: "Enter", bubbles: true, cancelable: true });
+        hours.dispatchEvent(keyup);
+        expect(keyup.defaultPrevented).toBe(false);
+        expect(document.activeElement).toBe(hours);
+        expect(document.activeElement).not.toBe(minutes);
+        expect(inputs).not.toHaveBeenCalled();
+        expect(picker.getTimeObject().hours).toBe(9);
+        expect(hours.value).toBe("10");
+
+        const normalDown = new dom.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+        hours.dispatchEvent(normalDown);
+        const normalUp = new dom.window.KeyboardEvent("keyup", { key: "Enter", bubbles: true, cancelable: true });
+        hours.dispatchEvent(normalUp);
+        expect(document.activeElement).toBe(minutes);
+        expect(inputs).toHaveBeenCalledTimes(1);
+      } finally { picker.destroy(); }
+    });
+  }
+});

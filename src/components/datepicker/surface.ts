@@ -233,6 +233,7 @@ export function createCalendarSurface(state: DatePickerState, dialog: HTMLDialog
     }
   };
   const key = (event: KeyboardEvent) => {
+    if (isImeComposing(event)) return;
     if (event.key === "Enter" && isOpen() && state.inputMode && event.target instanceof HTMLElement && event.target.hasAttribute("data-entry")) {
       event.preventDefault(); if (validateEntries()) { commitDraft(); close(); } return;
     }
