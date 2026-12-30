@@ -172,28 +172,44 @@ export const removeEventHandlers = (
 export const applyElementOptions = (
   element: HTMLElement,
   options: WithElementOptions,
-  classSource: string | string[] | undefined,
+  classSource?: string | string[],
 ): void => {
-  if (options.id) element.id = options.id;
-  if (options.name && NAMEABLE_TAGS.has(element.tagName.toLowerCase())) {
-    element.setAttribute("name", options.name);
+  const id = options.id;
+  if (id) element.id = id;
+  const name = options.name;
+  if (name && NAMEABLE_TAGS.has(element.tagName.toLowerCase())) {
+    element.setAttribute("name", name);
   }
-  if (options.title) element.title = options.title;
-  if (options.tabIndex !== undefined) element.tabIndex = options.tabIndex;
-  if (options.style) Object.assign(element.style, options.style);
+  const title = options.title;
+  if (title) element.title = title;
+  const tabIndex = options.tabIndex;
+  if (tabIndex !== undefined) element.tabIndex = tabIndex;
+  const style = options.style;
+  if (style) Object.assign(element.style, style);
 
-  if (options.role) element.setAttribute("role", options.role);
-  if (options.ariaLabel) element.setAttribute("aria-label", options.ariaLabel);
-  if (options.ariaDescribedBy) element.setAttribute("aria-describedby", options.ariaDescribedBy);
-  if (options.ariaLabelledBy) element.setAttribute("aria-labelledby", options.ariaLabelledBy);
-  if (options.ariaHidden !== undefined) {
-    element.setAttribute("aria-hidden", String(options.ariaHidden));
+  const role = options.role;
+  if (role) element.setAttribute("role", role);
+  const ariaLabel = options.ariaLabel;
+  if (ariaLabel) element.setAttribute("aria-label", ariaLabel);
+  const ariaDescribedBy = options.ariaDescribedBy;
+  if (ariaDescribedBy) element.setAttribute("aria-describedby", ariaDescribedBy);
+  const ariaLabelledBy = options.ariaLabelledBy;
+  if (ariaLabelledBy) element.setAttribute("aria-labelledby", ariaLabelledBy);
+  const ariaHidden = options.ariaHidden;
+  if (ariaHidden !== undefined) {
+    element.setAttribute("aria-hidden", String(ariaHidden));
   }
 
+  if (classSource === undefined) {
+    const createOptions = options as WithElementOptions & { class?: string | string[] };
+    classSource = createOptions.className || createOptions.class;
+  }
   if (classSource) addClass(element, classSource);
 
-  if (options.data) Object.assign(element.dataset, options.data);
-  if (options.attributes) setAttributes(element, options.attributes);
+  const data = options.data;
+  if (data) Object.assign(element.dataset, data);
+  const attributes = options.attributes;
+  if (attributes) setAttributes(element, attributes);
 };
 
 
@@ -258,7 +274,7 @@ export const createElement = (
   if (options.html) setHTML(element, options.html);
   else if (options.text) element.textContent = options.text;
 
-  applyElementOptions(element, options as unknown as WithElementOptions, options.className || options.class);
+  applyElementOptions(element, options as unknown as WithElementOptions);
 
   // Apply other attributes from options spread (rest parameters).
   // Event-handler attributes are refused: spreading CMS-shaped props must not be able to

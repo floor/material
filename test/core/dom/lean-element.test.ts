@@ -494,4 +494,94 @@ describe("withElement lean element builder", () => {
     expect(component.element.innerHTML).toBe("");
     component.destroy();
   });
+
+  test("withElement reads each option once through getters", () => {
+    const reads: Record<string, number> = {};
+    const order: string[] = [];
+    const options: Record<string, unknown> = {};
+    const fields: Array<[string, unknown]> = [
+      ["tag", "button"],
+      ["componentName", "probe"],
+      ["id", "probe-id"],
+      ["name", "field"],
+      ["title", "Title"],
+      ["tabIndex", -1],
+      ["style", { color: "red" }],
+      ["role", "button"],
+      ["ariaLabel", "Label"],
+      ["ariaDescribedBy", "described"],
+      ["ariaLabelledBy", "labelled"],
+      ["ariaHidden", false],
+      ["className", ["extra"]],
+      ["data", { kind: "probe" }],
+      ["attributes", { "data-extra": "x" }],
+      ["interactive", false],
+      ["forwardEvents", { click: true }],
+      ["parent", undefined],
+    ];
+    for (const [name, value] of fields) {
+      Object.defineProperty(options, name, {
+        enumerable: true,
+        get() {
+          reads[name] = (reads[name] ?? 0) + 1;
+          order.push(name);
+          return value;
+        },
+      });
+    }
+    const component = withElement(options as never)(createBase({ componentName: "probe", prefix: "mtrl" }));
+    expect(reads).toEqual(Object.fromEntries(fields.map(([name]) => [name, 1])));
+    const applyOrder = ["id", "name", "title", "tabIndex", "style", "role", "ariaLabel", "ariaDescribedBy", "ariaLabelledBy", "ariaHidden", "data", "attributes"];
+    expect(order.filter((name) => applyOrder.includes(name))).toEqual(applyOrder);
+    expect(component.element.id).toBe("probe-id");
+    expect(component.element.className).toBe("mtrl-probe extra");
+    component.destroy();
+  });
+
+  test("createElement reads className at its former moment after attribute writes", () => {
+    let idWritten = false;
+    class ClassTimingProbe extends dom.window.HTMLElement {
+      static observedAttributes = ["id"];
+      attributeChangedCallback(name: string) {
+        if (name === "id") idWritten = true;
+      }
+    }
+    dom.window.customElements.define("x-class-timing-probe", ClassTimingProbe);
+    const element = createElement({
+      tag: "x-class-timing-probe",
+      id: "target",
+      get className() {
+        return idWritten ? "after" : "before";
+      },
+    });
+    expect(element.className).toBe("after");
+  });
+
+  test("withElement captures forwardEvents before attribute writes", () => {
+    let idWritten = false;
+    class ForwardTimingProbe extends dom.window.HTMLElement {
+      static observedAttributes = ["id"];
+      attributeChangedCallback(name: string) {
+        if (name === "id") idWritten = true;
+      }
+    }
+    dom.window.customElements.define("x-forward-timing-probe", ForwardTimingProbe);
+    const base = createBase({ componentName: "probe", prefix: "mtrl" }) as ReturnType<typeof createBase> & {
+      emit?: (name: string) => void;
+    };
+    const emitted: string[] = [];
+    base.emit = (name) => emitted.push(name);
+    const component = withElement({
+      tag: "x-forward-timing-probe",
+      componentName: "probe",
+      id: "target",
+      get forwardEvents() {
+        return idWritten ? { mouseover: true } : { click: true };
+      },
+    } as never)(base);
+    expect(Object.keys((component.element as unknown as { __eventHandlers?: Record<string, unknown> }).__eventHandlers ?? {})).toEqual(["click"]);
+    component.element.dispatchEvent(new dom.window.Event("click", { bubbles: true }));
+    expect(emitted).toEqual(["click"]);
+    component.destroy();
+  });
 });

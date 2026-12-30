@@ -172,7 +172,7 @@ export const createBase = <T extends BaseConfig & object = BaseConfig & object>(
 });
 
 // Allocate gesture handlers only for interactive elements on touch devices.
-const setupTouch = (element: HTMLElement, base: BaseComponent, options: WithElementOptions): (() => void) => {
+const setupTouch = (element: HTMLElement, base: BaseComponent, forwardEvents: Record<string, EventCondition>): (() => void) => {
   let swiped = false;
 
   /**
@@ -183,7 +183,7 @@ const setupTouch = (element: HTMLElement, base: BaseComponent, options: WithElem
     base.updateTouchState(event, "start");
     element.classList.add(`${base.getClass("touch-active")}`);
 
-    if (options.forwardEvents?.touchstart && "emit" in base && typeof base.emit === "function") {
+    if (forwardEvents.touchstart && "emit" in base && typeof base.emit === "function") {
       base.emit("touchstart", normalizeEvent(event));
     }
   };
@@ -203,7 +203,7 @@ const setupTouch = (element: HTMLElement, base: BaseComponent, options: WithElem
       base.emit("tap", normalizeEvent(event));
     }
 
-    if (options.forwardEvents?.touchend && "emit" in base && typeof base.emit === "function") {
+    if (forwardEvents.touchend && "emit" in base && typeof base.emit === "function") {
       base.emit("touchend", normalizeEvent(event));
     }
   };
@@ -231,7 +231,7 @@ const setupTouch = (element: HTMLElement, base: BaseComponent, options: WithElem
       });
     }
 
-    if (options.forwardEvents?.touchmove && "emit" in base && typeof base.emit === "function") {
+    if (forwardEvents.touchmove && "emit" in base && typeof base.emit === "function") {
       base.emit("touchmove", { ...normalized, deltaX, deltaY });
     }
   };
@@ -270,18 +270,18 @@ export const withElement =
 
     // Create the element with appropriate classes
     const touchInteractive = !!options.interactive && hasTouchSupport();
+    const className = options.className;
     const classNames = [
       base.getClass(
         options.componentName || base.componentName || "component",
       ),
       touchInteractive ? base.getClass("interactive") : null,
-      ...(Array.isArray(options.className)
-        ? options.className
-        : [options.className]),
+      ...(Array.isArray(className) ? className : [className]),
     ].filter((name): name is string => Boolean(name));
+    const forwardEvents = options.forwardEvents || {};
     const element = document.createElement(options.tag || "div");
     applyElementOptions(element, options, classNames);
-    setupEventForwarding(element, options.forwardEvents || {}, component);
+    setupEventForwarding(element, forwardEvents, component);
     if (parent) parent.appendChild(element);
     // A factory's markup is light DOM: no host class crosses a shadow boundary
     // for the sheets to read, and an ancestor `[dir]` would be the page root's.
@@ -289,7 +289,7 @@ export const withElement =
     const untrackDirection = trackFactoryDirection(element);
 
     const cleanupTouch = touchInteractive
-      ? setupTouch(element, base, options)
+      ? setupTouch(element, base, forwardEvents)
       : undefined;
 
     resources.add(() => {

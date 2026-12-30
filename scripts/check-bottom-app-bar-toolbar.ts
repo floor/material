@@ -104,11 +104,11 @@ try {
   // Cached input, label and container skeletons moved it from 13,578 to 13,566 raw bytes.
   // The m- prefix changes on the merged tree moved it from 13,566 to 13,594 raw bytes.
   // Restoring configured defaults for undefined options moved it from 13,594 to 13,680 raw bytes.
-  // The lean withElement element builder and its parity fixes moved it from 13,680 to 12,469 raw bytes.
+  // The lean withElement element builder and its parity fixes moved it from 13,680 to 12,454 raw bytes.
   check(!Buffer.from(rootBefore).includes("createBottomAppBarToolbar"), "the base revision leaks the opt-in marker into its root graph");
   check(!Buffer.from(rootAfter).includes("createBottomAppBarToolbar"), "opt-in marker leaked into root");
   check(Buffer.from(optIn).includes("createBottomAppBarToolbar"), "positive opt-in graph control is missing");
-  check(legacyAfter.length === 12_469, "legacy entry raw bytes");
+  check(legacyAfter.length === 12_454, "legacy entry raw bytes");
   console.log(JSON.stringify({ graphs: report.graphs, changedDefaults: changed }));
 
   const pageBuild = async (name: string, installed: string, source: string) => {
