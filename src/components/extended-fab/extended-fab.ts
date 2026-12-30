@@ -140,7 +140,7 @@ const createExtendedFab = (config: ExtendedFabConfig = {}): ExtendedFabComponent
       withDisabled(fabConfig),
       withRipple(fabConfig),
       withLifecycle(),
-      comp => withAPI(getApiConfig(comp))(comp)
+      comp => withAPI(getApiConfig(comp), fabConfig)(comp)
     )(fabConfig);
     
     // Set up scroll collapse after component is created
