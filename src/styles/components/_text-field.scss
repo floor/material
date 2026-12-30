@@ -906,12 +906,8 @@ $populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-ins
             }
         }
 
-        // Error state. Hovered, the error field keeps the 8% on-surface
-        // layer under its error outline, as the non-error hover does
-        // (md.comp.outlined-select.text-field.error.hover.state-layer.color
-        // = on-surface at 0.08, pinned catalogue, #2311); the baseline
-        // variant's --outlined-hover-layer: none opts it out with every
-        // other outlined hover layer.
+        // A plain outlined text field changes only the outline on error
+        // hover. Outlined Select supplies its own state layer.
         &.#{$component}--error {
             --#{$component}-outline-color: #{t.color("error")};
 
@@ -919,8 +915,7 @@ $populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-ins
                 --#{$component}-outline-color: #{t.color("on-error-container")};
 
                 .#{$component}__input:not(:disabled) {
-                    background-image: var(--#{$component}-outlined-hover-layer,
-                        linear-gradient(#{t.alpha("on-surface", 0.08)}, #{t.alpha("on-surface", 0.08)}));
+                    background-image: var(--#{$component}-outlined-error-hover-layer, none);
                 }
             }
 
