@@ -3,7 +3,6 @@
 // <m-top-app-bar>: the bar, placed as the upgraded one is (over the top of
 // its positioned container), with the headline in its type style; leading and
 // trailing children in their places.
-@use '../abstract/base' as base;
 @use '../abstract/functions' as f;
 @use '../abstract/element-prefix' as tags;
 @use '../abstract/mixins' as m;
@@ -149,16 +148,17 @@
     }
 
     // The upgraded bar's columns: the title on the bar's centre, or between the
-    // controls where it does not fit there.
+    // controls where it does not fit there. The areas name one column more than
+    // the template sizes, so that each side has its width in a property of its own.
+    // `::before` fills the first one, which leaves the middle to what comes next: a
+    // child, plain text, which no selector can place, or `::after` with the headline.
     &:is([type='center'], [headline-align='center']):not([type='medium'], [type='large']) {
-      --#{base.$prefix}-app-bar-start-space: 16px;
-      --#{base.$prefix}-app-bar-end-space: 4px;
       display: grid;
-      grid-template: 64px / minmax(var(--#{base.$prefix}-app-bar-start-space), 1fr) minmax(0, max-content) minmax(var(--#{base.$prefix}-app-bar-end-space), 1fr);
+      grid-template: '. . .' 64px / minmax(16px, 1fr) minmax(0, max-content);
+      grid-auto-columns: minmax(4px, 1fr);
       padding: 0;
 
-      &::after, > #{$title} { grid-area: 1 / 2; }
-      &::after { justify-content: center; }
+      &::before { content: ''; }
 
       // In flow, so that it sizes its column. The auto margins centre it in a
       // host the page has given another display, too.
@@ -171,10 +171,10 @@
         margin-inline: auto;
       }
 
-      &:has(> [slot='leading']) { --#{base.$prefix}-app-bar-start-space: 68px; }
-      &:has(> [slot='trailing']) { --#{base.$prefix}-app-bar-end-space: 52px; }
-      &:has(> :nth-child(2 of [slot='trailing'])) { --#{base.$prefix}-app-bar-end-space: 100px; }
-      &:has(> :nth-child(3 of [slot='trailing'])) { --#{base.$prefix}-app-bar-end-space: 148px; }
+      &:has(> [slot='leading']) { grid-template-columns: minmax(68px, 1fr) minmax(0, max-content); }
+      &:has(> [slot='trailing']) { grid-auto-columns: minmax(52px, 1fr); }
+      &:has(> :nth-child(2 of [slot='trailing'])) { grid-auto-columns: minmax(100px, 1fr); }
+      &:has(> :nth-child(3 of [slot='trailing'])) { grid-auto-columns: minmax(148px, 1fr); }
     }
 
     &:is([type='medium'], [type='large']) {
