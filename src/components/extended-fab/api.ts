@@ -1,5 +1,6 @@
 // src/components/extended-fab/api.ts
 import { ExtendedFabComponent, ExtendedFabConfig, ExtendedFabEvents } from './types';
+import { normalizeClasses } from '../../core/dom/classes';
 import type { EventCallback } from '../../core/state/emitter';
 import type { IconManager } from '../../core/compose/features/icon';
 import type { TextManager } from '../../core/compose/features/text';
@@ -158,7 +159,7 @@ export const withAPI = ({ disabled, lifecycle, text, className }: ApiOptions, co
     
     setPosition(position: string) {
       if (previousPosition && previousPosition !== placement) {
-        component.element.classList.remove(`${className}--${previousPosition}`);
+        component.element.classList.remove(...normalizeClasses(`${className}--${previousPosition}`));
       }
       // Also clear the four physical classes for callers that set them directly.
       const positions = ['top-right', 'top-left', 'bottom-right', 'bottom-left'];
