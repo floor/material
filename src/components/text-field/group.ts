@@ -83,4 +83,20 @@ export const parseRows = (rows: readonly number[] | undefined, fieldCount: numbe
   return counts;
 };
 
+/**
+ * Parses the element's `rows` attribute (`"1,2"`, whitespace or comma
+ * separated) through the same validation as the factory. Invalid or
+ * mismatched values return undefined so the element keeps the single axis.
+ */
+export const parseRowsAttribute = (value: string | null, fieldCount: number): readonly number[] | undefined => {
+  if (value === null) return undefined;
+  const counts = value.trim().split(/[,\s]+/).filter(Boolean).map(Number);
+  if (!counts.length) return undefined;
+  try {
+    return parseRows(counts, fieldCount);
+  } catch {
+    return undefined;
+  }
+};
+
 export default createTextFieldGroup;
