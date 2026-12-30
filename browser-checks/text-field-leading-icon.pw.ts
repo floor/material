@@ -2,14 +2,9 @@
 /**
  * Interactive leading icon button in the text field's Tab order (#2100).
  *
- * M3 text fields, read 2026-12-22 (2026-12-17 revision):
- * - accessibility (m3.material.io/components/text-fields/accessibility),
- *   "Keyboard navigation": "Tab — Focus lands on leading icon button, if
- *   present, then text field. Skips focus if disabled."
- * - guidelines (m3.material.io/components/text-fields/guidelines), "Icons &
- *   images": "Text fields can have nested icon buttons for actions like date
- *   pickers or microphone input. Make sure the button and text field both meet
- *   minimum tap targets."
+ * M3 text fields, checked December 30, 2026:
+ * https://m3.material.io/components/text-fields/accessibility
+ * https://m3.material.io/components/text-fields/guidelines
  *
  * Checks, in Chromium, Firefox and WebKit, LTR and RTL, factory and element:
  * with `leadingIconLabel` the leading icon is a labelled button with a 48px
@@ -18,101 +13,95 @@
  * without a label the icon stays a decorative span. The element's client
  * markup matches the server-rendered markup.
  *
- * Red on next (no such option), green on the branch:
- *
- *   bun run scripts/check-text-field-leading-icon.ts
+ * Run with `bun run text-field-leading-icon:check`.
  */
 import assert from "node:assert/strict";
-import { join, resolve } from "node:path";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { resolve } from "node:path";
 
-import { firefox, webkit, type Browser, type BrowserContext } from "playwright";
+import { engines, test, type Browser, type BrowserContext } from "./fixtures";
 import * as sass from "sass";
 
-import { launchChromium } from "./browser-profile";
-import { settle } from "./browser-settle";
-import { baseStyles, componentStyles } from "./style-manifest";
+import { settle } from "../scripts/browser-settle";
+import { baseStyles, componentStyles } from "../scripts/style-manifest";
 
 const root = resolve(import.meta.dir, "..");
 const compile = (...entries: string[]): string => sass.compileString(
   entries.map((entry) => `@use "${entry}";`).join("\n"),
   { loadPaths: [resolve(root, "src/styles")], style: "compressed", logger: sass.Logger.silent },
 ).css;
-const pageCss = `${compile(...baseStyles)}\n${compile("utilities/ripple")}\n${compile(componentStyles["text-field"].source)}`;
-
-const elementsBuilt = await Bun.build({
-  entrypoints: [resolve(root, "src/elements/index.ts")],
-  target: "browser",
-  format: "esm",
-});
-assert(elementsBuilt.success, String(elementsBuilt.logs));
-const elementsJs = await elementsBuilt.outputs[0]!.text();
-
-const tmp = mkdtempSync(join(tmpdir(), "text-field-leading-icon-"));
-let componentJs = "";
-try {
-  const componentEntry = join(tmp, "component.ts");
-  writeFileSync(componentEntry, `export * from ${JSON.stringify(resolve(root, "src/components/text-field/index.ts"))};\n`);
-  const componentBuilt = await Bun.build({ entrypoints: [componentEntry], target: "browser", format: "esm" });
-  assert(componentBuilt.success, String(componentBuilt.logs));
-  componentJs = await componentBuilt.outputs[0]!.text();
-} finally {
-  rmSync(tmp, { recursive: true, force: true });
-}
-
-const pageHtml = `<!doctype html><html data-theme="baseline"><head><meta charset="utf-8"><style>${pageCss}
-  body { margin: 0; padding: 24px; }
-  #stage { width: 320px; }
-</style></head><body><button id="before">before</button><div id="stage"></div><button id="after">after</button><script type="module">
-  const tf = await import("/component.js");
-  const elements = await import("/elements.js");
-  elements.registerStyles({ ripple: "", "text-field": ${JSON.stringify(compile(componentStyles["text-field"].source))} });
-  elements.defineTextField();
-  window.tf = { createTextField: tf.createTextField };
-  window.ready = true;
-</script></body></html>`;
-
-const server = Bun.serve({
-  hostname: "127.0.0.1",
-  port: 0,
-  fetch(request) {
-    const { pathname } = new URL(request.url);
-    if (pathname === "/component.js") return new Response(componentJs, { headers: { "Content-Type": "text/javascript" } });
-    if (pathname === "/elements.js") return new Response(elementsJs, { headers: { "Content-Type": "text/javascript" } });
-    return new Response(pageHtml, { headers: { "Content-Type": "text/html" } });
-  },
-});
-
-// Server-rendered markup for the same element, for the parity check. Rendered
-// without JSDOM globals, in this same process before any DOM global exists.
-await import(resolve(root, "test/ssr/css.fixture.ts"));
-const { renderElement } = await import(resolve(root, "src/ssr/index.ts"));
 const ICON = '<svg viewBox="0 0 24 24"><path d="M1 1h22v22H1z"/></svg>';
-const ssrHtml = renderElement("m-text-field", {
-  label: "Date",
-  "leading-icon": ICON,
-  "leading-icon-label": "Pick date",
-  value: "2026-12-22",
-}).replace(/<style>[\s\S]*?<\/style>/, "");
+let server: ReturnType<typeof Bun.serve>;
+let ssrCanon: string;
 
-// Canonical form for the parity comparison: tag, sorted attributes, children —
-// attribute order and the generated id differ between the two serialisers.
-const canonNode = (el: Element): string => {
-  const attrs = Array.from(el.attributes)
-    .map((a) => [a.name, a.value.replace(/mtrl-text-field-[a-z0-9]+/g, "ID")] as const)
-    .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([n, v]) => `${n}=${v}`)
-    .join(" ");
-  return `${el.tagName}[${attrs}]${Array.from(el.children).map(canonNode).join("")}`;
-};
-const { JSDOM: JSDOMParse } = await import("jsdom");
-const ssrFieldEl = new JSDOMParse(ssrHtml).window.document
-  .querySelector("m-text-field template") as HTMLTemplateElement;
-const ssrField = ssrFieldEl.content.querySelector(".mtrl-text-field__field")!;
+test.beforeAll(async () => {
+  const pageCss = `${compile(...baseStyles)}\n${compile("utilities/ripple")}\n${compile(componentStyles["text-field"].source)}`;
 
-const failures: string[] = [];
-const check = (cond: boolean, msg: string): void => { if (!cond) failures.push(msg); };
+  const elementsBuilt = await Bun.build({
+    entrypoints: [resolve(root, "src/elements/index.ts")],
+    target: "browser",
+    format: "esm",
+  });
+  assert(elementsBuilt.success, String(elementsBuilt.logs));
+  const elementsJs = await elementsBuilt.outputs[0]!.text();
+
+  const componentBuilt = await Bun.build({
+    entrypoints: [resolve(root, "src/components/text-field/index.ts")],
+    target: "browser",
+    format: "esm",
+  });
+  assert(componentBuilt.success, String(componentBuilt.logs));
+  const componentJs = await componentBuilt.outputs[0]!.text();
+
+  const pageHtml = `<!doctype html><html data-theme="baseline"><head><meta charset="utf-8"><style>${pageCss}
+    body { margin: 0; padding: 24px; }
+    #stage { width: 320px; }
+  </style></head><body><button id="before">before</button><div id="stage"></div><button id="after">after</button><script type="module">
+    const tf = await import("/component.js");
+    const elements = await import("/elements.js");
+    elements.registerStyles({ ripple: ${JSON.stringify(compile("utilities/ripple"))}, "text-field": ${JSON.stringify(compile(componentStyles["text-field"].source))} });
+    elements.defineTextField();
+    window.tf = { createTextField: tf.createTextField };
+    window.ready = true;
+  </script></body></html>`;
+
+  server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch(request) {
+      const { pathname } = new URL(request.url);
+      if (pathname === "/component.js") return new Response(componentJs, { headers: { "Content-Type": "text/javascript" } });
+      if (pathname === "/elements.js") return new Response(elementsJs, { headers: { "Content-Type": "text/javascript" } });
+      return new Response(pageHtml, { headers: { "Content-Type": "text/html" } });
+    },
+  });
+
+  // Server-rendered markup for the same element, for the parity check. Rendered
+  // without JSDOM globals, in this same process before any DOM global exists.
+  await import(resolve(root, "test/ssr/css.fixture.ts"));
+  const { renderElement } = await import(resolve(root, "src/ssr/index.ts"));
+  const ssrHtml = renderElement("m-text-field", {
+    label: "Date",
+    "leading-icon": ICON,
+    "leading-icon-label": "Pick date",
+    value: "2026-12-22",
+  }).replace(/<style>[\s\S]*?<\/style>/, "");
+
+  // Canonical form for the parity comparison: tag, sorted attributes, children —
+  // attribute order and the generated id differ between the two serialisers.
+  const canonNode = (el: Element): string => {
+    const attrs = Array.from(el.attributes)
+      .map((a) => [a.name, a.value.replace(/mtrl-text-field-[a-z0-9]+/g, "ID")] as const)
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([n, v]) => `${n}=${v}`)
+      .join(" ");
+    return `${el.tagName}[${attrs}]${Array.from(el.children).map(canonNode).join("")}`;
+  };
+  const { JSDOM: JSDOMParse } = await import("jsdom");
+  const ssrFieldEl = new JSDOMParse(ssrHtml).window.document
+    .querySelector("m-text-field template") as HTMLTemplateElement;
+  ssrCanon = canonNode(ssrFieldEl.content.querySelector(".mtrl-text-field__field")!);
+});
+test.afterAll(() => server?.stop(true));
 
 const deepActive = `(() => {
   let a = document.activeElement;
@@ -121,6 +110,8 @@ const deepActive = `(() => {
 })()`;
 
 const runEngine = async (engine: string, host: Browser | BrowserContext): Promise<void> => {
+  const failures: string[] = [];
+  const check = (cond: boolean, msg: string): void => { if (!cond) failures.push(msg); };
   const ownsContext = "newContext" in host;
   const context: BrowserContext = ownsContext
     ? await (host as Browser).newContext({ viewport: { width: 900, height: 800 } })
@@ -283,11 +274,22 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
             const field = scope.querySelector(".mtrl-text-field__field") as HTMLElement;
             return canon(field);
           }, canon.toString());
-          const ssrCanon = canonNode(ssrField);
           if (client !== ssrCanon) {
             console.error(`PARITY DIFF ${tag}:\nCLIENT: ${client}\nSSR:    ${ssrCanon}`);
           }
           check(client === ssrCanon, `${tag}: client markup equals server markup`);
+        }
+
+        if (api === "element") {
+          const retained = await page.evaluate(() => {
+            const field = document.querySelector("m-text-field")!;
+            const root = field.shadowRoot!;
+            root.querySelector<HTMLButtonElement>("[part~=leading-icon]")!.focus();
+            field.setAttribute("type", "multiline");
+            return root.activeElement?.matches("[part~=leading-icon]")
+              && root.querySelector("[part~=input]")?.localName === "textarea";
+          });
+          check(retained, `${tag}: rebuilding as a multiline field keeps focus on its leading button`);
         }
 
         // Disabled field: Tab skips the button and the input, landing after.
@@ -347,15 +349,11 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
     await context.close();
     if (ownsContext) await (host as Browser).close();
   }
+  assert.deepEqual(failures, [], failures.join("\n"));
 };
 
-await runEngine("chromium", await launchChromium());
-await runEngine("firefox", await firefox.launch());
-await runEngine("webkit", await webkit.launch());
+engines("chromium", "firefox", "webkit");
 
-server.stop(true);
-if (failures.length) {
-  console.error(`FAIL: ${failures.join("\nFAIL: ")}`);
-  process.exit(1);
-}
-console.log("text-field-leading-icon:check passed (chromium + firefox + webkit, factory + element, LTR + RTL: labelled leading button before the input in Tab order, 48px target, leading event, disabled skips both, decorative default, SSR parity)");
+test("leading icon button is accessible before the text field input", async ({ launch, browserName }) => {
+  await runEngine(browserName, await launch({ viewport: { width: 900, height: 800 } }));
+});

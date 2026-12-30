@@ -97,13 +97,16 @@ const setInputDir = (c: TextFieldElementComponent, host: HTMLElement): void => {
 
 /** Puts the focus back in the field a type change is about to recreate; `setup` runs it. */
 const refocus = new WeakMap<HTMLElement, (c: TextFieldElementComponent) => void>();
-const keepFocus = (host: HTMLElement, { input }: TextFieldElementComponent): void => {
+const keepFocus = (host: HTMLElement, { input, leadingIcon }: TextFieldElementComponent): void => {
   const active = (input.getRootNode() as ShadowRoot).activeElement;
   if (!active) return;
   const { selectionStart, selectionEnd, selectionDirection } = input;
   refocus.set(host, c => {
     if (active !== input) {
-      c.element.querySelector<HTMLElement>("button[part~=trailing-icon]")?.focus({ preventScroll: true });
+      const icon = active === leadingIcon
+        ? c.leadingIcon
+        : c.element.querySelector<HTMLElement>("button[part~=trailing-icon]");
+      icon?.focus({ preventScroll: true });
       return;
     }
     c.input.focus({ preventScroll: true });
