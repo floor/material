@@ -7,6 +7,7 @@ import type {
   TextFieldEvents,
 } from "./types";
 import { warnDev } from "../../core/utils/warn";
+import { syncClearButton, withClearButton } from "./features/clear-button";
 
 /**
  * Component interface with density feature
@@ -26,6 +27,17 @@ type ComponentWithDensity = BaseComponent & {
   setTrailingIcon?: (html: string, label?: string, options?: { status?: string }) => void;
   setRequired?: (required: boolean) => void;
   isRequired?: () => boolean;
+};
+
+const availabilityAttribute = /^(disabled|readonly)$/i;
+
+// Keep the opt-in slots off the idle API object's own property table.
+const clearButtonApi = {
+  clearButton: null,
+  setClearButton(this: TextFieldComponent, enabled: boolean): TextFieldComponent {
+    if (enabled) withClearButton({ clearButton: true, disabled: Boolean(this.input.disabled) })(this);
+    return this;
+  },
 };
 
 /**
@@ -50,7 +62,8 @@ export const withAPI =
       const icon = component.trailingIcon;
       if (icon?.tagName === "BUTTON") (icon as HTMLButtonElement).disabled = off;
     };
-    return {
+    const api = {
+      __proto__: clearButtonApi,
       element: element,
       // The container under the root: what a menu or popover anchors to, so the
       // supporting text row never pushes it down
@@ -67,6 +80,7 @@ export const withAPI =
       // Attributes API
       setAttribute(name: string, value: string): TextFieldComponent {
         component.setAttribute?.(name, value);
+        if (availabilityAttribute.test(name)) syncClearButton(this);
         return this;
       },
 
@@ -76,6 +90,7 @@ export const withAPI =
 
       removeAttribute(name: string): TextFieldComponent {
         component.removeAttribute?.(name);
+        if (availabilityAttribute.test(name)) syncClearButton(this);
         return this;
       },
 
@@ -326,6 +341,7 @@ export const withAPI =
       enable(): TextFieldComponent {
         disabled.enable();
         setTrailingDisabled(false);
+        syncClearButton(this);
         return this;
       },
 
@@ -339,6 +355,7 @@ export const withAPI =
       disable(): TextFieldComponent {
         disabled.disable();
         setTrailingDisabled(true);
+        syncClearButton(this);
         return this;
       },
 
@@ -357,7 +374,11 @@ export const withAPI =
       destroy(): void {
         lifecycle.destroy();
       },
-    };
+    } satisfies Omit<TextFieldComponent, keyof typeof clearButtonApi>
+      & { __proto__: typeof clearButtonApi }
+      & ThisType<TextFieldComponent>;
+    // TypeScript does not include literal prototype members in the object type.
+    return api as unknown as TextFieldComponent;
   };
 
 const warned = /*#__PURE__*/ new WeakSet<HTMLElement>();
