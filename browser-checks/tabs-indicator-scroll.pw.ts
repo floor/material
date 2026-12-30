@@ -3,7 +3,7 @@
  * The indicator of a scrollable row is part of what scrolls: a scroll of the
  * row leaves it on its tab without reading the layout, and does not cut short
  * its slide to a new tab. A tab removed before the active one takes the
- * indicator along. Runs with the indicator anchored by the stylesheet
+ * indicator along, and a tab added after it leaves a slide alone. Runs with the indicator anchored by the stylesheet
  * and, as in a browser without anchor positioning, measured by the script.
  */
 import assert from "node:assert/strict";
@@ -50,7 +50,7 @@ for (const mode of ["anchored", "measured"] as const) {
         if (mode === "measured") CSS.supports = () => false;
         const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
         const frame = () => new Promise((done) => requestAnimationFrame(done));
-        const { createTabs } = window as unknown as { createTabs: (config: object) => { element: HTMLElement; removeTab(value: string): unknown } };
+        const { createTabs } = window as unknown as { createTabs: (config: object) => { element: HTMLElement; removeTab(value: string): unknown; addTab(config: object): { element: HTMLElement }; setActiveTab(value: string): unknown } };
         const tabs = createTabs({
           tabs: Array.from({ length: 12 }, (_, i) => ({ text: `Section ${i}`, value: `s${i}`, state: i === 0 ? "active" : "inactive" })),
         });
@@ -61,9 +61,9 @@ for (const mode of ["anchored", "measured"] as const) {
         scroller.style.scrollBehavior = "auto";
         const buttons = [...tabs.element.querySelectorAll<HTMLElement>('[role="tab"]')];
         const sign = dir === "rtl" ? -1 : 1;
-        // Distance between the centres of the indicator and the third tab.
-        const gap = () => {
-          const a = indicator.getBoundingClientRect(), b = buttons[2]!.getBoundingClientRect();
+        // Distance between the centres of the indicator and a tab, the third one by default.
+        const gap = (to = buttons[2]!) => {
+          const a = indicator.getBoundingClientRect(), b = to.getBoundingClientRect();
           return Math.abs(a.left + a.width / 2 - b.left - b.width / 2);
         };
         buttons[2]!.click();
@@ -94,13 +94,36 @@ for (const mode of ["anchored", "measured"] as const) {
         const scrolled = gap();
         tabs.removeTab("s0");
         await wait(900);
-        return { before, sliding, settled, scrolls, reads: counted, scrolled, removed: gap() };
+        const removed = gap();
+
+        // A tab added at the end while the indicator slides to another one.
+        buttons[5]!.click();
+        const far = gap(buttons[5]);
+        while (gap(buttons[5]) > far - 5) await frame();
+        tabs.addTab({ text: "Added", value: "added" });
+        await frame();
+        const added = gap(buttons[5]);
+        await wait(900);
+        const addedSettled = gap(buttons[5]);
+
+        // A new tab that is selected at once.
+        const last = tabs.addTab({ text: "Selected", value: "selected" }).element;
+        tabs.setActiveTab("selected");
+        await frame();
+        await frame();
+        const selected = gap(last);
+        await wait(900);
+        return { before, sliding, settled, scrolls, reads: counted, scrolled, removed, far, added, addedSettled, selected, selectedSettled: gap(last) };
       }, { mode, dir });
       console.log(JSON.stringify(reading));
       assert(reading.sliding > 5, `a scroll cut the slide short: ${reading.before}px away, then ${reading.sliding}px`);
       assert(reading.settled < 1, `the indicator settled ${reading.settled}px off its tab`);
       assert(reading.scrolled < 1, `scrolling the row left the indicator ${reading.scrolled}px off its tab`);
       assert(reading.removed < 1, `removing a tab left the indicator ${reading.removed}px off its tab`);
+      assert(reading.added > 5, `a tab added at the end cut the slide short: ${reading.far}px away, then ${reading.added}px`);
+      assert(reading.addedSettled < 1, `after a tab was added the indicator settled ${reading.addedSettled}px off its tab`);
+      assert(reading.selected > 5, `the indicator jumped to a new tab: ${reading.selected}px away after two frames`);
+      assert(reading.selectedSettled < 1, `the indicator settled ${reading.selectedSettled}px off the new tab`);
       assert(reading.scrolls >= 25, `only ${reading.scrolls} scroll events`);
       assert.equal(reading.reads, 0, `${reading.scrolls} scroll events read the layout ${reading.reads} times`);
     });
