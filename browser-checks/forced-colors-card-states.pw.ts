@@ -171,6 +171,27 @@ test("interactive card keeps distinct rest, hover, focus, and press in forced co
         focusOutline.width === "3px" && focusOutline.style === "solid" && focusOutline.offset === expectedOffset,
         `${sel} focus outline expected 3px solid offset ${expectedOffset}, got ${JSON.stringify(focusOutline)}`,
       );
+      if (sel !== "#card-link") {
+        await page.keyboard.down("Space");
+        await settle(page);
+        const spaceOutline = await elementOutline(page, sel);
+        check(
+          spaceOutline.width === "3px" && spaceOutline.style === "solid" && spaceOutline.offset === "2px",
+          `${sel} focus ring lost during held Space: ${JSON.stringify(spaceOutline)}`,
+        );
+        const spaceBefore = await beforeLayer(page, sel);
+        check(
+          spaceBefore.width === "3px" && spaceBefore.style === "solid" && spaceBefore.opacity === "1" && spaceBefore.color === palette.highlight,
+          `${sel} held Space press ::before expected 3px solid Highlight opacity 1, got ${JSON.stringify(spaceBefore)}`,
+        );
+        await page.keyboard.up("Space");
+        await settle(page);
+        const afterSpace = await beforeLayer(page, sel);
+        check(
+          afterSpace.width === "0px" || afterSpace.opacity === "0",
+          `${sel} Space release left pressed border behind: ${JSON.stringify(afterSpace)}`,
+        );
+      }
       await page.locator("#before").focus();
       await settle(page);
     }
