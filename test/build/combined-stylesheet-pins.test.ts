@@ -143,6 +143,7 @@ async function runCheck(cwd: string, args: string[], stdin = ""): Promise<{ code
 async function writePinFixture(stale: boolean): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "combined-pins-"));
   await mkdir(join(root, "src/styles"), { recursive: true });
+  await mkdir(join(root, "src/styles/elements"), { recursive: true });
   await mkdir(join(root, "outside"), { recursive: true });
   await mkdir(join(root, "dist/elements"), { recursive: true });
   await mkdir(join(root, "scripts/fixtures"), { recursive: true });
