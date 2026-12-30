@@ -1,6 +1,6 @@
 /**
- * The outlined select's hover state layer, light and dark, in Chromium and
- * WebKit.
+ * The outlined select's hover state layer, light and dark, in Chromium, Firefox,
+ * and WebKit.
  *
  * Converted from scripts/check-select-outlined-hover-layer.ts: the bundle and
  * the Sass compile run before the tests; `run` is unchanged and takes what the
@@ -108,8 +108,9 @@ async function run(browser: Browser | BrowserContext, engine: string) {
       assert.equal(rest.bgImage, "none", `${engine} ${mode} outlined rest should have no hover state layer, got ${rest.bgImage}`);
 
       // Normal hover: TextField Expressive outlined draws OnSurface at 0.08.
-      // Error hover: TextField draws no hover layer, only the error outline
-      // and label colours.
+      // Error hover: the same OnSurface 0.08 layer under the error outline
+      // and label colours (md.comp.outlined-select.text-field.error.hover.
+      // state-layer.color = on-surface, opacity 0.08, pinned catalogue).
       await mount({});
       await page.locator(".mtrl-select .mtrl-text-field__field").hover();
       await settle(page, { target: ".mtrl-select" });
@@ -135,7 +136,20 @@ async function run(browser: Browser | BrowserContext, engine: string) {
       await page.locator(".mtrl-select .mtrl-text-field__field").hover();
       await settle(page, { target: ".mtrl-select" });
       const errorHover = await readLayer();
-      assert.equal(errorHover.bgImage, "none", `${engine} ${mode} outlined error hover should have no state layer, got ${errorHover.bgImage}`);
+      const errorActual = parseColour(errorHover.bgImage);
+      assert(
+        errorActual !== null,
+        `${engine} ${mode} outlined error hover expected OnSurface 0.08 state layer, got backgroundImage=${errorHover.bgImage}`,
+      );
+      assert.deepEqual(
+        errorActual.slice(0, 3),
+        parseColour(errorHover.onSurface)!.slice(0, 3),
+        `${engine} ${mode} outlined error hover RGB mismatch: got ${errorActual.slice(0, 3)} vs expected ${parseColour(errorHover.onSurface)!.slice(0, 3)}`,
+      );
+      assert(
+        Math.abs(errorActual[3] - 0.08) <= 0.005,
+        `${engine} ${mode} outlined error hover opacity mismatch: got ${errorActual[3]}, expected 0.08`,
+      );
 
       // Focused + hovered: no hover state layer
       await mount({});
@@ -156,7 +170,7 @@ async function run(browser: Browser | BrowserContext, engine: string) {
   }
 }
 
-engines("chromium", "webkit");
+engines("chromium", "firefox", "webkit");
 
 test("select outlined hover layer", async ({ launch, browserName }) => {
   const browser = await launch();
