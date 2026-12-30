@@ -22,6 +22,7 @@
 import {
   createStaticVNode,
   defineComponent,
+  getCurrentInstance,
   h,
   nextTick,
   onBeforeUnmount,
@@ -41,6 +42,7 @@ import {
   type VNodeChild,
 } from "vue";
 import type { DefineOptions, ElementEvents, ElementProperties, ElementProps, ElementSlots } from "../elements";
+import { sameModelValue } from "../elements/define";
 import {
   describe,
   describeDeclaration,
@@ -183,6 +185,7 @@ export const createComponent = <S, E extends HTMLElement>(
   const component = defineComponent(
     (raw: Record<string, unknown>, { emit, slots, expose, attrs }) => {
       const props = raw;
+      const instance = getCurrentInstance()!;
       const element = ref<E | null>(null);
       expose({
         get element() {
@@ -219,39 +222,43 @@ export const createComponent = <S, E extends HTMLElement>(
         writeLive(el, described, spec.name === "text-field" ? excludingEdits(live, edited) : live);
       };
 
-      const pending = new Map<string, unknown>();
-      const publish = (el: E): void => {
-        const target = el as unknown as Record<string, unknown>;
-        for (const property of properties) {
-          const value = target[property];
-          const previous = pending.has(property) ? pending.get(property) : live(property);
-          if (value === previous || (
-            Array.isArray(value) && Array.isArray(previous) &&
-            value.length === previous.length && value.every((item, index) => item === previous[index])
-          )) continue;
-          pending.set(property, value);
-          emit(`update:${property}`, value);
-          if (property === model) emit("update:modelValue", value);
-        }
+      let queued = false;
+      let publishedModel: unknown;
+      const publishModel = (el: E, target: Record<string, unknown>): void => {
+        if (!model) return;
+        const value = target[model];
+        const prop = live(model);
+        if (sameModelValue(queued || prop === undefined ? publishedModel : prop, value)) return;
+        const vnode = instance.vnode;
+        const alreadyQueued = queued;
+        queued = true;
+        publishedModel = value;
+        emit(`update:${model}`, value);
+        emit("update:modelValue", value);
+        if (alreadyQueued) return;
+        void nextTick(() => {
+          queued = false;
+          // Vue can replace the wrapper vnode when the bound value changes
+          // and changes back, without calling the wrapper's updated hook.
+          if (element.value !== el || instance.vnode === vnode) return;
+          const name = props.modelValue === undefined ? model : "modelValue";
+          const prop = live(model);
+          if (prop !== undefined && instance.vnode.props?.[`onUpdate:${name}`] && !sameModelValue(prop, target[model])) {
+            target[model] = prop;
+          }
+        });
       };
       const listener = (event: Event): void => {
         const el = event.currentTarget as E;
         if (ownEventsOnly && event.target !== el) return;
-        const queued = pending.size > 0;
-        publish(el);
+        const target = el as unknown as Record<string, unknown>;
+        publishModel(el, target);
         emit(event.type, event);
-        publish(el);
-        if (queued || !pending.size) return;
-        // A second event in the same press may still see stale props.
-        // Reconcile after Vue flushes, even if the prop ends unchanged.
-        void nextTick(() => {
-          if (element.value === el) {
-            writeLive(el, described, (property) => {
-              if (property === model && pending.has(property)) return props.modelValue;
-            });
-          }
-          pending.clear();
-        });
+        publishModel(el, target);
+        for (const property of properties) {
+          const value = target[property];
+          if (property !== model && value !== live(property)) emit(`update:${property}`, value);
+        }
       };
       onMounted(() => {
         const el = element.value;
@@ -274,30 +281,15 @@ export const createComponent = <S, E extends HTMLElement>(
         if (el) for (const event of events) el.removeEventListener(event, listener);
       });
 
-      const tag = (): string => `${getPrefix()}-${spec.name}`;
-      // Fallthrough (`id`, `class`, `style`) is not in `host()`. The shadow
-      // string needs it; the page vnode still inherits it from Vue.
-      const shadowProps = (): Record<string, unknown> => {
-        const result: Record<string, unknown> = {};
-        for (const [key, value] of Object.entries(host())) {
-          if (key === "ref" || typeof value === "function" || value === undefined) continue;
-          result[key] = value;
-        }
-        for (const [key, value] of Object.entries(attrs)) {
-          if (key === "ref" || typeof value === "function" || value === undefined || Object.prototype.hasOwnProperty.call(result, key)) continue;
-          result[key] = value;
-        }
-        return result;
-      };
-
       return () => {
         const nodes = slotted(slots);
+        const tag = `${getPrefix()}-${spec.name}`;
+        const hostProps = host();
         // Unregistered, or in the browser, this is "" and the vnode children
         // stay `nodes`. The parser consumes a template, so the client must not
         // render one of its own. On the server the bridge has already rendered
         // `nodes` once; rendering them again would run an async child twice.
-        const inner = isBrowser ? "" : shadow(tag(), shadowProps(), () => nodes);
-        const hostProps = host();
+        const inner = shadow(tag, hostProps, attrs, () => nodes);
         // Vue compares the client's props with the DOM and ignores a `data-*`
         // the client does not render, and it does not strip that attribute.
         // A promise resolves to the template after the opening tag is written,
@@ -318,10 +310,10 @@ export const createComponent = <S, E extends HTMLElement>(
           // static vnode pushes its children straight into the SSR buffer.
           const held = createStaticVNode("", 1);
           held.children = inner as unknown as string;
-          return h(tag(), hostProps, [held]);
+          return h(tag, hostProps, [held]);
         }
-        if (inner) return h(tag(), hostProps, [createStaticVNode(inner, 1)]);
-        return h(tag(), hostProps, nodes);
+        if (inner) return h(tag, hostProps, [createStaticVNode(inner, 1)]);
+        return h(tag, hostProps, nodes);
       };
     },
     { name, props, emits }

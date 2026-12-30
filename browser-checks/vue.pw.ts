@@ -28,7 +28,11 @@ const bundle = async (entry: string, target: "browser" | "bun"): Promise<string>
 type Win = Window & {
   hydrated?: boolean;
   api: {
-    activationModels: Array<string | null>;
+    activationModels: Array<string | null | undefined>;
+    releaseBindings: () => void;
+    acceptDeferred: () => void;
+    activationUpdates: unknown[];
+    detachedChecked: () => boolean | undefined;
     log: Array<{ id: string; detail: unknown }>;
     submits: number;
     model: { value: boolean };
@@ -223,6 +227,42 @@ test("vue adapter SSR and hydration", async ({ page }) => {
     assert.equal(await direct.getAttribute("aria-pressed"), "false");
     assert.deepEqual(await page.evaluate(() => (window as unknown as Win).api.activationModels), ["action", "direct"]);
     check("list: activate sees the new model and can clear it through Vue or the host");
+    assert.deepEqual(await page.evaluate(() => (window as unknown as Win).api.activationUpdates), ["action"]);
+    const oneWay = page.getByRole("checkbox", { name: "One-way checkbox" });
+    await oneWay.click();
+    assert.equal(await oneWay.isChecked(), true);
+    const deferred = page.getByRole("textbox", { name: "Deferred input" });
+    await deferred.fill("new");
+    assert.equal(await deferred.inputValue(), "new");
+    assert.equal(await page.locator("#deferred-model").textContent(), "old");
+    await page.evaluate(() => (window as unknown as Win).api.acceptDeferred());
+    assert.equal(await page.locator("#deferred-model").textContent(), "new");
+    const namedAction = page.getByRole("button", { name: "Run named action" });
+    await namedAction.click();
+    assert.equal(await page.locator("#named-action-value").textContent(), "null");
+    assert.equal(await namedAction.getAttribute("aria-pressed"), "false");
+    const unmounting = page.getByRole("checkbox", { name: "Unmounting checkbox" });
+    await unmounting.click();
+    assert.equal(await unmounting.count(), 0);
+    assert.equal(await page.evaluate(() => (window as unknown as Win).api.detachedChecked()), true);
+    check("model reconciliation follows parent renders and skips an unmounted element");
+    await page.evaluate(() => (window as unknown as Win).api.releaseBindings());
+    await action.click();
+    assert.equal(await page.locator("#action-value").textContent(), "undefined");
+    assert.equal(await action.getAttribute("aria-pressed"), "true");
+    const releaseCheckbox = page.getByRole("checkbox", { name: "Release checkbox" });
+    await releaseCheckbox.click();
+    assert.equal(await page.locator("#released-checked").textContent(), "undefined");
+    assert.equal(await releaseCheckbox.isChecked(), true);
+    const releaseInput = page.getByRole("textbox", { name: "Release input" });
+    await releaseInput.fill("b");
+    assert.equal(await page.locator("#released-text").textContent(), "undefined");
+    await releaseInput.blur();
+    assert.equal(await page.locator("#released-text").textContent(), "undefined");
+    assert.equal(await releaseInput.inputValue(), "b");
+    await releaseInput.fill("c");
+    assert.equal(await page.locator("#released-text").textContent(), "c");
+    check("undefined assignments release models without blocking new edits");
     // ------------------------------------------------------------- select
     const pet = page.getByRole("combobox", { name: "Pet", exact: true });
     assert.equal(await pet.inputValue(), "Cat");
