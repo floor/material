@@ -404,9 +404,13 @@ $divider-height: 1px;
         color: HighlightText;
       }
 
+      // One shared selector for leading/trailing slots that hold a control so
+      // the hover/focus HighlightText rule and the Canvas/CanvasText rule stay in lockstep.
+      $control-slot: '[data-list-control], :has(button, input, select, textarea, a[href], [role="button"], [role="switch"], [role="checkbox"], [role="radio"])';
+
       &:is(:hover, :active, :focus-visible, :has(> .#{$component}__action:focus-visible)) {
-        > .#{$component}__leading,
-        > .#{$component}__trailing {
+        > .#{$component}__leading:not(#{$control-slot}),
+        > .#{$component}__trailing:not(#{$control-slot}) {
           color: HighlightText;
         }
       }
@@ -414,10 +418,13 @@ $divider-height: 1px;
       // Slotted interactive controls carry their own system colours made for Canvas.
       // Give their slot box a Canvas surface so checkboxes, radios, switches, and
       // icon buttons stay legible on the Highlight row; icon/text slots stay HighlightText.
-      > .#{$component}__leading:is([data-list-control], :has(button, input, select, textarea, a[href], [role="button"], [role="switch"], [role="checkbox"], [role="radio"])),
-      > .#{$component}__trailing:is([data-list-control], :has(button, input, select, textarea, a[href], [role="button"], [role="switch"], [role="checkbox"], [role="radio"])) {
-        background-color: Canvas;
-        color: CanvasText;
+      &,
+      &:is(:hover, :active, :focus-visible, :has(> .#{$component}__action:focus-visible)) {
+        > .#{$component}__leading:is(#{$control-slot}),
+        > .#{$component}__trailing:is(#{$control-slot}) {
+          background-color: Canvas;
+          color: CanvasText;
+        }
       }
 
       > .#{$component}__radio {
