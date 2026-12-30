@@ -61,7 +61,7 @@ ${bindable}    children,
   this={runtime.tag}
   bind:this={node}
   {...runtime.attributes(props, ${liveObject}, shadow)}
-  use:action={{ props, live: ${liveObject}, set: ${setters} }}
+  use:action={{ props, get live() { return ${liveObject}; }, set: ${setters} }}
 >{#if shadow}{@html shadow}{/if}{@render children?.()}${snippets}</svelte:element>
 `;
 };
