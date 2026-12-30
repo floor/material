@@ -20,6 +20,7 @@ const FRUITS = ["Apple", "Apricot", "Banana"];
 type Log = Array<{ id: string; detail: unknown }>;
 export interface Api {
   log: Log;
+  activationModels: Array<string | null>;
   modelLog: Array<{ id: string; detail: unknown; host: unknown }>;
   submits: number;
   model: Ref<boolean>;
@@ -46,6 +47,8 @@ export const App = defineComponent(() => {
   const order = ref(["a", "b"]);
   const show = ref(true);
   const progress = ref(30);
+  const action = ref<string | null>(null);
+  const directAction = ref<string | null>(null);
   const fruit = ref<string | null>("b");
   const pet = ref<string | null>("cat");
   const dialog = ref(false);
@@ -54,7 +57,7 @@ export const App = defineComponent(() => {
   const query = ref("ap");
   const switchRef = ref<Exposed<SwitchElement> | null>(null);
   const api: Api = {
-    log: [], modelLog: [], submits: 0, model, extra, order, show, progress, switchRef,
+    log: [], activationModels: [], modelLog: [], submits: 0, model, extra, order, show, progress, switchRef,
     setDialog: (v: boolean) => void (dialog.value = v),
     setRail: (v: boolean) => void (rail.value = v),
   };
@@ -130,6 +133,23 @@ export const App = defineComponent(() => {
         h(MListItem, { value: "c" }, () => "Cherry"),
       ]),
       h("output", { id: "fruit" }, String(fruit.value)),
+      h(MList, {
+        ariaLabel: "Actions",
+        modelValue: action.value,
+        "onUpdate:modelValue": (value: string | null) => { action.value = value; },
+        onActivate: () => { api.activationModels.push(action.value); action.value = null; },
+      }, () => h(MListItem, { value: "action" }, () => "Run action")),
+      h("output", { id: "action-value" }, String(action.value)),
+      h(MList, {
+        ariaLabel: "Direct actions",
+        modelValue: directAction.value,
+        "onUpdate:modelValue": (value: string | null) => { directAction.value = value; },
+        onActivate: (event: Event) => {
+          api.activationModels.push(directAction.value);
+          (event.currentTarget as HTMLElement & { value: string | null }).value = null;
+        },
+      }, () => h(MListItem, { value: "direct" }, () => "Run direct action")),
+      h("output", { id: "direct-action-value" }, String(directAction.value)),
       h(MSelect, { id: "se", label: "Pet", modelValue: pet.value, "onUpdate:modelValue": (v: string) => (pet.value = v) }, () => [
         h(MSelectOption, { value: "cat" }, () => "Cat"),
         h(MSelectOption, { value: "dog" }, () => "Dog"),

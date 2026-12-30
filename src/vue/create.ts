@@ -23,6 +23,7 @@ import {
   createStaticVNode,
   defineComponent,
   h,
+  nextTick,
   onBeforeUnmount,
   onMounted,
   onUpdated,
@@ -218,7 +219,40 @@ export const createComponent = <S, E extends HTMLElement>(
         writeLive(el, described, spec.name === "text-field" ? excludingEdits(live, edited) : live);
       };
 
-      const listeners: Array<() => void> = [];
+      const pending = new Map<string, unknown>();
+      const publish = (el: E): void => {
+        const target = el as unknown as Record<string, unknown>;
+        for (const property of properties) {
+          const value = target[property];
+          const previous = pending.has(property) ? pending.get(property) : live(property);
+          if (value === previous || (
+            Array.isArray(value) && Array.isArray(previous) &&
+            value.length === previous.length && value.every((item, index) => item === previous[index])
+          )) continue;
+          pending.set(property, value);
+          emit(`update:${property}`, value);
+          if (property === model) emit("update:modelValue", value);
+        }
+      };
+      const listener = (event: Event): void => {
+        const el = event.currentTarget as E;
+        if (ownEventsOnly && event.target !== el) return;
+        const queued = pending.size > 0;
+        publish(el);
+        emit(event.type, event);
+        publish(el);
+        if (queued || !pending.size) return;
+        // A second event in the same press may still see stale props.
+        // Reconcile after Vue flushes, even if the prop ends unchanged.
+        void nextTick(() => {
+          if (element.value === el) {
+            writeLive(el, described, (property) => {
+              if (property === model && pending.has(property)) return props.modelValue;
+            });
+          }
+          pending.clear();
+        });
+      };
       onMounted(() => {
         const el = element.value;
         if (!el) return;
@@ -232,25 +266,13 @@ export const createComponent = <S, E extends HTMLElement>(
           const value = (el as HTMLElement & { value: string }).value;
           if (value !== live("value")) emit(props.modelValue !== undefined ? "update:modelValue" : "update:value", value);
         }
-        for (const event of events) {
-          const listener = (e: Event): void => {
-            if (ownEventsOnly && e.target !== el) return;
-            emit(event, e);
-            const target = el as unknown as Record<string, unknown>;
-            for (const property of properties) {
-              const value = target[property];
-              if (value !== live(property)) {
-                emit(`update:${property}`, value);
-                if (property === model) emit("update:modelValue", value);
-              }
-            }
-          };
-          el.addEventListener(event, listener);
-          listeners.push(() => el.removeEventListener(event, listener));
-        }
+        for (const event of events) el.addEventListener(event, listener);
       });
       onUpdated(sync);
-      onBeforeUnmount(() => listeners.splice(0).forEach((remove) => remove()));
+      onBeforeUnmount(() => {
+        const el = element.value;
+        if (el) for (const event of events) el.removeEventListener(event, listener);
+      });
 
       const tag = (): string => `${getPrefix()}-${spec.name}`;
       // Fallthrough (`id`, `class`, `style`) is not in `host()`. The shadow
