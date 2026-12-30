@@ -1109,6 +1109,18 @@ async function graphql(api: Request, query: string, variables = {}) {
   return result.data;
 }
 
+const trustedQueueAuthor = (login: string) => ["floor", "github-actions[bot]", "github-actions"].includes(login);
+
+async function readPinnedQueue(api: Request): Promise<Queue | null> {
+  const result = await graphql(api, `{
+    repository(owner:"floor", name:"material") {
+      pinnedIssues(first:3) { nodes { issue { id number title body author { login } } } }
+    }
+  }`);
+  return result.repository.pinnedIssues.nodes.find(({ issue }: { issue: Queue & { author: { login: string } } }) =>
+    issue.title === title && trustedQueueAuthor(issue.author?.login))?.issue ?? null;
+}
+
 async function provision(api: Request): Promise<Queue> {
   const labels = await list<{ name: string }>(api, "labels");
   for (const [i, name] of provisioned.entries()) {
@@ -1116,20 +1128,13 @@ async function provision(api: Request): Promise<Queue> {
       await api("labels", "POST", { name, color: ["1D76DB", "E4A234", "D4C5F9", "0E8A16", "5319E7"][i] });
     }
   }
-  const result = await graphql(api, `{
-    repository(owner:"floor", name:"material") {
-      pinnedIssues(first:3) { nodes { issue { id number title body author { login } } } }
-    }
-  }`);
-  const trusted = (login: string) => ["floor", "github-actions[bot]", "github-actions"].includes(login);
-  const pinned = result.repository.pinnedIssues.nodes.find(({ issue }: { issue: Queue & { author: { login: string } } }) =>
-    issue.title === title && trusted(issue.author?.login));
-  if (pinned) return pinned.issue;
+  const pinned = await readPinnedQueue(api);
+  if (pinned) return pinned;
 
   // Recover from an interrupted first run between creation and pinning.
   const issues = await list<Queue & { user: { login: string }; node_id: string; pull_request?: unknown }>(
     api, "issues?state=open");
-  const prior = issues.find(i => !i.pull_request && i.title === title && trusted(i.user.login) && i.body?.includes(start));
+  const prior = issues.find(i => !i.pull_request && i.title === title && trustedQueueAuthor(i.user.login) && i.body?.includes(start));
   const issue = prior ?? await (await api("issues", "POST", {
     title, body: `Maintainers follow up on every outside pull request.\n\n${start}\n${empty}\n${end}`,
   })).json();
@@ -1137,21 +1142,64 @@ async function provision(api: Request): Promise<Queue> {
   return issue;
 }
 
-async function updateQueue(api: Request, queue: Queue, changes: Map<number, string>, sweep: boolean) {
-  const section = /(<!-- outside-queue:start -->\n)([\s\S]*?)(\n<!-- outside-queue:end -->)/;
-  const old = section.exec(queue.body ?? "");
-  if (old && !sweep) {
-    for (const line of old[2].split("\n")) {
-      const match = /^- #(\d+) /.exec(line);
-      if (match && !changes.has(Number(match[1]))) changes.set(Number(match[1]), line);
+const queueSection = /(<!-- outside-queue:start -->\n)([\s\S]*?)(\n<!-- outside-queue:end -->)/;
+
+function queueRows(section: string): Map<number, string> {
+  const rows = new Map<number, string>();
+  for (const line of section.split("\n")) {
+    const number = Number(/^- #([1-9]\d*) /.exec(line)?.[1]);
+    if (Number.isSafeInteger(number)) rows.set(number, line);
+  }
+  return rows;
+}
+
+async function recoverQueuedPulls(
+  api: Request,
+  rows: Map<number, string>,
+  pulls: Pull[],
+  changes: Map<number, string>,
+  errors: string[],
+  scheduled: boolean,
+): Promise<Map<number, Pull>> {
+  const seen = new Set(pulls.map(pr => pr.number));
+  const recovered = new Map<number, Pull>();
+  for (const number of rows.keys()) {
+    if (seen.has(number)) continue;
+    try {
+      const response = await api("pulls/" + number);
+      if (!response.ok) throw Object.assign(new Error(`GET pulls/${number} returned ${response.status}`), { status: response.status });
+      const pr: Pull = await response.json();
+      if (pr.number !== number || !["open", "closed"].includes(pr.state)) throw new Error("Unexpected pull request");
+      recovered.set(number, pr);
+      pulls.push(pr);
+    } catch (error) {
+      if ((error as { status?: number })?.status === 404) {
+        if (scheduled) changes.set(number, "");
+      } else {
+        errors.push(`PR #${number} queue recovery: ${errorMessage(error)}`);
+      }
     }
   }
-  const lines = [...changes].sort(([a], [b]) => a - b).map(([, line]) => line).filter(Boolean);
+  return recovered;
+}
+
+async function updateQueue(api: Request, queue: Queue, changes: Map<number, string>) {
+  const old = queueSection.exec(queue.body ?? "");
+  const rows = queueRows(old?.[2] ?? "");
+  for (const [number, line] of changes) rows.set(number, line);
+  const lines = [...rows].sort(([a], [b]) => a - b).map(([, line]) => line).filter(Boolean);
   const content = lines.join("\n") || empty;
   const body = old
-    ? queue.body.replace(section, () => old[1] + content + old[3])
+    ? queue.body.replace(queueSection, () => old[1] + content + old[3])
     : `${(queue.body ?? "").trimEnd()}\n\n${start}\n${content}\n${end}`.replace(/^\n+/, "");
   if (body !== queue.body) await api("issues/" + queue.number, "PATCH", { body });
+}
+
+interface ReviewDecision {
+  passed: boolean;
+  description?: string;
+  statuses?: StatusRow[];
+  mergedOnly?: boolean;
 }
 
 function agedForGreeting(pr: Pull, now: number): boolean {
@@ -1169,21 +1217,25 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
   const pulls = swept ? swept.map(detail => detail.pr) : await targets(api, event, data);
   const changes = new Map<number, string>();
   const errors: string[] = [];
-  const members = new Set(pulls.filter(pr => pr.state === "open" && !isOutsideContributor(pr)).map(pr => pr.head.sha));
-  // Status contexts belong to a SHA, not a PR. A second member PR pointing
-  // at an outside head must never confer the member exemption on that head.
+  const queue = pulls.some(outside) || event === "schedule" ? await provision(api) : await readPinnedQueue(api);
+  const queued = queueRows(queueSection.exec(queue?.body ?? "")?.[2] ?? "");
+  const recovered = await recoverQueuedPulls(api, queued, pulls, changes, errors, event === "schedule");
+  const openPulls = pulls.filter(pr => pr.state === "open");
+  const openHeads = new Set(openPulls.map(pr => pr.head.sha));
   const external = pulls.filter(outside);
-  for (const pr of external) members.delete(pr.head.sha);
-  for (const sha of members) {
-    try {
-      await status(api, sha, true, undefined, usableStatuses(sweepByNumber.get(pulls.find(pr => pr.head.sha === sha)?.number ?? 0)));
-    } catch (error) {
-      errors.push(`status ${sha.slice(0, 12)}: ${errorMessage(error)}`);
+  const outsideOpenHeads = new Set(external.filter(pr => pr.state === "open").map(pr => pr.head.sha));
+  const heads = new Map<string, ReviewDecision>();
+  for (const pr of openPulls) {
+    if (!isOutsideContributor(pr) && !outsideOpenHeads.has(pr.head.sha) && !heads.has(pr.head.sha)) {
+      heads.set(pr.head.sha, { passed: true, statuses: usableStatuses(sweepByNumber.get(pr.number)) });
     }
   }
+
   const branchCache = new Map<string, Promise<string | null>>();
   for (const pr of pulls) {
-    if (pr.state !== "closed" || outside(pr) || !isMerged(pr) || carriedPullNumbers(pr.body).size === 0) continue;
+    if (outside(pr)) continue;
+    if (queued.has(pr.number)) changes.set(pr.number, "");
+    if (pr.state !== "closed" || !isMerged(pr) || carriedPullNumbers(pr.body).size === 0) continue;
     try {
       if (await landedInBranch(api, pr, pr.base?.ref ?? "next", branchCache)) {
         await thankCarriedOutsidePulls(api, pr, branchCache);
@@ -1192,45 +1244,40 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
       errors.push(`PR #${pr.number} carried thanks: ${errorMessage(error)}`);
     }
   }
-  if (!external.length && event !== "schedule") {
-    if (errors.length) throw new Error(`Reconcile completed with ${errors.length} error(s):\n${errors.join("\n")}`);
-    return;
-  }
-  const queue = await provision(api);
-  const openPulls = pulls.filter(pr => pr.state === "open");
+
   const details = new Map<number, ClaimDetail>();
-  const heads = new Map<string, { passed: boolean; description?: string; statuses?: StatusRow[] }>();
   const landedIssues = new Set<number>();
   const tipCache: { tip?: string | null; commit?: GitCommit | null } = {};
   for (const candidate of external) {
     const n = candidate.number;
+    let wasOpen = candidate.state === "open";
     try {
       const cached = sweepByNumber.get(n);
-      const pr: Pull = cached && !cached.overflow
+      const pr: Pull = recovered.get(n) ?? (cached && !cached.overflow
         ? cached.pr
-        : await (await api("pulls/" + n)).json();
-      if (!outside(pr) || pr.head.sha !== candidate.head.sha) continue;
+        : await (await api("pulls/" + n)).json());
+      if (!outside(pr) || pr.head.sha !== candidate.head.sha) {
+        if (candidate.state === "open") heads.set(candidate.head.sha, { passed: false });
+        continue;
+      }
       if (pr.state !== "open") {
-        changes.set(n, "");
         await label(api, pr, []);
         if (isMerged(pr) && await landedInBranch(api, pr, pr.base?.ref ?? "next", branchCache)) {
           await thankLandedPull(api, pr);
           for (const issueNumber of linkedIssueResult(pr.body, pr.closingIssuesReferences).issues) {
             landedIssues.add(issueNumber);
           }
-          try {
-            const known = usableStatuses(cached);
-            const prior = known ?? await list<StatusRow>(api, "commits/" + pr.head.sha + "/statuses");
-            const current = prior.find(row => row.context === context);
-            if (current?.state === "pending") {
-              await status(api, pr.head.sha, true, "merged", prior);
-            }
-          } catch (error) {
-            errors.push(`PR #${n} mark: ${errorMessage(error)}`);
+          // A closed pull request can finish a pending mark only if no open
+          // pull request in the sweep uses that commit.
+          if (!openHeads.has(pr.head.sha) && !heads.has(pr.head.sha)) {
+            heads.set(pr.head.sha, { passed: true, description: "merged", mergedOnly: true, statuses: usableStatuses(cached) });
           }
         }
+        changes.set(n, "");
         continue;
       }
+      wasOpen = true;
+      openHeads.add(pr.head.sha);
       let movedToNext = false;
       const aged = agedForGreeting(pr, now);
       if (aged && shouldMoveToNext(pr, repository)) {
@@ -1271,25 +1318,35 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
       const passed = ready || Boolean(noChange);
       const description = ready ? passedReview : (noChange ?? desiredIfKnown);
       const prior = heads.get(sha);
-      heads.set(sha, prior
+      heads.set(sha, prior && !prior.mergedOnly
         ? { passed: prior.passed && passed, description: prior.passed && passed ? (prior.description ?? description) : pendingReview, statuses: known ?? prior.statuses }
         : { passed, description, statuses: known });
       const labels = ["outside/" + result.state];
       changes.set(n, `- #${n} — ${labels.join(" ")}`);
       await label(api, pr, labels);
     } catch (error) {
+      if (wasOpen) {
+        const sha = candidate.head.sha;
+        heads.set(sha, { passed: false, statuses: heads.get(sha)?.statuses ?? usableStatuses(sweepByNumber.get(n)) });
+      }
       errors.push(`PR #${n}: ${errorMessage(error)}`);
     }
   }
-  await reconcileClaims(api, openPulls, details, now, errors, landedIssues);
+  if (external.length || event === "schedule") await reconcileClaims(api, openPulls, details, now, errors, landedIssues);
   for (const [sha, head] of heads) {
     try {
-      await status(api, sha, head.passed, head.passed ? head.description : pendingReview, head.statuses);
+      let prior = head.statuses;
+      if (head.mergedOnly) {
+        if (openHeads.has(sha)) continue;
+        prior ??= await list<StatusRow>(api, "commits/" + sha + "/statuses");
+        if (prior.find(row => row.context === context)?.state !== "pending") continue;
+      }
+      await status(api, sha, head.passed, head.passed ? head.description : pendingReview, prior);
     } catch (error) {
       errors.push(`status ${sha.slice(0, 12)}: ${errorMessage(error)}`);
     }
   }
-  await updateQueue(api, queue, changes, event === "schedule");
+  if (queue && (external.length || event === "schedule" || changes.size)) await updateQueue(api, queue, changes);
   if (errors.length) throw new Error(`Reconcile completed with ${errors.length} error(s):\n${errors.join("\n")}`);
 }
 

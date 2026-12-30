@@ -166,7 +166,7 @@ describe("outside PR decisions at the current head", () => {
 
 const queue = {
   number: 91, title: "Outside queue", author: member,
-  body: "intro\n<!-- outside-queue:start -->\n- #5 — outside/needs-review\n<!-- outside-queue:end -->\nfooter",
+  body: "intro\n<!-- outside-queue:start -->\nNo open outside pull requests.\n<!-- outside-queue:end -->\nfooter",
 };
 
 type TestPull = Omit<typeof pr, "base"> & {
@@ -241,6 +241,7 @@ function sweepGraphqlResponse(query: string, variables: { states?: string[] } | 
 
 function fixture(pulls: TestPull[] = [pr], comments = [] as typeof approvals, reviews = [] as typeof review[], fresh = false) {
   const writes: unknown[] = [];
+  const queued = { ...queue, body: queue.body.replace("No open outside pull requests.", "- #5 — outside/needs-review") };
   let pinned = !fresh;
   const labels: { name: string }[] = [];
   const api = async (path: string, method = "GET", data?: unknown) => {
@@ -253,12 +254,12 @@ function fixture(pulls: TestPull[] = [pr], comments = [] as typeof approvals, re
         return Response.json({ data: { repository: { pullRequest: { closingIssuesReferences: { nodes: [] } } } } });
       }
       if (query.startsWith("mutation")) { writes.push("pin"); pinned = true; }
-      return Response.json({ data: { repository: { pinnedIssues: { nodes: pinned ? [{ issue: queue }] : [] } } } });
+      return Response.json({ data: { repository: { pinnedIssues: { nodes: pinned ? [{ issue: queued }] : [] } } } });
     }
     if (method !== "GET") {
       writes.push([method, path, data]);
       if (path === "labels") labels.push(data as { name: string });
-      if (path === "issues") return Response.json({ ...queue, node_id: "issue" });
+      if (path === "issues") return Response.json({ ...queued, node_id: "issue" });
       const commentsMatch = /^issues\/(\d+)\/comments$/.exec(path.split("?")[0]);
       if (commentsMatch?.[1] === "42" && method === "POST") {
         comments.push({ body: (data as { body: string }).body, created_at: at(0.5), user: { login: "github-actions[bot]", type: "Bot" } });
@@ -274,7 +275,7 @@ function fixture(pulls: TestPull[] = [pr], comments = [] as typeof approvals, re
     const pullMatch = /^pulls\/(\d+)$/.exec(route);
     if (pullMatch) {
       const found = pulls.find(pull => pull.number === Number(pullMatch[1]));
-      if (!found) throw new Error(path);
+      if (!found) return new Response(null, { status: 404 });
       return Response.json(found);
     }
     const commitsMatch = /^pulls\/(\d+)\/commits$/.exec(route);
@@ -518,6 +519,9 @@ describe("outside PR delivery", () => {
     const writes: unknown[] = [];
     const comments: Record<string, unknown>[] = [];
     const api = async (path: string, method = "GET", data?: unknown) => {
+      if (path === "graphql") {
+        return Response.json({ data: { repository: { pinnedIssues: { nodes: [] } } } });
+      }
       if (method !== "GET") {
         writes.push([method, path.split("?")[0], data]);
         if (path.startsWith("issues/500/comments")) {
