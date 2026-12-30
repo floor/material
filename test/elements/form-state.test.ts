@@ -291,10 +291,15 @@ describe("form state envelope", () => {
   test("range slider restores exactly two finite numbers or nothing, never half", () => {
     const initial = slider({ range: "", value: "20", "second-value": "80" });
     expect([initial.value, initial.secondValue]).toEqual([20, 80]);
-    for (const raw of ["50", "50 ", " 50", "50 NaN", "NaN 80", "50 80 90", "50  80", "50 80x", "50 Infinity"]) {
+    for (const raw of ["50", "50 ", " 50", "50 NaN", "NaN 80", "50 80 90", "50  80", "50 80x", "50 Infinity", "\t 70", "50\t 70", "50\t 70 "]) {
       const host = slider({ range: "", value: "20", "second-value": "80" });
       host.formStateRestoreCallback(tagState("fs-slider", raw));
       expect([host.value, host.secondValue], raw).toEqual([20, 80]);
+    }
+    for (const raw of ["30 70", "\t", "70 ", " 70"]) {
+      const host = slider({ value: "20" });
+      host.formStateRestoreCallback(tagState("fs-slider", raw));
+      expect(host.value, raw).toBe(20);
     }
     const valid = slider({ range: "", value: "20", "second-value": "80" });
     valid.formStateRestoreCallback(tagState("fs-slider", "30 70"));
