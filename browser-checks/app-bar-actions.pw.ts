@@ -25,13 +25,14 @@ const directions = [
 ] as const;
 
 // `plain` is a short title given as plain text, which no selector can place.
-type Title = "single" | "wrapped" | "text" | "plain";
+// `headline` is the attribute, with a subtitle.
+type Title = "single" | "wrapped" | "text" | "plain" | "headline";
 const markup = (tag: string, type: string, titleKind: Title, leading: boolean, trailing: number): string => {
-  const typeAttr = type ? ` type="${type}"` : "";
+  const typeAttr = (type ? ` type="${type}"` : "") + (titleKind === "headline" ? ' headline="Inbox" subtitle="Latest"' : "");
   const button = (slot: string, label: string) =>
     `<m-icon-button slot="${slot}" aria-label="${label}" icon="${ICON}"></m-icon-button>`;
   const title = titleKind === "wrapped" ? `<span id="title" style="white-space:normal">${TITLE}</span>`
-    : titleKind === "single" ? '<span id="title">Inbox</span>' : titleKind === "plain" ? "Inbox" : TITLE;
+    : titleKind === "single" ? '<span id="title">Inbox</span>' : titleKind === "plain" ? "Inbox" : titleKind === "headline" ? "" : TITLE;
   const actions = Array.from({ length: trailing }, (_, index) => button("trailing", `Action ${index + 1}`)).join("");
   return `<${tag}${typeAttr}>${leading ? button("leading", "Menu") : ""}${title}${actions}</${tag}>`;
 };
@@ -67,12 +68,26 @@ const measure = (page: Page) => page.evaluate(() => {
   const node = [...host.childNodes].find((child) => child.nodeType === Node.TEXT_NODE && child.nodeValue!.trim());
   text.selectNodeContents(node ?? host);
   const words = text.getBoundingClientRect();
+  // Before the upgrade the headline is generated content, which has no box to
+  // read: it starts at the host's padding.
+  const headline = () => {
+    const upgraded = host.shadowRoot?.querySelector(".mtrl-top-app-bar__headline");
+    if (upgraded) {
+      text.selectNodeContents(upgraded);
+      const [words, line] = [text.getBoundingClientRect(), upgraded.getBoundingClientRect()];
+      return { x: words.x, y: line.y, w: words.width, h: line.height };
+    }
+    const [style, line, bar] = [getComputedStyle(host), getComputedStyle(host, "::after"), host.getBoundingClientRect()];
+    const w = parseFloat(line.width), h = parseFloat(line.height), start = parseFloat(style.paddingInlineStart);
+    return { x: style.direction === "rtl" ? bar.right - start - w : bar.left + start, y: bar.top + parseFloat(style.paddingBlockStart), w, h };
+  };
   return {
     host: box(host),
     surface: box(surface),
     following: box(document.querySelector("#following")!),
     title: host.querySelector("#title") ? box(host.querySelector("#title")!) : undefined,
     plain: { x: words.x, y: words.y, w: words.width, h: words.height },
+    headline: host.hasAttribute("headline") ? headline() : undefined,
     leading: leading ? box(leading) : undefined,
     trailing: [...host.querySelectorAll("[slot='trailing']")].map(box),
   };
@@ -114,13 +129,14 @@ const compare = (engine: string, direction: string, bar: string, action: string,
 const checkActions = async (page: Page, engine: string) => {
   const cases: { title: Title; leading: boolean; trailing: number }[] = [
     { title: "text", leading: true, trailing: 2 },
-    ...[false, true].flatMap(leading => [0, 1].map(trailing => ({ title: "plain" as const, leading, trailing }))),
+    ...[false, true].flatMap(leading => [0, 1].flatMap(trailing => (["plain", "headline"] as const).map(title => ({ title, leading, trailing })))),
     ...(["single", "wrapped"] as const).flatMap(title =>
       [false, true].flatMap(leading => [1, 2, 3].map(trailing => ({ title, leading, trailing })))),
   ];
   for (const [barIndex, bar] of bars.entries()) {
     for (const [dirIndex, direction] of directions.entries()) {
       for (const { title, leading, trailing } of cases) {
+        if (title === "headline" && bar.type !== "medium" && bar.type !== "large") continue;
         await page.setViewportSize({ width: title === "wrapped" ? 280 : 400, height: 800 });
         const url = `${server.url.href}?bar=${barIndex}&dir=${dirIndex}&title=${title}&leading=${Number(leading)}&trailing=${trailing}`;
         await page.goto(url, { waitUntil: "load" });
@@ -139,7 +155,10 @@ const checkActions = async (page: Page, engine: string) => {
         compare(engine, direction.name, row, "surface", before.surface, after.surface);
         compare(engine, direction.name, row, "following content", before.following, after.following);
         if (title === "plain") compare(engine, direction.name, row, "plain text", before.plain, after.plain);
-        else if (title !== "text") {
+        else if (title === "headline") {
+          assert(before.headline && after.headline, `${row} headline`);
+          compare(engine, direction.name, row, "headline", before.headline, after.headline);
+        } else if (title !== "text") {
           assert(before.title && after.title, `${row} title`);
           compare(engine, direction.name, row, "title", before.title, after.title);
         }
