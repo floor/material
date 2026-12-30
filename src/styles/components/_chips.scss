@@ -55,7 +55,7 @@ $container: "#{base.$prefix}-chips";
             --#{base.$prefix}-chip-radius: var(--#{base.$prefix}-compat-chip-unselected-radius, #{v.shape("medium")});
         }
 
-        &:hover:not(:active, .#{$component}--selected, .#{$component}--elevated, .#{$component}--disabled, .#{$component}--dragged) {
+        &:hover:not(:active, .#{$component}--keyboard-pressed, .#{$component}--selected, .#{$component}--elevated, .#{$component}--disabled, .#{$component}--dragged) {
             box-shadow: var(--#{base.$prefix}-compat-chip-flat-hover-shadow, #{f.get-elevation(1)});
         }
     }
@@ -240,7 +240,7 @@ $container: "#{base.$prefix}-chips";
         --#{base.$prefix}-chip-trailing-color: #{t.color("on-secondary-container")};
     }
     &--input:not(.#{$component}--disabled) {
-        &.#{$component}--selected, &:hover, &:has(:focus-visible), &:focus-visible, &:active {
+        &.#{$component}--selected, &:hover, &:has(:focus-visible), &:focus-visible, &:is(:active, .#{$component}--keyboard-pressed) {
             --#{base.$prefix}-chip-leading-color: #{t.color("primary")};
             --#{base.$prefix}-chip-checkmark-color: #{t.color("primary")};
         }
@@ -260,10 +260,10 @@ $container: "#{base.$prefix}-chips";
         box-shadow: f.get-elevation(1);
         &.#{$component}--selected { background: t.color("secondary-container"); }
         &:hover:not(.#{$component}--disabled) { box-shadow: f.get-elevation(2); }
-        &:active:not(.#{$component}--disabled) { box-shadow: f.get-elevation(1); }
+        &:is(:active, .#{$component}--keyboard-pressed):not(.#{$component}--disabled) { box-shadow: f.get-elevation(1); }
     }
     &--filter.#{$component}--selected:not(.#{$component}--elevated):hover:not(.#{$component}--disabled) { box-shadow: f.get-elevation(1); }
-    &--filter.#{$component}--selected:not(.#{$component}--elevated):active:not(.#{$component}--disabled) { box-shadow: none; }
+    &--filter.#{$component}--selected:not(.#{$component}--elevated):is(:active, .#{$component}--keyboard-pressed):not(.#{$component}--disabled) { box-shadow: none; }
     // A focused chip: a button inside it, or, in a chip set's grid, the cell itself.
     // --pointer-focus: a cell focused by a click, which draws no keyboard focus. The
     // chip sets it where the browser would still match :focus-visible.
@@ -294,16 +294,16 @@ $container: "#{base.$prefix}-chips";
     &:is(:has(:focus-visible), :focus-visible):not(.#{$component}--disabled):not(.#{$component}--pointer-focus)::after { opacity: v.state("focus-state-layer-opacity"); }
     // A press on a rippled action is the ripple's to draw; the remove and
     // trailing buttons have none, so a press on them keeps the layer.
-    &:active:not(.#{$component}--disabled):not(:has(> .#{$component}__action:active > .#{base.$prefix}-ripple))::after { opacity: v.state("pressed-state-layer-opacity"); }
+    &:is(:active, .#{$component}--keyboard-pressed):not(.#{$component}--disabled):not(:has(> .#{$component}__action:active > .#{base.$prefix}-ripple))::after { opacity: v.state("pressed-state-layer-opacity"); }
     // M3 filter-chip pressed state layer previews the opposite selection state
     // (md.comp.filter-chip.{unselected,selected}.pressed.state-layer.color).
     &--filter:not(.#{$component}--disabled):not(.#{$component}--selected) {
         .#{base.$prefix}-ripple-wave { background-color: t.color("on-secondary-container"); }
-        &:active:not(:has(> .#{$component}__action:active > .#{base.$prefix}-ripple))::after { background: t.color("on-secondary-container"); }
+        &:is(:active, .#{$component}--keyboard-pressed):not(:has(> .#{$component}__action:active > .#{base.$prefix}-ripple))::after { background: t.color("on-secondary-container"); }
     }
     &--filter.#{$component}--selected:not(.#{$component}--disabled) {
         .#{base.$prefix}-ripple-wave { background-color: t.color("on-surface-variant"); }
-        &:active:not(:has(> .#{$component}__action:active > .#{base.$prefix}-ripple))::after { background: t.color("on-surface-variant"); }
+        &:is(:active, .#{$component}--keyboard-pressed):not(:has(> .#{$component}__action:active > .#{base.$prefix}-ripple))::after { background: t.color("on-surface-variant"); }
     }
     // Dragged (Compose DraggedContainerElevation Level4, DraggedStateLayerOpacity),
     // set while an app drags a draggable chip.

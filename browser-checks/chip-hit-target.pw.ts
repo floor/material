@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 // engines is the project; it opened pages with options of their own, so it
 // takes launchBrowser (the script called engine.launch() for every engine).
 // --selected-shape is on no package.json line: the bare command's value, false.
-import { engines, test, type Page } from "./fixtures";
+import { engines, expect, test, type Page } from "./fixtures";
 
 const root = resolve(import.meta.dir, "..");
 const pagePath = "/test/pages/components/chips/";
@@ -16,6 +16,11 @@ test.beforeAll(() => {
     port: 0,
     async fetch(request) {
       const path = new URL(request.url).pathname;
+      if (path === "/keyboard-press") {
+        return new Response(`<!doctype html><html lang="en" data-theme="baseline">
+          <head><link rel="stylesheet" href="/dist/styles.css"></head><body></body></html>`,
+        { headers: { "Content-Type": "text/html" } });
+      }
       if (!path.startsWith("/test/pages/") && !path.startsWith("/dist/")) {
         return new Response(null, { status: 404 });
       }
@@ -288,4 +293,35 @@ test("chip hit target", async ({ launchBrowser, browserName }) => {
 
   assert.deepEqual(failures, [], `chip shapes, label hits, wrapped rows and explicit removal\n${failures.join("\n")}`);
   console.log(selectedShapeOnly ? "Selected chip shapes passed." : "Chip selection shapes and hit targets passed.");
+});
+
+test("filter chip paints its Space press until release", async ({ page }) => {
+  await page.goto(new URL("/keyboard-press", server.url).href);
+  await page.evaluate(async () => {
+    const modulePath = "/dist/components/chips/index.js";
+    const { createChips } = await import(modulePath);
+    const { element } = createChips({ chips: [{ type: "filter", label: "Keyboard press" }] });
+    document.body.prepend(element);
+  });
+
+  const chip = page.getByRole("gridcell", { name: "Keyboard press" });
+  const layer = () => chip.evaluate(element => getComputedStyle(element, "::after").backgroundColor);
+  const selected = () => chip.getAttribute("aria-selected");
+  await chip.focus();
+  const focusLayer = await layer();
+  assert.equal(await selected(), "false");
+  await page.keyboard.down("Space");
+  assert.notEqual(await layer(), focusLayer, "Space should paint the filter chip's pressed layer");
+  assert.equal(await selected(), "false");
+
+  await chip.dispatchEvent("keydown", { key: " ", repeat: true, cancelable: true, bubbles: true });
+  await page.keyboard.up("Space");
+  await expect(chip).toHaveAttribute("aria-selected", "true");
+  assert.equal(await layer(), await chip.evaluate(element => getComputedStyle(element).color));
+
+  await page.keyboard.down("Space");
+  await chip.evaluate(element => element.blur());
+  assert.equal(await layer(), await chip.evaluate(element => getComputedStyle(element).color));
+  await page.keyboard.up("Space");
+  assert.equal(await selected(), "true");
 });
