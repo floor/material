@@ -53,6 +53,13 @@ export const createBaseConfig = (config: SliderConfig = {}): SliderConfig => {
 
   // Schema is no longer needed as we use direct DOM creation
 
+  // The slider starts inside its bounds, as setValue, setMin and setMax keep it:
+  // `min: 10` without a value starts at 10, not at the default 0.
+  const { min = SLIDER_DEFAULTS.MIN, max = SLIDER_DEFAULTS.MAX, value = SLIDER_DEFAULTS.VALUE, secondValue } = baseConfig;
+  const bounded = (n: number): number => Math.min(Math.max(n, min), max);
+  baseConfig.value = bounded(value);
+  if (secondValue !== undefined) baseConfig.secondValue = bounded(secondValue);
+
   return baseConfig;
 };
 

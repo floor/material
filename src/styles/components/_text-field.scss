@@ -906,12 +906,17 @@ $populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-ins
             }
         }
 
-        // Error state
+        // A plain outlined text field changes only the outline on error
+        // hover. Outlined Select supplies its own state layer.
         &.#{$component}--error {
             --#{$component}-outline-color: #{t.color("error")};
 
             &:hover:not(.#{$component}--focused):not(.#{$component}--disabled) {
                 --#{$component}-outline-color: #{t.color("on-error-container")};
+
+                .#{$component}__input:not(:disabled) {
+                    background-image: var(--#{$component}-outlined-error-hover-layer, none);
+                }
             }
 
             .#{$component}__label {

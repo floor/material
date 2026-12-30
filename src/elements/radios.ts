@@ -64,9 +64,6 @@ const applyRequired = (component: RadiosComponent, required: boolean): void => {
   for (const radio of component.radios) radio.input.required = required;
 };
 
-const isDisabled = (component: RadiosComponent): boolean =>
-  component.element.classList.contains(`${component.getClass("radios")}--disabled`);
-
 /**
  * Applies the declared radios to the component in place: label and disabled
  * changes, removals, and radios added at the end. Keeps the component, its
@@ -90,9 +87,6 @@ const updateRadios = (host: ElementHost<RadiosComponent>, component: RadiosCompo
   for (const value of current) if (!values.includes(value)) component.removeOption(value);
   const added = firstNew === -1 ? [] : declared.slice(firstNew);
   for (const option of added) component.addOption({ ...option });
-  // A new radio takes the group's disabled state from the config it was
-  // created with, not the current one: disable the group again.
-  if (added.length && isDisabled(component)) component.disable();
   if (added.length) applyRequired(component, host.hasAttribute("required"));
 
   const textClass = `${component.getClass("radios")}__text`;
@@ -122,7 +116,7 @@ const radiosSpec = {
   attributes: {
     value: { type: "string", config: "value", update: (c, v) => select(c, v) },
     disabled: { type: "boolean", config: "disabled", update: (c, v) => void (v ? c.disable() : c.enable()) },
-    required: { type: "boolean", config: "required", update: (c, v) => applyRequired(c, !!v) },
+    required: { type: "boolean", config: "required", global: false, update: (c, v) => applyRequired(c, !!v) },
     direction: { type: "string", config: "direction" },
     "aria-label": {
       type: "string",

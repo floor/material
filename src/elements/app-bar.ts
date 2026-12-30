@@ -5,10 +5,12 @@
  *
  * Children are the headline, and `headline` its text when there are none;
  * `slot="leading"` takes the navigation icon button and `slot="trailing"` the
- * action icon buttons. `type` is `small`, `center`, `medium` or `large`, as
+ * action icon buttons. `heading-level` picks `h1`–`h6` for the headline,
+ * defaulting to `1`. `type` is `small`, `center`, `medium` or `large`, as
  * the factory names them. Small, medium, large and flexible bars accept
- * `subtitle` below the headline; flexible bars also accept `headline-align`
- * and a noninteractive image in `slot="image"`.
+ * `subtitle` below the headline; small and flexible bars also accept
+ * `headline-align="center"`, and flexible bars a noninteractive image in
+ * `slot="image"`. `type="center"` is a small bar that is always centred.
  * Use `inset-layout="wide"` for wider edge and title insets.
  *
  * The bar shows its scrolled state once the window scrolls past
@@ -126,11 +128,12 @@ const leadingEmptiness = (component: TopAppBarComponent): (() => void) => {
 const headlineFallback = (component: TopAppBarComponent): (() => void) => {
   const slot = component.getHeadlineElement().querySelector("slot") as HTMLSlotElement;
   const sync = (): void => {
+    const assigned = slot.assignedNodes();
+    const hasElements = assigned.some(node => node.nodeType === Node.ELEMENT_NODE);
+    slot.toggleAttribute("data-has-elements", hasElements);
     const text = headlineText(component);
     if (text) {
-      text.hidden = slot
-        .assignedNodes()
-        .some((node) => node.nodeType === Node.ELEMENT_NODE || (node.textContent ?? "").trim() !== "");
+      text.hidden = hasElements || assigned.some(node => (node.textContent ?? "").trim() !== "");
     }
   };
   sync();
@@ -177,6 +180,7 @@ const followScrollTarget = (host: HTMLElement, component: TopAppBarComponent): (
 /** The app bar's one spec, under the tag name Material gives it. */
 export const createBarSpec = (name: string) => ({
   name,
+  configName: "top-app-bar",
   slots: ["leading", "trailing", "image"] as const,
   create: (config) => create(config as TopAppBarConfig),
   styles: ["top-app-bar"],
@@ -192,6 +196,11 @@ export const createBarSpec = (name: string) => ({
         const text = headlineText(c);
         if (text) text.textContent = v === null ? "" : String(v);
       },
+    },
+    "heading-level": {
+      type: "number",
+      config: "headingLevel",
+      update: (c, v) => void c.setHeadingLevel(v as NonNullable<TopAppBarConfig["headingLevel"]>),
     },
     subtitle: { type: "string", config: "subtitle", update: (c, v) => void c.setSubtitle(v === null ? "" : String(v)) },
     "headline-align": {
