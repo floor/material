@@ -31,6 +31,8 @@
  * @module elements
  */
 
+import { reflectTextFieldDirection } from "../components/text-field/features/placement";
+import { RENDERED_HOST_ATTRIBUTE } from "./styles";
 import { PREFIX } from "../core/config";
 import { keepingSingleControl } from "./keep";
 import createSelect from "../components/select";
@@ -189,6 +191,13 @@ const selectSpec = {
   },
   config: (host): Config => ({ options: declaredOptions(host) }) satisfies SelectConfig,
   setup: (host, c) => {
+    // The deferred placement batch follows direction after the initial paint.
+    // On upgrade, select the live pivot before a frame can use the LTR one.
+    if (host.hasAttribute(RENDERED_HOST_ATTRIBUTE)) {
+      const field = c.textField;
+      const direction = host.ownerDocument.defaultView?.getComputedStyle(field.element).direction;
+      if (direction) reflectTextFieldDirection(field.element, field.getClass("text-field"), direction === "rtl");
+    }
     hosts.set(c, host);
     validate(c);
     const onChange = (): void => validate(c);
