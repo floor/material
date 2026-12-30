@@ -9,7 +9,7 @@ export const NON_GROUP_COMMANDS = [
   // build, and the checks that read the built package
   "build", "dist-modules:check", "syntax:check", "typescale-defaults:check", "elements-css:check", "tokens:catalogue:check", "tooling:check", "classes:check", "ssr-comments:check", "ssr-consumer:check", "declaration-docs:check", "declaration-exports:check", "size:check", "readme:check", "notice:check", "docs-imports:check", "styles-package:check", "size",
   "adapters:size", "size:report",
-  // on a release candidate only
+  // the strict combined pins stay on a release candidate; a style pull request notices separately
   "combined-stylesheet-pins:check", "matrix:provenance",
   // the catalogue identity gate builds the merge base beside this tree, so
   // `build` runs a second time there (the step no-ops before it reaches the

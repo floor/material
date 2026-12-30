@@ -295,8 +295,8 @@ export interface NonGroupCheck {
 export const RELEASE_ONLY: Readonly<Record<string, NonGroupCheck>> = {
   "check:dist-tags": { event: "release:prepare", reason: "Verifies npm next/latest dist-tags during publish.yml release verification." },
   "scripts/check-dist-tags.ts": { event: "release:prepare", reason: "Verifies npm next/latest dist-tags during publish.yml release verification." },
-  "combined-stylesheet-pins:check": { event: "release:prepare", reason: "Runs on release candidates in ci.yml package job, publish.yml, and combined-stylesheet-pins.yml." },
-  "scripts/check-combined-stylesheet-pins.ts": { event: "release:prepare", reason: "Runs on release candidates in ci.yml package job, publish.yml, and combined-stylesheet-pins.yml." },
+  "combined-stylesheet-pins:check": { event: "release:prepare", reason: "Strict on release candidates in ci.yml, publish.yml, and combined-stylesheet-pins.yml; a style pull request runs the same check in notice mode." },
+  "scripts/check-combined-stylesheet-pins.ts": { event: "release:prepare", reason: "Strict on release candidates in ci.yml, publish.yml, and combined-stylesheet-pins.yml; a style pull request runs the same check in notice mode." },
 };
 
 /**
