@@ -92,6 +92,7 @@ describe("public configure-once Sass", () => {
   // The outlined select error hover rules in the text field and select move main.
   // The forced-colours states in components/_list.scss (#2359) move main.
   // The forced-colours states in components/_fab.scss and components/_extended-fab.scss (#2359) move main.
+  // The forced-colours states in components/_card.scss (#2359) move main.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);

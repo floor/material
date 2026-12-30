@@ -10,6 +10,7 @@
     "card-space-press:check",
     "card-state-layers:check",
     "card-vertical-actions:check",
+    "forced-colors-card:check",
     "forced-colors-edges-firefox:check",
     "forced-colors-edges:check",
     "material-compat:check",
