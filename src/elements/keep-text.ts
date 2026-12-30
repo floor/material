@@ -1,11 +1,21 @@
 // src/elements/keep-text.ts
+import { reflectTextFieldDirection } from "../components/text-field/features/placement";
+import { getComponentClass } from "../core/config";
 import { shadowHost } from "../core/dom/shadow-host";
 import { keepingFocus, type Keeping } from "./keep";
+import { RENDERED_HOST_ATTRIBUTE } from "./styles";
 
 type TextControl = HTMLInputElement | HTMLTextAreaElement;
 type CanKeep = (host: HTMLElement, field: TextControl) => boolean;
 
 export const TEXT_ORIGIN = "data-mtrl-text-origin";
+
+/** Set the live label pivot before the deferred placement pass on SSR upgrade. */
+export const syncUpgradedTextFieldDirection = (host: HTMLElement, field: HTMLElement): void => {
+  if (!host.hasAttribute(RENDERED_HOST_ATTRIBUTE)) return;
+  const direction = host.ownerDocument.defaultView?.getComputedStyle(field).direction;
+  if (direction) reflectTextFieldDirection(field, getComponentClass("text-field"), direction === "rtl");
+};
 
 const ownedControl = (root: ShadowRoot): TextControl | undefined => {
   const [control, extra] = root.querySelectorAll<TextControl>("input[part~=input],textarea[part~=input]");
