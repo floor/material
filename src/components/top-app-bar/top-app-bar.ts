@@ -48,6 +48,9 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
   // Create base component
   const component = createBase(componentConfig);
 
+  const createHeadline = (level: unknown): HTMLElement =>
+    document.createElement([2, 3, 4, 5, 6].includes(level as number) ? `h${level}` : "h1");
+
   // Create containers for the top app bar structure
   const createContainers = () => {
     // Leading section container
@@ -55,7 +58,7 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
     leadingContainer.className = `${component.getClass("top-app-bar")}__leading`;
 
     // Headline element
-    const headlineElement = document.createElement("h1");
+    const headlineElement = createHeadline(componentConfig.headingLevel);
     headlineElement.className = `${component.getClass("top-app-bar")}__headline`;
     if (componentConfig.title) {
       headlineElement.textContent = componentConfig.title;
@@ -71,8 +74,9 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
   };
 
   // Create the main containers
-  const { leadingContainer, headlineElement, trailingContainer } =
+  const { leadingContainer, headlineElement: createdHeadline, trailingContainer } =
     createContainers();
+  let headlineElement = createdHeadline;
 
   const barClass = component.getClass("top-app-bar");
   const usesBaselineRows = (type: TopAppBarType | undefined): boolean => type === "medium" || type === "large";
@@ -271,6 +275,16 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
 
     setTitle(title: string) {
       headlineElement.textContent = title;
+      return this;
+    },
+
+    setHeadingLevel(level) {
+      const next = createHeadline(level);
+      if (next.localName === headlineElement.localName) return this;
+      for (const { name, value } of headlineElement.attributes) next.setAttribute(name, value);
+      next.append(...headlineElement.childNodes);
+      headlineElement.replaceWith(next);
+      headlineElement = next;
       return this;
     },
 

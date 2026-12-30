@@ -31,6 +31,33 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.22] - 2026-12-29
+
+#### Thanks to our contributors
+
+- **@Beehtrix** — normalizes unknown initial `shape` to `flat` and keeps the `mtrl-progress--wavy` class in sync on live updates (#2406)
+
+### Fixed
+
+- **Progress**: An unknown initial `shape` normalizes to `flat`, and `setShape()` keeps the `mtrl-progress--wavy` class in sync. (#2406)
+- **Dialog**: The browser check of the divider lines waits until the dialog is visible. The published package is unchanged. (#2484)
+
+## [3.23.21] - 2026-12-29
+
+### Fixed
+
+- **Components**: A merged pull request that waits for its patch release no longer shows a failed check. The published package is unchanged. (#2503)
+
+## [3.23.20] - 2026-12-29
+
+#### Thanks to our contributors
+
+- **@imanhaikal** — removes `aria-label` on `<m-button>` and `<m-icon-button>` when cleared (#2408)
+
+### Fixed
+
+- **Button**: Clearing `aria-label` on `<m-button>` or `<m-icon-button>` now removes the attribute instead of leaving it empty. (#2408)
+
 ## [3.23.19] - 2026-12-29
 
 #### Thanks to our contributors
@@ -874,7 +901,10 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.19...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.22...HEAD
+[3.23.22]: https://github.com/floor/material/compare/v3.23.21...v3.23.22
+[3.23.21]: https://github.com/floor/material/compare/v3.23.20...v3.23.21
+[3.23.20]: https://github.com/floor/material/compare/v3.23.19...v3.23.20
 [3.23.19]: https://github.com/floor/material/compare/v3.23.18...v3.23.19
 [3.23.18]: https://github.com/floor/material/compare/v3.23.17...v3.23.18
 [3.23.17]: https://github.com/floor/material/compare/v3.23.16...v3.23.17
