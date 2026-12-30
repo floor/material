@@ -48,9 +48,10 @@ export const createPositioner = (
     const topLayer = config.layer === "top";
     const position = topLayer ? "fixed" : "absolute";
 
-    // Check if menu is inside a container (not document.body)
+    // Only the main menu uses its configured container. A non-top submenu
+    // mounts on document.body and uses document coordinates.
     const hasContainer =
-      !topLayer && config.container && config.container !== document.body;
+      !topLayer && !isSubmenu && config.container && config.container !== document.body;
 
     // Ensure menu is positioned absolutely for proper scroll behavior
     menuElement.style.position = position;
@@ -162,7 +163,7 @@ export const createPositioner = (
       ? menuElement.parentElement
       : null;
     const measureContainer =
-      (topLayer && menuElement.parentNode) || config.container || parentHost || document.body;
+      (topLayer && menuElement.parentNode) || (hasContainer ? (menuElement.parentNode ?? config.container) : null) || parentHost || document.body;
     measureContainer.appendChild(tempMenu);
 
     // Get measurements
@@ -486,20 +487,51 @@ export const createPositioner = (
       menuElement.style.width = `${elementRect.width / contextZoom}px`;
     }
 
-    // Apply final positions, ensuring menu stays within viewport
-    // The position is absolute, not fixed, so it must account for scroll
+    // Apply final positions, ensuring menu stays within viewport (and within
+    // a horizontally clipping positioned host). Both edges are evaluated in
+    // viewport pixels so `left` stays accurate relative to the host instead
+    // of falling back to `right: 16px` (which CSS resolves against the host).
     const finalTop = Math.max(fromViewportTop(minTopSpacing), top);
-    const finalLeft = Math.max(fromViewportLeft(16), left);
+    const edgeMargin = 16;
+    let bareLeft = 0;
+    let bareRight = viewportWidth;
+    if (contextRect) {
+      const hostOverflowX = getComputedStyle(contextElement!).overflowX;
+      if (hostOverflowX !== "visible") {
+        bareLeft = Math.max(bareLeft, contextPortLeft);
+        bareRight = Math.min(bareRight, contextPortLeft + contextElement!.clientWidth * contextZoom);
+      }
+    }
+    const limitLeft = Math.max(edgeMargin, bareLeft);
+    const limitRight = Math.min(viewportWidth - edgeMargin, bareRight);
+    const desiredViewportLeft = toViewportLeft(left);
+    let clampedViewportLeft = desiredViewportLeft;
+    const limitWidth = limitRight - limitLeft;
+    if (limitWidth > 0 && menuRect.width <= limitWidth) {
+      // The 16 px margin belongs to the window edges only; a clipping host
+      // contributes its bare edge.
+      clampedViewportLeft = Math.min(
+        Math.max(desiredViewportLeft, limitLeft),
+        limitRight - menuRect.width,
+      );
+    } else {
+      // The menu does not fit inside the padded room: use the bare room,
+      // aligning to its left edge when the menu is wider than the room.
+      const roomWidth = bareRight - bareLeft;
+      if (menuRect.width >= roomWidth) {
+        clampedViewportLeft = bareLeft;
+      } else {
+        clampedViewportLeft = Math.min(
+          Math.max(desiredViewportLeft, bareLeft),
+          bareRight - menuRect.width,
+        );
+      }
+    }
+    const finalLeft = fromViewportLeft(clampedViewportLeft);
 
     menuElement.style.top = contextRect ? `${contextLocalTop(finalTop)}px` : `${finalTop / menuZoom}px`;
     menuElement.style.left = contextRect ? `${contextLocalLeft(finalLeft)}px` : `${finalLeft / menuZoom}px`;
-
-    // Make sure menu doesn't extend past right edge
-    if (toViewportLeft(finalLeft) + menuRect.width > viewportWidth - 16) {
-      // If we're going past the right edge, set right with fixed distance from edge
-      menuElement.style.left = "auto";
-      menuElement.style.right = "16px";
-    }
+    menuElement.style.right = "";
   };
 
   /**

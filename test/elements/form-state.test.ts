@@ -1,0 +1,380 @@
+// test/elements/form-state.test.ts
+//
+// The form restoration envelope in elements/define: states written by the
+// elements are tagged with their host's real localName; only an envelope for
+// this host (or a raw untagged browser state) may restore; refused states do
+// not queue, dirty or sync; a state delivered before build is decoded and
+// queued, then re-checked by acceptsState at build time.
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { JSDOM } from "jsdom";
+import {
+  createElementClass, type ElementComponent, type ElementSpec, type FormSpec,
+} from "../../src/elements/define";
+import { sliderElement, type SliderElement } from "../../src/elements/slider";
+import { registerStyles } from "../../src/elements/styles";
+import { installGlobals } from "../dom-globals";
+
+const PREFIX = "\x1em1:";
+const SEP = "\x1f";
+const tagState = (tag: string, raw: string): string => `${PREFIX}${tag}${SEP}${raw}`;
+
+type Write = { host: HTMLElement; args: unknown[] };
+type ProbeComponent = ElementComponent & { value: string; restored: string[]; disabled: boolean };
+type ProbeElement = HTMLElement & {
+  component: ProbeComponent | null;
+  dirty: boolean;
+  value: string;
+  formStateRestoreCallback(state: unknown): void;
+  formDisabledCallback(disabled: boolean): void;
+  formResetCallback(): void;
+};
+
+let dom: JSDOM;
+let restore: () => void;
+let writes: Write[] = [];
+let tagSeq = 0;
+
+beforeAll(() => {
+  dom = new JSDOM("<!doctype html><body></body>", { url: "http://localhost/", pretendToBeVisual: true });
+  const w = dom.window;
+  restore = installGlobals({
+    window: w,
+    document: w.document,
+    customElements: w.customElements,
+    HTMLElement: w.HTMLElement,
+    Element: w.Element,
+    Node: w.Node,
+    Event: w.Event,
+    CustomEvent: w.CustomEvent,
+    MutationObserver: w.MutationObserver,
+    getComputedStyle: w.getComputedStyle.bind(w),
+    requestAnimationFrame: w.requestAnimationFrame.bind(w),
+    cancelAnimationFrame: w.cancelAnimationFrame.bind(w),
+  });
+  // JSDOM exposes attachInternals without implementing setFormValue; record
+  // the writes each element sends to it.
+  Object.defineProperty(w.HTMLElement.prototype, "attachInternals", {
+    configurable: true,
+    value: function (this: HTMLElement) {
+      const host = this;
+      return {
+        setFormValue(...args: unknown[]) { writes.push({ host, args }); },
+        setValidity() {},
+        validity: { valid: true, customError: false },
+      };
+    },
+  });
+  registerStyles({ ripple: "", slider: "" });
+  const SliderClass = createElementClass(sliderElement.spec);
+  w.customElements.define("fs-slider", SliderClass);
+});
+
+const flush = async (): Promise<void> => {
+  await Promise.resolve();
+  await Promise.resolve();
+};
+
+afterAll(() => {
+  restore();
+  dom.window.close();
+});
+
+afterEach(async () => {
+  document.body.replaceChildren();
+  await flush();
+});
+
+beforeEach(async () => {
+  document.body.replaceChildren();
+  await flush();
+  writes = [];
+});
+
+type ProbeOptions = {
+  value?: (value: string) => string | FormData | null;
+  state?: (value: string) => string | null;
+  omitState?: boolean;
+  acceptsState?: (host: HTMLElement, component: ProbeComponent | null, state?: string) => boolean;
+};
+
+function defineProbe(options: ProbeOptions = {}): string {
+  const tag = `fs-probe-${++tagSeq}`;
+  const form: FormSpec<ProbeComponent> = {
+    value: (c) => (options.value ? options.value(c.value) : c.value),
+    restore: (c, state) => {
+      c.restored.push(state);
+      c.value = state;
+    },
+    disable: (c, disabled) => { c.disabled = disabled; },
+  };
+  if (!options.omitState) form.state = (c) => (options.state ? options.state(c.value) : c.value);
+  if (options.acceptsState) form.acceptsState = options.acceptsState;
+  const spec: ElementSpec<ProbeComponent> = {
+    name: "probe",
+    create: (config) => {
+      const element = document.createElement("div");
+      return {
+        element,
+        destroy: () => {},
+        value: String(config.seed ?? ""),
+        restored: [],
+        disabled: false,
+      };
+    },
+    styles: [],
+    attributes: { seed: { type: "string", config: "seed" } },
+    properties: { value: { get: (c) => c.value, set: (c, value) => { c.value = String(value); } } },
+    form,
+  };
+  dom.window.customElements.define(tag, createElementClass(spec));
+  return tag;
+}
+
+const create = (tag: string, seed = "seed", extra: Record<string, string> = {}): ProbeElement => {
+  const host = document.createElement(tag) as ProbeElement;
+  host.setAttribute("seed", seed);
+  for (const [name, value] of Object.entries(extra)) host.setAttribute(name, value);
+  return host;
+};
+
+const mount = (tag: string, seed = "seed", extra: Record<string, string> = {}): ProbeElement => {
+  const host = create(tag, seed, extra);
+  document.body.append(host);
+  return host;
+};
+
+const writesFor = (host: HTMLElement): unknown[][] => writes.filter((write) => write.host === host).map((write) => write.args);
+const lastWrite = (host: HTMLElement): unknown[] | undefined => writesFor(host).at(-1);
+
+const sliderHost = (attrs: Record<string, string>): SliderElement & ProbeElement => {
+  const host = document.createElement("fs-slider") as SliderElement & ProbeElement;
+  host.setAttribute("aria-label", "Volume");
+  for (const [name, value] of Object.entries(attrs)) host.setAttribute(name, value);
+  return host;
+};
+
+const slider = (attrs: Record<string, string>): SliderElement & ProbeElement => {
+  const host = sliderHost(attrs);
+  document.body.append(host);
+  return host;
+};
+
+describe("form state envelope", () => {
+  test("sync wraps only a non-null state, including empty, and keeps value/null/1-arg calls", () => {
+    const rawTag = defineProbe({ state: () => "raw", value: () => "value" });
+    const rawHost = mount(rawTag);
+    expect(lastWrite(rawHost)).toEqual(["value", tagState(rawTag, "raw")]);
+
+    const emptyTag = defineProbe({ state: () => "", value: () => "value" });
+    const emptyHost = mount(emptyTag);
+    expect(lastWrite(emptyHost)).toEqual(["value", tagState(emptyTag, "")]);
+
+    const nullTag = defineProbe({ state: () => null, value: () => "value" });
+    const nullHost = mount(nullTag);
+    expect(lastWrite(nullHost)).toEqual(["value", null]);
+    expect(lastWrite(nullHost)).toHaveLength(2);
+
+    const oneArgTag = defineProbe({ omitState: true, value: () => "value" });
+    const oneArgHost = mount(oneArgTag);
+    expect(lastWrite(oneArgHost)).toEqual(["value"]);
+    expect(lastWrite(oneArgHost)).toHaveLength(1);
+
+    const nullValueTag = defineProbe({ state: () => "raw", value: () => null });
+    const nullValueHost = mount(nullValueTag);
+    expect(lastWrite(nullValueHost)).toEqual([null, tagState(nullValueTag, "raw")]);
+    expect(lastWrite(nullValueHost)).toHaveLength(2);
+  });
+
+  test("a tagged own state restores its raw string and resyncs tagged", () => {
+    const tag = defineProbe();
+    const host = mount(tag, "seed");
+    expect(lastWrite(host)).toEqual(["seed", tagState(tag, "seed")]);
+    host.formStateRestoreCallback(tagState(tag, "restored"));
+    expect(host.component?.restored).toEqual(["restored"]);
+    expect(host.value).toBe("restored");
+    expect(host.dirty).toBe(true);
+    expect(lastWrite(host)).toEqual(["restored", tagState(tag, "restored")]);
+  });
+
+  test("foreign and malformed envelopes are refused before dirty, queue or sync", () => {
+    const tag = defineProbe({ acceptsState: () => true });
+    const bad = [
+      tagState("fs-other", "other-state"),
+      `${PREFIX}${tag}`,
+      `${PREFIX}${SEP}other-state`,
+      `${PREFIX}${tag}-x${SEP}other-state`,
+      PREFIX,
+      `${PREFIX}${tag}${SEP}other-state`.replace(SEP, ""),
+    ];
+    for (const state of bad) {
+      const host = mount(tag, "seed");
+      const count = writesFor(host).length;
+      host.formStateRestoreCallback(state);
+      expect(host.component?.restored, JSON.stringify(state)).toEqual([]);
+      expect(host.value, JSON.stringify(state)).toBe("seed");
+      expect(host.dirty, JSON.stringify(state)).toBe(false);
+      expect(writesFor(host).length, JSON.stringify(state)).toBe(count);
+      expect(lastWrite(host), JSON.stringify(state)).toEqual(["seed", tagState(tag, "seed")]);
+    }
+  });
+
+  test("raw untagged strings, including empty and legacy keep-checked values, stay raw", () => {
+    const tag = defineProbe();
+    for (const raw of [
+      "Browser value",
+      "",
+      "checked",
+      "unchecked",
+      "beta",
+      "line\nbreak",
+      "\x1eplain",
+      `${PREFIX.slice(0, -2)}m2:${tag}${SEP}other-state`,
+      `\x1e${tag}${SEP}other-state`,
+      `foo${PREFIX}bar${SEP}x`,
+    ]) {
+      const host = mount(tag, "seed");
+      host.formStateRestoreCallback(raw);
+      expect(host.component?.restored, JSON.stringify(raw)).toEqual([raw]);
+      expect(host.value, JSON.stringify(raw)).toBe(raw);
+      expect(host.dirty, JSON.stringify(raw)).toBe(true);
+      expect(lastWrite(host), JSON.stringify(raw)).toEqual([raw, tagState(tag, raw)]);
+    }
+  });
+
+  test("delivery before build refuses foreign states and queues/runs an own state at build", () => {
+    const tag = defineProbe({ state: (value) => value });
+    const own = create(tag, "seed");
+    own.formStateRestoreCallback(tagState(tag, "queued"));
+    expect(own.dirty).toBe(false);
+    expect(writesFor(own)).toEqual([]);
+    document.body.append(own);
+    expect(own.component?.restored).toEqual(["queued"]);
+    expect(own.value).toBe("queued");
+    expect(own.dirty).toBe(true);
+    expect(lastWrite(own)).toEqual(["queued", tagState(tag, "queued")]);
+
+    const foreign = create(tag, "seed");
+    foreign.formStateRestoreCallback(tagState("fs-other", "foreign"));
+    expect(foreign.dirty).toBe(false);
+    document.body.append(foreign);
+    expect(foreign.component?.restored).toEqual([]);
+    expect(foreign.value).toBe("seed");
+    expect(foreign.dirty).toBe(false);
+    expect(lastWrite(foreign)).toEqual(["seed", tagState(tag, "seed")]);
+  });
+
+  test("acceptsState is checked again at build time with the component", () => {
+    const calls: Array<{ component: ProbeComponent | null; state: string | undefined }> = [];
+    const tag = defineProbe({
+      state: (value) => value,
+      acceptsState: (host, component, state) => {
+        calls.push({ component, state });
+        return host.hasAttribute("accept");
+      },
+    });
+    const host = create(tag, "seed", { accept: "" });
+    host.formStateRestoreCallback(tagState(tag, "queued"));
+    expect(host.dirty).toBe(false);
+    host.removeAttribute("accept");
+    document.body.append(host);
+    expect(calls.some((call) => call.component === null && call.state === "queued")).toBe(true);
+    expect(calls.some((call) => call.component !== null && call.state === "queued")).toBe(true);
+    expect(host.component?.restored).toEqual([]);
+    expect(host.value).toBe("seed");
+    expect(host.dirty).toBe(false);
+    expect(lastWrite(host)).toEqual(["seed", tagState(tag, "seed")]);
+
+    const retained = defineProbe({
+      state: (value) => value,
+      acceptsState: (host) => host.hasAttribute("accept"),
+    });
+    const kept = create(retained, "seed", { accept: "" });
+    kept.formStateRestoreCallback(tagState(retained, "kept"));
+    document.body.append(kept);
+    expect(kept.component?.restored).toEqual(["kept"]);
+    expect(kept.value).toBe("kept");
+    expect(kept.dirty).toBe(true);
+    expect(lastWrite(kept)).toEqual(["kept", tagState(retained, "kept")]);
+  });
+
+  test("range slider restores exactly two finite numbers or nothing, never half", () => {
+    const initial = slider({ range: "", value: "20", "second-value": "80" });
+    expect([initial.value, initial.secondValue]).toEqual([20, 80]);
+    for (const raw of ["50", "50 ", " 50", "50 NaN", "NaN 80", "50 80 90", "50  80", "50 80x", "50 Infinity", "\t 70", "50\t 70", "50\t 70 "]) {
+      const host = slider({ range: "", value: "20", "second-value": "80" });
+      host.formStateRestoreCallback(tagState("fs-slider", raw));
+      expect([host.value, host.secondValue], raw).toEqual([20, 80]);
+    }
+    for (const raw of ["30 70", "\t", "70 ", " 70"]) {
+      const host = slider({ value: "20" });
+      host.formStateRestoreCallback(tagState("fs-slider", raw));
+      expect(Number(host.value), raw).toBe(20);
+    }
+    const valid = slider({ range: "", value: "20", "second-value": "80" });
+    valid.formStateRestoreCallback(tagState("fs-slider", "30 70"));
+    expect([valid.value, valid.secondValue]).toEqual([30, 70]);
+    const raw = slider({ range: "", value: "20", "second-value": "80" });
+    raw.formStateRestoreCallback("30 70");
+    expect([raw.value, raw.secondValue]).toEqual([30, 70]);
+  });
+  test("a refused restoration does not dirty a slider before or after mount and later attributes still apply", () => {
+    const mounted = slider({ range: "", value: "20", "second-value": "80" });
+    const writesBefore = writesFor(mounted).length;
+    mounted.formStateRestoreCallback(tagState("fs-slider", "50"));
+    expect([mounted.value, mounted.secondValue]).toEqual([20, 80]);
+    expect(mounted.dirty).toBe(false);
+    expect(writesFor(mounted).length).toBe(writesBefore);
+    mounted.setAttribute("value", "25");
+    mounted.setAttribute("second-value", "75");
+    expect([mounted.value, mounted.secondValue]).toEqual([25, 75]);
+
+    const beforeMount = sliderHost({ range: "", value: "20", "second-value": "80" });
+    beforeMount.formStateRestoreCallback(tagState("fs-slider", "50"));
+    document.body.append(beforeMount);
+    expect([beforeMount.value, beforeMount.secondValue]).toEqual([20, 80]);
+    expect(beforeMount.dirty).toBe(false);
+    beforeMount.setAttribute("value", "25");
+    beforeMount.setAttribute("second-value", "75");
+    expect([beforeMount.value, beforeMount.secondValue]).toEqual([25, 75]);
+  });
+
+  test("restore return value is ignored: a custom checkbox returning false for unchecked still restores and dirties before and after mount", () => {
+    type CheckComponent = ElementComponent & { checked: boolean };
+    type CheckElement = HTMLElement & {
+      component: CheckComponent | null;
+      dirty: boolean;
+      formStateRestoreCallback(state: unknown): void;
+    };
+    const tag = `fs-check-${++tagSeq}`;
+    const spec: ElementSpec<CheckComponent> = {
+      name: "check",
+      create: () => ({ element: document.createElement("div"), destroy: () => {}, checked: true }),
+      styles: [],
+      form: {
+        value: (c) => (c.checked ? "yes" : null),
+        state: (c) => (c.checked ? "checked" : "unchecked"),
+        restore: (c, s) => (c.checked = s === "checked"),
+      },
+    };
+    customElements.define(tag, createElementClass(spec));
+
+    // After mount: starts checked ("yes"), restores "unchecked" -> submits null and dirties
+    const mounted = document.createElement(tag) as CheckElement;
+    document.body.append(mounted);
+    expect(lastWrite(mounted)).toEqual(["yes", tagState(tag, "checked")]);
+    mounted.formStateRestoreCallback(tagState(tag, "unchecked"));
+    expect(mounted.component?.checked).toBe(false);
+    expect(mounted.dirty).toBe(true);
+    expect(lastWrite(mounted)).toEqual([null, tagState(tag, "unchecked")]);
+
+    // Before mount: restores "unchecked" before append -> submits null and dirties on build
+    const beforeMount = document.createElement(tag) as CheckElement;
+    beforeMount.formStateRestoreCallback(tagState(tag, "unchecked"));
+    expect(beforeMount.dirty).toBe(false);
+    document.body.append(beforeMount);
+    expect(beforeMount.component?.checked).toBe(false);
+    expect(beforeMount.dirty).toBe(true);
+    expect(lastWrite(beforeMount)).toEqual([null, tagState(tag, "unchecked")]);
+  });
+
+});
