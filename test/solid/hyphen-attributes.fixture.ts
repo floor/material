@@ -37,6 +37,7 @@ const { render } = await import("solid-js/web");
 const { createComponent, createDeclaration } = await import("../../src/solid/create");
 const { buttonElement, defineButton } = await import("../../src/elements/button");
 const { listItemDeclaration } = await import("../../src/elements/list");
+const { scaffoldSpec, defineScaffold } = await import("../../src/components/scaffold/element");
 
 const disposers: Array<() => void> = [];
 afterEach(() => {
@@ -140,4 +141,21 @@ test("createDeclaration puts hyphenated host attributes on the element and keeps
   await Promise.resolve();
   expect(element.getAttribute("data-state")).toBe("two");
   expect(element.hasAttribute("data-gone")).toBe(false);
+});
+
+test("Solid component own attributes without a JS property are written as HTML attributes", async () => {
+  const Scaffold = createComponent(scaffoldSpec, defineScaffold);
+  const [listLabel, setListLabel] = createSignal<string | undefined>("Items");
+  const scaffold = mount(Scaffold, {
+    get listLabel() { return listLabel(); },
+    detailLabel: "Details",
+  });
+  expect(scaffold.getAttribute("list-label")).toBe("Items");
+  expect(scaffold.getAttribute("detail-label")).toBe("Details");
+  setListLabel("Updated");
+  await Promise.resolve();
+  expect(scaffold.getAttribute("list-label")).toBe("Updated");
+  setListLabel(undefined);
+  await Promise.resolve();
+  expect(scaffold.hasAttribute("list-label")).toBe(false);
 });

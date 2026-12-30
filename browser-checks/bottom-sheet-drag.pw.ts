@@ -569,7 +569,9 @@ test("bottom sheet drag", async ({ launch }) => {
       state.sheet = sheet;
       sheet.open();
     }, mode);
-    await settled();
+    // Wait for the sheet's opening spring to land before measuring the handle
+    // (a click during the opening motion can miss a moving handle).
+    await settle(page);
     const clickAndSample = async () => {
       const box = await page.locator(".mtrl-bottom-sheet__handle").boundingBox();
       assert(box, `${mode} handle box missing`);
@@ -585,7 +587,10 @@ test("bottom sheet drag", async ({ launch }) => {
         requestAnimationFrame(tick);
       });
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-      await settled();
+      // Wait for the expand/close spring to land before reading the state or
+      // measuring the handle for the next click; frames(3) can end mid-spring
+      // and the next click then lands where the handle used to be.
+      await settle(page);
       const sampled = await page.evaluate(() => (window as unknown as { __stopClickSample: () => { maxHeight: string; transform: string; transition: string }[] }).__stopClickSample());
       const touched = sampled.filter(f => f.maxHeight !== "" || f.transform !== "" || f.transition !== "");
       assert.equal(touched.length, 0, `${mode} click wrote inline drag styles: ${JSON.stringify(touched[0])}`);

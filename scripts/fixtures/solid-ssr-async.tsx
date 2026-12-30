@@ -6,32 +6,33 @@ import { Button, Card } from "material/solid";
 
 export const counts = { fetches: 0, children: 0 };
 const Context = createContext("missing context");
-const load = async (): Promise<string> => {
+type Loader = () => Promise<string>;
+const load = async (shellWritten?: Promise<void>): Promise<string> => {
   counts.fetches++;
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  await (shellWritten ?? new Promise((resolve) => setTimeout(resolve, 20)));
   return "loaded";
 };
 const Read = (props: { data: Accessor<string | undefined> }) => {
   counts.children++;
   return <i>{useContext(Context)} {props.data()}</i>;
 };
-const Slow = () => {
-  const [data] = createResource(load);
+const Slow = (props: { load: Loader }) => {
+  const [data] = createResource(props.load);
   return <Read data={data} />;
 };
 const scenarios = {
-  A: () => <Suspense fallback={<em>pending</em>}><Button id="async-host"><Slow /></Button></Suspense>,
-  B: () => <Card id="async-host"><Suspense fallback={<em>pending</em>}><Slow /></Suspense></Card>,
-  C: () => {
+  A: (load: Loader) => <Suspense fallback={<em>pending</em>}><Button id="async-host"><Slow load={load} /></Button></Suspense>,
+  B: (load: Loader) => <Card id="async-host"><Suspense fallback={<em>pending</em>}><Slow load={load} /></Suspense></Card>,
+  C: (load: Loader) => {
     const [data] = createResource(load);
     return <Suspense fallback={<em>pending</em>}><Button id="async-host"><Read data={data} /></Button></Suspense>;
   },
-  D: () => {
+  D: (load: Loader) => {
     const [data] = createResource(load);
     return <Suspense fallback={<em>pending</em>}><Button id="async-host" label={data()} /></Suspense>;
   },
-  F: () => <Button id="async-host"><Slow /></Button>,
+  F: (load: Loader) => <Button id="async-host"><Slow load={load} /></Button>,
 };
 export type Shape = keyof typeof scenarios;
-export const AsyncApp = (props: { shape: Shape }) =>
-  <Context.Provider value="provided">{scenarios[props.shape]()}</Context.Provider>;
+export const AsyncApp = (props: { shape: Shape; shellWritten?: Promise<void> }) =>
+  <Context.Provider value="provided">{scenarios[props.shape](() => load(props.shellWritten))}</Context.Provider>;
