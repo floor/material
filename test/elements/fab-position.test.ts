@@ -93,7 +93,7 @@ for (const tag of ["test-fab", "test-extended-fab"]) {
 
   test(`${component} setPosition preserves the placement class`, () => {
     const create = tag === "test-fab" ? createFab : createExtendedFab;
-    const fab = create({ placement: "bottom-end", position: "top-start" });
+    const fab = create({ ariaLabel: "Save", placement: "bottom-end", position: "top-start" });
     try {
       const has = (suffix: string) => Array.from(fab.element.classList).some(c => c.endsWith("--" + suffix));
       expect(has("bottom-end")).toBe(true);
