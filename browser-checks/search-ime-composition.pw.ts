@@ -88,7 +88,7 @@ async function mountSearch(page: Page, variant: SearchVariant) {
     const w = window as unknown as Fixture;
     w.__search?.destroy();
     w.__search = undefined;
-    const mount = document.querySelector("#mount")!;
+    const mount = document.querySelector<HTMLElement>("#mount")!;
     mount.replaceChildren();
     w.__events = { submit: 0, select: 0, clear: 0, collapse: 0, input: 0 };
     const suggestions = ["Apple", "Banana", "Cherry"];
@@ -127,7 +127,7 @@ async function mountHost(page: Page, component: HostComponent) {
     w.__hostTrace = undefined;
     w.__hostClose = 0;
     w.__hostAfterOpen = false;
-    const mount = document.querySelector("#mount")!;
+    const mount = document.querySelector<HTMLElement>("#mount")!;
     mount.replaceChildren();
     const field = w.mtrl.createTextField({ label: "Query", variant: "filled", value: "initial" });
     const input = field.element.querySelector<HTMLInputElement>("input")!;
@@ -635,7 +635,7 @@ test("Search, Dialog, Bottom sheet, and Side sheet ignore IME composition keys",
   try {
     const { page } = harness;
     await page.emulateMedia({ reducedMotion: "reduce" });
-    const scenarios: readonly Scenario[] = engine === "chromium"
+    const scenarios: readonly (ScenarioChoice | "cdpComposition")[] = engine === "chromium"
       ? [...SCENARIOS, "cdpComposition"]
       : [...SCENARIOS];
 
