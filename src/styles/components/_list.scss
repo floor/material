@@ -346,4 +346,114 @@ $divider-height: 1px;
   &__divider--inset { margin-inline-start: 16px; margin-inline-end: 16px; }
   &__subheader { @include m.typography("label-large"); color: t.color("on-surface-variant"); padding: 16px 16px 8px; }
   &__empty { @include m.typography("body-medium"); color: t.color("on-surface-variant"); padding: 16px; }
+
+  @include m.high-contrast {
+    &__action::before,
+    &__item[role="option"]::before {
+      box-sizing: border-box;
+      background: transparent;
+      opacity: 0;
+      transition: none;
+    }
+
+    &__action:not(:disabled) {
+      @media (hover: hover) and (pointer: fine) {
+        &:hover::before {
+          opacity: 1;
+          border: 2px solid Highlight;
+        }
+      }
+
+      &:active::before {
+        opacity: 1;
+        border: 3px solid Highlight;
+      }
+    }
+
+    &__item[role="option"]:not(&__item--disabled) {
+      @media (hover: hover) and (pointer: fine) {
+        &:hover::before {
+          opacity: 1;
+          border: 2px solid Highlight;
+        }
+      }
+
+      &:active::before {
+        opacity: 1;
+        border: 3px solid Highlight;
+      }
+    }
+
+    &__item--selected:not(&__item--disabled) {
+      background-color: Highlight;
+      color: HighlightText;
+
+      > .#{$component}__text > .#{$component}__headline,
+      > .#{$component}__text > .#{$component}__overline,
+      > .#{$component}__text > .#{$component}__supporting,
+      > .#{$component}__leading,
+      > .#{$component}__trailing {
+        color: HighlightText;
+      }
+
+      &:is(:hover, :active, :focus-visible, :has(> .#{$component}__action:focus-visible)) {
+        > .#{$component}__leading,
+        > .#{$component}__trailing {
+          color: HighlightText;
+        }
+      }
+
+      > .#{$component}__action::before,
+      &[role="option"]::before {
+        background: transparent;
+      }
+
+      > .#{$component}__action:not(:disabled) {
+        @media (hover: hover) and (pointer: fine) {
+          &:hover::before {
+            opacity: 1;
+            border: 2px solid HighlightText;
+          }
+        }
+
+        &:active::before {
+          opacity: 1;
+          border: 3px solid HighlightText;
+        }
+      }
+
+      &[role="option"] {
+        @media (hover: hover) and (pointer: fine) {
+          &:hover::before {
+            opacity: 1;
+            border: 2px solid HighlightText;
+          }
+        }
+
+        &:active::before {
+          opacity: 1;
+          border: 3px solid HighlightText;
+        }
+      }
+    }
+
+    &__item--disabled {
+      &.#{$component}__item--selected {
+        background-color: Canvas;
+      }
+
+      > .#{$component}__action:disabled::before {
+        background: transparent;
+        opacity: 0;
+      }
+
+      > .#{$component}__text > .#{$component}__headline,
+      > .#{$component}__text > .#{$component}__overline,
+      > .#{$component}__text > .#{$component}__supporting,
+      > .#{$component}__leading,
+      > .#{$component}__trailing {
+        color: GrayText;
+      }
+    }
+  }
 }
