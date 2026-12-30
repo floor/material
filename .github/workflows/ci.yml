@@ -37,7 +37,8 @@
 name: CI
 run-name: >-
   ${{ github.event_name == 'pull_request' &&
-    (github.event.action == 'labeled' && github.event.label.name != 'full-ci' &&
+    (((github.event.action == 'labeled' && github.event.label.name != 'full-ci') ||
+      (github.event.action == 'edited' && !github.event.changes.base.ref.from && github.base_ref != 'main' && !contains(github.event.changes.body.from, 'Size:') && !contains(github.event.pull_request.body, 'Size:') && !contains(github.event.changes.body.from, 'Merge-resolution:') && !contains(github.event.pull_request.body, 'Merge-resolution:') && !startsWith(github.event.changes.title.from, 'release') && !startsWith(github.event.pull_request.title, 'release'))) &&
       format('CI ignored label on PR #{0} · run {1}', github.event.number, github.run_id) ||
       format('CI PR #{0} against {1}{2}', github.event.number, github.event.pull_request.base.sha,
         (github.event.label.name == 'full-ci' || contains(github.event.pull_request.labels.*.name, 'full-ci')) && ' (full-ci)' || '')) ||
@@ -71,7 +72,8 @@ permissions:
 # A new commit supersedes the earlier run. Opening and the full-ci label share
 # the pull request group and wait. Editing, reopening, unrelated labels and
 # non-PR runs use their own groups, so a run of the same commit is neither
-# cancelled nor thrown away.
+# cancelled nor thrown away. A title or body edit starts no jobs, so the
+# older full run of that head is the one the push cancels.
 # https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
 concurrency:
   group: >-
@@ -85,12 +87,15 @@ jobs:
   # shallow fetch of that commit and no third-party action. Push and schedule
   # runs set run_all: the filter does not apply on main. A release is a change
   # to package.json's version, read as JSON. A fetch of the base that fails
-  # runs every job instead of exiting.
+  # runs every job instead of exiting. An edit is ignored only when the base
+  # did not change, the pull request is not into main, and neither body nor
+  # title carries a Size, Merge-resolution, or release input.
   changes:
     if: >-
       github.event_name != 'pull_request' ||
       (github.event.action == 'labeled' && github.event.label.name == 'full-ci') ||
       (github.event.action != 'labeled' &&
+       !(github.event.action == 'edited' && !github.event.changes.base.ref.from && github.base_ref != 'main' && !contains(github.event.changes.body.from, 'Size:') && !contains(github.event.pull_request.body, 'Size:') && !contains(github.event.changes.body.from, 'Merge-resolution:') && !contains(github.event.pull_request.body, 'Merge-resolution:') && !startsWith(github.event.changes.title.from, 'release') && !startsWith(github.event.pull_request.title, 'release')) &&
        (github.event.pull_request.head.repo.full_name != github.repository ||
         startsWith(github.head_ref, 'release/') ||
         (github.base_ref == 'main' && github.head_ref == 'next') ||
@@ -1510,6 +1515,7 @@ jobs:
       !cancelled() &&
       github.event_name == 'pull_request' &&
       (github.event.action != 'labeled' || github.event.label.name == 'full-ci') &&
+      !(github.event.action == 'edited' && !github.event.changes.base.ref.from && github.base_ref != 'main' && !contains(github.event.changes.body.from, 'Size:') && !contains(github.event.pull_request.body, 'Size:') && !contains(github.event.changes.body.from, 'Merge-resolution:') && !contains(github.event.pull_request.body, 'Merge-resolution:') && !startsWith(github.event.changes.title.from, 'release') && !startsWith(github.event.pull_request.title, 'release')) &&
       needs.changes.outputs.previous_ci == '' &&
       github.base_ref == 'main' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -1551,8 +1557,14 @@ jobs:
           bun scripts/release-rehearsal.ts
 
   ci-ok:
-    name: ${{ github.event.action == 'labeled' && github.event.label.name != 'full-ci' && 'ci-ok (label ignored)' || 'ci-ok' }}
-    if: always() && (github.event.action != 'labeled' || github.event.label.name == 'full-ci')
+    name: >-
+      ${{ github.event.action == 'labeled' && github.event.label.name != 'full-ci' && 'ci-ok (label ignored)' ||
+        (github.event.action == 'edited' && !github.event.changes.base.ref.from && github.base_ref != 'main' && !contains(github.event.changes.body.from, 'Size:') && !contains(github.event.pull_request.body, 'Size:') && !contains(github.event.changes.body.from, 'Merge-resolution:') && !contains(github.event.pull_request.body, 'Merge-resolution:') && !startsWith(github.event.changes.title.from, 'release') && !startsWith(github.event.pull_request.title, 'release')) && 'ci-ok (text ignored)' ||
+        'ci-ok' }}
+    if: >-
+      always() &&
+      (github.event.action != 'labeled' || github.event.label.name == 'full-ci') &&
+      !(github.event.action == 'edited' && !github.event.changes.base.ref.from && github.base_ref != 'main' && !contains(github.event.changes.body.from, 'Size:') && !contains(github.event.pull_request.body, 'Size:') && !contains(github.event.changes.body.from, 'Merge-resolution:') && !contains(github.event.pull_request.body, 'Merge-resolution:') && !startsWith(github.event.changes.title.from, 'release') && !startsWith(github.event.pull_request.title, 'release'))
     needs: [changes, static, tests, build, package, size-comment, browser, identity, comparators, ssr-worker, release-rehearsal]
     runs-on: ubuntu-24.04
     steps:
@@ -1675,8 +1687,14 @@ jobs:
   # The status the main ruleset requires today. It follows ci-ok, so a skipped
   # browser job stays green here until branch protection moves to ci-ok.
   check:
-    name: ${{ github.event.action == 'labeled' && github.event.label.name != 'full-ci' && 'check (label ignored)' || 'check' }}
-    if: always() && (github.event.action != 'labeled' || github.event.label.name == 'full-ci')
+    name: >-
+      ${{ github.event.action == 'labeled' && github.event.label.name != 'full-ci' && 'check (label ignored)' ||
+        (github.event.action == 'edited' && !github.event.changes.base.ref.from && github.base_ref != 'main' && !contains(github.event.changes.body.from, 'Size:') && !contains(github.event.pull_request.body, 'Size:') && !contains(github.event.changes.body.from, 'Merge-resolution:') && !contains(github.event.pull_request.body, 'Merge-resolution:') && !startsWith(github.event.changes.title.from, 'release') && !startsWith(github.event.pull_request.title, 'release')) && 'check (text ignored)' ||
+        'check' }}
+    if: >-
+      always() &&
+      (github.event.action != 'labeled' || github.event.label.name == 'full-ci') &&
+      !(github.event.action == 'edited' && !github.event.changes.base.ref.from && github.base_ref != 'main' && !contains(github.event.changes.body.from, 'Size:') && !contains(github.event.pull_request.body, 'Size:') && !contains(github.event.changes.body.from, 'Merge-resolution:') && !contains(github.event.pull_request.body, 'Merge-resolution:') && !startsWith(github.event.changes.title.from, 'release') && !startsWith(github.event.pull_request.title, 'release'))
     needs: [ci-ok, changes]
     runs-on: ubuntu-24.04
     permissions:

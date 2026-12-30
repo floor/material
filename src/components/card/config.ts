@@ -10,6 +10,7 @@ import {
   createCardActions,
 } from "./content";
 import type { ElementComponent } from "../../core/compose/component";
+import { getCleanup } from "../../core/compose/cleanup";
 import type { EventComponent } from "../../core/compose/features/events";
 import { CardComponent, CardComponentConfig, CardConfig } from "./types";
 import { CARD_VARIANTS, CARD_ELEVATIONS } from "./constants";
@@ -268,24 +269,44 @@ export const withInteractiveBehavior = <C extends ElementComponent & EventCompon
   const config = comp.config;
   const isInteractive = config.interactive || config.clickable || config.href !== undefined;
 
-  // Implement MD3 elevation changes for interactive cards
   if (isInteractive) {
-    // Keyboard interactions for accessibility
-    comp.element.addEventListener("keydown", (e: KeyboardEvent) => {
-      // Activate on Enter or Space
-      if ((e.key === "Enter" || e.key === " ") && config.href === undefined && config.clickable && !(config.promoteChildActions && e.target !== comp.element)) {
-        e.preventDefault();
-        comp.element.click();
+    const { element } = comp;
+    const cardClass = comp.getClass("card");
+    const focusClass = `${cardClass}--focused`;
+    const pressClass = `${cardClass}--keyboard-pressed`;
+    const isDisabled = () => element.getAttribute("aria-disabled") === "true" ||
+      element.classList.contains(`${cardClass}--state-disabled`);
+    const focus = () => element.classList.add(focusClass);
+    const blur = () => element.classList.remove(focusClass, pressClass);
+
+    const keydown = (event: KeyboardEvent): void => {
+      if (event.defaultPrevented || isDisabled()) return;
+      if (event.key === "Enter" && (!config.promoteChildActions || event.target === element)) {
+        event.preventDefault();
+        element.click();
+      } else if (event.key === " " && event.target === element) {
+        event.preventDefault();
+        if (!event.repeat) element.classList.add(pressClass);
       }
-    });
+    };
+    const keyup = (event: KeyboardEvent): void => {
+      if (event.key !== " " || !element.classList.contains(pressClass)) return;
+      element.classList.remove(pressClass);
+      if (event.target === element && !event.defaultPrevented && !isDisabled()) element.click();
+    };
 
-    // Focus state handling
-    comp.element.addEventListener("focus", () => {
-      comp.element.classList.add(`${comp.getClass("card")}--focused`);
-    });
-
-    comp.element.addEventListener("blur", () => {
-      comp.element.classList.remove(`${comp.getClass("card")}--focused`);
+    element.addEventListener("focus", focus);
+    element.addEventListener("blur", blur);
+    if (config.clickable && config.href === undefined) {
+      element.addEventListener("keydown", keydown);
+      element.addEventListener("keyup", keyup);
+    }
+    getCleanup(comp).add(() => {
+      element.removeEventListener("focus", focus);
+      element.removeEventListener("blur", blur);
+      element.removeEventListener("keydown", keydown);
+      element.removeEventListener("keyup", keyup);
+      blur();
     });
   }
 
