@@ -66,7 +66,7 @@ const createFab = (config: FabConfig): FabComponent => {
       withDisabled(fabConfig),
       withRipple(fabConfig),
       withLifecycle(),
-      comp => withAPI(getApiConfig(comp))(comp)
+      comp => withAPI(getApiConfig(comp), fabConfig)(comp)
     )(fabConfig);
     
     return fab;

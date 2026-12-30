@@ -1,5 +1,7 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
+import { createExtendedFab } from "../../src/components/extended-fab";
+import { createFab } from "../../src/components/fab";
 import { clearGlobalDefaults, setComponentDefaults } from "../../src/core/config/global";
 import { extendedFabElement } from "../../src/elements/extended-fab";
 import { fabElement } from "../../src/elements/fab";
@@ -45,6 +47,67 @@ afterAll(() => {
 });
 
 for (const tag of ["test-fab", "test-extended-fab"]) {
+  const component = tag === "test-fab" ? "fab" : "extended-fab";
+  const setDefaults = setComponentDefaults as (name: string, config: Record<string, unknown>) => void;
+
+  for (const [initial, next] of [["bottom-end", ""], ["bottom-end", "top-left"], ["custom-corner", ""]]) {
+    test(`${tag} clears ${initial} when position is ${next ? "changed to " + next : "removed"}`, async () => {
+      const host = document.createElement(tag);
+      host.setAttribute("position", initial);
+      document.body.append(host);
+      await Promise.resolve();
+      const button = host.shadowRoot!.querySelector("button")!;
+      const has = (suffix: string) => Array.from(button.classList).some(c => c.endsWith("--" + suffix));
+      expect(has(initial)).toBe(true);
+      if (next) host.setAttribute("position", next);
+      else host.removeAttribute("position");
+      await Promise.resolve();
+      expect(host.shadowRoot!.querySelector("button")).toBe(button);
+      expect(has(initial)).toBe(false);
+      if (next) expect(has(next)).toBe(true);
+    });
+  }
+
+  test(`${tag} replaces a logical position and restores the configured default`, async () => {
+    setDefaults(component, { position: "bottom-end" });
+    const host = document.createElement(tag);
+    document.body.append(host);
+    await Promise.resolve();
+    const button = host.shadowRoot!.querySelector("button")!;
+    const has = (suffix: string) => Array.from(button.classList).some(c => c.endsWith("--" + suffix));
+    expect(has("bottom-end")).toBe(true);
+    host.setAttribute("position", "top-left");
+    await Promise.resolve();
+    expect(has("bottom-end")).toBe(false);
+    expect(has("top-left")).toBe(true);
+    host.removeAttribute("position");
+    await Promise.resolve();
+    expect(host.shadowRoot!.querySelector("button")).toBe(button);
+    expect(has("bottom-end")).toBe(true);
+    expect(has("top-left")).toBe(false);
+    host.setAttribute("position", "top-start");
+    await Promise.resolve();
+    expect(has("bottom-end")).toBe(false);
+    expect(has("top-start")).toBe(true);
+  });
+
+  test(`${component} setPosition preserves the placement class`, () => {
+    const create = tag === "test-fab" ? createFab : createExtendedFab;
+    const fab = create({ placement: "bottom-end", position: "top-start" });
+    try {
+      const has = (suffix: string) => Array.from(fab.element.classList).some(c => c.endsWith("--" + suffix));
+      expect(has("bottom-end")).toBe(true);
+      fab.setPosition("bottom-end");
+      fab.setPosition("top-start");
+      fab.setPosition("top-left");
+      expect(has("bottom-end")).toBe(true);
+      expect(has("top-start")).toBe(false);
+      expect(has("top-left")).toBe(true);
+    } finally {
+      fab.destroy();
+    }
+  });
+
   test(`${tag} updates position without replacing the button`, async () => {
     const host = document.createElement(tag);
     host.setAttribute("position", "bottom-right");
@@ -93,8 +156,6 @@ for (const tag of ["test-fab", "test-extended-fab"]) {
   });
 
   test(`${tag} restores the component-default position when position is removed and clears it on an empty string`, async () => {
-    const component = tag === "test-fab" ? "fab" : "extended-fab";
-    const setDefaults = setComponentDefaults as (name: string, config: Record<string, unknown>) => void;
     setDefaults(component, { position: "bottom-right" });
     try {
       const host = document.createElement(tag);
@@ -128,8 +189,6 @@ for (const tag of ["test-fab", "test-extended-fab"]) {
 
   for (const placement of ["bottom-end", "none"] as const) {
     test(`${tag} keeps component-default placement ${placement} when position changes`, async () => {
-      const component = tag === "test-fab" ? "fab" : "extended-fab";
-      const setDefaults = setComponentDefaults as (name: string, config: Record<string, unknown>) => void;
       setDefaults(component, { placement });
       try {
         const host = document.createElement(tag);
