@@ -61,6 +61,7 @@ const field = host + " input";
 const textControl = host + " :is(input, textarea)";
 const textEdit = "Typed before upgrade";
 const selection = [3, 9, "backward"];
+const tagged = (tag: string, raw: string): string => `\x1em1:${tag}\x1f${raw}`;
 
 async function render(page: Page, attributes: RenderAttributes = {}): Promise<void> {
   const markup = renderElement("m-text-field", {
@@ -382,11 +383,11 @@ test("upgrade text state", async ({ launchBrowser, browserName: name }) => {
       (node as HTMLElement & { formStateRestoreCallback(state: string): void }).formStateRestoreCallback("Browser value"));
     assert.equal((await read(page)).submitted, "Seed");
     await field.evaluate(node => node.removeAttribute("autocomplete"));
-    assert.equal(await page.evaluate(() => window.textUpgradeWrites.at(-1)?.state), "Seed");
+    assert.equal(await page.evaluate(() => window.textUpgradeWrites.at(-1)?.state), tagged("m-text-field", "Seed"));
     await field.evaluate(node =>
       (node as HTMLElement & { formStateRestoreCallback(state: string): void }).formStateRestoreCallback("Browser value"));
     assert.equal((await read(page)).submitted, "Browser value");
-    assert.equal(await page.evaluate(() => window.textUpgradeWrites.at(-1)?.state), "Browser value");
+    assert.equal(await page.evaluate(() => window.textUpgradeWrites.at(-1)?.state), tagged("m-text-field", "Browser value"));
   });
 
   await check("autocomplete off and password both refuse browser state", async page => {
@@ -407,10 +408,10 @@ test("upgrade text state", async ({ launchBrowser, browserName: name }) => {
   await check("an untouched server field keeps normal browser state", async page => {
     await render(page, { value: "Seed" });
     await upgrade(page);
-    assert.equal(await page.evaluate(() => window.textUpgradeWrites.at(-1)?.state), "Seed");
+    assert.equal(await page.evaluate(() => window.textUpgradeWrites.at(-1)?.state), tagged("m-text-field", "Seed"));
     await typeText(page, "Later edit");
     await page.locator("#outside").focus();
-    assert.equal(await page.evaluate(() => window.textUpgradeWrites.at(-1)?.state), "Later edit");
+    assert.equal(await page.evaluate(() => window.textUpgradeWrites.at(-1)?.state), tagged("m-text-field", "Later edit"));
   });
 
   await check("client render takes no snapshot", async page => {
