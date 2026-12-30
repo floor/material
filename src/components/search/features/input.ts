@@ -1,5 +1,6 @@
 // src/components/search/features/input.ts
 
+import { isImeComposing } from "../../../core/dom/ime";
 import type { SearchComponent } from "../types";
 import { SearchConfig, SearchStructure, SearchSuggestion, SearchViewMode } from "../types";
 import { SEARCH_CLASSES, SEARCH_EVENTS, SEARCH_VIEW_MODES } from "../constants";
@@ -403,6 +404,7 @@ export const withInput =
 
     // Keydown event - Enter to submit, Escape to clear/collapse
     input.addEventListener("keydown", (e: KeyboardEvent) => {
+      if (isImeComposing(e)) return;
       switch (e.key) {
         case "Enter":
           e.preventDefault();

@@ -1,5 +1,6 @@
 {
   "checks": [
+    "forced-colors-segmented-button:check",
     "segmented-button-adapters:check",
     "segmented-button-aria-label:check",
     "segmented-button-focus:check",

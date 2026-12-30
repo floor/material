@@ -264,19 +264,6 @@ $content-color: (
     }
   }
 
-  // Small button next to an icon: 12dp on the icon side on pointer devices
-  // (ButtonDefaults.getSmallContentPadding). Logical, so the start side follows
-  // direction. Direction inherits into a shadow root; a [dir] selector does not
-  // see a direction set outside one, which is how the icon already mirrors.
-  &--s.#{$component}--icon {
-    padding-inline-start: toolbar-padding(v.button('padding-icon'));
-
-    &:has(.#{$component}__icon--end) {
-      padding-inline-start: toolbar-padding(v.button('padding-s'));
-      padding-inline-end: toolbar-padding(v.button('padding-icon'));
-    }
-  }
-
   // Every size keeps a 48dp touch target (m3.material.io button specs, target
   // areas): the hit area extends above and below the container. A container
   // already 48dp or taller covers the overlay, so it only grows the target of
@@ -386,24 +373,25 @@ $content-color: (
     }
   }
 
-  // Text: no container, 12dp horizontal padding, 16dp beside the label when
-  // there is an icon (ButtonDefaults.TextButtonContentPadding,
-  // TextButtonWithIconContentPadding). The icon insets are logical, for the
-  // same reason as the small button. Larger sizes use the size's spacing.
+  // Text uses the size inset at m and above. At xs and s, the icon-side
+  // fallback is 12dp and the label-side fallback is 16dp (ButtonDefaults).
   &--text {
-    padding: 0 toolbar-padding(v.button('padding-horizontal-small'));
+    --#{$component}-text-padding: initial;
+    padding: 0 toolbar-padding(var(--#{$component}-text-padding, #{v.button('padding-horizontal-small')}));
 
     &.#{$component}--icon {
-      padding-inline: toolbar-padding(v.button('padding-horizontal-small')) toolbar-padding(v.button('padding-s'));
+      $icon: toolbar-padding(var(--#{$component}-text-padding, #{v.button('padding-horizontal-small')}));
+      $label: toolbar-padding(var(--#{$component}-text-padding, #{v.button('padding-s')}));
+      padding-inline: $icon $label;
 
       &:has(.#{$component}__icon--end) {
-        padding-inline: toolbar-padding(v.button('padding-s')) toolbar-padding(v.button('padding-horizontal-small'));
+        padding-inline: $label $icon;
       }
     }
 
     @each $size in m, l, xl {
       &.#{$component}--#{$size} {
-        padding: 0 toolbar-padding(v.button('padding-#{$size}'));
+        --#{$component}-text-padding: #{v.button('padding-#{$size}')};
       }
     }
   }

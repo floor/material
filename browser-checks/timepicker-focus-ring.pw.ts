@@ -272,26 +272,31 @@ const checkToggle = async (
     const caseC = await settle(page, { read: () => readField(page, minuteSelector) });
 
     // Return to non-input mode, then (d) keyboard activation (Enter/Space) on toggle-type.
-    // Note: Space activates on keyup (hours stays focused); Enter activates on
-    // keydown and its keyup advances focus from hours to minutes.
+    // Space activates on keyup and Enter on keydown. Both leave focus on hours.
+    // The Enter keyup after activation did not start in the hours field.
     await page.locator(toggleSelector).click();
     await page.locator(hourSelector).waitFor({ state: "detached" });
     await page.locator(toggleSelector).focus();
     await page.keyboard.press(key);
     await page.locator(hourSelector).waitFor();
-    const caseDSelector = key === "Enter" ? minuteSelector : hourSelector;
-    const caseD = await settle(page, { read: () => readField(page, caseDSelector) });
+    const caseD = await settle(page, { read: () => readField(page, hourSelector) });
+
+    // (e) A separate, complete Enter press in hours advances focus to minutes.
+    await page.keyboard.press("Enter");
+    const caseE = await settle(page, { read: () => readField(page, minuteSelector) });
 
     const hasOutline = (config as { type?: string }).type === "scroll" ? hasExpressiveOutline : hasBaselineOutline;
     const okA = !!caseA && caseA.active && hasOutline(caseA) && noRing(caseA);
     const okB = !!caseB && caseB.active && hasOutline(caseB) && noRing(caseB);
     const okC = !!caseC && caseC.active && hasOutline(caseC) && hasRing(caseC);
     const okD = !!caseD && caseD.active && hasOutline(caseD) && hasRing(caseD);
-    console.log(`${engine} ${label} (a) ${JSON.stringify(caseA)} (b) ${JSON.stringify(caseB)} (c) ${JSON.stringify(caseC)} (d/${key}) ${JSON.stringify(caseD)}`);
+    const okE = !!caseE && caseE.active && hasOutline(caseE) && hasRing(caseE);
+    console.log(`${engine} ${label} (a) ${JSON.stringify(caseA)} (b) ${JSON.stringify(caseB)} (c) ${JSON.stringify(caseC)} (d/${key}) ${JSON.stringify(caseD)} (e/Enter) ${JSON.stringify(caseE)}`);
     if (!okA) failures.push(`${engine} ${label} (a) pointer toggle-type: expected active with 2px M3 outline and no ring, got ${JSON.stringify(caseA)}`);
     if (!okB) failures.push(`${engine} ${label} (b) pointer field click: expected active with 2px M3 outline and no ring, got ${JSON.stringify(caseB)}`);
     if (!okC) failures.push(`${engine} ${label} (c) Tab into field: expected active with 2px M3 outline and 3px ring at +2px, got ${JSON.stringify(caseC)}`);
-    if (!okD) failures.push(`${engine} ${label} (d) ${key} on toggle-type: expected active with 2px M3 outline and 3px ring at +2px, got ${JSON.stringify(caseD)}`);
+    if (!okD) failures.push(`${engine} ${label} (d) ${key} on toggle-type: expected hours active with 2px M3 outline and 3px ring at +2px, got ${JSON.stringify(caseD)}`);
+    if (!okE) failures.push(`${engine} ${label} (e) Enter from hours: expected minutes active with 2px M3 outline and 3px ring at +2px, got ${JSON.stringify(caseE)}`);
     assert.deepEqual(errors, []);
   } finally {
     await page.close();

@@ -1,3 +1,4 @@
+import { isImeComposing } from "../../../core/dom/ime";
 import type { TextFieldComponent, TextFieldConfig } from "../types";
 
 type Options = Pick<TextFieldConfig, "suggestions" | "filter">;
@@ -31,7 +32,7 @@ export function bindSuggestions(field: TextFieldComponent, { suggestions, filter
   };
   const key = (event: KeyboardEvent) => {
     if (event.key === "Escape" || event.key === "Tab") closed = true;
-    if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+    if (isImeComposing(event) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
         control.disabled || control.readOnly) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();

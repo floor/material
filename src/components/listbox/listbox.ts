@@ -11,6 +11,7 @@
  *
  * @module components/listbox
  */
+import { isImeComposing } from "../../core/dom/ime";
 import { menuClosed, menuOpened } from "../menu/features/registry";
 import type { ListboxComponent, ListboxConfig, ListboxEventHandlers, ListboxEvents, ListboxOption } from "./types";
 import { PREFIX } from "../../core/config";
@@ -419,7 +420,7 @@ export function createListbox<T = unknown>(config: ListboxConfig<T>): ListboxCom
   };
 
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (destroyed || disabled || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+    if (destroyed || disabled || event.defaultPrevented || isImeComposing(event)) return;
     if (event.ctrlKey || event.metaKey) return;
     const key = event.key;
     if (event.altKey) {
