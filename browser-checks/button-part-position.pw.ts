@@ -122,3 +122,56 @@ test("button part position", async ({ launchBrowser, browserName }) => {
   assert.equal(failures.length, 0, `${passed}/${passed + failures.length} cases passed`);
   console.log(`${passed}/${passed} button part position cases passed.`);
 });
+
+test("button logical icon padding", async ({ page }) => {
+  const sizePadding = { xs: 12, s: 16, m: 24, l: 48, xl: 64 } as const;
+  const sizeGap = { xs: 4, s: 8, m: 8, l: 12, xl: 16 } as const;
+  const sizes = ["xs", "s", "m", "l", "xl"] as const;
+  const variants = ["filled", "outlined", "tonal", "elevated", "text"] as const;
+  const positions = ["none", "start", "end"] as const;
+  const directions = ["ltr", "rtl"] as const;
+  const rows = variants.flatMap(variant => sizes.flatMap(size => positions.flatMap(position =>
+    directions.map(dir => ({ variant, size, position, dir, id: `${variant}/${size}/${position}/${dir}` }))
+  )));
+  await page.setContent(rows.map(({ variant, size, position, dir, id }) =>
+    `<div dir="${dir}"><m-button data-case="${id}" variant="${variant}" size="${size}"${position === "none" ? "" :
+      ` icon="&lt;svg viewBox='0 0 24 24'&gt;&lt;path d='M0 0h24v24H0z'/&gt;&lt;/svg&gt;" icon-position="${position}"`
+    }>Save</m-button></div>`
+  ).join(""));
+  await page.addStyleTag({ content: compile("elements/button") });
+  const measure = (phase: "pre-upgrade" | "upgraded") => page.locator("m-button").evaluateAll((hosts, phase) =>
+    hosts.map(host => {
+      const element = phase === "upgraded" ? host.shadowRoot?.querySelector("button") : host;
+      if (!element) throw new Error(`Missing button for ${host.getAttribute("data-case")}`);
+      const css = getComputedStyle(element);
+      return [css.paddingInlineStart, css.paddingInlineEnd, css.columnGap];
+    }), phase);
+  const preUpgrade = await measure("pre-upgrade");
+  await page.addScriptTag({ content: code });
+  const upgraded = await measure("upgraded");
+
+  const failures: string[] = [];
+  for (const [phase, readings] of [["pre-upgrade", preUpgrade], ["upgraded", upgraded]] as const) {
+    for (const [index, { id, variant, size, position }] of rows.entries()) {
+      const base = sizePadding[size];
+      let expected = [base, base];
+      // Text buttons have separate Compose insets. Keep their measured
+      // baseline here, including the larger text button's upgrade differences.
+      if (variant === "text") {
+        if (size === "xs" || size === "s") {
+          expected = position === "start" ? [12, 16] : position === "end" ? [16, 12] : [12, 12];
+        } else if (phase === "pre-upgrade" && position === "none") {
+          expected = [12, 12];
+        } else if (phase === "upgraded" && position === "end") {
+          expected = [16, 12];
+        }
+      }
+      const actual = readings[index]!;
+      const target = [...expected, sizeGap[size]].map(value => `${value}px`);
+      if (actual.join("/") !== target.join("/")) {
+        failures.push(`${phase} ${id}: ${actual.join("/")} expected ${target.join("/")}`);
+      }
+    }
+  }
+  assert.deepEqual(failures, [], failures.join("\n"));
+});
