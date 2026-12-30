@@ -208,6 +208,7 @@ const dialogSpec = {
     headline: {
       type: "string",
       config: "headline",
+      global: false,
       update: (c, v, host) => {
         const headline = c.element.querySelector<HTMLSlotElement>('slot[name="headline"]');
         if (headline) headline.textContent = v === null ? "" : String(v);
@@ -223,6 +224,7 @@ const dialogSpec = {
     "footer-alignment": {
       type: "string",
       config: "footerAlignment",
+      global: false,
       update: (c, v) => {
         const footer = c.element.querySelector<HTMLElement>(`.${PREFIX}-dialog__footer`);
         if (footer) setFooterAlignment(footer, v);
