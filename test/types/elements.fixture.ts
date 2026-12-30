@@ -74,7 +74,7 @@ assert<Equals<TextFieldProps["maxlength"], number | undefined>>();
 // The virtual keyboard hints: the native attribute spellings, typed as strings.
 assert<Equals<TextFieldProps["inputmode"], string | undefined>>();
 assert<Equals<TextFieldProps["enterkeyhint"], string | undefined>>();
-assert<Equals<keyof ElementEvents<TextFieldSpec>, "input" | "change" | "trailing">>();
+assert<Equals<keyof ElementEvents<TextFieldSpec>, "input" | "change" | "trailing" | "leading">>();
 assert<Equals<ElementEvents<TextFieldSpec>["input"], CustomEvent<{ value: string }>>>();
 declare const field: TextFieldElement;
 field.select();
