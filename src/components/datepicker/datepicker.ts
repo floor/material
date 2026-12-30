@@ -29,6 +29,13 @@ function lockScroll(doc: Document): () => void {
   return () => { if (--lock.count === 0) { doc.body.style.overflow = lock.overflow; scrollLocks.delete(doc); } };
 }
 
+const mountOpeners = new WeakMap<DatePickerComponent, () => void>();
+
+/** Opens the calendar for an element whose initial markup includes open. */
+export const openDatePickerOnMount = (picker: DatePickerComponent): void => {
+  mountOpeners.get(picker)?.();
+};
+
 /**
  * M3 calendar/input modes share a draft; modal acceptance is the commit boundary.
  *
@@ -71,6 +78,7 @@ const createDatePicker = <M extends string = "single">(
   // a key press handled there, for the topmost one), and for a docked one the
   // marker that tells the click that opened it from every later one
   let guard: Partial<EventsFrom> | undefined;
+  let restoreOpeningFocus = false;
   const release = () => { guard?.stop?.(); guard = undefined; };
   let committed: Date | null = null, committedEnd: Date | null = null;
   let unlock: (() => void) | undefined;
@@ -248,7 +256,7 @@ const createDatePicker = <M extends string = "single">(
     if (typeof dialog.close === "function") dialog.close(); else dialog.removeAttribute("open");
     unlock?.(); unlock = undefined; resetDraft();
     trigger.setAttribute("aria-expanded", "false");
-    focusTrap.deactivate(restoreFocus);
+    focusTrap.deactivate(restoreFocus && restoreOpeningFocus);
     if (!destroyed) base.emit("close", { value: getValue() });
   };
   const escapeOrClose = () => {
@@ -264,7 +272,7 @@ const createDatePicker = <M extends string = "single">(
   // change for that same text must not replace the day receiving focus.
   const pendingEdit = () => input.value !== syncedText || input.hasAttribute("aria-invalid");
   const canOpen = () => !destroyed && !opened && !base.disabled.isDisabled() && !readOnly;
-  const open = (pointer = false) => {
+  const open = (pointer = false, fromMarkup = false) => {
     if (!canOpen()) return;
     if (state.hasFocusedEdit()) {
       onInputChange();
@@ -282,18 +290,22 @@ const createDatePicker = <M extends string = "single">(
     if (state.maxDate && initial > state.maxDate) initial = state.maxDate;
     if (!navigationRequested) setDisplayDate(initial);
     navigationRequested = false;
-    // Whatever really had focus, through any shadow roots, gets it back.
-    focusTrap.capture();
+    // A docked calendar already open in markup has no opener to return to.
+    restoreOpeningFocus = modal || !fromMarkup;
+    if (restoreOpeningFocus) focusTrap.capture();
     render();
     // The native top layer supplies the scrim and makes the background inert.
-    // DOM-only environments without dialog methods still expose the open state.
+    // The open attribute exposes the docked calendar without native show() focus.
+    // It also supports DOM-only environments without dialog methods.
     if (modal && typeof dialog.showModal === "function" && dialog.isConnected) dialog.showModal();
-    else if (!modal && typeof dialog.show === "function" && dialog.isConnected) dialog.show();
+    else if (!modal && !fromMarkup && typeof dialog.show === "function" && dialog.isConnected) dialog.show();
     else dialog.setAttribute("open", "");
     if (modal) unlock = lockScroll(doc);
-    focusTrap.activate();
+    if (restoreOpeningFocus) focusTrap.activate();
     centre(); reveal();
-    trigger.setAttribute("aria-expanded", "true"); focusCurrent(); base.emit("open", { value: getValue() });
+    trigger.setAttribute("aria-expanded", "true");
+    if (restoreOpeningFocus) focusCurrent();
+    base.emit("open", { value: getValue() });
   };
   // Both entry and clearing restore the draft, even when the value is
   // unchanged. Only a user edit that changes the value emits an event.
@@ -615,6 +627,7 @@ const createDatePicker = <M extends string = "single">(
   setDisabled(!!settings.disabled);
   if (settings.required) input.required = true;
   if (settings.readOnly) setReadOnly(true);
+  mountOpeners.set(api, () => open(false, true));
   // The runtime value follows the same mode the type names.
   return api as unknown as DatePickerComponent<DatePickerValueOf<M>>;
 };
