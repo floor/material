@@ -536,7 +536,27 @@ test("timepicker inline focus rings and toggle layers", async ({ launchBrowser, 
 
       await toggle.blur();
       await toggle.hover();
-      await expect.poll(() => toggle.evaluate(button => getComputedStyle(button, "::before").opacity)).toBe("0.08");
+      const expectedOpacity = forcedColors === "active" ? "1" : "0.08";
+      await expect.poll(
+        () => toggle.evaluate(button => getComputedStyle(button, "::before").opacity),
+        { message: `time picker toggle hover opacity with forced colours ${forcedColors}` },
+      ).toBe(expectedOpacity);
+      if (forcedColors === "active") {
+        const highlight = await page.evaluate(() => {
+          const sample = document.createElement("span");
+          sample.style.color = "Highlight";
+          sample.style.forcedColorAdjust = "none";
+          document.body.append(sample);
+          const color = getComputedStyle(sample).color;
+          sample.remove();
+          return color;
+        });
+        const border = await toggle.evaluate(button => {
+          const hover = getComputedStyle(button, "::before");
+          return [hover.borderTopWidth, hover.borderTopStyle, hover.borderTopColor];
+        });
+        assert.deepEqual(border, ["2px", "solid", highlight]);
+      }
       const layers = await toggle.evaluate(button => {
         const { width, height } = button.getBoundingClientRect();
         const hover = getComputedStyle(button, "::before");
