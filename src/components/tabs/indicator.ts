@@ -182,9 +182,9 @@ export const createTabIndicator = (config: TabIndicatorConfig = {}): TabIndicato
     const tabRect = tabElement.getBoundingClientRect();
     const containerRect = scrollContainer.getBoundingClientRect();
     
-    // Calculate position relative to scroll container
+    // Calculate position in the scrolled content, which carries the indicator
     return {
-      left: tabRect.left - containerRect.left,
+      left: tabRect.left - containerRect.left + scrollContainer.scrollLeft,
       width: tabRect.width
     };
   };
