@@ -157,16 +157,13 @@ export const writeDefaults = (element: HTMLElement, described: Described, read: 
     const raw = read(key);
     if (attribute.configuredBoolean) {
       let written = writtenBooleans.get(element);
-      const target = element as unknown as Record<string, unknown>;
       if (raw != null) {
         if (!written) writtenBooleans.set(element, (written = new Set()));
         written.add(key);
-        target[key] = raw !== false && raw !== "false";
-      } else if (raw === null || written?.has(key)) {
-        written?.delete(key);
-        if (written?.size === 0) writtenBooleans.delete(element);
-        target[key] = undefined;
+      } else if (!written?.delete(key) && raw === undefined) {
+        continue;
       }
+      Reflect.set(element, key, raw == null ? undefined : toAttribute("boolean", raw) !== undefined);
       continue;
     }
     if (raw === undefined) continue;
