@@ -189,6 +189,35 @@ $link-controls: 'button, a[href], input, select, textarea, summary, iframe, vide
   &.#{$component}--link:where(:not(.#{$component}--dragging)):has(> .#{$component}__link:focus-visible) {
     @include m.state-layer(t.color('on-surface'), 'focus');
   }
+
+  @include m.high-contrast {
+    &--interactive:not(.#{$component}--state-disabled, .#{$component}--dragging) {
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        box-sizing: border-box;
+        border-radius: inherit;
+        background-color: transparent;
+        opacity: 0;
+        pointer-events: none;
+        transition: none;
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        &:hover:where(:not(.#{$component}--link), :has(> .#{$component}__link[href]:hover))::before {
+          opacity: 1;
+          border: 2px solid Highlight;
+        }
+      }
+
+      &:active:where(:not(.#{$component}--link), :has(> .#{$component}__link[href]:active))::before {
+        opacity: 1;
+        border: 3px solid Highlight;
+      }
+    }
+  }
   
   // === Modifiers ===
   
