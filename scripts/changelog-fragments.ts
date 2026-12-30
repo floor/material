@@ -78,6 +78,7 @@ export function parseNameStatus(output: string): Change[] {
 }
 
 const isFragment = (path: string): boolean => path.startsWith(`${FRAGMENT_DIR}/`) && path.endsWith(".md");
+const isDirectFragment = (path: string): boolean => isFragment(path) && !path.slice(FRAGMENT_DIR.length + 1).includes("/");
 
 const HEADER = /^(Section|Migration):\s*(.*)$/;
 
@@ -455,14 +456,20 @@ export interface NoteDecision {
   needsNote: boolean;
 }
 
-/** Shared PR diff decision: counts both rename paths, subtracts verified main imports, and treats only added notes as coverage. */
+/** Shared PR diff decision: counts both rename paths, subtracts verified main imports, and treats only new direct `.changes/*.md` notes (added, copied, or moved in from outside `.changes/`) as coverage. */
 export function diffNoteDecision(
   changes: readonly Change[],
   mainSync?: Pick<MainSync, "sourcePaths">,
 ): NoteDecision {
   const touched = touchedPaths(changes);
   const srcPaths = [...new Set(touched.filter(path => path.startsWith("src/") && !mainSync?.sourcePaths.has(path)))].sort();
-  const addedNotes = changes.filter(change => isFragment(change.path) && change.status.startsWith("A")).map(change => change.path);
+  const addedNotes = changes
+    .filter(change => isDirectFragment(change.path) && (
+      change.status.startsWith("A") ||
+      change.status.startsWith("C") ||
+      (change.status.startsWith("R") && (change.from === undefined || !isFragment(change.from)))
+    ))
+    .map(change => change.path);
   return { srcPaths, addedNotes, needsNote: srcPaths.length > 0 && addedNotes.length === 0 };
 }
 
@@ -743,8 +750,8 @@ async function verifyMainSync(
   return { allowChangelog: imported !== undefined, consumedFragments, ...sourceImports };
 }
 
-async function inspectPullRequestDiff(defaultBase: string, defaultBaseRef?: string) {
-  const base = process.env.CHANGELOG_BASE ?? defaultBase;
+async function inspectPullRequestDiff(defaultBaseRef?: string) {
+  const base = process.env.CHANGELOG_BASE ?? "origin/next";
   const baseRef = process.env.CHANGELOG_BASE_REF ?? defaultBaseRef;
   const branch = process.env.GITHUB_HEAD_REF ?? (await git(["rev-parse", "--abbrev-ref", "HEAD"])).trim();
   const head = process.env.CHANGELOG_HEAD ?? "HEAD";
@@ -778,7 +785,7 @@ async function checkCommand(): Promise<void> {
     return;
   }
   const { branch, head, changes, changelogChanged, resolutionPrefix, declarations, mainSync, verified, decision } =
-    await inspectPullRequestDiff("origin/main");
+    await inspectPullRequestDiff();
   const fragments = new Map<string, string>();
   for (const change of changes) {
     // Every fragment that exists after the change is parsed, so an edit to an
@@ -830,7 +837,7 @@ async function draftCommand(rawNumber: string | undefined, rawTitle: string | un
   if (!Number.isSafeInteger(pr) || pr <= 0) {
     throw new Error("usage: bun run changelog:draft <pr-number> <title>");
   }
-  const { branch, head, decision } = await inspectPullRequestDiff("origin/next", "next");
+  const { branch, head, decision } = await inspectPullRequestDiff("next");
   if (isReleaseBranch(branch)) {
     console.log("changelog:draft: release branch; nothing written");
     return;

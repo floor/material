@@ -292,6 +292,26 @@ describe("the pull request rules", () => {
       change("M", "src/components/button/button.ts"),
       change("A", ".changes/button.md"),
     ]).needsNote).toBe(false);
+    // Moving a file from outside into .changes/ counts as a new note; nested .changes/sub/note.md does not.
+    expect(diffNoteDecision([
+      change("M", "src/components/button/button.ts"),
+      { status: "R100", from: "docs/button-note.md", path: ".changes/fixture.md" },
+    ])).toEqual({
+      srcPaths: ["src/components/button/button.ts"],
+      addedNotes: [".changes/fixture.md"],
+      needsNote: false,
+    });
+    expect(diffNoteDecision([
+      change("M", "src/components/button/button.ts"),
+      change("A", ".changes/button/add.md"),
+    ]).needsNote).toBe(true);
+    // Moving an existing note, malformed nested notes, and deleting nested notes stay red.
+    expect(rules("feat/x", [{ status: "R100", from: ".changes/a.md", path: ".changes/b.md" }]))
+      .toEqual([".changes/a.md: fragments are deleted by the release assembler, not by a pull request"]);
+    expect(rules("feat/x", [change("A", ".changes/button/add.md")], new Map([[".changes/button/add.md", "No header."]])))
+      .toEqual(['.changes/button/add.md: expected "Section:" or "Migration:" on line 1, got "No header."']);
+    expect(rules("feat/x", [change("D", ".changes/button/old.md")]))
+      .toEqual([".changes/button/old.md: fragments are deleted by the release assembler, not by a pull request"]);
     expect(rules("feat/x", [
       change("M", "src/components/button/button.ts"),
       change("A", ".changes/button.md"),
@@ -996,6 +1016,54 @@ describe("maintainer note draft", () => {
       const mixedRes = run(["draft", "45", "fix: keep button fix"], { GITHUB_HEAD_REF: "sync/mixed", CHANGELOG_BASE: base, CHANGELOG_BASE_REF: "next" });
       expect(mixedRes.exitCode, mixedRes.stderr.toString()).toBe(0);
       expect(await Bun.file(join(cwd, ".changes/pr-45.md")).text()).toBe("Section: Fixed\n\n**Button**: keep button fix (#45)\n");
+      rmSync(join(cwd, ".changes/pr-45.md"));
+
+      // 6. Moving a note from outside into .changes/ counts in both check and draft; nested .changes/sub/note.md does not.
+      git("checkout", "-b", "fix/move-note-46", base);
+      mkdirSync(join(cwd, "docs"), { recursive: true });
+      writeFileSync(join(cwd, "docs/button-note.md"), "Section: Fixed\n\n**Button**: Moved note. (#46)\n");
+      git("add", "--all"); git("commit", "-m", "seed doc note");
+      const moveBase = git("rev-parse", "HEAD");
+      writeFileSync(join(cwd, "src/components/button/a.ts"), "export const a = 4;\n");
+      git("mv", "docs/button-note.md", ".changes/fixture.md");
+      git("add", "--all"); git("commit", "-m", "fix(button): move note into .changes");
+      const moveCheck = run(["check"], { GITHUB_EVENT_NAME: "pull_request", GITHUB_HEAD_REF: "fix/move-note-46", CHANGELOG_BASE: moveBase, CHANGELOG_BASE_REF: "next" });
+      expect(moveCheck.exitCode, moveCheck.stderr.toString()).toBe(0);
+      expect(moveCheck.stdout.toString()).not.toContain("notice:");
+      const moveDraft = run(["draft", "46", "fix(button): move note into .changes"], { GITHUB_HEAD_REF: "fix/move-note-46", CHANGELOG_BASE: moveBase, CHANGELOG_BASE_REF: "next" });
+      expect(moveDraft.exitCode, moveDraft.stderr.toString()).toBe(0);
+      expect(await Bun.file(join(cwd, ".changes/pr-46.md")).exists()).toBe(false);
+
+      // 7. Nested .changes/button/add.md does not count as coverage for check or draft.
+      git("checkout", "-b", "fix/nested-47", base);
+      writeFileSync(join(cwd, "src/components/button/a.ts"), "export const a = 5;\n");
+      mkdirSync(join(cwd, ".changes/button"), { recursive: true });
+      writeFileSync(join(cwd, ".changes/button/add.md"), "Section: Fixed\n\n**Button**: Nested note. (#47)\n");
+      git("add", "--all"); git("commit", "-m", "fix(button): nested note");
+      const nestedCheck = run(["check"], { GITHUB_EVENT_NAME: "pull_request", GITHUB_HEAD_REF: "fix/nested-47", CHANGELOG_BASE: base, CHANGELOG_BASE_REF: "next" });
+      expect(nestedCheck.exitCode, nestedCheck.stderr.toString()).toBe(0);
+      expect(nestedCheck.stdout.toString()).toContain("notice:");
+      const nestedDraft = run(["draft", "47", "fix(button): nested note"], { GITHUB_HEAD_REF: "fix/nested-47", CHANGELOG_BASE: base, CHANGELOG_BASE_REF: "next" });
+      expect(nestedDraft.exitCode, nestedDraft.stderr.toString()).toBe(0);
+      expect(await Bun.file(join(cwd, ".changes/pr-47.md")).text()).toBe("Section: Fixed\n\n**Button**: nested note (#47)\n");
+      rmSync(join(cwd, ".changes/pr-47.md"));
+
+      // 8. Without CHANGELOG_BASE, both check and draft default to origin/next (not origin/main).
+      git("checkout", "-b", "next-ahead", base);
+      writeFileSync(join(cwd, "src/components/button/a.ts"), "export const a = 6;\n");
+      git("add", "--all"); git("commit", "-m", "next-only src change");
+      const nextTip = git("rev-parse", "HEAD");
+      git("update-ref", "refs/remotes/origin/next", nextTip);
+      git("checkout", "-b", "docs/only-48", nextTip);
+      writeFileSync(join(cwd, "docs/readme.md"), "docs only\n");
+      git("add", "--all"); git("commit", "-m", "docs: readme");
+      const defaultCheck = run(["check"], { GITHUB_EVENT_NAME: "pull_request", GITHUB_HEAD_REF: "docs/only-48" });
+      expect(defaultCheck.exitCode, defaultCheck.stderr.toString()).toBe(0);
+      expect(defaultCheck.stdout.toString()).toContain("no src/ change");
+      expect(defaultCheck.stdout.toString()).not.toContain("notice:");
+      const defaultDraft = run(["draft", "48", "docs: readme"], { GITHUB_HEAD_REF: "docs/only-48" });
+      expect(defaultDraft.exitCode, defaultDraft.stderr.toString()).toBe(0);
+      expect(await Bun.file(join(cwd, ".changes/pr-48.md")).exists()).toBe(false);
     } finally {
       rmSync(cwd, { recursive: true, force: true });
     }
