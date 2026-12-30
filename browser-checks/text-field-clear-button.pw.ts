@@ -461,3 +461,83 @@ test("text field clear button", async ({ page, browserName: engine }) => {
   assert.deepEqual(failures, [], failures.join("\n"));
   console.log("Text field clear button check passed.");
 });
+
+const runtimeCases = [
+  { state: "enable", expected: [false, false] },
+  { state: "disable", expected: [true, true] },
+  { state: "readonly", expected: [false, true, false] },
+  { state: "custom classes", expected: [true, true, true] },
+] as const;
+
+for (const api of ["factory", "element"] as const) {
+  for (const { state, expected } of runtimeCases) {
+    test(`${api} clear button follows ${state}`, async ({ page }) => {
+      await page.goto(`http://127.0.0.1:${server.port}/`);
+      await page.waitForFunction(() => "tf" in window);
+      const actual = await page.evaluate(({ api, state }) => {
+        const { tf } = window as unknown as {
+          tf: typeof import("../src/components/text-field");
+        };
+        const enable = state === "enable";
+        const custom = state === "custom classes";
+        const icon = "<svg></svg>";
+        const stage = document.getElementById("stage")!;
+        const factory = api === "factory" ? tf.createTextField({
+          label: "Search", value: "Ada", clearButton: !custom, disabled: enable,
+          trailingIcon: icon, trailingIconLabel: "Show",
+        }) : undefined;
+        const host = factory ? undefined : document.createElement("m-text-field");
+        if (host) {
+          host.setAttribute("label", "Search");
+          host.setAttribute("value", "Ada");
+          host.setAttribute("trailing-icon", icon);
+          host.setAttribute("trailing-icon-label", "Show");
+          if (!custom) host.setAttribute("clear-button", "");
+          if (enable) host.setAttribute("disabled", "");
+        }
+        stage.append(factory?.element ?? host!);
+        const scope = factory?.element ?? host!.shadowRoot!;
+        const input = scope.querySelector<HTMLInputElement>("input")!;
+        if (custom) {
+          const field = scope.querySelector(".mtrl-text-field__field")!;
+          const trailing = scope.querySelector(".mtrl-text-field__trailing-icon")!;
+          // The package prefix is fixed at build time. Give the mounted
+          // field the DOM classes of a differently named and prefixed field.
+          field.className = "demo-app-field__field";
+          trailing.className = "demo-app-field__trailing-icon";
+          input.className = "demo-app-field__input";
+          const root = factory?.element ?? scope.querySelector(".mtrl-text-field")!;
+          root.classList.replace("mtrl-text-field", "demo-app-field");
+          if (factory) factory.setClearButton(true);
+          else host!.setAttribute("clear-button", "");
+          const button = scope.querySelector(".demo-app-field__clear-button");
+          return [button !== null, button?.nextElementSibling === trailing,
+            root.classList.contains("demo-app-field--with-clear-button")];
+        }
+
+        const button = scope.querySelector<HTMLButtonElement>(".mtrl-text-field__clear-button")!;
+        if (enable) {
+          if (factory) factory.enable();
+          else host!.removeAttribute("disabled");
+          input.focus();
+          return [button.hidden, button.disabled];
+        }
+        input.focus();
+        if (state === "disable") {
+          if (factory) factory.disable();
+          else host!.setAttribute("disabled", "");
+          return [button.hidden, button.disabled];
+        }
+
+        const initial = button.hidden;
+        if (factory) factory.setAttribute("readonly", "");
+        else host!.setAttribute("readonly", "");
+        const readonly = button.hidden;
+        if (factory) factory.removeAttribute("readonly");
+        else host!.removeAttribute("readonly");
+        return [initial, readonly, button.hidden];
+      }, { api, state });
+      assert.deepEqual(actual, expected);
+    });
+  }
+}
