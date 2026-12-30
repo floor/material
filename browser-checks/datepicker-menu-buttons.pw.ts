@@ -1348,9 +1348,9 @@ test("date picker menu buttons", async ({ page, browserName }) => {
 
 // A new page for each action keeps the custom element registry empty until
 // the browser has parsed the server's declarative shadow root.
-for (const action of ["Escape", "outside click", "day selection"]) {
+for (const action of ["Escape", "outside click", "day selection", "open attribute removal"]) {
   test(`server-rendered docked calendar stays open through upgrade and closes on ${action}`, async ({ page }) => {
-    await page.setContent(`<!doctype html><html lang="en"><body><button id="outside">Outside</button>${ssrDockedCloseHtml}</body></html>`);
+    await page.setContent(`<!doctype html><html lang="en"><body><input id="outside" aria-label="Outside">${ssrDockedCloseHtml}</body></html>`);
     const host = page.locator("m-datepicker");
     const state = () => page.evaluate(() => {
       const picker = document.querySelector("m-datepicker")!;
@@ -1372,16 +1372,26 @@ for (const action of ["Escape", "outside click", "day selection"]) {
     await page.evaluate(() => { (window as unknown as MtrlWindow).mtrl.defineDatepicker(); });
     expect(await state()).toEqual({ defined: true, api: true, open: true, dialog: true, expanded: "true" });
     await expect(outside).toBeFocused();
+    const trigger = host.locator('[data-action="open"]');
     if (action === "Escape") {
-      await host.locator('[data-date="2025-08-15"]').focus();
+      const day = host.locator('[data-date="2025-08-15"]');
+      await day.focus();
+      await expect(day).toBeFocused();
       await page.keyboard.press("Escape");
-    } else if (action === "outside click") await outside.click();
-    else await host.locator('[data-date="2025-08-20"]').click();
+    } else if (action === "outside click") {
+      await host.locator('[data-date="2025-08-15"]').focus();
+      await outside.click();
+    } else if (action === "open attribute removal") {
+      await host.evaluate(element => element.removeAttribute("open"));
+    } else {
+      const day = host.locator('[data-date="2025-08-20"]');
+      await day.focus();
+      await day.click();
+    }
 
     expect(await state()).toEqual({ defined: true, api: false, open: false, dialog: false, expanded: "false" });
     await expect(host).toHaveJSProperty("value", action === "day selection" ? "2025-08-20" : "2025-08-15");
-    const trigger = host.locator('[data-action="open"]');
-    await expect(trigger).not.toBeFocused();
+    await expect(action === "Escape" || action === "day selection" ? trigger : outside).toBeFocused();
     if (action === "Escape") {
       await trigger.press("Enter");
       await expect(host.locator('[data-date="2025-08-15"]')).toBeFocused();
@@ -1390,6 +1400,37 @@ for (const action of ["Escape", "outside click", "day selection"]) {
     }
   });
 }
+
+test("Tab behaves the same when a docked calendar is opened by markup or a user", async ({ page }) => {
+  await page.setContent(`<!doctype html><html lang="en"><body><input id="outside" aria-label="Outside">${ssrDockedCloseHtml}</body></html>`);
+  const outside = page.locator("#outside");
+  await outside.focus();
+  await page.addScriptTag({ content: js });
+  await page.evaluate(() => { (window as unknown as MtrlWindow).mtrl.defineDatepicker(); });
+
+  const host = page.locator("m-datepicker");
+  const trigger = host.locator('[data-action="open"]');
+  const tabFromTrigger = async () => {
+    await trigger.focus();
+    await page.keyboard.press("Tab");
+    return host.evaluate(element => {
+      const root = element.shadowRoot!;
+      const active = root.activeElement ?? document.activeElement;
+      return {
+        open: element.hasAttribute("open"),
+        focus: active?.getAttribute("data-action") ?? active?.getAttribute("data-date") ?? active?.id ?? active?.tagName,
+      };
+    });
+  };
+  const initial = await tabFromTrigger();
+  await outside.focus();
+  await host.evaluate(element => element.removeAttribute("open"));
+  await expect(outside).toBeFocused();
+
+  await trigger.press("Enter");
+  await expect(host.locator('[data-date="2025-08-15"]')).toBeFocused();
+  expect(await tabFromTrigger()).toEqual(initial);
+});
 
 type DockedWindow = MtrlWindow & { log: string[] };
 

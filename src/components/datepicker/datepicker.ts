@@ -251,12 +251,14 @@ const createDatePicker = <M extends string = "single">(
   };
   const close = (restoreFocus = true) => {
     if (!opened) return;
+    // Without an opener, return to the trigger only if closing hides the focused control.
+    const returnFocus = restoreFocus && (restoreOpeningFocus || dialog.contains(activeElementOf(dialog)));
     opened = false; escapeHeld = false; release(); clearRipples();
     dialog.removeAttribute("data-pointer");
     if (typeof dialog.close === "function") dialog.close(); else dialog.removeAttribute("open");
     unlock?.(); unlock = undefined; resetDraft();
     trigger.setAttribute("aria-expanded", "false");
-    focusTrap.deactivate(restoreFocus && restoreOpeningFocus);
+    focusTrap.deactivate(returnFocus);
     if (!destroyed) base.emit("close", { value: getValue() });
   };
   const escapeOrClose = () => {
