@@ -21,13 +21,13 @@
     "scripts/optional-style-profiles.ts": "001b3cb27a2fa887b73962d06891e1dac67dfe16412a7a9fb4157f834937e5ec"
   },
   "contrastSplit": {
-    "sha256": "aa4c6108f744368cab740389ea7a04c337638a637137a33c32c99cfabbd7e219",
-    "length": 575901
+    "sha256": "b1af7f79bad73ca3b7bffd5225b3ee9d2ac676228a2fb2df28e4fe7f28a35934",
+    "length": 575620
   },
   "sources": {
-    "main": "de07dcac1f217137b741cb7404250a3e93c262b90a0b82c12a314eaecb4ab145",
+    "main": "7f631aeb0652b2de2f885dec2959b5fe3e38c134ee8b8cfbfe676713dfa9e821",
     "themes": "05323b604889d1c7bdc7c03459e5ff641ed2a79557fc4c5c70c51d2458f7a8bf",
-    "elements": "10bff49494c97b8b2cadc5477a5e7fefc6003a7909ee899a0110c60ceea7e9a0",
+    "elements": "9e915d4632efe05c5f5426728f708e54e7aa4bd78a9ec24d3aea7f5d88e90bac",
     "themes/neutral": "e9a059d9e3f7d9aec8fb7432907fd6873384a919265270736023a4e0909fe84d",
     "themes/vibrant": "9acc53b0050d34945dc6d04875dddbcbcfc78d0e7d43cc794b69ade6aa525bc6",
     "themes/expressive": "7f04dcacf2d78bde8272f92594e0387f445ff90336b31031dae0589325c8d06f",
@@ -38,8 +38,8 @@
     "themes/fruit-salad": "0df603136f904c23d2315d8a55fc3e9afafdb254a3210297b9b8a0e9729447e6"
   },
   "payloads": {
-    "elements/styles.js": "9cc7d206556461c483e5dfb39e7a06fe3a571d6d73d0085f804f6e64c3f2a788",
-    "styles.css": "1d6b8c77342372e4b5ba230d81e18b2740ef9722ea1ea2be96349524933bc546"
+    "elements/styles.js": "c86561793ac1d8c0c4b16ec2ea55d938ba6a0733ed5fa58163be2a1bd365f388",
+    "styles.css": "eebb3cba6d83f61abd0ba346069d9d13462f6adee043e30969c35b76a0790a73"
   },
   "normalization": "remove only a leading material version banner",
   "ssr": {
@@ -67,7 +67,7 @@
       }
     ],
     "modes": {
-      "inline": "55ccc8d4190576162aaa3870d80b417409e4cab258b54faf52580829f6011402",
+      "inline": "26ecb3820808eb64e13bd6c3e6f4999f37ea3fb1f3edc8f38fead6c530fb303f",
       "link": "1515c2081ba32a62e33c60253100ec58eb608429b0e09a85bd42190df5febec4"
     },
     "random": "constant 0.123456 during the synthetic render fixture only"

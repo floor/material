@@ -374,7 +374,7 @@ $button: (
   'min-width': 58px, // ButtonDefaults.MinWidth
   'padding-horizontal': 16px,
   'padding-horizontal-small': 12px, // text button (ButtonDefaults.TextButtonContentPadding)
-  'padding-icon': 12px, // small button leading space next to an icon (pointer devices)
+  'padding-icon': 12px, // collapsed toolbar item inset
   'transition-duration': map.get($motion, 'duration-short2'),
   'transition-easing': map.get($motion, 'easing-standard'),
   // Container height per size
