@@ -2,7 +2,7 @@ import { LIST_EVENTS } from "../constants";
 import { getCleanup } from "../../../core/compose/cleanup";
 import { activeElementOf } from "../../../core/dom/focus";
 import { addIdRef, removeIdRef } from "../../../core/dom/attributes";
-import { checkableElementHost, isDataItem, itemId, itemLabel, renderAnatomy } from "./anatomy";
+import { canUseRow, checkableElementHost, isDataItem, itemId, itemLabel, renderAnatomy } from "./anatomy";
 import type { ListConfig, ListFeatureHost, ListItem, ListRenderer, ListRow, ScrollPosition } from "../types";
 
 export const withRenderer = (config: ListConfig<ListItem>) =>
@@ -206,7 +206,7 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
     }
     rows = nextRows;
     if (config.selection === "action") {
-      const enabled = rows.filter(row => row.action && !row.item.disabled);
+      const enabled = rows.filter(row => row.action && canUseRow(row, true));
       const tabTarget = (active !== undefined ? enabled.find(row => row.id === active) : undefined) ?? enabled[0];
       for (const row of rows) if (row.action) row.action.tabIndex = row === tabTarget ? 0 : -1;
     }

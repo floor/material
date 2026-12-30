@@ -1,6 +1,6 @@
 import { LIST_EVENTS } from "../constants";
 import { getCleanup } from "../../../core/compose/cleanup";
-import { controlIn } from "./anatomy";
+import { canUseRow, controlIn } from "./anatomy";
 import type { ListConfig, ListFeatureHost, ListItem, ListSelection, ListRow } from "../types";
 
 export const withSelection = (config: ListConfig<ListItem>) =>
@@ -22,15 +22,15 @@ export const withSelection = (config: ListConfig<ListItem>) =>
   const isChecked = (control: HTMLElement): boolean =>
     control.matches(":checked") || control.getAttribute("aria-checked") === "true";
   const setRovingTab = (target?: ListRow) => {
-    const enabled = rows().filter(row => row.action && !row.item.disabled);
-    const active = target && !target.item.disabled ? target : enabled[0];
+    const enabled = rows().filter(row => row.action && canUseRow(row, actionOnly));
+    const active = target && canUseRow(target, actionOnly) ? target : enabled[0];
     for (const row of rows()) if (row.action) row.action.tabIndex = row === active ? 0 : -1;
   };
   const apply = () => {
     if (actionOnly) {
       selected.clear();
       for (const row of rows()) row.element.classList.remove(className);
-      if (!rows().some(row => row.action && !row.item.disabled && row.action.tabIndex === 0)) setRovingTab();
+      if (!rows().some(row => row.action && canUseRow(row, actionOnly) && row.action.tabIndex === 0)) setRovingTab();
       return;
     }
     for (const id of selected) if (!rowFor(id)) selected.delete(id);
@@ -80,7 +80,7 @@ export const withSelection = (config: ListConfig<ListItem>) =>
   const activate = (event: MouseEvent) => {
     if ((!config.trackSelection && !actionOnly) || resources.destroyed || event.defaultPrevented) return;
     const row = ownedRow(event);
-    if (!row || row.item.disabled || !(event.target instanceof Element)) return;
+    if (!row || !canUseRow(row, actionOnly) || !(event.target instanceof Element)) return;
     const control = event.target.closest('button, input, select, textarea, a, [contenteditable="true"], [data-list-control]');
     if (control && control !== row.action) { if (config.trackSelection) follow(); return; }
     const payload = {
@@ -107,14 +107,15 @@ export const withSelection = (config: ListConfig<ListItem>) =>
   };
   const blockDisabled = (event: Event) => {
     if (event instanceof KeyboardEvent && event.key === "Tab") return;
-    if (ownedRow(event)?.item.disabled) { event.preventDefault(); event.stopPropagation(); }
+    const row = ownedRow(event);
+    if (row && !canUseRow(row, actionOnly)) { event.preventDefault(); event.stopPropagation(); }
   };
   const navigate = (event: KeyboardEvent) => {
     const keys = actionOnly ? ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"] : ["ArrowUp", "ArrowDown", "Home", "End"];
     if (!keys.includes(event.key)) return;
     const row = ownedRow(event);
     if (!row?.action || event.target !== row.action) return;
-    const enabled = rows().filter(value => value.action && !value.item.disabled);
+    const enabled = rows().filter(value => value.action && canUseRow(value, actionOnly));
     if (!enabled.length) return;
     const current = enabled.indexOf(row);
     const next = event.key === "Home"
@@ -131,7 +132,7 @@ export const withSelection = (config: ListConfig<ListItem>) =>
   const onFocusIn = (event: FocusEvent) => {
     if (!actionOnly) return;
     const row = ownedRow(event);
-    if (row?.action && event.target === row.action && !row.item.disabled) setRovingTab(row);
+    if (row?.action && event.target === row.action && canUseRow(row, actionOnly)) setRovingTab(row);
   };
   component.element.addEventListener("click", blockDisabled, true);
   component.element.addEventListener("click", activate);

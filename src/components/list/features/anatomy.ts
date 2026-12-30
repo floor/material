@@ -1,12 +1,15 @@
 import { setHTML } from "../../../core/dom/html";
 import { shadowHost } from "../../../core/dom/shadow-host";
-import type { ListItem, ListSlot } from "../types";
+import type { ListItem, ListRow, ListSlot } from "../types";
 
 let nextLabel = 0;
 const slotMarkup = new WeakMap<HTMLElement, string>();
 export const itemLabel = (item: ListItem): string => String(item.headline ?? item.text ?? item.title ?? item.name ?? item.id ?? "");
 export const isDataItem = (item: ListItem): boolean => !item.kind || item.kind === "item";
 export const itemId = (item: ListItem, index: number): string => String(item.id ?? index);
+/** Whether an action-mode row can be focused and activated: its item and its button are enabled. */
+export const canUseRow = (row: ListRow, actionMode: boolean): boolean =>
+  !row.item.disabled && (!actionMode || (row.action !== undefined && !row.action.disabled));
 
 /** A checkable control: what a trailing slot hands the row's selection to. */
 export const checkableControl = 'input[type=checkbox],input[type=radio],[role=switch],[role=checkbox],[role=radio]';

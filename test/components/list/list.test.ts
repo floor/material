@@ -1402,6 +1402,73 @@ describe("renderItem rows keep ownership of what the list writes", () => {
     await refsScenario("factory");
   });
 
+  const threeButtons = () => {
+    const buttons = new Map<string, HTMLButtonElement>();
+    for (const id of ["a", "b", "c"]) {
+      const button = document.createElement("button");
+      button.textContent = id.toUpperCase();
+      buttons.set(id, button);
+    }
+    return buttons;
+  };
+  const mountThree = (buttons: Map<string, HTMLButtonElement>) =>
+    mount([{ id: "a", headline: "A" }, { id: "b", headline: "B" }, { id: "c", headline: "C" }], {
+      selection: "action",
+      renderItem: (item) => buttons.get(String(item.id))!,
+    });
+
+  test("factory: a disabled caller button gives the action tab stop to the next usable row", async () => {
+    const buttons = threeButtons();
+    buttons.get("a")!.disabled = true;
+    const list = mountThree(buttons);
+    const a = actionIn(list.element, "a")!;
+    const b = actionIn(list.element, "b")!;
+    expect(a.tabIndex).toBe(-1);
+    expect(b.tabIndex).toBe(0);
+    expect(actionIn(list.element, "c")!.tabIndex).toBe(-1);
+    a.dispatchEvent(new Event("focusin", { bubbles: true }));
+    expect(a.tabIndex).toBe(-1);
+    expect(b.tabIndex).toBe(0);
+  });
+
+  test("factory: arrow keys, Home and End skip rows whose caller button is disabled", async () => {
+    const buttons = threeButtons();
+    const list = mountThree(buttons);
+    const a = actionIn(list.element, "a")!;
+    const b = actionIn(list.element, "b")!;
+    const c = actionIn(list.element, "c")!;
+    buttons.get("c")!.disabled = true;
+    await list.refresh();
+    a.focus();
+    a.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(b);
+    b.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(a);
+    buttons.get("a")!.disabled = true;
+    buttons.get("b")!.disabled = true;
+    buttons.get("c")!.disabled = false;
+    await list.refresh();
+    buttons.get("a")!.disabled = false;
+    buttons.get("b")!.disabled = true;
+    await list.refresh();
+    a.focus();
+    a.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(c);
+    c.focus();
+    c.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(a);
+  });
+
+  test("factory: clicking the row wrapper does not activate a row whose caller button is disabled", async () => {
+    const buttons = threeButtons();
+    buttons.get("a")!.disabled = true;
+    const list = mountThree(buttons);
+    const selected: string[] = [];
+    list.on("select", (event) => selected.push(String(event.value)));
+    list.element.querySelector<HTMLElement>('[data-id="a"]')!.click();
+    expect(selected).toEqual([]);
+  });
+
   test("factory: a caller-disabled action button keeps its disabled state across refresh", async () => {
     const button = document.createElement("button");
     button.textContent = "Run";

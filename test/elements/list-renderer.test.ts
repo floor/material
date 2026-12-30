@@ -206,4 +206,69 @@ describe("<m-list> renderItem rows", () => {
     host.remove();
   });
 
+  const threeButtons = () => {
+    const buttons = new Map<string, HTMLButtonElement>();
+    for (const id of ["a", "b", "c"]) {
+      const button = document.createElement("button");
+      button.textContent = id.toUpperCase();
+      buttons.set(id, button);
+    }
+    return buttons;
+  };
+  const mountThree = (buttons: Map<string, HTMLButtonElement>) =>
+    mount([{ id: "a", headline: "A" }, { id: "b", headline: "B" }, { id: "c", headline: "C" }],
+      (item) => buttons.get(String(item.id))!);
+
+  test("a disabled caller button gives the action tab stop to the next usable row", async () => {
+    const buttons = threeButtons();
+    buttons.get("a")!.disabled = true;
+    const { root, host } = mountThree(buttons);
+    const a = actionIn(root, "a")!;
+    const b = actionIn(root, "b")!;
+    expect(a.tabIndex).toBe(-1);
+    expect(b.tabIndex).toBe(0);
+    expect(actionIn(root, "c")!.tabIndex).toBe(-1);
+    a.dispatchEvent(new Event("focusin", { bubbles: true }));
+    expect(a.tabIndex).toBe(-1);
+    expect(b.tabIndex).toBe(0);
+    host.remove();
+  });
+
+  test("arrow keys, Home and End skip rows whose caller button is disabled", async () => {
+    const buttons = threeButtons();
+    const { root, refresh, host } = mountThree(buttons);
+    const a = actionIn(root, "a")!;
+    const b = actionIn(root, "b")!;
+    const c = actionIn(root, "c")!;
+    buttons.get("c")!.disabled = true;
+    await refresh();
+    a.focus();
+    a.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true }));
+    expect(root.activeElement).toBe(b);
+    b.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true }));
+    expect(root.activeElement).toBe(a);
+    buttons.get("a")!.disabled = false;
+    buttons.get("b")!.disabled = true;
+    buttons.get("c")!.disabled = false;
+    await refresh();
+    a.focus();
+    a.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+    expect(root.activeElement).toBe(c);
+    c.focus();
+    c.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true }));
+    expect(root.activeElement).toBe(a);
+    host.remove();
+  });
+
+  test("clicking the row wrapper does not activate a row whose caller button is disabled", async () => {
+    const buttons = threeButtons();
+    buttons.get("a")!.disabled = true;
+    const { root, host } = mountThree(buttons);
+    const activated: string[] = [];
+    host.addEventListener("activate", (event) => activated.push((event as CustomEvent<{ value: string }>).detail.value));
+    root.querySelector<HTMLElement>('[data-id="a"]')!.click();
+    expect(activated).toEqual([]);
+    host.remove();
+  });
+
 });
