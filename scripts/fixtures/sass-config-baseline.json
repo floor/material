@@ -38,7 +38,7 @@
     "themes/fruit-salad": "0df603136f904c23d2315d8a55fc3e9afafdb254a3210297b9b8a0e9729447e6"
   },
   "payloads": {
-    "elements/styles.js": "3944d45c25991512bc0a790fa1b654a867ddf8f2c837125a2a936042d04e0495",
+    "elements/styles.js": "8635715a11a761fe623d534091c501ba63f45e8eef97fe735997cb27b960af33",
     "styles.css": "67a88c03d31decd496c391d88bd34be6ebc9fc0176813969e889b3e6cbaf9ba3"
   },
   "normalization": "remove only a leading material version banner",
