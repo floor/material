@@ -655,7 +655,6 @@ test("raised SSR labels do not animate on upgrade", async ({ page }) => {
         const style = getComputedStyle(label);
         return {
           box: [box.x - field.x, box.y - field.y, box.width, box.height],
-          transform: style.transform,
           origin: style.transformOrigin,
           transitions: label.getAnimations().map(anim => (anim as CSSTransition).transitionProperty).filter(Boolean),
           raised: style.transform !== "none" && Math.abs(new DOMMatrixReadOnly(style.transform).a - 0.75) <= 0.001,
@@ -681,7 +680,7 @@ test("raised SSR labels do not animate on upgrade", async ({ page }) => {
         return {
           name: row.dataset.case!,
           frames: frames.length,
-            beforeToSettled: delta(initial.box, final.box),
+          beforeToSettled: delta(initial.box, final.box),
           drift: final.box.map((_, axis) => Math.max(...observations.map(frame => delta(frame.box, final.box)[axis]!))),
           transitions: [...new Set(observations.flatMap(frame => frame.transitions))],
           origin: [initial.origin, observations[0]!.origin, final.origin],
