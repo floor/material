@@ -52,7 +52,7 @@ export const App = defineComponent(() => {
   const show = ref(true);
   const progress = ref(30);
   let releaseBindings = false;
-  const action = ref<string | null>(null);
+  const action = ref<string | null | undefined>(null);
   const namedAction = ref<string | null>(null);
   const deferred = ref("old");
   let deferredValue = deferred.value;
