@@ -73,7 +73,8 @@ $containers: (
     border: v.button('outline-width-s') solid t.color('outline-variant');
   }
 
-  &[variant='text'] {
+  // Larger text buttons keep the padding set by the size mixin.
+  &[variant='text']:where(:not([size='m'], [size='l'], [size='xl'])) {
     padding: 0 v.button('padding-horizontal-small');
   }
 
@@ -98,13 +99,6 @@ $containers: (
 
     &[icon-position='end'] {
       padding-inline: v.button('padding-s') v.button('padding-horizontal-small');
-    }
-  }
-
-  // Larger text buttons use the size's spacing on both sides of the icon.
-  @each $size in m, l, xl {
-    &[variant='text'][icon][size='#{$size}'] {
-      padding: 0 v.button('padding-#{$size}');
     }
   }
 }
