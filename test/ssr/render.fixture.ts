@@ -18,9 +18,9 @@ test("scroll-field SSR uses the CSS row pitch for every size", () => {
     const html = renderElement("m-scroll-field", { size, values: "XS,S,M,L,XL,XXL", value: "L" });
     const shadow = parsed(html).querySelector("template")!.content;
     const offsets = Array.from(shadow.querySelectorAll(".mtrl-scroll-field__item"), row =>
-      Number(/translate3d\(0, (-?[\d.]+)px, 0\)/.exec(row.getAttribute("style") ?? "")?.[1]),
+      Number(/translate3d\(0, calc\(var\(--mtrl-scroll-field-pitch, 100%\) \* (-?\d+)\), 0\)/.exec(row.getAttribute("style") ?? "")?.[1]),
     ).sort((a, b) => a - b);
-    expect(offsets, size).toEqual([-136, -68, 0, 68, 136]);
+    expect(offsets, size).toEqual([-2, -1, 0, 1, 2]);
   }
 });
 
@@ -343,6 +343,31 @@ test("drawer links and initial disclosure state render in the declarative shadow
   expect(root.querySelector("#mtrl-drawer-sec-other-panel")?.hasAttribute("inert")).toBe(true);
   expect(host.querySelector('m-drawer-item[value="navigation"]')?.hasAttribute("expanded")).toBe(false);
   expect(html).toBe(renderElement("m-drawer", { open: true, value: "drawer" }, children));
+});
+
+test("navigation drawer expand-on-active opens an active selectable section and item override works", () => {
+  const children = '<m-navigation-drawer-item value="shape" href="/shape">Shape'
+    + '<m-navigation-drawer-item value="shape-child">Child</m-navigation-drawer-item></m-navigation-drawer-item>'
+    + '<m-navigation-drawer-item value="off" href="/off" expand-on-active="false">Off'
+    + '<m-navigation-drawer-item value="off-child">Child</m-navigation-drawer-item></m-navigation-drawer-item>';
+  const openHtml = renderElement("m-navigation-drawer", { open: true, value: "shape", "expand-on-active": true }, children);
+  const openRoot = parsed(openHtml).querySelector("template")!.content;
+  expect(openRoot.querySelector("#mtrl-drawer-sec-shape-btn")?.getAttribute("aria-expanded")).toBe("true");
+  expect(openRoot.querySelector("#mtrl-drawer-sec-shape-panel")?.hasAttribute("inert")).toBe(false);
+  expect(openRoot.querySelector("#mtrl-drawer-sec-off-btn")?.getAttribute("aria-expanded")).toBe("false");
+
+  const offHtml = renderElement("m-navigation-drawer", { open: true, value: "off", "expand-on-active": true }, children);
+  const offRoot = parsed(offHtml).querySelector("template")!.content;
+  expect(offRoot.querySelector("#mtrl-drawer-sec-shape-btn")?.getAttribute("aria-expanded")).toBe("false");
+  expect(offRoot.querySelector("#mtrl-drawer-sec-off-btn")?.getAttribute("aria-expanded")).toBe("false");
+  expect(offRoot.querySelector("#mtrl-drawer-sec-off-panel")?.hasAttribute("inert")).toBe(true);
+
+  const optIn = renderElement("m-navigation-drawer", { open: true, value: "off" }, children.replace(
+    'value="off" href="/off"', 'value="off" href="/off" expand-on-active=""',
+  ));
+  const optInRoot = parsed(optIn).querySelector("template")!.content;
+  expect(optInRoot.querySelector("#mtrl-drawer-sec-off-btn")?.getAttribute("aria-expanded")).toBe("true");
+  expect(optInRoot.querySelector("#mtrl-drawer-sec-off-panel")?.hasAttribute("inert")).toBe(false);
 });
 
 test("the FAB menu renders its FAB and the settled open presentation", () => {

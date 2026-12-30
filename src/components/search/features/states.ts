@@ -50,6 +50,7 @@ export const withStates =
   let currentVariant: SearchVariant = config.variant === "divided" ? "divided" : "contained";
   let isDisabled = config.disabled === true;
   let dockedExpansion = 0;
+  let dockedScrim: HTMLElement | null = null;
   const resources = getCleanup(component);
   let focusFrame: number | null = null;
   const cancelPendingFocus = (): void => {
@@ -159,6 +160,16 @@ export const withStates =
       escape = onModalEscape(surface, () => collapseToBar());
     } else {
       placeStatus(false);
+      if (!dockedScrim && surface.isConnected && typeof surface.showPopover === "function") {
+        const scrim = surface.ownerDocument.createElement("div");
+        scrim.setAttribute("data-search-scrim", "");
+        scrim.setAttribute("aria-hidden", "true");
+        scrim.inert = true;
+        component.element.append(scrim);
+        dockedScrim = scrim;
+        resources.add(() => scrim.remove());
+      }
+      if (dockedScrim) showInTopLayer(dockedScrim, { kind: "popover-manual" });
       showInTopLayer(surface, { kind: "popover-manual" });
       document.addEventListener("pointerdown", onOutside, true);
     }
@@ -180,6 +191,7 @@ export const withStates =
     const hadFocus = focused instanceof HTMLElement && surface.contains(focused);
     refocusing = true;
     hideFromTopLayer(surface);
+    if (dockedScrim) hideFromTopLayer(dockedScrim);
     placeStatus(false);
     // A closed popover is hidden, and the bar must show in the page.
     surface.removeAttribute("popover");
@@ -196,6 +208,17 @@ export const withStates =
     document.removeEventListener("pointerdown", onOutside, true);
   };
 
+  const beginPlacement = (): (() => void) | undefined => {
+    const surface = component.structure?.surface;
+    if (!surface || currentVariant !== "contained") return;
+    surface.setAttribute("data-search-placing", "");
+    return () => {
+      // Commit the new padding before re-enabling focus-only transitions.
+      void surface.offsetWidth;
+      surface.removeAttribute("data-search-placing");
+    };
+  };
+
   /**
    * Transitions from bar state to view state
    */
@@ -208,6 +231,7 @@ export const withStates =
 
     const element = component.element;
     const structure = component.structure;
+    const endPlacement = beginPlacement();
 
     // Update state
     currentState = SEARCH_STATES.VIEW;
@@ -223,6 +247,7 @@ export const withStates =
     }
 
     openSurface();
+    endPlacement?.();
     structure?.input.setAttribute("aria-expanded", "true");
 
     // Focus input after transition
@@ -248,6 +273,7 @@ export const withStates =
 
     const element = component.element;
     const structure = component.structure;
+    const endPlacement = beginPlacement();
 
     // Update state
     currentState = SEARCH_STATES.BAR;
@@ -265,6 +291,7 @@ export const withStates =
     }
 
     closeSurface(restoreFocus);
+    endPlacement?.();
     structure?.input.setAttribute("aria-expanded", "false");
     structure?.input.removeAttribute("aria-activedescendant");
     if (structure?.status) structure.status.textContent = "";

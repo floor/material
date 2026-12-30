@@ -383,7 +383,7 @@ $sizes: (
   }
   
   &--animate-enter {
-    animation: extended-fab-enter 0.3s v.motion('emphasized-decelerate') forwards;
+    animation: extended-fab-enter 0.3s v.motion('easing-emphasized-decelerate') forwards;
   }
   
   // Compact window behaviors (< 600dp;

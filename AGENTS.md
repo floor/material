@@ -299,7 +299,7 @@ Keep the size tables in `README.md` and `SIZES.md` for release updates. Release 
 
 The pins a stylesheet or build change moves:
 
-- `scripts/fixtures/sass-config-baseline.json` — the frozen Sass source digests (`sources`) and the payload digests of the packed JS and CSS (`payloads`). A change under `src/` moves the pinned hash of each file it builds to. After `bun run build`, run `bun run pins:update` and commit `scripts/fixtures/sass-config-baseline.json` with the change: it prints the pins it moved. The package job checks them; a first run that fails only to print a hash is a run wasted.
+- `scripts/fixtures/sass-config-baseline.json` — the frozen Sass source digests (`sources`) and the combined stylesheet pins of a release candidate (`payloads`: `styles.css` and `elements/styles.js`). Per-file packed JS and CSS hashes are compared with the build of the pull request's own base commit; they are not stored in the fixture. After `bun run build`, a release candidate refreshes the combined pins with `bun run pins:update --combined`.
 - `test/styles/contrast-split.test.ts` — the full stylesheet's compressed length and its sha256.
 - `test/styles/full-stylesheet.snapshot.json` — the full stylesheet's selector census.
 
@@ -321,7 +321,7 @@ A CSS change can move the packed output in three places:
 
 1. `size:check` — the packed package, the tarball, the unpacked size and the CSS budgets;
 2. `styles-package:check` — the packed Sass entries against the checkout's own CSS, and the
-   payload map;
+   payload hashes against the base build;
 3. `test/styles/sass-config.test.ts` — the frozen `sources` digests, where `sources.main` fails
    first and alone when the change is confined to that entry. Run it, read the digest the
    assertion prints, and put that value in the file.
@@ -330,9 +330,8 @@ A CSS change can move the packed output in three places:
 move depends on what imports the changed sheet — a theme change can move three, an element change
 need not touch `themes` — so refresh the digests the check names. Whatever moved, update the
 comment above the loop in
-`test/styles/sass-config.test.ts` that says why, naming the change and its file. When the payload
-map drifts, the package job prints each path with its new digest; replace that line and leave
-`tested`, `branch`, `ci` and `mainRevision` as they are.
+`test/styles/sass-config.test.ts` that says why, naming the change and its file. When payload
+hashes move, the package job lists each changed, added and removed file in the job summary.
 
 `readme:check` compares the size rows only when it runs with `--sizes`, and release CI is the run
 that passes it; an ordinary pull request leaves the rows in `README.md` alone.
@@ -378,7 +377,7 @@ that carries the `full-ci` label.
 - In CI, a pull request into any branch other than `main` runs the full matrix.
 - Adding `full-ci` starts full CI, including on documents-only pull requests. An opening or label event uses the result of an earlier full run for the same pull request, head and base when available.
 - `ci-ok` (and `check`, which mirrors it) fails when a job the run was meant to run was skipped. On a `release/*` pull request, `ci-ok` fails if `changes`, `build`, `package`, `browser`, or `comparators` was skipped or if the selected browser matrix was not the full one.
-- To pick every check the gate runs for a diff, run `bun scripts/guard-checks.ts <base> <head>` (or `<base>..<head>`). It prints one check per line with its reason and combines `scripts/ci-checks.ts`, shared pre-upgrade inputs (`*-server:check` and `*-adapters:check`), `scripts/conformance/matrix-inputs.ts` (`matrix:provenance` and `matrix:check`), stylesheet checks, and the always-on gates with `build` first.
+- To pick every check the gate runs for a diff, run `bun scripts/guard-checks.ts <base> <head>` (or `<base>..<head>`). It prints one check per line with its reason and combines `scripts/ci-checks.ts`, shared pre-upgrade inputs (`*-server:check` and `*-adapters:check`), `scripts/conformance/matrix-inputs.ts` (`matrix:provenance` and `matrix:check`), the matrix comparison (picks `matrix:check` whenever `compareMatrix` names at least one component), stylesheet checks, and the always-on gates with `build` first.
 
 ## Commit and pull request format
 
@@ -443,5 +442,5 @@ See [Issue status](CONTRIBUTING.md#issue-status) for how contributors claim `Tod
 - put tracker ids, seat names or persona names in public text — `bun run ids:check` and
   `bun run public-names:check` hold this;
 - hand-edit a generated file: the `SIZES.md` table comes from `bun run size`, the declarations
-  and adapters from the build, and the selector census and payload pins from re-running the
-  check that owns them.
+  and adapters from the build, and the selector census and combined stylesheet pins from
+  re-running the check that owns them.

@@ -89,6 +89,8 @@ export interface OptInElement {
   styles: string[];
   /** The element's live properties, for the Svelte component. */
   live: string[];
+  /** The named slots the element declares, for the Svelte component. */
+  slots: readonly string[];
 }
 
 export const optInElements: OptInElement[] = await Promise.all(
@@ -97,7 +99,7 @@ export const optInElements: OptInElement[] = await Promise.all(
     .map(async ([name]) => {
       const module = (await import(`../src/components/${name}/element`)) as Record<string, unknown>;
       const element = module[`${camel(name)}Element`] as
-        | { spec: { styles: readonly string[]; properties?: object } }
+        | { spec: { styles: readonly string[]; properties?: object; slots?: readonly string[] } }
         | undefined;
       const generated = element !== undefined && typeof module[`define${pascal(name)}`] === "function";
       return {
@@ -106,6 +108,7 @@ export const optInElements: OptInElement[] = await Promise.all(
         declarations: generated ? Object.keys(module).filter((key) => key.endsWith("Declaration")).map((key) => key.slice(0, -"Declaration".length)) : [],
         styles: generated ? [...SHADOW_BASE_STYLES, ...element.spec.styles] : [],
         live: generated ? Object.keys(element.spec.properties ?? {}) : [],
+        slots: generated ? element.spec.slots ?? [] : [],
       };
     }),
 );

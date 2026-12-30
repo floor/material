@@ -67,7 +67,11 @@ const browsers = process.env.BROWSERS;
 const selectedEngines = askedEngines(browsers);
 const engineProjects = selectedEngines.map((engine) => ({
   name: engine,
-  use: { browserName: engine },
+  use: {
+    browserName: engine,
+    navigationTimeout: 30_000,
+    actionTimeout: 30_000,
+  },
   testIgnore: ignored(engine),
 }));
 const batchFiles = JSON.parse(process.env.MTRL_PW_CHAIN ?? "[]") as string[];

@@ -49,7 +49,16 @@ export interface DrawerItemConfig {
   /** Navigation URL for a leaf destination. */
   href?: string;
 
-  /** A non-empty list makes this item a disclosure section. One level is rendered. */
+  /**
+   * A non-empty list makes this item a disclosure section. One level is rendered.
+   * Material defines no drawer sub-menu, but it defines the menu, so the section
+   * takes the menu's motion: its rows grow and shrink from the header edge with
+   * a scale and fade (duration-medium1, easing-emphasized), while the panel's
+   * height carries the rows below it on the same curve
+   * (https://m3.material.io/components/menus/guidelines and /specs, read
+   * 2026-12-27). Set `--mtrl-drawer-section-reveal-scale: 1` on the drawer for a
+   * plain height reveal with the fade.
+   */
   items?: DrawerItemConfig[];
 
   /** Initial section state. If omitted, an active child opens the section. */
@@ -62,6 +71,13 @@ export interface DrawerItemConfig {
    * `href` is selectable without this flag.
    */
   selectable?: boolean;
+
+  /**
+   * Overrides the drawer's `expandOnActive` for this item: when true, a
+   * selectable section expands when it becomes active, by click or by value.
+   * Set false to keep a section collapsed under a drawer that turns it on.
+   */
+  expandOnActive?: boolean;
 
   /** Badge text (e.g. unread count) */
   badge?: string;
@@ -186,7 +202,9 @@ export interface DrawerConfig extends BaseComponentConfig {
 
   /**
    * Navigation items configuration array.
-   * Supports destination items, dividers, and section labels.
+   * Supports destination items, dividers, section labels and collapsible
+   * sections (an item with a non-empty `items` list, which opens and closes
+   * with the menu's motion; see {@link DrawerItemConfig.items}).
    * @example
    * [
    *   { id: 'inbox', label: 'Inbox', icon: '<svg>...</svg>', badge: '24', active: true },
@@ -211,6 +229,14 @@ export interface DrawerConfig extends BaseComponentConfig {
    * @default false
    */
   dense?: boolean;
+
+  /**
+   * When true, a selectable section expands in the same frame when it becomes
+   * active, by click or by value, and emits `expand`; a later hand collapse
+   * stays collapsed. An item's `expandOnActive` overrides this drawer value.
+   * @default false
+   */
+  expandOnActive?: boolean;
 
   /**
    * Whether items show a ripple on press. The ripple is clipped to the
