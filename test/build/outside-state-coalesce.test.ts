@@ -1152,6 +1152,76 @@ describe("outside state coalesce", () => {
     expect(closed.writes.filter(write => Array.isArray(write) && String(write[1]).startsWith("statuses/"))).toEqual([]);
   });
 
+  test("an open pull request decides the mark when a merged pull request shares its head", async () => {
+    const open = pull(42);
+    const merged = pull(43, {
+      head: open.head,
+      state: "closed",
+      merged: true,
+      merge_commit_sha: sha,
+    });
+    const fixture = sweepFixture({
+      pulls: [open],
+      closed: [merged],
+      statuses: { [open.head.sha]: [{ context: "three-lab-review", state: "pending", description: pendingReview }] },
+    });
+    await reconcile(fixture.api, "schedule", {}, opened + 3 * hour);
+    expect(fixture.writes.filter(write => Array.isArray(write) && write[1] === "statuses/" + open.head.sha))
+      .toEqual([]);
+  });
+
+  test("a closed outside pull request does not suppress the automatic mark of an open member pull request", async () => {
+    const closed = pull(43, { state: "closed" });
+    const open = pull(42, {
+      user: member,
+      author_association: "MEMBER",
+      head: { ...closed.head, repo: { id: 1, full_name: "floor/material" } },
+    });
+    const fixture = sweepFixture({ pulls: [open], closed: [closed] });
+    await reconcile(fixture.api, "schedule", {}, opened + 3 * hour);
+    expect(fixture.writes.filter(write => Array.isArray(write) && write[1] === "statuses/" + open.head.sha))
+      .toEqual([["POST", "statuses/" + open.head.sha, {
+        context: "three-lab-review", state: "success", description: "Review requirements met",
+      }]]);
+  });
+
+  test("an unreadable open pull request keeps its shared head pending", async () => {
+    const first = pull(42, { changed_files: 0 });
+    const second = pull(43, { head: first.head });
+    const fixture = sweepFixture({
+      pulls: [first, second],
+      compareFiles: [],
+      statuses: { [first.head.sha]: [{ context: "three-lab-review", state: "success" }] },
+    });
+    let runReads = 0;
+    const api = async (path: string, method = "GET", data?: unknown) => {
+      if (path.startsWith("actions/runs?") && ++runReads === 2) throw new Error("runs unavailable");
+      return fixture.api(path, method, data);
+    };
+    await expect(reconcile(api, "schedule", {}, opened + 3 * hour)).rejects.toThrow("runs unavailable");
+    expect(fixture.writes.filter(write => Array.isArray(write) && write[1] === "statuses/" + first.head.sha))
+      .toEqual([["POST", "statuses/" + first.head.sha, {
+        context: "three-lab-review", state: "pending", description: pendingReview,
+      }]]);
+  });
+
+  test.each(["issue_comment", "schedule"])("%s reconciles a queued closure omitted by the recent closed page", async event => {
+    const old = pull(130, { state: "closed", labels: [{ name: "outside/needs-review" }, { name: "unrelated" }] });
+    const fixture = sweepFixture({
+      pulls: [],
+      closed: [...Array.from({ length: 30 }, (_, index) => pull(index + 42, { state: "closed" })), old],
+      queueBody: "Maintainers follow up.\n<!-- outside-queue:start -->\n- #130 — outside/needs-review\n<!-- outside-queue:end -->",
+    });
+    await reconcile(fixture.api, event, event === "issue_comment" ? { issue: { number: 42, pull_request: {} } } : {}, opened + 3 * hour);
+    const cleanup = fixture.writes.findIndex(write => Array.isArray(write) && write[0] === "DELETE" && write[1] === "issues/130/labels/outside%2Fneeds-review");
+    const removal = fixture.writes.findIndex(write => Array.isArray(write) && write[0] === "PATCH" && write[1] === "issues/91");
+    expect(cleanup).toBeGreaterThanOrEqual(0);
+    expect(removal).toBeGreaterThan(cleanup);
+    expect(fixture.writes[removal]).toEqual(["PATCH", "issues/91", {
+      body: "Maintainers follow up.\n<!-- outside-queue:start -->\nNo open outside pull requests.\n<!-- outside-queue:end -->",
+    }]);
+  });
+
   test("a 404 reading a merged pull request mark still thanks the author and goes on with the other pull requests", async () => {
     const merged = pull(42, {
       state: "closed",
