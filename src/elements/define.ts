@@ -546,7 +546,7 @@ export const finishHydration = (host: HTMLElement): void => {
   if (hydrationDefaults.delete(host)) hydrationEdits.set(host, null);
 };
 
-const sameModelValue = (previous: unknown, current: unknown): boolean =>
+export const sameModelValue = (previous: unknown, current: unknown): boolean =>
   Object.is(previous, current) ||
   (Array.isArray(previous) && Array.isArray(current) && previous.length === current.length &&
     previous.every((value, i) => Object.is(value, current[i])));
