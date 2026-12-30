@@ -71,6 +71,49 @@ describe("tooltip action destroy and global Button defaults", () => {
     expect(tip.element.contains(link)).toBe(true);
   });
 
+  test("destroy uses the construction-time action kind even if caller mutates action.href", () => {
+    const buttonAction: { label: string; href?: string } = { label: "Action" };
+    const linkAction: { label: string; href?: string } = { label: "Docs", href: "https://example.com" };
+    const tip = createTooltip({
+      variant: "rich",
+      text: "Tip",
+      actions: [buttonAction, linkAction],
+    });
+    const row = tip.element.querySelector<HTMLElement>(".mtrl-tooltip__actions")!;
+    const button = row.querySelector<HTMLButtonElement>("button.mtrl-tooltip__action")!;
+    const link = row.querySelector<HTMLAnchorElement>("a.mtrl-tooltip__action")!;
+
+    buttonAction.href = "https://added.example.com";
+    delete linkAction.href;
+
+    tip.destroy();
+
+    expect(row.contains(button)).toBe(false);
+    expect(row.contains(link)).toBe(true);
+  });
+
+  test("setActions uses the construction-time action kind even if caller mutates action.href", () => {
+    const buttonAction: { label: string; href?: string } = { label: "Action" };
+    const linkAction: { label: string; href?: string } = { label: "Docs", href: "https://example.com" };
+    const tip = createTooltip({
+      variant: "rich",
+      text: "Tip",
+      actions: [buttonAction, linkAction],
+    });
+    const row = tip.element.querySelector<HTMLElement>(".mtrl-tooltip__actions")!;
+    const button = row.querySelector<HTMLButtonElement>("button.mtrl-tooltip__action")!;
+    const link = row.querySelector<HTMLAnchorElement>("a.mtrl-tooltip__action")!;
+
+    buttonAction.href = "https://added.example.com";
+    delete linkAction.href;
+
+    tip.setActions([{ label: "Next" }]);
+
+    expect(row.contains(button)).toBe(false);
+    expect(row.contains(link)).toBe(true);
+    tip.destroy();
+  });
+
   test("plain element defaults from global Button config still reach button actions as on next", () => {
     setComponentDefaults("button", {
       id: "global-action-id",
