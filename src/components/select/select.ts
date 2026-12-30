@@ -6,7 +6,7 @@ import { withEvents } from '../../core/compose/features/events';
 import { withLifecycle } from '../../core/compose/features/lifecycle';
 import { withTextField, withMenu } from './features';
 import { withAPI } from './api';
-import { SelectConfig, SelectComponent } from './types';
+import type { SelectConfig, SelectComponent, SelectOptionInput } from './types';
 import { createBaseConfig, getApiConfig } from './config';
 
 /**
@@ -42,14 +42,18 @@ import { createBaseConfig, getApiConfig } from './config';
  *   console.log(`Selected: ${event.value} (${event.text})`);
  * });
  */
-const createSelect = (config: SelectConfig): SelectComponent => {
+function createSelect(config: SelectConfig): SelectComponent;
+function createSelect(config: SelectConfig<SelectOptionInput>): SelectComponent<SelectOptionInput>;
+// Keep Parameters<typeof createSelect>[0] plain as well as direct plain calls.
+function createSelect(config: SelectConfig): SelectComponent;
+function createSelect(config: SelectConfig<SelectOptionInput>): SelectComponent<SelectOptionInput> {
   try {
     // Validate and create the base configuration
     const baseConfig = createBaseConfig(config);
     
     // Features resolve callback targets after the public API is assembled.
     // Create the component through functional composition
-    const select: SelectComponent = pipe(
+    const select = pipe(
       createBase,
       withEvents(),
       withTextField(baseConfig),
@@ -70,6 +74,6 @@ const createSelect = (config: SelectConfig): SelectComponent => {
     console.error('Select creation error:', error);
     throw new Error(`Failed to create select: ${(error as Error).message}`);
   }
-};
+}
 
 export default createSelect;
