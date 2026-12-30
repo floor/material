@@ -15,9 +15,10 @@
 // keeps the previous selection for a value no option carries, where tabs refuse
 // the first and radios clear on the second.
 import { describe, test, expect, beforeEach, mock } from 'bun:test';
+import type { SelectConfig, SelectDivider, SelectOption, SelectOptionInput } from '../../../src/components/select/types';
 import { JSDOM } from 'jsdom';
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true });
-const g = globalThis as any;
+const g = globalThis as unknown as Record<string, unknown>;
 g.window = dom.window;
 g.document = dom.window.document;
 g.navigator = dom.window.navigator;
@@ -48,8 +49,8 @@ const OPTIONS = () => [
 
 beforeEach(() => { document.body.innerHTML = ''; });
 
-const mount = async (config: Record<string, unknown> = {}) => {
-  const select = createSelect({ label: 'Size', options: OPTIONS(), ...config } as any);
+const mount = async (config: Partial<SelectConfig<SelectOptionInput>> = {}) => {
+  const select = createSelect({ label: 'Size', options: OPTIONS(), ...config });
   document.body.append(select.element);
   await wait(20);
   return select;
@@ -79,7 +80,7 @@ describe('select', () => {
     const select = await mount();
     for (const empty of [null, undefined, '']) {
       select.setValue('s');
-      select.setValue(empty as any);
+      select.setValue(empty);
       expect(select.getValue()).toBeNull();
       expect(inputOf(select).value).toBe('');
     }
@@ -134,6 +135,101 @@ describe('select', () => {
     select.setOptions([{ id: 'xl', text: 'Extra large' }]);
     expect(select.getOptions().map((option) => option.id)).toEqual(['xl']);
     expect(select.getValue()).toBeNull();
+  });
+
+  test('divider entries are typed without a value and skipped by getOptions and setValue', async () => {
+    const options: Array<SelectOption | SelectDivider> = [
+      { id: 's', text: 'Small' },
+      { type: 'divider' },
+      { id: 'l', text: 'Large' },
+    ];
+    // Existing consumer reads on SelectOption[] still yield string (not string | undefined).
+    const plainOptions: SelectOption[] = [{ id: 's', text: 'Small' }];
+    const plainId: string = plainOptions[0]!.id;
+    const plainText: string = plainOptions[0]!.text;
+    void plainId;
+    void plainText;
+
+    // @ts-expect-error a divider carries no value
+    const dividerWithValue: SelectOption | SelectDivider = { type: 'divider', value: 'x' };
+    // @ts-expect-error a divider carries no text
+    const dividerWithText: SelectOption | SelectDivider = { type: 'divider', text: 'Sep' };
+    void dividerWithValue;
+    void dividerWithText;
+
+    const select = await mount({ options });
+    expect(select.getOptions().map((option) => option.id)).toEqual(['s', 'l']);
+    select.setValue('l');
+    expect(select.getValue()).toBe('l');
+
+    const withDividerId: SelectOptionInput[] = [
+      { id: 's', text: 'Small' },
+      { type: 'divider', id: 'sep' },
+    ];
+    select.setOptions(withDividerId);
+    expect(select.getOptions().map((option) => option.id)).toEqual(['s']);
+    select.setValue('sep');
+    expect(select.getValue()).toBeNull();
+  });
+
+  test('divider renders as a separator preserving its id on mount and after setOptions, and in a submenu', async () => {
+    const select = await mount({
+      options: [
+        { id: 's', text: 'Small' },
+        { type: 'divider', id: 'init-sep' },
+        { id: 'l', text: 'Large' },
+      ],
+    });
+    select.open();
+    await wait(50);
+    const initialSep = document.querySelector<HTMLElement>('[role="separator"]');
+    expect(initialSep).not.toBeNull();
+    expect(initialSep?.id).toBe('init-sep');
+    select.close();
+    await wait(300);
+
+    select.setOptions([
+      { id: 'a', text: 'Alpha' },
+      { type: 'divider', id: 'updated-sep' },
+      { id: 'b', text: 'Beta' },
+    ]);
+    select.open();
+    await wait(50);
+    const updatedSep = document.querySelector<HTMLElement>('[role="separator"]');
+    expect(updatedSep).not.toBeNull();
+    expect(updatedSep?.id).toBe('updated-sep');
+    select.close();
+    await wait(300);
+    select.destroy();
+
+    const subSelect = await mount({
+      options: [
+        {
+          id: 'more',
+          text: 'More',
+          hasSubmenu: true,
+          submenu: [
+            { id: 'one', text: 'One' },
+            { type: 'divider' },
+            { id: 'two', text: 'Two' },
+          ],
+        },
+        { id: 'plain', text: 'Plain' },
+      ],
+    });
+    expect(subSelect.getOptions()[0]?.submenu?.map(option => option.id)).toEqual(['one', 'two']);
+    subSelect.setValue('one');
+    expect(subSelect.getSelectedOption()?.id).toBe('one');
+    subSelect.open();
+    await wait(80);
+    const opener = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+      .find((item) => item.textContent?.trim().startsWith('More'))!;
+    expect(opener).toBeDefined();
+    opener.click();
+    await wait(80);
+    const subSep = document.querySelector<HTMLElement>('.mtrl-menu--submenu [role="separator"]');
+    expect(subSep).not.toBeNull();
+    subSelect.destroy();
   });
 
   test('setError shows its message and clearError restores the helper text', async () => {

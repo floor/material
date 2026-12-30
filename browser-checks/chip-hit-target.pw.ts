@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
+import type { ChipChangePayload } from "../src/components/chips/types";
 // Converted from scripts/check-chip-hit-target.ts: its loop over the three
 // engines is the project; it opened pages with options of their own, so it
 // takes launchBrowser (the script called engine.launch() for every engine).
 // --selected-shape is on no package.json line: the bare command's value, false.
-import { engines, test, type Page } from "./fixtures";
+import { engines, expect, test, type Page } from "./fixtures";
 
 const root = resolve(import.meta.dir, "..");
 const pagePath = "/test/pages/components/chips/";
@@ -16,6 +17,11 @@ test.beforeAll(() => {
     port: 0,
     async fetch(request) {
       const path = new URL(request.url).pathname;
+      if (path === "/keyboard-press") {
+        return new Response(`<!doctype html><html lang="en" data-theme="baseline">
+          <head><link rel="stylesheet" href="/dist/styles.css"></head><body></body></html>`,
+        { headers: { "Content-Type": "text/html" } });
+      }
       if (!path.startsWith("/test/pages/") && !path.startsWith("/dist/")) {
         return new Response(null, { status: 404 });
       }
@@ -288,4 +294,58 @@ test("chip hit target", async ({ launchBrowser, browserName }) => {
 
   assert.deepEqual(failures, [], `chip shapes, label hits, wrapped rows and explicit removal\n${failures.join("\n")}`);
   console.log(selectedShapeOnly ? "Selected chip shapes passed." : "Chip selection shapes and hit targets passed.");
+});
+
+test("filter chip paints its Space press until release", async ({ page }) => {
+  await page.goto(new URL("/keyboard-press", server.url).href);
+  await page.evaluate(async () => {
+    const modulePath = "/dist/components/chips/index.js";
+    const { createChips } = await import(modulePath);
+    const set = createChips({ chips: [{ type: "filter", label: "Keyboard press", value: "keyboard-press" }] });
+    const chip = set.getChips()[0]!;
+    const changes: Array<{ value: string | null; selected: boolean; ariaSelected: string | null }> = [];
+    chip.on("change", ({ value, selected }: ChipChangePayload) => {
+      changes.push({ value, selected, ariaSelected: chip.element.getAttribute("aria-selected") });
+      chip.element.dataset.changes = JSON.stringify(changes);
+    });
+    document.body.prepend(set.element);
+  });
+
+  const chip = page.getByRole("gridcell", { name: "Keyboard press" });
+  const layer = () => chip.evaluate(element => getComputedStyle(element, "::after").backgroundColor);
+  const state = () => chip.evaluate(element => ({
+    selected: element.getAttribute("aria-selected"),
+    changes: JSON.parse(element.dataset.changes ?? "[]") as unknown[],
+  }));
+  const initial = { selected: "false", changes: [] };
+  const selected = {
+    selected: "true",
+    changes: [{ value: "keyboard-press", selected: true, ariaSelected: "true" }],
+  };
+  const deselected = {
+    selected: "false",
+    changes: [...selected.changes, { value: "keyboard-press", selected: false, ariaSelected: "false" }],
+  };
+
+  await chip.focus();
+  const focusLayer = await layer();
+  expect(await state()).toEqual(initial);
+  await page.keyboard.down("Space");
+  assert.notEqual(await layer(), focusLayer, "Space should paint the filter chip's pressed layer");
+  expect(await state()).toEqual(initial);
+
+  await chip.dispatchEvent("keydown", { key: " ", repeat: true, cancelable: true, bubbles: true });
+  expect(await state()).toEqual(initial);
+  await page.keyboard.up("Space");
+  await expect.poll(state).toEqual(selected);
+  assert.equal(await layer(), await chip.evaluate(element => getComputedStyle(element).color));
+
+  await page.keyboard.press("Space");
+  await expect.poll(state).toEqual(deselected);
+
+  await page.keyboard.down("Space");
+  await chip.evaluate(element => element.blur());
+  assert.equal(await layer(), await chip.evaluate(element => getComputedStyle(element).color));
+  await page.keyboard.up("Space");
+  expect(await state()).toEqual(deselected);
 });

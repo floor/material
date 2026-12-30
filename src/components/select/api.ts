@@ -1,5 +1,5 @@
 // src/components/select/api.ts
-import { SelectComponent, ApiOptions, SelectOption, BaseComponent } from "./types";
+import { SelectComponent, ApiOptions, SelectOptionInput, BaseComponent } from "./types";
 import { MENU } from "../menu/inner";
 import type { SelectMenuDensityOwner } from "./features";
 
@@ -11,7 +11,7 @@ import type { SelectMenuDensityOwner } from "./features";
  */
 export const withAPI =
   (options: ApiOptions) =>
-  (component: BaseComponent): SelectComponent => ({
+  (component: BaseComponent): SelectComponent<SelectOptionInput> => ({
     ...component,
     element: component.element,
     // withMenu warns and returns early without a text field, so a select that
@@ -21,12 +21,12 @@ export const withAPI =
 
     getValue: options.select.getValue,
 
-    setValue(value: string | null | undefined): SelectComponent {
+    setValue(value: string | null | undefined): SelectComponent<SelectOptionInput> {
       options.select.setValue(value);
       return this;
     },
 
-    clear(): SelectComponent {
+    clear(): SelectComponent<SelectOptionInput> {
       options.select.clear();
       return this;
     },
@@ -37,12 +37,12 @@ export const withAPI =
 
     getOptions: options.select.getOptions,
 
-    setOptions(newOptions: SelectOption[]): SelectComponent {
+    setOptions(newOptions: SelectOptionInput[]): SelectComponent<SelectOptionInput> {
       options.select.setOptions(newOptions);
       return this;
     },
 
-    open(interactionType: "mouse" | "keyboard" = "mouse"): SelectComponent {
+    open(interactionType: "mouse" | "keyboard" = "mouse"): SelectComponent<SelectOptionInput> {
       // A disabled select does not open. The click and keyboard paths already
       // checked this; open() did not, so code could open a disabled select.
       if (component.textField?.input?.disabled) return this;
@@ -55,14 +55,14 @@ export const withAPI =
       return this;
     },
 
-    close(): SelectComponent {
+    close(): SelectComponent<SelectOptionInput> {
       options.select.close();
       return this;
     },
 
     isOpen: options.select.isOpen,
 
-    setDensity(density: string): SelectComponent {
+    setDensity(density: string): SelectComponent<SelectOptionInput> {
       // Delegate to the text field's setDensity method
       if (component.textField?.setDensity) {
         component.textField.setDensity(density);
@@ -98,12 +98,12 @@ export const withAPI =
       return this;
     },
 
-    enable(): SelectComponent {
+    enable(): SelectComponent<SelectOptionInput> {
       options.disabled.enable();
       return this;
     },
 
-    disable(): SelectComponent {
+    disable(): SelectComponent<SelectOptionInput> {
       options.disabled.disable();
       return this;
     },
@@ -112,7 +112,7 @@ export const withAPI =
       return component.textField?.input?.disabled === true;
     },
 
-    setError(error: boolean, message?: string): SelectComponent {
+    setError(error: boolean, message?: string): SelectComponent<SelectOptionInput> {
       // Delegate to the text field's setError method
       if (component.textField?.setError) {
         component.textField.setError(error, message);
@@ -120,7 +120,7 @@ export const withAPI =
       return this;
     },
 
-    clearError(): SelectComponent {
+    clearError(): SelectComponent<SelectOptionInput> {
       // Clear error state on text field
       if (component.textField?.setError) {
         component.textField.setError(false);

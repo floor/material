@@ -149,3 +149,349 @@ test("menu placement and width use the destination zoom", async ({ page }) => {
   }
   assert.deepEqual(failures, [], "menu edges in viewport pixels");
 });
+
+test("menu with its own zoom uses menu effectiveZoom for container, host, width, inset, and max-height (#2307)", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 400 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(server.url.toString());
+  await page.waitForFunction(() => (window as unknown as Fixture).ready);
+  const failures: string[] = [];
+
+  for (const dir of ["ltr", "rtl"] as const) {
+    // 1. Container with border + scroll, host zoom 1 and 0.8, menu own zoom 0.7, width: "100%"
+    for (const hostZoom of [1, 0.8]) {
+      await page.evaluate(({ dir, hostZoom }) => {
+        const w = window as unknown as Fixture;
+        w.menu?.destroy();
+        document.documentElement.dir = dir;
+        window.scrollTo(0, 0);
+        const anchor = document.querySelector<HTMLElement>("#anchor")!;
+        const destination = document.querySelector<HTMLElement>("#destination")!;
+        anchor.replaceChildren();
+        destination.style.cssText = "position:absolute;top:20px;left:40px;";
+        const scroller = document.createElement("div");
+        scroller.id = "scroller";
+        scroller.style.cssText = `position:relative;overflow:auto;width:620px;height:320px;border:5px solid;zoom:${hostZoom};`;
+        const filler = document.createElement("div");
+        filler.style.height = "600px";
+        const button = document.createElement("button");
+        button.id = "opener";
+        button.textContent = "Open";
+        // Opener width 140px at hostZoom=1 -> 140/0.7=200px local (<= 280px menu max-width).
+        // At hostZoom=0.8 -> 112px viewport -> 112/0.56=200px local (<= 280px menu max-width).
+        button.style.cssText = "position:absolute;top:140px;inset-inline-start:120px;width:140px;height:40px;";
+        scroller.append(filler, button);
+        destination.replaceChildren(scroller);
+        scroller.scrollTop = 90;
+
+        const menu = w.mtrl.createMenu({
+          opener: button,
+          container: scroller,
+          width: "100%",
+          offset: 0,
+          autoFlip: false,
+          items: [{ id: "a", text: "Alpha" }, { id: "b", text: "Beta" }],
+        });
+        w.menu = menu;
+        menu.element.id = "probe-menu";
+        menu.element.style.zoom = "0.7";
+        menu.open();
+      }, { dir, hostZoom });
+
+      await page.locator("#probe-menu.mtrl-menu--visible").waitFor();
+      const res = await page.evaluate(() => {
+        const menu = document.querySelector<HTMLElement>("#probe-menu")!;
+        const opener = document.querySelector<HTMLElement>("#opener")!;
+        const or = opener.getBoundingClientRect();
+        const mr = menu.getBoundingClientRect();
+        const rtl = document.documentElement.dir === "rtl";
+        return {
+          dx: (rtl ? mr.right - or.right : mr.left - or.left),
+          dy: mr.top - or.bottom,
+          wDiff: mr.width - or.width,
+        };
+      });
+      if (Math.abs(res.dx) > 1 || Math.abs(res.dy) > 1 || Math.abs(res.wDiff) > 1) {
+        failures.push(`${dir} container hostZoom=${hostZoom} menuZoom=0.7: ${JSON.stringify(res)}`);
+      }
+    }
+
+    // 2. Positioned offsetParent host (no container option), host zoom 1, menu own zoom 0.7, width: "100%"
+    await page.evaluate(({ dir }) => {
+      const w = window as unknown as Fixture;
+      w.menu?.destroy();
+      document.documentElement.dir = dir;
+      window.scrollTo(0, 0);
+      const anchor = document.querySelector<HTMLElement>("#anchor")!;
+      const destination = document.querySelector<HTMLElement>("#destination")!;
+      anchor.replaceChildren();
+      destination.style.cssText = "position:absolute;top:20px;left:40px;width:620px;height:320px;border:5px solid;";
+      const button = document.createElement("button");
+      button.id = "opener";
+      button.textContent = "Open";
+      button.style.cssText = "position:absolute;top:50px;inset-inline-start:120px;width:140px;height:40px;";
+      destination.replaceChildren(button);
+
+      const menu = w.mtrl.createMenu({
+        opener: button,
+        width: "100%",
+        offset: 0,
+        autoFlip: false,
+        items: [{ id: "a", text: "Alpha" }, { id: "b", text: "Beta" }],
+      });
+      w.menu = menu;
+      menu.element.id = "probe-menu";
+      menu.element.style.zoom = "0.7";
+      destination.append(menu.element);
+      menu.open();
+    }, { dir });
+
+    await page.locator("#probe-menu.mtrl-menu--visible").waitFor();
+    const hostRes = await page.evaluate(() => {
+      const menu = document.querySelector<HTMLElement>("#probe-menu")!;
+      const opener = document.querySelector<HTMLElement>("#opener")!;
+      const or = opener.getBoundingClientRect();
+      const mr = menu.getBoundingClientRect();
+      const rtl = document.documentElement.dir === "rtl";
+      return {
+        dx: (rtl ? mr.right - or.right : mr.left - or.left),
+        dy: mr.top - or.bottom,
+        wDiff: mr.width - or.width,
+      };
+    });
+    if (Math.abs(hostRes.dx) > 1 || Math.abs(hostRes.dy) > 1 || Math.abs(hostRes.wDiff) > 1) {
+      failures.push(`${dir} offsetParent hostZoom=1 menuZoom=0.7: ${JSON.stringify(hostRes)}`);
+    }
+
+    // 3. Right-edge (LTR) / left-edge (RTL) 16 px viewport inset with menu zoom 0.7
+    await page.evaluate(({ dir }) => {
+      const w = window as unknown as Fixture;
+      w.menu?.destroy();
+      document.documentElement.dir = dir;
+      window.scrollTo(0, 0);
+      const anchor = document.querySelector<HTMLElement>("#anchor")!;
+      const destination = document.querySelector<HTMLElement>("#destination")!;
+      destination.replaceChildren();
+      anchor.style.cssText = `position:fixed;top:60px;${dir === "rtl" ? "left:4px;right:auto;" : "left:auto;right:4px;"}`;
+      const button = document.createElement("button");
+      button.id = "opener";
+      button.textContent = "Edge";
+      button.style.cssText = "width:60px;height:40px;";
+      anchor.replaceChildren(button);
+
+      const menu = w.mtrl.createMenu({
+        opener: button,
+        offset: 0,
+        items: [{ id: "a", text: "Alpha" }, { id: "b", text: "Beta" }],
+      });
+      w.menu = menu;
+      menu.element.id = "probe-menu";
+      menu.element.style.zoom = "0.7";
+      menu.open();
+    }, { dir });
+
+    await page.locator("#probe-menu.mtrl-menu--visible").waitFor();
+    const edgeRes = await page.evaluate(() => {
+      const menu = document.querySelector<HTMLElement>("#probe-menu")!;
+      const mr = menu.getBoundingClientRect();
+      const rtl = document.documentElement.dir === "rtl";
+      return { gap: rtl ? mr.left : window.innerWidth - mr.right };
+    });
+    if (Math.abs(edgeRes.gap - 16) > 1) {
+      failures.push(`${dir} edge inset menuZoom=0.7: gap=${edgeRes.gap} (expected 16)`);
+    }
+
+    // 4. Max-height shortening on a tall menu with menu zoom 0.7 (400px viewport, opener top:40 height:40 -> 272px available)
+    await page.evaluate(({ dir }) => {
+      const w = window as unknown as Fixture;
+      w.menu?.destroy();
+      document.documentElement.dir = dir;
+      window.scrollTo(0, 0);
+      const anchor = document.querySelector<HTMLElement>("#anchor")!;
+      const destination = document.querySelector<HTMLElement>("#destination")!;
+      destination.replaceChildren();
+      anchor.style.cssText = "position:fixed;top:40px;left:150px;";
+      const button = document.createElement("button");
+      button.id = "opener";
+      button.textContent = "Tall";
+      button.style.cssText = "width:160px;height:40px;";
+      anchor.replaceChildren(button);
+
+      const items = Array.from({ length: 20 }, (_, i) => ({ id: `i${i}`, text: `Item ${i + 1}` }));
+      const menu = w.mtrl.createMenu({ opener: button, offset: 0, items });
+      w.menu = menu;
+      menu.element.id = "probe-menu";
+      menu.element.style.zoom = "0.7";
+      menu.open();
+    }, { dir });
+
+    await page.locator("#probe-menu.mtrl-menu--visible").waitFor();
+    const tallRes = await page.evaluate(() => {
+      const menu = document.querySelector<HTMLElement>("#probe-menu")!;
+      const mr = menu.getBoundingClientRect();
+      return { height: mr.height, expected: 400 - 80 - 48 };
+    });
+    if (Math.abs(tallRes.height - tallRes.expected) > 1) {
+      failures.push(`${dir} max-height menuZoom=0.7: height=${tallRes.height} (expected ${tallRes.expected})`);
+    }
+  }
+
+  assert.deepEqual(failures, [], `menu own zoom failures:\n${failures.join("\n")}`);
+});
+
+test("placing the same auto-width menu twice at the right edge preserves its width (#2307)", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 400 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(server.url.toString());
+  await page.waitForFunction(() => (window as unknown as Fixture).ready);
+
+  await page.evaluate(() => {
+    const w = window as unknown as Fixture;
+    w.menu?.destroy();
+    document.documentElement.dir = "ltr";
+    window.scrollTo(0, 0);
+    const anchor = document.querySelector<HTMLElement>("#anchor")!;
+    const destination = document.querySelector<HTMLElement>("#destination")!;
+    destination.replaceChildren();
+    anchor.style.cssText = "position:fixed;top:80px;left:720px;";
+    const button = document.createElement("button");
+    button.id = "opener";
+    button.textContent = "Edge";
+    button.style.cssText = "width:60px;height:32px;";
+    anchor.replaceChildren(button);
+
+    const menu = w.mtrl.createMenu({
+      opener: button,
+      position: "bottom-start",
+      offset: 0,
+      autoFlip: false,
+      items: [{ id: "a", text: "Alpha" }, { id: "b", text: "Beta" }],
+    });
+    w.menu = menu;
+    menu.element.id = "probe-menu";
+    menu.open();
+  });
+
+  await page.locator("#probe-menu.mtrl-menu--visible").waitFor();
+  const first = await page.evaluate(() => {
+    const menu = document.querySelector<HTMLElement>("#probe-menu")!;
+    const mr = menu.getBoundingClientRect();
+    return { width: mr.width, right: mr.right };
+  });
+
+  await page.evaluate(() => {
+    const w = window as unknown as Fixture;
+    const anchor = document.querySelector<HTMLElement>("#anchor")!;
+    anchor.style.left = "580px";
+    w.menu?.setPosition("bottom-start");
+  });
+
+  const second = await page.evaluate(() => {
+    const menu = document.querySelector<HTMLElement>("#probe-menu")!;
+    const opener = document.querySelector<HTMLElement>("#opener")!;
+    const mr = menu.getBoundingClientRect();
+    const or = opener.getBoundingClientRect();
+    return { width: mr.width, left: mr.left, right: mr.right, openerLeft: or.left, rightStyle: menu.style.right };
+  });
+
+  assert.ok(
+    Math.abs(second.width - first.width) <= 1,
+    `second placement width changed: first=${JSON.stringify(first)}, second=${JSON.stringify(second)}`,
+  );
+  assert.ok(
+    Math.abs(second.left - second.openerLeft) <= 1 && second.rightStyle === "",
+    `second placement measured stretched width: first=${JSON.stringify(first)}, second=${JSON.stringify(second)}`,
+  );
+});
+
+test("deeper submenu under body uses the real body mount with and without its own zoom (#2307, #2546)", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 400 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(server.url.toString());
+  await page.waitForFunction(() => (window as unknown as Fixture).ready);
+
+  const openSubmenu = async (submenuZoom: string): Promise<void> => {
+    await page.evaluate(({ submenuZoom }) => {
+      const w = window as unknown as Fixture;
+      w.menu?.destroy();
+      document.documentElement.dir = "ltr";
+      window.scrollTo(0, 0);
+      const anchor = document.querySelector<HTMLElement>("#anchor")!;
+      const destination = document.querySelector<HTMLElement>("#destination")!;
+      anchor.replaceChildren();
+      anchor.style.cssText = "position: static;";
+      destination.style.cssText = "position: absolute; top: 20px; left: 40px;";
+      const scroller = document.createElement("div");
+      scroller.id = "scroller";
+      scroller.style.cssText = "position: relative; overflow: auto; width: 620px; height: 320px; border: 5px solid; zoom: 0.8;";
+      const filler = document.createElement("div");
+      filler.style.height = "400px";
+      const button = document.createElement("button");
+      button.id = "opener";
+      button.textContent = "Open";
+      button.style.cssText = "position: absolute; top: 140px; inset-inline-start: 120px; width: 140px; height: 40px;";
+      scroller.append(filler, button);
+      destination.replaceChildren(scroller);
+      scroller.scrollTop = 90;
+      document.body.style.setProperty("--fixture-submenu-zoom", submenuZoom);
+      const menu = w.mtrl.createMenu({
+        opener: button,
+        container: scroller,
+        offset: 0,
+        autoFlip: false,
+        items: [{ id: "more", text: "More", hasSubmenu: true, submenu: [{ id: "child", text: "Child" }] }],
+      });
+      w.menu = menu;
+      menu.element.id = "probe-menu";
+      menu.open();
+    }, { submenuZoom });
+    await page.locator("#probe-menu.mtrl-menu--visible").waitFor();
+    await page.evaluate(() => {
+      document.querySelector<HTMLElement>("#probe-menu [role=menuitem]")!.click();
+    });
+    await page.locator(".mtrl-menu--submenu.mtrl-menu--visible").waitFor();
+  };
+
+  await openSubmenu("0.7");
+  const zoomed = await page.evaluate(() => {
+    const menu = document.querySelector<HTMLElement>(".mtrl-menu--submenu.mtrl-menu--visible")!;
+    const parent = document.querySelector<HTMLElement>("#probe-menu")!;
+    const item = parent.querySelector<HTMLElement>("[role=menuitem]")!;
+    const mr = menu.getBoundingClientRect();
+    const pr = parent.getBoundingClientRect();
+    const ir = item.getBoundingClientRect();
+    return {
+      dx: mr.left - pr.right, dy: mr.top - ir.top,
+      left: parseFloat(menu.style.left), right: menu.style.right, parentRight: pr.right,
+    };
+  });
+  assert.ok(Math.abs(zoomed.dx) <= 1 && Math.abs(zoomed.dy) <= 1,
+    `submenu own zoom must use the real body mount: ${JSON.stringify(zoomed)}`);
+  assert.ok(Math.abs(zoomed.left - zoomed.parentRight / 0.7) <= 1,
+    `submenu own zoom local left: ${JSON.stringify(zoomed)}`);
+  assert.equal(zoomed.right, "");
+
+  await openSubmenu("1");
+  const plain = await page.evaluate(() => {
+    const menu = document.querySelector<HTMLElement>(".mtrl-menu--submenu.mtrl-menu--visible")!;
+    const parent = document.querySelector<HTMLElement>("#probe-menu")!;
+    const item = parent.querySelector<HTMLElement>("[role=menuitem]")!;
+    const mr = menu.getBoundingClientRect();
+    const pr = parent.getBoundingClientRect();
+    const ir = item.getBoundingClientRect();
+    return {
+      dx: mr.left - pr.right,
+      dy: mr.top - ir.top,
+      left: parseFloat(menu.style.left),
+      top: parseFloat(menu.style.top),
+      right: menu.style.right,
+      parentRight: pr.right,
+      itemTop: ir.top,
+    };
+  });
+  assert.ok(Math.abs(plain.dx) <= 1 && Math.abs(plain.dy) <= 1,
+    `unzoomed submenu must use the real body mount (#2546): ${JSON.stringify(plain)}`);
+  assert.ok(Math.abs(plain.left - plain.parentRight) <= 1 && Math.abs(plain.top - plain.itemTop) <= 1,
+    `unzoomed submenu body coordinates (#2546): ${JSON.stringify(plain)}`);
+  assert.equal(plain.right, "");
+});
