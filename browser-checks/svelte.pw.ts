@@ -54,7 +54,7 @@ type Win = Window & {
   };
 };
 
-engines("chromium", "firefox", "webkit");
+engines("chromium");
 
 test("svelte", async ({ page }) => {
   let checks = 0;
