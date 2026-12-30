@@ -31,11 +31,12 @@ export const createTooltipAction: TooltipActionBuilder = (
   doc,
 ) => {
   const actionClass = `${baseClass}__action`;
+  const isLink = Boolean(action.href);
   let resolved = createBaseConfig({ variant: "text", prefix });
   let element: HTMLElement;
-  if (action.href) {
+  if (isLink) {
     const anchor = doc.createElement("a");
-    anchor.href = action.href;
+    anchor.href = action.href!;
     anchor.className = `${prefix}-button ${prefix}-button--text ${prefix}-button--${resolved.size} ${prefix}-button--${resolved.shape} ${actionClass}`;
     const label = doc.createElement("span");
     label.className = `${prefix}-button__text`;
@@ -83,11 +84,11 @@ export const createTooltipAction: TooltipActionBuilder = (
 
   // Next's behaviour: button actions follow the resolved Button ripple and
   // rippleConfig; link actions always mount the default ripple.
-  const ripple = action.href
+  const ripple = isLink
     ? createRipple({ duration: DEFAULT_RIPPLE_CONFIG.DURATION })
     : resolved.ripple ? createRipple(resolved.rippleConfig) : undefined;
   ripple?.mount(element);
-  if (!action.href && resolved.shape) {
+  if (!isLink && resolved.shape) {
     element.classList.add(`${resolved.prefix}-${resolved.componentName}--${resolved.shape}`);
   }
 
@@ -104,7 +105,7 @@ export const createTooltipAction: TooltipActionBuilder = (
       ripple?.unmount(element);
       // Next's button.destroy() removed the button element; link actions stay
       // in the detached tooltip row as on next.
-      if (!action.href) element.remove();
+      if (!isLink) element.remove();
     },
   };
 };
