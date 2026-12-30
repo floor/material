@@ -6,6 +6,7 @@ import { clearGlobalDefaults, setGlobalDefaults } from "../../src/core/config/gl
 import { buttonElement } from "../../src/elements/button";
 import { createElementClass } from "../../src/elements/define";
 import { dialogElement } from "../../src/elements/dialog";
+import { drawerElement } from "../../src/elements/drawer";
 import { navigationDrawerElement } from "../../src/elements/navigation-drawer";
 import { navigationRailElement } from "../../src/elements/navigation-rail";
 import { progressElement } from "../../src/elements/progress";
@@ -19,6 +20,7 @@ const names = ["window", "document", "HTMLElement", "SVGElement", "Element", "No
 const previous = new Map<string, PropertyDescriptor | undefined>();
 const element = {
   button: buttonElement, dialog: dialogElement, drawer: navigationDrawerElement, progress: progressElement,
+  "drawer-alias": drawerElement,
   "navigation-rail": navigationRailElement,
   slider: sliderElement, "text-field": textFieldElement, "top-app-bar": topAppBarElement,
 };
@@ -26,9 +28,14 @@ type Name = keyof typeof element;
 type Host = HTMLElement & { component: { element: HTMLElement } & Record<string, () => unknown> };
 
 beforeAll(() => {
-  for (const name of names) {
+  const bound: Record<string, unknown> = {
+    getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
+    requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
+    cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
+  };
+  for (const name of [...names, "requestAnimationFrame", "cancelAnimationFrame"]) {
     previous.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
-    const value = name === "getComputedStyle" ? dom.window.getComputedStyle.bind(dom.window) : win[name];
+    const value = bound[name] ?? win[name];
     Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
   }
   Object.defineProperty(dom.window.HTMLElement.prototype, "attachInternals", { value: undefined });
@@ -133,3 +140,62 @@ describe("an attribute removed at runtime", () => {
     expect(removed).toBe(fresh);
   });
 });
+
+const reflectedStates = [
+  {
+    name: "navigation-rail",
+    attributes: {},
+    property: "expanded",
+    on: "expand",
+    off: "collapse",
+    state: "isExpanded",
+    reflectsBeforeEvent: true,
+    defaults: { "navigation-rail": { expanded: true } },
+  },
+  ...(["drawer", "drawer-alias"] as const).map(name => ({
+    name,
+    attributes: { modal: "" },
+    property: "open",
+    on: "open",
+    off: "close",
+    state: "isOpen",
+    reflectsBeforeEvent: false,
+    defaults: { drawer: { open: true } },
+  })),
+] as const;
+
+for (const fixture of reflectedStates) {
+  test(`${fixture.name}: self-reflected state overrides a true configured default`, () => {
+    // The drawer reads its defaults under a key absent from the typed map.
+    setGlobalDefaults(fixture.defaults as Parameters<typeof setGlobalDefaults>[0]);
+    const host = mount(fixture.name, fixture.attributes);
+    const state = host.component[fixture.state]!;
+    expect([host.hasAttribute(fixture.property), Reflect.get(host, fixture.property), state()]).toEqual([false, true, true]);
+
+    const events: string[] = [];
+    for (const event of [fixture.on, fixture.off]) host.addEventListener(event, e => events.push(e.type));
+    host.component[fixture.off]!();
+    expect([host.hasAttribute(fixture.property), Reflect.get(host, fixture.property), state(), events])
+      .toEqual([false, false, false, [fixture.off]]);
+
+    Reflect.set(host, fixture.property, undefined);
+    expect([Reflect.get(host, fixture.property), state(), events]).toEqual([true, true, [fixture.off]]);
+  });
+
+  test(`${fixture.name}: self-reflection keeps HTML attributes and events without app defaults`, () => {
+    const host = mount(fixture.name, fixture.attributes);
+    const state = host.component[fixture.state]!;
+    const events: Array<[string, boolean]> = [];
+    for (const event of [fixture.on, fixture.off]) {
+      host.addEventListener(event, e => events.push([e.type, host.hasAttribute(fixture.property)]));
+    }
+    expect([host.hasAttribute(fixture.property), Reflect.get(host, fixture.property), state()]).toEqual([false, false, false]);
+    host.component[fixture.on]!();
+    expect([host.hasAttribute(fixture.property), Reflect.get(host, fixture.property), state()]).toEqual([true, true, true]);
+    host.component[fixture.off]!();
+    expect([host.hasAttribute(fixture.property), Reflect.get(host, fixture.property), state()]).toEqual([false, false, false]);
+    Reflect.set(host, fixture.property, undefined);
+    expect([host.hasAttribute(fixture.property), Reflect.get(host, fixture.property), state(), events])
+      .toEqual([false, false, false, [[fixture.on, fixture.reflectsBeforeEvent], [fixture.off, !fixture.reflectsBeforeEvent]]]);
+  });
+}

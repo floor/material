@@ -541,6 +541,22 @@ export const isConfiguredBoolean = ({ type, config, global }: Pick<AttributeSpec
 const booleanOff = new WeakMap<HTMLElement, Set<string>>();
 const clearingBoolean = new WeakMap<HTMLElement, string>();
 
+const rememberBooleanOff = (host: HTMLElement, name: string): void => {
+  let names = booleanOff.get(host);
+  if (!names) booleanOff.set(host, (names = new Set()));
+  names.add(name);
+};
+
+/** Records a component's own state when reflecting a configured presence attribute. */
+export const reflectConfiguredBoolean = (host: HTMLElement, name: string, value: boolean): void => {
+  // Removal normally records the override in the attribute callback. If an
+  // app default opened the component, there may be no attribute to remove.
+  if (!value && !host.hasAttribute(name) && Reflect.get(host, camel(name)) === true) {
+    rememberBooleanOff(host, name);
+  }
+  host.toggleAttribute(name, value);
+};
+
 /** The element class for a spec. Called on first use, never at import. */
 export const createElementClass = <C extends ElementComponent>(spec: ElementSpec<C>): CustomElementConstructor => {
   const staticServer = hasStaticServerMount(spec);
@@ -553,11 +569,6 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
   const booleanDefault = (attribute: AttributeSpec<C>): boolean | undefined => {
     const value = (getComponentDefaults(configName) as Config)[attribute.config!];
     return typeof value === "boolean" ? value : undefined;
-  };
-  const rememberBooleanOff = (host: HTMLElement, name: string): void => {
-    let names = booleanOff.get(host);
-    if (!names) booleanOff.set(host, (names = new Set()));
-    names.add(name);
   };
   const forgetBooleanOff = (host: HTMLElement, name: string): boolean => {
     const names = booleanOff.get(host);
