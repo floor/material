@@ -172,7 +172,7 @@ export const createBase = <T extends BaseConfig & object = BaseConfig & object>(
 });
 
 // Allocate gesture handlers only for interactive elements on touch devices.
-const setupTouch = (element: HTMLElement, base: BaseComponent, forwardEvents: Record<string, EventCondition>): (() => void) => {
+const setupTouch = (element: HTMLElement, base: BaseComponent, options: WithElementOptions): (() => void) => {
   let swiped = false;
 
   /**
@@ -183,7 +183,7 @@ const setupTouch = (element: HTMLElement, base: BaseComponent, forwardEvents: Re
     base.updateTouchState(event, "start");
     element.classList.add(`${base.getClass("touch-active")}`);
 
-    if (forwardEvents.touchstart && "emit" in base && typeof base.emit === "function") {
+    if (options.forwardEvents?.touchstart && "emit" in base && typeof base.emit === "function") {
       base.emit("touchstart", normalizeEvent(event));
     }
   };
@@ -203,7 +203,7 @@ const setupTouch = (element: HTMLElement, base: BaseComponent, forwardEvents: Re
       base.emit("tap", normalizeEvent(event));
     }
 
-    if (forwardEvents.touchend && "emit" in base && typeof base.emit === "function") {
+    if (options.forwardEvents?.touchend && "emit" in base && typeof base.emit === "function") {
       base.emit("touchend", normalizeEvent(event));
     }
   };
@@ -231,7 +231,7 @@ const setupTouch = (element: HTMLElement, base: BaseComponent, forwardEvents: Re
       });
     }
 
-    if (forwardEvents.touchmove && "emit" in base && typeof base.emit === "function") {
+    if (options.forwardEvents?.touchmove && "emit" in base && typeof base.emit === "function") {
       base.emit("touchmove", { ...normalized, deltaX, deltaY });
     }
   };
@@ -289,7 +289,7 @@ export const withElement =
     const untrackDirection = trackFactoryDirection(element);
 
     const cleanupTouch = touchInteractive
-      ? setupTouch(element, base, forwardEvents)
+      ? setupTouch(element, base, options)
       : undefined;
 
     resources.add(() => {

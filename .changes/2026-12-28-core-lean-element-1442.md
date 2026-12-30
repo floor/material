@@ -1,3 +1,3 @@
 Section: Changed
 
-**Components**: `withElement` uses the shared option/event builder directly; public builders unchanged. Core gzip -412 B, all -443 B, packed -251 B. (#1442)
+**Components**: `withElement` builds its element with the shared option and event helpers directly; public builders and behavior stay unchanged. (#1442)

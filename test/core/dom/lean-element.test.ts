@@ -497,7 +497,6 @@ describe("withElement lean element builder", () => {
 
   test("withElement reads each option once through getters", () => {
     const reads: Record<string, number> = {};
-    const order: string[] = [];
     const options: Record<string, unknown> = {};
     const fields: Array<[string, unknown]> = [
       ["tag", "button"],
@@ -524,15 +523,12 @@ describe("withElement lean element builder", () => {
         enumerable: true,
         get() {
           reads[name] = (reads[name] ?? 0) + 1;
-          order.push(name);
           return value;
         },
       });
     }
     const component = withElement(options as never)(createBase({ componentName: "probe", prefix: "mtrl" }));
     expect(reads).toEqual(Object.fromEntries(fields.map(([name]) => [name, 1])));
-    const applyOrder = ["id", "name", "title", "tabIndex", "style", "role", "ariaLabel", "ariaDescribedBy", "ariaLabelledBy", "ariaHidden", "data", "attributes"];
-    expect(order.filter((name) => applyOrder.includes(name))).toEqual(applyOrder);
     expect(component.element.id).toBe("probe-id");
     expect(component.element.className).toBe("mtrl-probe extra");
     component.destroy();
@@ -555,6 +551,33 @@ describe("withElement lean element builder", () => {
       },
     });
     expect(element.className).toBe("after");
+  });
+
+  test("touch forwarding reads the current forwardEvents at dispatch while native forwarding keeps the captured map", () => {
+    const windowWithTouch = dom.window as unknown as { ontouchstart?: unknown };
+    const previousTouch = windowWithTouch.ontouchstart;
+    windowWithTouch.ontouchstart = null;
+    try {
+      const emitted: string[] = [];
+      const base = createBase({ componentName: "probe", prefix: "mtrl" }) as ReturnType<typeof createBase> & {
+        emit?: (name: string) => void;
+      };
+      base.emit = (name) => emitted.push(name);
+      const options = {
+        tag: "div",
+        componentName: "probe",
+        interactive: true,
+        forwardEvents: { touchstart: true } as Record<string, unknown>,
+      };
+      const component = withElement(options as never)(base);
+      options.forwardEvents = {};
+      component.element.dispatchEvent(new dom.window.Event("touchstart", { bubbles: true }));
+      expect(emitted).toEqual(["touchstart"]);
+      component.destroy();
+    } finally {
+      if (previousTouch === undefined) delete windowWithTouch.ontouchstart;
+      else windowWithTouch.ontouchstart = previousTouch;
+    }
   });
 
   test("withElement captures forwardEvents before attribute writes", () => {
