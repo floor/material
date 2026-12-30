@@ -27,7 +27,7 @@ import type { Action } from "svelte/action";
 import type { HTMLAttributes } from "svelte/elements";
 import type { DefineOptions, ElementEvents, ElementProperties, ElementProps, ElementSlotProp } from "../elements";
 import { RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
-import { finishHydration, hydrationEdits } from "../elements/define";
+import { finishHydration, hydrationEdits, sameModelValue } from "../elements/define";
 import {
   camel,
   describe,
@@ -41,6 +41,7 @@ import {
   type ComponentSpec,
   type DeclarationSpec,
   type DefaultProps,
+  type Described,
   type FormProps,
   type RetiredEvents,
 } from "../elements/adapter";
@@ -115,12 +116,33 @@ export interface Adapter {
   action: Action<HTMLElement, Binding>;
 }
 
+type PrepareDefaults = (node: HTMLElement, attributes: Described["attributes"]) => (props: Binding["props"]) => void;
+
+/** Write slider bounds before live values, since changing range rebuilds the handles. */
+export const prepareSliderDefaults: PrepareDefaults = (node, attributes) => {
+  const written = new Set<string>();
+  return props => {
+    for (const key of ["min", "max", "step", "range"]) {
+      const value = toAttribute(attributes.get(key)!.type, props[key]);
+      if (value !== undefined) {
+        written.add(key);
+        if (node.getAttribute(key) !== value) node.setAttribute(key, value);
+      } else if (written.delete(key)) node.removeAttribute(key);
+    }
+  };
+};
+
 /**
  * The runtime of the Svelte component for an element.
  * @param spec - The element's spec (`switchElement.spec`)
  * @param define - Registers the element and anything it needs (`defineSwitch`)
  */
-export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) => string, ownEventsOnly = false): Adapter => {
+export const adapter = (
+  spec: ComponentSpec,
+  define: (options?: DefineOptions) => string,
+  ownEventsOnly = false,
+  prepareDefaults?: PrepareDefaults,
+): Adapter => {
   const described = describe(spec);
   const { attributes, properties, events, form } = described;
   // A named snippet is a function prop named after a slot the element
@@ -168,27 +190,20 @@ export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) =
   const action: Action<HTMLElement, Binding> = (node, binding) => {
     const target = node as unknown as Record<string, unknown>;
 
-    // The action can run before the spread. Set the bounds and handle count
-    // before writing live values, since changing range rebuilds the slider.
-    // Only remove dropped attributes the wrapper previously supplied.
-    const sliderAttrs = spec.name === "slider" ? new Set<string>() : null;
+    const applyPreparedDefaults = prepareDefaults?.(node, attributes);
     const sync = (live: Binding["live"]): void => {
       const { props } = binding;
-      if (sliderAttrs) for (const key of ["min", "max", "step", "range"]) {
-        const value = toAttribute(attributes.get(key)!.type, props[key]);
-        if (value !== undefined) {
-          sliderAttrs.add(key);
-          if (node.getAttribute(key) !== value) node.setAttribute(key, value);
-        } else if (sliderAttrs.delete(key)) node.removeAttribute(key);
-      }
+      applyPreparedDefaults?.(props);
       writeDefaults(node, described, (key) => props[key]);
       writeLive(node, described, (property) => live[property]);
     };
 
+    const released: Record<string, unknown> = {};
     const publish = (live: Binding["live"], edited?: readonly string[]): void => {
       for (const key of edited ?? properties) {
         const value = target[key];
-        if (value === live[key]) continue;
+        if (value === live[key] || (live[key] === undefined && sameModelValue(released[key], value))) continue;
+        delete released[key];
         if (edited) live[key] = value;
         binding.set[key]?.(value);
       }
@@ -203,7 +218,13 @@ export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) =
       // A handler can restore the old binding in the same Svelte batch, so
       // write its override even when the action update would see no change.
       const after = binding.live;
-      writeLive(node, described, (key) => after[key] === before[key] ? undefined : after[key]);
+      writeLive(node, described, (key) => {
+        if (after[key] === before[key]) return;
+        // Undefined leaves the host edit in place. Do not republish that edit
+        // through a following event (such as a text field's change on blur).
+        if (after[key] === undefined) released[key] = target[key];
+        return after[key];
+      });
       publish(after);
     };
     const live = { ...binding.live };
