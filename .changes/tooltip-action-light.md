@@ -1,3 +1,3 @@
 Section: Changed
 
-**Tooltip**: Rich action buttons use Button's text classes and ripple without pulling the Button component into every tooltip first load. (#2276)
+**Tooltip**: Rich actions keep Button's text classes and ripple without the Button component; global icon and toggle defaults no longer reach them. (#2276)
