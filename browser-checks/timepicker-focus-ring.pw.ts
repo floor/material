@@ -34,7 +34,8 @@ let baseUrl: string;
 
 const entry = "timepicker-focus-ring-entry.ts";
 test.beforeAll(async () => {
-css = [compile("themes/baseline"), compile("base/reset"), compile("components/timepicker")].join("\n");
+// Keep the action button's ripple waves out of layout and pointer hit testing.
+css = [compile("themes/baseline"), compile("base/reset"), compile("utilities/ripple"), compile("components/timepicker")].join("\n");
 const bundle = await Bun.build({
   entrypoints: [entry],
   target: "browser",

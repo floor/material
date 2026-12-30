@@ -35,6 +35,7 @@ test.beforeAll(async () => {
             import { defineBottomAppBar } from "./src/elements/bottom-app-bar";
             import { registerStyles } from "./src/elements/styles";
             import createBottomAppBar from "./src/components/bottom-app-bar";
+            import createButton from "./src/components/button";
             registerStyles({ "bottom-app-bar": ${JSON.stringify(css)} });
             defineBottomAppBar();
             for (const fixture of document.querySelectorAll(".factory")) {
@@ -44,6 +45,7 @@ test.beforeAll(async () => {
               if (fab) bar.addFab(fab);
               fixture.append(bar.element);
             }
+            window.api = { createBottomAppBar, createButton };
           `,
           loader: "ts",
         }));
@@ -161,4 +163,51 @@ test("bottom app bar slots", async ({ page, browserName }) => {
     throw new Error(`Bottom app bar slots check failed in ${failures} case(s).`);
   }
   console.log("Bottom app bar slots check passed.");
+});
+
+test("bottom app bar library buttons keep their variant label colour", async ({ page, browserName }) => {
+  await page.setContent(`<!doctype html><html lang="en" data-theme="baseline"><body></body></html>`);
+  await page.addStyleTag({ content: compile("main") });
+  await page.addScriptTag({ content: bundleText });
+
+  const rows = await page.evaluate(async () => {
+    const { createBottomAppBar, createButton } = (window as unknown as {
+      api: {
+        createBottomAppBar: () => { element: HTMLElement; addAction: (element: HTMLElement) => void };
+        createButton: (config: { text: string; variant: string }) => { element: HTMLButtonElement };
+      };
+    }).api;
+    const colour = (element: Element): string => getComputedStyle(element).color;
+    const factory = createBottomAppBar();
+    const host = document.createElement("m-bottom-app-bar");
+    document.body.append(factory.element, host);
+
+    const buttons: Array<{ kind: string; variant: string; button: HTMLElement; expected: string }> = [];
+    const add = (variant: string, create: () => HTMLElement, expected: string) => {
+      const inFactory = create();
+      const inElement = create();
+      factory.addAction(inFactory);
+      host.append(inElement);
+      buttons.push(
+        { kind: "factory", variant, button: inFactory, expected },
+        { kind: "element", variant, button: inElement, expected },
+      );
+    };
+    for (const variant of ["filled", "tonal", "elevated", "outlined", "text"]) {
+      const create = () => createButton({ text: variant, variant }).element;
+      const outside = create();
+      document.body.append(outside);
+      add(variant, create, colour(outside));
+      outside.remove();
+    }
+    // A bare button still takes the colour of the bar.
+    add("bare", () => document.createElement("button"), colour(factory.element));
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    return buttons.map(({ kind, variant, button, expected }) => ({ kind, variant, color: colour(button), expected }));
+  });
+
+  for (const row of rows) {
+    assert.equal(row.color, row.expected, `${browserName} ${row.kind} ${row.variant}: ${row.color} !== ${row.expected}`);
+  }
+  console.log(`Passed bottom app bar button colours: ${rows.length} buttons in ${browserName}.`);
 });

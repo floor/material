@@ -1,5 +1,7 @@
 {
   "checks": [
+    "a11y-wrapper-opt-in:check",
+    "adapter-hydration-edits:check",
     "form-control-state:check",
     "form-reconnect:check",
     "heap-budgets:check",
@@ -15,6 +17,7 @@
     "text-field-required-asterisk:check",
     "text-field-submit-invalid:check",
     "text-field-suggestions:check",
+    "text-field-type-focus:check",
     "undefined-defaults:check",
     "upgrade-control-focus:check",
     "upgrade-text-state:check"

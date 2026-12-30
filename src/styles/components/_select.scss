@@ -12,8 +12,8 @@ $menu: "#{base.$prefix}-menu";
 .#{$component} {
     // The field is the text field's own variant rendering: filled (Expressive
     // filled), outlined (Expressive outlined), or baseline (the baseline filled
-    // field). This sheet adds only select mechanics and the popup rules; it
-    // does not restyle the field. No width of its own: unsized, a select is the
+    // field). This sheet adds select mechanics, popup rules and the outlined
+    // error hover layer. No width of its own: unsized, a select is the
     // text field's 280px, as <m-select> is; it took 100% of its container,
     // which the text field never did.
     position: relative;
@@ -39,6 +39,16 @@ $menu: "#{base.$prefix}-menu";
     .#{base.$prefix}-text-field__input {
         cursor: pointer;
         pointer-events: none; // Let clicks pass through to the container
+    }
+
+    // Material's outlined select error hover uses on-surface at 8%.
+    // Keep the layer on this select's input and respect the baseline opt-out.
+    &.#{$field}--outlined:not(.#{$field}--baseline) > .#{$field}__field {
+        > .#{$field}__input,
+        > .#{$field}__input-insets > .#{$field}__input {
+            --#{$field}-outlined-error-hover-layer: var(--#{$field}-outlined-hover-layer,
+                linear-gradient(#{t.alpha("on-surface", 0.08)}, #{t.alpha("on-surface", 0.08)}));
+        }
     }
 
     // Trailing icon (dropdown arrow)

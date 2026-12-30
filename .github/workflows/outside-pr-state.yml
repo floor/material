@@ -12,17 +12,30 @@ on:
   check_run:
     types: [completed]
   schedule:
-    - cron: "7,37 * * * *"
+    - cron: "*/10 * * * *"
+  push:
+    branches: [next]
 
 permissions:
   actions: read
+  checks: read
+  contents: read
   statuses: write
   issues: write
-  pull-requests: read
+  pull-requests: write
 
+# One running and one waiting reconcile. Intake keeps outside-pr-writes, so a
+# waiting intake delivery is not replaced by a state run. A state run greets
+# or moves only a pull request opened more than 20 minutes ago. An event the
+# job if skips uses its own group, so it never enters the shared one.
 concurrency:
-  group: outside-pr-state
-  queue: max
+  group: >-
+    ${{ github.repository == 'floor/material' &&
+      (github.event_name != 'issue_comment' || github.event.issue.pull_request) &&
+      (github.event_name != 'workflow_run' ||
+       github.event.workflow_run.event == 'pull_request' ||
+       github.event.workflow_run.event == 'pull_request_review') &&
+      'outside-pr-state' || format('outside-pr-state-skip-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
@@ -39,12 +52,14 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.5"
-      - name: Load the handler and lab parser at the default branch workflow revision
+      - name: Load the handler, shared greeting and lab parser at the default branch workflow revision
         run: |
-          for file in outside-pr-state release-on-merge main-ci-proof; do
+          for file in outside-pr-state outside-claims outside-thanks release-on-merge main-ci-proof; do
             curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/$file.ts" -o "$RUNNER_TEMP/$file.ts"
           done
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/outside-greeting.mjs" -o "$RUNNER_TEMP/outside-greeting.mjs"
       - name: Reconcile from repository data
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          OUTSIDE_COMMENTS: ${{ vars.OUTSIDE_COMMENTS }}
         run: bun "$RUNNER_TEMP/outside-pr-state.ts"
