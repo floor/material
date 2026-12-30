@@ -142,7 +142,7 @@ const spreadSource = (others: Props, own: ReadonlySet<string>): Props | (() => P
  */
 const toHost = (type: AttributeType, value: unknown): unknown => {
   const attribute = toAttribute(type, value);
-  return type === "boolean" && attribute !== undefined ? true : attribute;
+  return isServer && type === "boolean" && attribute !== undefined ? true : attribute;
 };
 
 /**
@@ -181,7 +181,7 @@ export const createComponent = <S, E extends HTMLElement>(
       // (`checked`) shares its name with the live property, so the browser
       // gets it as an attribute from the effect below instead.
       if (attribute.shadowed && !isServer) continue;
-      Object.defineProperty(host, attribute.name, {
+      Object.defineProperty(host, isServer ? attribute.name : `attr:${attribute.name}`, {
         enumerable: true,
         get: () => {
           const value = slotted.get(key)?.() ?? props[key];

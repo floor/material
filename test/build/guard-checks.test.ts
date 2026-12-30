@@ -1008,6 +1008,7 @@ describe("scripts/guard-checks.ts", () => {
     // A workflow entry uses the always-run reporter fixtures or falls back to
     // the core set and must already be named in the package.json list.
     const workflowHandling: Record<string, "reporter-fixtures" | "widen"> = {
+      "scripts/check-combined-stylesheet-pins.ts": "widen",
       "scripts/check-package-size.ts": "widen",
       "scripts/check-review-current.ts": "reporter-fixtures",
     };
