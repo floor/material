@@ -28,6 +28,7 @@ import { createElement } from "../../core/dom/create";
 import { createComponentConfig, createElementConfig } from "../../core/config/component";
 import { setHTML } from "../../core/dom/html";
 import { activeElementOf, createFocusTrap } from "../../core/dom/focus";
+import { isImeComposing } from "../../core/dom/ime";
 import { eventsFrom, onModalEscape, type EventsFrom } from "../../core/dom/layer";
 import { withAPI } from "./api";
 import { PREFIX } from "../../core/config";
@@ -269,6 +270,7 @@ export function createDatePickerShell<M extends string = "single">(
     if (event.key === "Escape") escapeHeld = false;
   };
   const onKey = (event: KeyboardEvent) => {
+    if (isImeComposing(event)) return;
     if (event.key === "Enter" && event.target === input && !modal) { event.preventDefault(); onInputChange(); return; }
     if (!opened) { if (event.key === "ArrowDown" && event.target === input) { event.preventDefault(); open(); } return; }
     dialog.removeAttribute("data-pointer");
