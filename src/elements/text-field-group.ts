@@ -39,7 +39,7 @@ const ERROR_CLASS = (): string => `${PREFIX}-text-field--error`;
 const FIELD_CLASS = (): string => `${PREFIX}-text-field`;
 const GROUP_CLASS = (): string => `${PREFIX}-text-field-group`;
 const ROWS_STYLE_ATTRIBUTE = "data-mtrl-rows";
-const rowsStyleNonces = new WeakMap<HTMLElement, string>();
+const serverRowsState = new WeakMap<HTMLElement, { hadRows: boolean; nonce: string }>();
 
 const cornerProp = (corner: Corner): string => `--${PREFIX}-text-field-corner-${corner}`;
 
@@ -239,8 +239,14 @@ const textFieldGroupSpec = {
   keep: {
     capture(root) {
       const host = shadowHost(root);
-      const style = root.querySelector<HTMLStyleElement>(`style[${ROWS_STYLE_ATTRIBUTE}]`);
-      if (host && style) rowsStyleNonces.set(host as HTMLElement, style.nonce || style.getAttribute("nonce") || "");
+      const rows = root.querySelector<HTMLStyleElement>(`style[${ROWS_STYLE_ATTRIBUTE}]`);
+      const sheet = rows ?? root.querySelector<HTMLElement>('style, link[rel="stylesheet"]');
+      if (host && sheet) {
+        serverRowsState.set(host as HTMLElement, {
+          hadRows: rows !== null,
+          nonce: sheet.nonce || sheet.getAttribute("nonce") || "",
+        });
+      }
       return null;
     },
   },
@@ -253,7 +259,7 @@ const textFieldGroupSpec = {
     const owned = new Map<HTMLElement, Map<Corner, OwnedCorner>>();
     const adoptServerCorners = (): void => {
       // A server rows sheet supplies joins without owning any inline corners.
-      if (rowsStyleNonces.has(host) || !host.hasAttribute(RENDERED_HOST_ATTRIBUTE)) return;
+      if (serverRowsState.get(host)?.hadRows || !host.hasAttribute(RENDERED_HOST_ATTRIBUTE)) return;
       const fieldTag = fieldTagForHost(host);
       const inner = INNER_CORNER();
       for (const child of directElementChildren(host)) {
@@ -356,7 +362,7 @@ const textFieldGroupSpec = {
       if (!rowsStyle) {
         rowsStyle = document.createElement("style");
         rowsStyle.setAttribute(ROWS_STYLE_ATTRIBUTE, "");
-        const nonce = rowsStyleNonces.get(host);
+        const nonce = serverRowsState.get(host)?.nonce;
         if (nonce) {
           rowsStyle.nonce = nonce;
           rowsStyle.setAttribute("nonce", nonce);

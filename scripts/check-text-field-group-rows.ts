@@ -22,6 +22,7 @@ import * as sass from "sass";
 import { launchChromium } from "./browser-profile";
 import { settle } from "./browser-settle";
 import { baseStyles, componentStyles } from "./style-manifest";
+import type { TextFieldElement, TextFieldSpec } from "../src/elements/text-field";
 
 const root = resolve(import.meta.dir, "..");
 const compile = (...entries: string[]): string => sass.compileString(
@@ -846,7 +847,7 @@ const groupProps = { rows: "1,2", "aria-label": "Card" };
 const fieldsMarkup = labels.map((label) => `<m-text-field label="${label}"></m-text-field>`).join("");
 
 const bundleEntry = async (
-  name: string, source: string, target: "browser" | "bun", plugins: Bun.BunPlugin[] = [], dir = tmp,
+  name: string, source: string, target: "browser" | "bun" = "browser", plugins: Bun.BunPlugin[] = [], dir = tmp,
 ): Promise<string> => {
   const file = join(dir, `${name}.ts`);
   writeFileSync(file, source);
@@ -893,12 +894,23 @@ window.__hydrateReady = true;
 hydrateClients.set("direct", directClientCode);
 hydrateClients.set("direct-csp", directClientCode);
 
+const cspRecoveries = ["remove-before", "remove-after", "add-rows"] as const;
+for (const recovery of cspRecoveries) {
+  const ordinary = recovery === "add-rows";
+  const props = ordinary ? { "aria-label": "Card" } : groupProps;
+  const fields = ordinary ? fieldsMarkup : `${fieldsMarkup}<m-text-field label="Extra"></m-text-field>`;
+  const markup = renderElement("m-text-field-group", props, fields, { nonce: "rows-nonce" });
+  const app = `csp-rows-${recovery}`;
+  cspApps.add(app);
+  hydratePages.set(app, shell(`<div id="root">${markup}</div>`, "", "rows-nonce"));
+}
+
 // React.
 await import("../src/ssr/react");
 const React = await import("react");
 const { renderToString: renderReact } = await import("react-dom/server");
 const { createComponent: createReact } = await import("../src/react/create");
-const ReactField = createReact(textFieldElement.spec, textFieldElement.define, "TextField");
+const ReactField = createReact<TextFieldSpec, TextFieldElement>(textFieldElement.spec, textFieldElement.define, "TextField");
 const ReactGroup = createReact(textFieldGroupElement.spec, textFieldGroupElement.define, "TextFieldGroup");
 const reactMarkup = renderReact(React.createElement(ReactGroup, groupProps,
   ...labels.map((label) => React.createElement(ReactField, { key: label, label }))));
@@ -1058,7 +1070,7 @@ interface HydratedMeasure {
   wrappers: number;
   hostRows: string | null;
   hostLabel: string | null;
-  authored: Array<{ slot: string | null; style: string | null; className: string; label: string | null }>;
+  authored: Array<{ slot: string | null; style: string | null; hasInlineStyle: boolean; className: string; label: string | null }>;
 }
 
 const measureHydrated = async (page: Page): Promise<HydratedMeasure> =>
@@ -1100,13 +1112,14 @@ const measureHydrated = async (page: Page): Promise<HydratedMeasure> =>
       authored: fields.map((field) => ({
         slot: field.getAttribute("slot"),
         style: field.getAttribute("style"),
+        hasInlineStyle: field.style.length > 0,
         className: field.className,
         label: field.getAttribute("label"),
       })),
     };
   });
 
-const checkHydrated = (label: string, m: HydratedMeasure, rows: readonly number[], dir: "ltr" | "rtl"): void => {
+const checkHydrated = (label: string, m: HydratedMeasure, rows: readonly number[], dir: "ltr" | "rtl", allowBlockedServerStyle = false): void => {
   check(m.fields.length === rows.reduce((a, b) => a + b, 0), `${label}: measured ${m.fields.length} fields with shadow roots`);
   if (m.fields.length !== rows.reduce((a, b) => a + b, 0)) return;
   const expected = expectedGeometry(m.container, [...rows], dir);
@@ -1133,7 +1146,8 @@ const checkHydrated = (label: string, m: HydratedMeasure, rows: readonly number[
   check(m.wrappers === 0, `${label}: row wrapper present`);
   check(m.hostRows === "1,2" && m.hostLabel === "Card", `${label}: host rows/label ${m.hostRows}/${m.hostLabel}`);
   m.authored.forEach((field, i) => {
-    check(field.slot === null && field.style === null, `${label} field ${i}: attributes written slot=${field.slot} style=${field.style}`);
+    const styleCleared = allowBlockedServerStyle ? !field.hasInlineStyle : field.style === null;
+    check(field.slot === null && styleCleared, `${label} field ${i}: attributes written slot=${field.slot} style=${field.style}`);
     check(field.className === "", `${label} field ${i}: class written ${field.className}`);
     check(field.label === labels[i], `${label} field ${i}: label ${field.label}`);
   });
@@ -1189,6 +1203,37 @@ const hydrateApp = async (engine: string, context: BrowserContext, app: string):
   }
 };
 
+const checkCspRecovery = async (engine: string, context: BrowserContext, recovery: typeof cspRecoveries[number]): Promise<void> => {
+  const page = await context.newPage();
+  const label = `${engine} CSP rows ${recovery}`;
+  try {
+    await page.goto(`${server.url.href}hydrate/csp-rows-${recovery}`);
+    const before = await measureHydrated(page);
+    check(!before.stylePresent, `${label}: server should have no rows sheet`);
+    await page.evaluate(async (mode) => {
+      const group = document.querySelector("m-text-field-group")!;
+      const violations: string[] = [];
+      Object.assign(window, { __cspViolations: violations });
+      document.addEventListener("securitypolicyviolation", event => violations.push(event.effectiveDirective));
+      if (mode === "remove-before") group.lastElementChild!.remove();
+      const entry = "/hydrate/direct-csp.js";
+      await import(entry);
+      if (mode === "remove-after") group.lastElementChild!.remove();
+      if (mode === "add-rows") group.setAttribute("rows", "1,2");
+    }, recovery);
+    await settle(page);
+    const after = await measureHydrated(page);
+    // The policy can leave the server attribute in HTML while rejecting it in the CSSOM.
+    checkHydrated(label, after, [1, 2], "ltr", recovery === "remove-before");
+    check(after.styleNonce === "rows-nonce", `${label}: recovered rows nonce ${JSON.stringify(after.styleNonce)}`);
+    const violations = await page.evaluate(() => (window as unknown as { __cspViolations: string[] }).__cspViolations);
+    check(!violations.some(directive => directive === "style-src-elem" || directive === "style-src"),
+      `${label}: CSP style violations ${JSON.stringify(violations)}`);
+  } finally {
+    await page.close();
+  }
+};
+
 try {
   rmSync(tmp, { recursive: true, force: true });
 } catch {
@@ -1215,6 +1260,7 @@ try {
         for (const app of ["direct", "direct-csp", "react", "vue", "solid", "svelte"]) {
           await hydrateApp(engine, context, app);
         }
+        for (const recovery of cspRecoveries) await checkCspRecovery(engine, context, recovery);
       } finally {
         if (context !== browser) await context.close();
       }

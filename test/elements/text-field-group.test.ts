@@ -881,7 +881,7 @@ describe("<m-text-field-group> second round review cases: CSP nonce and late-fit
       field.setAttribute("label", label);
       return field;
     });
-    const corner = "--mtrl-text-field-corner-es";
+    const corner = "--mtrl-text-field-corner-ss";
     const inner = "var(--mtrl-sys-shape-corner-extra-small, 4px)";
     fields[0]!.style.setProperty(corner, inner);
     group.append(...fields);
