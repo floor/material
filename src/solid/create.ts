@@ -177,10 +177,8 @@ export const createComponent = <S, E extends HTMLElement>(
     // Every host attribute is a getter, so Solid keeps it reactive.
     const host: Props = {};
     for (const [key, attribute] of attributes) {
-      // Solid writes a key the element has as a property; a shadowed attribute
-      // (`checked`) shares its name with the live property, so the browser
-      // gets it as an attribute from the effect below instead.
-      if (attribute.shadowed && !isServer) continue;
+      // The client applies these through writeDefaults, including explicit false.
+      if ((attribute.shadowed || attribute.configuredBoolean) && !isServer) continue;
       Object.defineProperty(host, attribute.name, {
         enumerable: true,
         get: () => {

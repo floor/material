@@ -143,10 +143,9 @@ export const createComponent = <S, E extends HTMLElement>(
         if (typeof value === "function") handlers[event] = value as (event: Event) => void;
       } else if (properties.has(key)) {
         live[key] = value;
-      } else if (attribute?.shadowed) {
-        // React 19 assigns a prop to a same-named element property in the
-        // browser, which here is the live state (`checked`), not the default.
-        // The server renders the attribute; the browser writes it below.
+      } else if (attribute?.shadowed || attribute?.configuredBoolean) {
+        // Keep the server markup, but let writeDefaults distinguish an omitted
+        // prop from false and keep default attributes separate from live state.
         if (!isBrowser) host[attribute.name] = toAttribute(attribute.type, value);
       } else if (attribute) {
         host[attribute.name] = toAttribute(attribute.type, value);

@@ -91,6 +91,17 @@ describe("an attribute removed at runtime", () => {
   test("a rail that starts expanded by default still collapses", () => {
     setGlobalDefaults({ "navigation-rail": { expanded: true } });
     expect(both("navigation-rail", "expanded", "", host => host.component.isExpanded!())).toEqual([true, false]);
+    const reflected = mount("navigation-rail", { expanded: "" });
+    reflected.removeAttribute("expanded");
+    expect(Reflect.get(reflected, "expanded")).toBe(false);
+    expect(reflected.component.isExpanded!()).toBe(false);
+
+    const defaulted = mount("navigation-rail");
+    expect(Reflect.get(defaulted, "expanded")).toBe(true);
+    defaulted.component.collapse!();
+    expect(defaulted.hasAttribute("expanded")).toBe(false);
+    expect(Reflect.get(defaulted, "expanded")).toBe(false);
+    expect(defaulted.component.isExpanded!()).toBe(false);
   });
 
   test("falsy values are defaults too", () => {

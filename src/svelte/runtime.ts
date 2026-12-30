@@ -110,6 +110,8 @@ export interface Adapter {
   tag: string;
   /** What to spread on the element. `shadow` is the server template, or "". */
   attributes: (props: Record<string, unknown>, live: Record<string, unknown>, shadow?: string) => Record<string, unknown>;
+  /** Reads the reflected defaults in the action's reactive context. */
+  actionProps: (props: Record<string, unknown>) => Record<string, unknown>;
   /** The named snippets, each with the slot it renders into (`headerAction` → `header-action`). */
   snippets: (props: Record<string, unknown>) => Array<[slot: string, snippet: Snippet]>;
   action: Action<HTMLElement, Binding>;
@@ -123,6 +125,13 @@ export interface Adapter {
 export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) => string, ownEventsOnly = false): Adapter => {
   const described = describe(spec);
   const { attributes, properties, events, form } = described;
+  const booleanProps = [...attributes].filter(([, attribute]) => attribute.configuredBoolean).map(([key]) => key);
+  const actionProps = (props: Record<string, unknown>): Record<string, unknown> => {
+    // The rest-props proxy itself is stable. Read the keys the client attribute
+    // spread omits so the action runs again when one of them changes.
+    for (const key of booleanProps) void props[key];
+    return props;
+  };
   // A named snippet is a function prop named after a slot the element
   // declares (`headerAction` for `header-action`); any other function, a
   // handler or a spread callback, is not rendered.
@@ -136,10 +145,8 @@ export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) =
       if (key.startsWith("on") && events.includes(key.slice(2))) continue; // the action listens
       if (isSnippet(key, value)) continue; // rendered into its slot
       if (attribute) {
-        // Svelte writes a key the element has as a property; a shadowed
-        // attribute (`checked`) shares its name with the live property, so
-        // the browser gets it as an attribute from the action instead.
-        if (attribute.shadowed && isBrowser) continue;
+        // The client applies these through writeDefaults, including explicit false.
+        if ((attribute.shadowed || attribute.configuredBoolean) && isBrowser) continue;
         result[attribute.name] = toAttribute(attribute.type, value);
       } else if (key !== "name" || form) {
         result[key] = value;
@@ -219,7 +226,7 @@ export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) =
     };
   };
 
-  return { tag: `${getPrefix()}-${spec.name}`, attributes: hostAttributes, snippets, action };
+  return { tag: `${getPrefix()}-${spec.name}`, attributes: hostAttributes, actionProps, snippets, action };
 };
 
 /** The runtime of the Svelte component for a declaration child; its parent registers the tag. */
