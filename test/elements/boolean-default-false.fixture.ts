@@ -14,6 +14,7 @@ const restore = installGlobals({
   document: w.document,
   HTMLElement: w.HTMLElement,
   Element: w.Element,
+  SVGElement: w.SVGElement,
   Node: w.Node,
   Event: w.Event,
   CustomEvent: w.CustomEvent,
@@ -29,7 +30,10 @@ const { checkboxElement, defineCheckbox } = await import("../../src/elements/che
 const { registerStyles } = await import("../../src/elements/styles");
 const { createComponent } = await import("../../src/react/create");
 const { act, createElement } = await import("react");
-const { createRoot } = await import("react-dom/client");
+const { createRoot, hydrateRoot } = await import("react-dom/client");
+const { createApp, h, nextTick, ref } = await import("vue");
+const { createComponent: vueComponent } = await import("../../src/vue/create");
+const { configure } = await import("../../src/elements/adapter");
 
 registerStyles({ ripple: "", progress: "", button: "", checkbox: "" });
 defineButton();
@@ -47,7 +51,12 @@ const cases = [
   {
     label: "button.toggle",
     create: () => document.createElement("m-button"),
+    name: "button",
+    define: defineButton,
+    rebuildAttribute: "icon-position",
+    rebuildValue: "end",
     adapter: createComponent(buttonElement.spec, defineButton, "Button"),
+    vue: vueComponent(buttonElement.spec, defineButton, "Button"),
     property: "toggle",
     setDefault: () => setComponentDefaults("button", { toggle: true }),
     readBehavior: (host: HTMLElement) => host.shadowRoot!.querySelector("button")!.hasAttribute("aria-pressed"),
@@ -55,7 +64,12 @@ const cases = [
   {
     label: "checkbox.disabled",
     create: () => document.createElement("m-checkbox"),
+    name: "checkbox",
+    define: defineCheckbox,
+    rebuildAttribute: "label-position",
+    rebuildValue: "left",
     adapter: createComponent(checkboxElement.spec, defineCheckbox, "Checkbox"),
+    vue: vueComponent(checkboxElement.spec, defineCheckbox, "Checkbox"),
     property: "disabled",
     setDefault: () => setComponentDefaults("checkbox", { disabled: true }),
     readBehavior: (host: HTMLElement) => host.shadowRoot!.querySelector("input")!.disabled,
@@ -69,6 +83,7 @@ for (const fixture of cases) {
       const control = fixture.create();
       mount.append(control);
       expect(fixture.readBehavior(control)).toBe(true);
+      expect(Reflect.get(control, fixture.property)).toBe(true);
       expect(control.hasAttribute(fixture.property)).toBe(false);
 
       const host = fixture.create();
@@ -98,8 +113,114 @@ for (const fixture of cases) {
       expect(host.hasAttribute(fixture.property)).toBe(false);
       expect(Reflect.get(host, fixture.property)).toBe(false);
       expect(fixture.readBehavior(host)).toBe(false);
+
+      await act(() => root.render(createElement(fixture.adapter, { key: "false" })));
+      expect(mount.firstElementChild).toBe(host);
+      expect(host.hasAttribute(fixture.property)).toBe(false);
+      expect(Reflect.get(host, fixture.property)).toBe(true);
+      expect(fixture.readBehavior(host)).toBe(true);
     } finally {
       await act(() => root.unmount());
     }
   });
+
+  test(`${fixture.label}: Vue distinguishes an omitted prop from explicit false`, async () => {
+    fixture.setDefault();
+    const value = ref<boolean | undefined>(undefined);
+    const app = createApp({ render: () => h(fixture.vue, { [fixture.property]: value.value }) });
+    app.mount(mount);
+    try {
+      const host = mount.firstElementChild as HTMLElement;
+      expect(host.hasAttribute(fixture.property)).toBe(false);
+      expect(fixture.readBehavior(host)).toBe(true);
+
+      value.value = false;
+      await nextTick();
+      expect(host.hasAttribute(fixture.property)).toBe(false);
+      expect(Reflect.get(host, fixture.property)).toBe(false);
+      expect(fixture.readBehavior(host)).toBe(false);
+
+      value.value = undefined;
+      await nextTick();
+      expect(host.hasAttribute(fixture.property)).toBe(false);
+      expect(Reflect.get(host, fixture.property)).toBe(true);
+      expect(fixture.readBehavior(host)).toBe(true);
+    } finally {
+      app.unmount();
+    }
+  });
+
+  test(`${fixture.label}: an own false property survives upgrade and rebuild`, () => {
+    fixture.setDefault();
+    const prefix = "before-upgrade";
+    const host = document.createElement(`${prefix}-${fixture.name}`);
+    Reflect.set(host, fixture.property, false);
+    mount.append(host);
+    fixture.define({ prefix });
+    expect(Object.hasOwn(host, fixture.property)).toBe(false);
+    expect(host.hasAttribute(fixture.property)).toBe(false);
+    expect(fixture.readBehavior(host)).toBe(false);
+
+    const root = host.shadowRoot!.querySelector("button,input");
+    host.setAttribute(fixture.rebuildAttribute, fixture.rebuildValue);
+    expect(host.shadowRoot!.querySelector("button,input") === root).toBe(false);
+    expect(fixture.readBehavior(host)).toBe(false);
+    Reflect.set(host, fixture.property, undefined);
+    expect(Reflect.get(host, fixture.property)).toBe(true);
+    expect(fixture.readBehavior(host)).toBe(true);
+  });
+
+  test(`${fixture.label}: React hydrates explicit false on the existing server host`, async () => {
+    fixture.setDefault();
+    const prefix = "false-hydration";
+    const name = `${prefix}-${fixture.name}`;
+    configure({ prefix });
+    mount.innerHTML = `<${name} data-mtrl-ssr></${name}>`;
+    const host = mount.firstElementChild as HTMLElement;
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    try {
+      await act(() => {
+        root = hydrateRoot(mount, createElement(fixture.adapter, { [fixture.property]: false }));
+      });
+      expect(mount.firstElementChild).toBe(host);
+      expect(host.hasAttribute(fixture.property)).toBe(false);
+      expect(Reflect.get(host, fixture.property)).toBe(false);
+      expect(fixture.readBehavior(host)).toBe(false);
+    } finally {
+      if (root) await act(() => root?.unmount());
+      configure({});
+    }
+  });
+
+  test(`${fixture.label}: HTML boolean removal remains off and clearing the property restores defaults`, () => {
+    fixture.setDefault();
+    const host = fixture.create();
+    host.setAttribute(fixture.property, "false");
+    mount.append(host);
+    expect(fixture.readBehavior(host)).toBe(true);
+    host.removeAttribute(fixture.property);
+    expect(Reflect.get(host, fixture.property)).toBe(false);
+    expect(fixture.readBehavior(host)).toBe(false);
+    Reflect.set(host, fixture.property, undefined);
+    expect(Reflect.get(host, fixture.property)).toBe(true);
+    expect(fixture.readBehavior(host)).toBe(true);
+
+    Reflect.set(host, fixture.property, true);
+    Reflect.set(host, fixture.property, undefined);
+    expect(host.hasAttribute(fixture.property)).toBe(false);
+    expect(Reflect.get(host, fixture.property)).toBe(true);
+    expect(fixture.readBehavior(host)).toBe(true);
+  });
 }
+
+test("form reset clears a reflected false override", () => {
+  setComponentDefaults("checkbox", { disabled: true });
+  const host = document.createElement("m-checkbox");
+  mount.append(host);
+  host.disabled = false;
+  expect(host.component!.input.disabled).toBe(false);
+  Reflect.get(host, "formResetCallback").call(host);
+  expect(host.hasAttribute("disabled")).toBe(false);
+  expect(host.disabled).toBe(true);
+  expect(host.component!.input.disabled).toBe(true);
+});

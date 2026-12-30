@@ -12,6 +12,7 @@ import {
   DEFAULT_PREFIX,
   finishHydration,
   hydrationEdits,
+  isConfiguredBoolean,
   type AttributeType,
   type DefineOptions,
   type ElementAttributes,
@@ -33,7 +34,7 @@ export interface ComponentSpec {
    * can match it; not part of the public API and may change without notice.
    */
   marker?: string;
-  attributes?: Record<string, { type: AttributeType }>;
+  attributes?: Record<string, { type: AttributeType; config?: string; global?: boolean }>;
   properties?: Record<string, unknown>;
   events?: Record<string, unknown>;
   slot?: { attribute: string };
@@ -95,6 +96,7 @@ export interface AttributeProp {
   type: AttributeType;
   /** A live property of the same name exists; this prop is its `default*`. */
   shadowed: boolean;
+  configuredBoolean?: boolean;
 }
 
 /** A spec, read once into the maps an adapter needs. */
@@ -120,7 +122,12 @@ export const describe = (spec: ComponentSpec): Described => {
   for (const [name, attribute] of Object.entries(spec.attributes ?? {})) {
     const key = camel(name);
     const shadowed = properties.includes(key);
-    attributes.set(shadowed ? `default${pascal(key)}` : key, { name, type: attribute.type, shadowed });
+    attributes.set(shadowed ? `default${pascal(key)}` : key, {
+      name,
+      type: attribute.type,
+      shadowed,
+      configuredBoolean: !shadowed && isConfiguredBoolean(attribute),
+    });
   }
   if (spec.slot) attributes.set(spec.slot.attribute, { name: spec.slot.attribute, type: "string", shadowed: false });
   const shadowedBy = new Map<string, AttributeProp>();
@@ -136,16 +143,32 @@ export const describe = (spec: ComponentSpec): Described => {
   };
 };
 
+const writtenBooleans = new WeakMap<HTMLElement, Set<string>>();
+
 /**
- * Writes the attributes live properties shadow (`defaultChecked` → the
- * `checked` attribute) on the element. Frameworks would assign a same-named
- * prop to the live property, so every adapter writes these itself in the
- * browser. A prop that is not given leaves the attribute alone.
+ * Applies defaults on the host. A shadowed attribute (such as defaultChecked)
+ * is written as markup. A configured presence boolean is written as a property
+ * so explicit false survives without an attribute. An omitted prop leaves
+ * server markup alone unless it clears an earlier reflected prop.
  */
 export const writeDefaults = (element: HTMLElement, described: Described, read: (prop: string) => unknown): void => {
   for (const [key, attribute] of described.attributes) {
-    if (!attribute.shadowed) continue;
+    if (!attribute.shadowed && !attribute.configuredBoolean) continue;
     const raw = read(key);
+    if (attribute.configuredBoolean) {
+      let written = writtenBooleans.get(element);
+      const target = element as unknown as Record<string, unknown>;
+      if (raw != null) {
+        if (!written) writtenBooleans.set(element, (written = new Set()));
+        written.add(key);
+        target[key] = raw !== false && raw !== "false";
+      } else if (raw === null || written?.has(key)) {
+        written?.delete(key);
+        if (written?.size === 0) writtenBooleans.delete(element);
+        target[key] = undefined;
+      }
+      continue;
+    }
     if (raw === undefined) continue;
     const value = toAttribute(attribute.type, raw);
     if (value === undefined) element.removeAttribute(attribute.name);

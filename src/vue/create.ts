@@ -197,10 +197,8 @@ export const createComponent = <S, E extends HTMLElement>(
         const result: Record<string, unknown> = { ref: element };
         for (const [key, attribute] of attributes) {
           const value = toAttribute(attribute.type, props[key]);
-          // Vue writes a key the element has as a property; a shadowed
-          // attribute (`checked`) shares its name with the live property, so
-          // the browser gets it as an attribute below instead.
-          if (attribute.shadowed && isBrowser) continue;
+          // The client applies these through writeDefaults, including explicit false.
+          if ((attribute.shadowed || attribute.configuredBoolean) && isBrowser) continue;
           // Vue turns an absent prop into false when the element exposes a
           // boolean property. Force an attribute write so undefined removes it.
           const name = isBrowser && attribute.type === "boolean-value" ? `^${attribute.name}` : attribute.name;

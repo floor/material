@@ -160,7 +160,7 @@ const navigationRailSpec = {
     // `expanded` reflects the state the menu button changes, before the
     // element dispatches `expand` or `collapse`, so a listener reads it.
     // Setting it back to the same value is a no-op for the factory.
-    const reflect = (): void => void host.toggleAttribute("expanded", rail.isExpanded());
+    const reflect = (): void => { (host as NavigationRailElement).expanded = rail.isExpanded(); };
     rail.on("expand", reflect);
     rail.on("collapse", reflect);
     return rail;
