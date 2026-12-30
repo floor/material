@@ -22,9 +22,6 @@ export interface Api {
   log: Log;
   activationModels: Array<string | null | undefined>;
   releaseBindings: () => void;
-  acceptDeferred: () => void;
-  acceptSlider: () => void;
-  deferredUpdates: string[];
   sliderUpdates: number[];
   activationUpdates: unknown[];
   detachedChecked: () => boolean | undefined;
@@ -58,12 +55,12 @@ export const App = defineComponent(() => {
   const action = ref<string | null | undefined>(null);
   const namedAction = ref<string | null>(null);
   const deferred = ref("old");
-  let deferredValue = deferred.value;
   const deferredStatus = ref("idle");
   const deferredSearch = ref("init");
   const deferredSearchStatus = ref("idle");
   const deferredSlider = ref(40);
   const deferredSliderStatus = ref("idle");
+  const sliderReleases = ref(0);
   const resetSlider = ref(40);
   const resetCount = ref(0);
   const saving = ref(false);
@@ -72,6 +69,7 @@ export const App = defineComponent(() => {
   const selected = ref(["a"]);
   const row = ref(1);
   const rowChoice = ref(0);
+  const rowChanges = ref(0);
   const showTransient = ref(true);
   const transientChecked = ref(false);
   let detached: (HTMLElement & { checked: boolean }) | undefined;
@@ -88,10 +86,7 @@ export const App = defineComponent(() => {
   const api: Api = {
     log: [], activationModels: [], modelLog: [], releaseBindings: () => { releaseBindings = true; }, submits: 0, model, extra, order, show, progress, switchRef,
     activationUpdates: [],
-    deferredUpdates: [],
     sliderUpdates: [],
-    acceptDeferred: () => { deferred.value = deferredValue; },
-    acceptSlider: () => { deferredSlider.value = api.sliderUpdates.at(-1)!; },
     detachedChecked: () => detached?.checked,
     setDialog: (v: boolean) => void (dialog.value = v),
     setRail: (v: boolean) => void (rail.value = v),
@@ -192,13 +187,8 @@ export const App = defineComponent(() => {
       h("output", { id: "named-action-value" }, String(namedAction.value)),
       h(MTextField, {
         label: "Deferred input",
-        ariaLabel: deferredStatus.value === "idle" ? "Deferred input" : `Editing input ${api.deferredUpdates.length}`,
         modelValue: deferred.value,
-        "onUpdate:modelValue": (value: string) => {
-          api.deferredUpdates.push(value);
-          deferredValue = value;
-          deferredStatus.value = api.deferredUpdates.length === 1 ? "loading" : "typing";
-        },
+        "onUpdate:modelValue": () => { deferredStatus.value = "loading"; },
       }),
       h("output", { id: "deferred-model" }, deferred.value),
       h("output", { id: "deferred-status" }, deferredStatus.value),
@@ -216,10 +206,11 @@ export const App = defineComponent(() => {
         min: 0,
         max: 100,
         step: 10,
-        ariaLabel: deferredSliderStatus.value === "idle" ? "Deferred slider" : `Editing slider ${api.sliderUpdates.at(-1)}`,
+        ariaLabel: `Deferred slider ${sliderReleases.value}`,
         modelValue: deferredSlider.value,
         "onUpdate:modelValue": (value: number) => { api.sliderUpdates.push(value); },
         onInput: () => { deferredSliderStatus.value = api.sliderUpdates.length === 1 ? "loading" : "moving"; },
+        onChange: () => { sliderReleases.value++; },
       }),
       h("output", { id: "deferred-slider-model" }, String(deferredSlider.value)),
       h("output", { id: "deferred-slider-status" }, deferredSliderStatus.value),
@@ -247,9 +238,11 @@ export const App = defineComponent(() => {
         defaultValues: "1,2,3",
         modelValue: row.value,
         "onUpdate:modelValue": (value: string | number) => { row.value = Number(value); },
-        onChange: () => { rowChoice.value = row.value; row.value = 1; },
+        onChange: () => { rowChanges.value++; rowChoice.value = row.value; row.value = 1; },
       }),
       h("output", { id: "row-choice" }, String(rowChoice.value)),
+      h("output", { id: "row-model" }, String(row.value)),
+      h("output", { id: "row-changes" }, String(rowChanges.value)),
       h(MCheckbox, {
         modelValue: false,
         disabled: saving.value,

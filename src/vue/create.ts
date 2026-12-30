@@ -210,18 +210,11 @@ export const createComponent = <S, E extends HTMLElement>(
         return result;
       };
 
-      let previousProp: unknown;
-      let editing = false;
-      const sync = (edited?: readonly string[] | null, initial = false): void => {
+      const sync = (edited?: readonly string[] | null): void => {
         const el = element.value;
         if (!el) return;
         writeDefaults(el, described, (key) => props[key]);
-        const prop = model && live(model);
-        // Only text entry and unfinished input can outlive an unrelated render.
-        const keepEdit = !initial && (textEntry || editing) && sameModelValue(previousProp, prop);
-        previousProp = prop;
-        const read = isTextField ? excludingEdits(live, edited) : live;
-        writeLive(el, described, (key) => key === model && keepEdit ? undefined : read(key));
+        writeLive(el, described, isTextField ? excludingEdits(live, edited) : live);
         if (model) published = (el as unknown as Record<string, unknown>)[model];
       };
 
@@ -242,14 +235,13 @@ export const createComponent = <S, E extends HTMLElement>(
         const { type } = event;
         const was = pending;
         const vnode = instance.vnode;
-        editing = type === "input";
         publishModel(target);
         emit(type, event);
         publishModel(target);
         // A change can finish an input batch without changing its value again.
-        if (pending && !textEntry && !editing && instance.vnode.props?.[toHandlerKey(type)]) pending = 2;
+        if (pending && !textEntry && type !== "input" && instance.vnode.props?.[toHandlerKey(type)]) pending = 2;
         // The event handler itself may be the first to schedule a parent render.
-        if (!was && pending) {
+        if (model && !was && pending) {
           void nextTick(() => {
             const mode = pending;
             pending = 0;
@@ -277,10 +269,10 @@ export const createComponent = <S, E extends HTMLElement>(
       onMounted(() => {
         const el = element.value;
         if (!el) return;
-        sync(editedProperties(el, false), true);
+        sync(editedProperties(el, false));
         define({ prefix: getPrefix() });
         const edited = editedProperties(el);
-        sync(edited, true);
+        sync(edited);
         // Vue adopts a pre-hydration text edit into v-model. Checkbox and
         // select keep Vue's normal initial model write.
         const v = live("value");
