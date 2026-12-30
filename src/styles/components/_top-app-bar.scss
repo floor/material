@@ -125,19 +125,42 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
     }
   }
 
-  // Center-aligned top app bar
-  &--center {
-    .#{$component}__headline {
-      position: absolute;
-      inset-inline: 0;
-      inline-size: max-content;
+  // Small app bar with a centred title. Equal side columns keep the text on the
+  // bar's centre; once it no longer fits there, it moves and shrinks between
+  // the two sides instead of running over their controls. The flexible bars
+  // below replace this grid with their own.
+  &[data-title-center] {
+    $columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+    display: grid;
+    grid-template-columns: $columns;
+
+    .#{$component}__leading { grid-area: 1 / 1; justify-self: start; }
+    .#{$component}__trailing { grid-area: 1 / 3; justify-self: end; }
+    .#{$component}__headline { grid-area: 1 / 2; }
+    .#{$component}__subtitle { grid-area: 2 / 2; }
+
+    .#{$component}__headline,
+    .#{$component}__subtitle {
+      justify-self: center;
       max-inline-size: 100%;
-      margin-inline: auto;
-      text-align: center;
-      flex: 0;
+    }
+
+    &:has(> .#{$component}__subtitle:not([hidden])) {
+      grid-template-columns: $columns;
+      align-content: center;
+
+      .#{$component}__leading,
+      .#{$component}__trailing { grid-row: 1 / 3; }
     }
   }
-  
+
+  &--center .#{$component}__subtitle {
+    @include m.typography('label-medium');
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   // Medium top app bar - 112dp height
   &--medium {
     height: 112px;
