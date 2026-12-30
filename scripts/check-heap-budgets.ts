@@ -6,9 +6,9 @@
 // Split heap gate rule:
 // - JS data (objects, closures, contexts, arrays, Set/Map/WeakMap backing,
 //   strings — everything non-native except code and metadata) keeps the
-//   written gates: live idle ceilings, factory sub-idle <= +160 B, zero
-//   surviving element hosts, per-event steady-state caps, and repeated-cycle
-//   r2 - r1 JS data <= 4,096 B.
+//   written gates: live idle ceilings, factory sub-idle <= +160 B of JS data
+//   plus code, zero surviving element hosts, per-event steady-state caps, and
+//   repeated-cycle r2 - r1 JS data <= 4,096 B.
 // - Code + metadata (V8 InstructionStream, BytecodeArray, FeedbackVector,
 //   TrustedByteArray, ScopeInfo, constant pool) is measured separately against
 //   its bounded allowance (16 KiB default over base at peaks and 1k -> 10k
@@ -24,6 +24,9 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { batchCodeGate, secondLowestLateIncrement } from "./heap-batch-statistic";
+import {
+  FACTORY_SUB_DELTA_MAX_B, factorySubIdleDelta, factorySubIdleOverLimit, splitHeapBytes,
+} from "./heap-subidle";
 import { mkdir } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import type { CDPSession, Page } from "playwright";
@@ -172,7 +175,6 @@ const COMPONENT_BUDGETS: readonly ComponentBudget[] = [
   },
 ];
 
-const FACTORY_SUB_DELTA_MAX_B = 160;
 const BATCH_DATA_MAX_B = 4096;
 // 1k -> 10k batch code+metadata allowance (16 KiB single-revision tier-up
 // baseline + 16 KiB default allowance over base). The late 10k -> 50k gate
@@ -602,6 +604,7 @@ const ceilingEdits: { id: string; kind: "factory" | "element"; ceiling: number }
 try {
   console.log(`[ceiling] noisy until the cause is known: ${NOISY_IDLE_ROWS.map((row) => `${row.id} ${row.kind}`).join(", ")}`);
   console.log(`[ceiling] ${CEILING_BLIND_SPOT}`);
+  console.log("[sub-idle] factory sub-idle is subscribed minus idle, JS data plus code");
   // Part 1: Five components (idle live B/inst, factory subscription delta,
   // zero surviving element hosts, and repeated-cycle round2 - round1).
   for (const spec of COMPONENT_BUDGETS) {
@@ -611,7 +614,8 @@ try {
     const warmup = heapWarmupCount(n, smoke);
 
     const facIdleLive: number[] = [];
-    const facSubLive: number[] = [];
+    const facIdleSplit: number[] = [];
+    const facSubSplit: number[] = [];
     const elIdleLive: number[] = [];
     const facR2R1Cdp: number[] = [];
     const facR2R1Data: number[] = [];
@@ -630,13 +634,14 @@ try {
           [spec.id, warmup] as const,
         );
         await page.evaluate((ms) => (window as unknown as WindowBench).heapBench.teardown(ms), teardownWaitMs);
-        const before = await gc(cdp);
+        const before = await gcAndSplit(cdp);
         await page.evaluate(
           ([id, cnt]) => (window as unknown as WindowBench).heapBench.mount(id, cnt, false),
           [spec.id, n] as const,
         );
-        const mounted = await gc(cdp);
-        facIdleLive.push((mounted - before) / n);
+        const mounted = await gcAndSplit(cdp);
+        facIdleLive.push((mounted.cdpBytes - before.cdpBytes) / n);
+        facIdleSplit.push((splitHeapBytes(mounted.split) - splitHeapBytes(before.split)) / n);
         await page.evaluate((ms) => (window as unknown as WindowBench).heapBench.teardown(ms), teardownWaitMs);
         const r1 = await gcAndSplit(cdp);
         await page.evaluate(
@@ -657,13 +662,13 @@ try {
           [spec.id, warmup] as const,
         );
         await page.evaluate((ms) => (window as unknown as WindowBench).heapBench.teardown(ms), teardownWaitMs);
-        const before = await gc(cdp);
+        const before = await gcAndSplit(cdp);
         await page.evaluate(
           ([id, cnt]) => (window as unknown as WindowBench).heapBench.mount(id, cnt, true),
           [spec.id, n] as const,
         );
-        const mounted = await gc(cdp);
-        facSubLive.push((mounted - before) / n);
+        const mounted = await gcAndSplit(cdp);
+        facSubSplit.push((splitHeapBytes(mounted.split) - splitHeapBytes(before.split)) / n);
       }, checkShape);
 
       // Element idle + repeated cycle (round1 -> round2) + surviving host count
@@ -697,7 +702,6 @@ try {
     }
 
     const medFacIdle = median(facIdleLive);
-    const medFacSub = median(facSubLive);
     const medElIdle = median(elIdleLive);
     const medFacR2R1Cdp = median(facR2R1Cdp);
     const medFacR2R1Data = median(facR2R1Data);
@@ -705,7 +709,7 @@ try {
     const medElR2R1Cdp = median(elR2R1Cdp);
     const medElR2R1Data = median(elR2R1Data);
     const medElR2R1Code = median(elR2R1Code);
-    const facSubDelta = medFacSub - medFacIdle;
+    const facSubDelta = factorySubIdleDelta(facIdleSplit, facSubSplit);
     const ceilingOf = (kind: "factory" | "element", stored: number): number => {
       const runs = ceilingRuns?.find((row) => row.id === spec.id && row.kind === kind)?.runs;
       if (!runs) return stored;
@@ -733,7 +737,7 @@ try {
     console.log(
       `[instance] ${spec.id.padEnd(10)} n=${String(n).padStart(4)} ` +
         `fac=${formatIdle(factory)} el=${formatIdle(element)} ` +
-        `facSubΔ=${facSubDelta.toFixed(1)}/${FACTORY_SUB_DELTA_MAX_B} ` +
+        `facSubΔ=${facSubDelta.toFixed(1)}/${FACTORY_SUB_DELTA_MAX_B} data+code ` +
         `r2-r1[data(F/E)=${medFacR2R1Data}/${medElR2R1Data} ` +
         `code(F/E)=${medFacR2R1Code}/${medElR2R1Code} ` +
         `cdp(F/E)=${medFacR2R1Cdp}/${medElR2R1Cdp}] surv=${maxSurv}`,
@@ -746,8 +750,8 @@ try {
       if (!element.pass) {
         failures.push(`${spec.id} element idle ${medElIdle.toFixed(1)} B > ${spec.elementIdleMaxB} B`);
       }
-      if (facSubDelta > FACTORY_SUB_DELTA_MAX_B) {
-        failures.push(`${spec.id} factory sub-idle ${facSubDelta.toFixed(1)} B > ${FACTORY_SUB_DELTA_MAX_B} B`);
+      if (factorySubIdleOverLimit(facSubDelta)) {
+        failures.push(`${spec.id} factory sub-idle ${facSubDelta.toFixed(1)} B of JS data plus code > ${FACTORY_SUB_DELTA_MAX_B} B`);
       }
       if (maxSurv !== 0) {
         failures.push(`${spec.id} surviving elements ${maxSurv} !== 0`);

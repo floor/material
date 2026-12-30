@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import {
   FACTORY_SUB_DELTA_MAX_B, factorySubIdleDelta, factorySubIdleOverLimit, splitHeapBytes,
 } from "../../scripts/heap-subidle";
@@ -62,4 +63,13 @@ test("a real 200 B growth in code fails the factory sub-idle limit", () => {
   const delta = factorySubIdleDelta(idle, sub);
   expect(delta).toBe(200);
   expect(factorySubIdleOverLimit(delta)).toBe(true);
+});
+
+test("the heap check reads factory sub-idle from JS data plus code", () => {
+  const check = readFileSync(new URL("../../scripts/check-heap-budgets.ts", import.meta.url), "utf8");
+  expect(check).toContain("[sub-idle] factory sub-idle is subscribed minus idle, JS data plus code");
+  expect(check).toContain("facIdleSplit.push((splitHeapBytes(mounted.split) - splitHeapBytes(before.split)) / n)");
+  expect(check).toContain("facSubSplit.push((splitHeapBytes(mounted.split) - splitHeapBytes(before.split)) / n)");
+  expect(check).toContain("factorySubIdleDelta(facIdleSplit, facSubSplit)");
+  expect(check).not.toContain("facSubLive");
 });
