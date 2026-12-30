@@ -1,3 +1,3 @@
 Section: Fixed
 
-**List**: Vue activation handlers can read the newly bound value and clear the selection in the same handler. (#2575)
+**Components**: Vue handlers can read and override the new `v-model` value. Changing another prop preserves edits in progress. (#2575)
