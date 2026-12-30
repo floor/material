@@ -31,22 +31,27 @@ describe("the browser matrix", () => {
     expect(new Set(every).size).toBe(every.length);
   });
 
-  test("an explicit engine value must be one of the two, or the run is refused", () => {
-    for (const args of [["--engine"], ["--engine="], ["--engine=firefox"]]) {
-      const run = Bun.spawnSync([process.execPath, "run", "scripts/check-carousel-layout-padding.ts", ...args],
-        { stdout: "pipe", stderr: "pipe" });
+  const refuseLayoutPadding = async (args: readonly string[]) => {
+    const child = Bun.spawn([process.execPath, "run", "scripts/check-carousel-layout-padding.ts", ...args],
+      { stdout: "pipe", stderr: "pipe" });
+    const [stderr, exitCode] = await Promise.all([new Response(child.stderr).text(), child.exited]);
+    return { stderr, exitCode };
+  };
+
+  test("an explicit engine value must be one of the two, or the run is refused", async () => {
+    await Promise.all([["--engine"], ["--engine="], ["--engine=firefox"]].map(async (args) => {
+      const run = await refuseLayoutPadding(args);
       expect(run.exitCode, args.join(" ")).not.toBe(0);
-      expect(run.stderr.toString()).toContain(args[0] === "--engine" ? "Use --engine=" : "Unknown --engine value");
-    }
+      expect(run.stderr).toContain(args[0] === "--engine" ? "Use --engine=" : "Unknown --engine value");
+    }));
   });
 
-  test("layout padding refuses an invalid direction before launching a browser", () => {
-    for (const arg of ["--direction", "--direction=", "--direction=vertical"]) {
-      const run = Bun.spawnSync([process.execPath, "run", "scripts/check-carousel-layout-padding.ts", arg],
-        { stdout: "pipe", stderr: "pipe" });
+  test("layout padding refuses an invalid direction before launching a browser", async () => {
+    await Promise.all(["--direction", "--direction=", "--direction=vertical"].map(async (arg) => {
+      const run = await refuseLayoutPadding([arg]);
       expect(run.exitCode, arg).not.toBe(0);
-      expect(run.stderr.toString()).toContain(arg === "--direction" ? "Use --direction=" : "Unknown --direction value");
-    }
+      expect(run.stderr).toContain(arg === "--direction" ? "Use --direction=" : "Unknown --direction value");
+    }));
   });
 
   test("packs the full matrix into 43 shards with every group and engine", () => {
@@ -667,7 +672,7 @@ describe("push to next", () => {
     const sizeStep = workflow.jobs.package.steps.find((step) => step.name === "Find the merged PR size explanation");
     expect(sizeStep?.run).toBeDefined();
 
-    const runLookup = (eventName: string, ref: string, sha: string, nightlyRevision = ""): string => {
+    const runLookup = async (eventName: string, ref: string, sha: string, nightlyRevision = ""): Promise<string> => {
       const dir = mkdtempSync(join(tmpdir(), "ci-size-lookup-"));
       try {
         mkdirSync(join(dir, "analysis"), { recursive: true });
@@ -678,7 +683,7 @@ describe("push to next", () => {
         ]);
         writeFileSync(join(dir, "pulls.json"), payload);
         writeFileSync(join(dir, "bin", "gh"), `#!/usr/bin/env bash\ncat "${join(dir, "pulls.json")}"\n`, { mode: 0o755 });
-        const proc = Bun.spawnSync(["bash", "-euo", "pipefail", "-c", sizeStep!.run!], {
+        const child = Bun.spawn(["bash", "-euo", "pipefail", "-c", sizeStep!.run!], {
           cwd: dir,
           stdout: "pipe",
           stderr: "pipe",
@@ -692,7 +697,8 @@ describe("push to next", () => {
             GITHUB_REPOSITORY: "floor/material",
           },
         });
-        expect(proc.exitCode, proc.stderr ? proc.stderr.toString() : "").toBe(0);
+        const [stderr, exitCode] = await Promise.all([new Response(child.stderr).text(), child.exited]);
+        expect(exitCode, stderr).toBe(0);
         return readFileSync(join(dir, "analysis", "size-push-pr-body.txt"), "utf8").trim();
       } finally {
         rmSync(dir, { recursive: true, force: true });
@@ -700,12 +706,19 @@ describe("push to next", () => {
     };
 
     const sha = "0123456789abcdef0123456789abcdef01234567";
-    expect(runLookup("push", "refs/heads/next", sha)).toBe("Size: next explanation");
-    expect(runLookup("push", "refs/heads/main", sha)).toBe("Size: main explanation");
     const pinned = "a".repeat(40);
-    expect(runLookup("schedule", "refs/heads/main", sha, pinned)).toBe("Size: next explanation");
-    expect(runLookup("workflow_dispatch", "refs/heads/next", sha)).toBe("Size: main explanation");
-    expect(runLookup("workflow_dispatch", "refs/heads/next", sha, pinned)).toBe("Size: next explanation");
+    const [nextPush, mainPush, scheduled, dispatched, pinnedDispatch] = await Promise.all([
+      runLookup("push", "refs/heads/next", sha),
+      runLookup("push", "refs/heads/main", sha),
+      runLookup("schedule", "refs/heads/main", sha, pinned),
+      runLookup("workflow_dispatch", "refs/heads/next", sha),
+      runLookup("workflow_dispatch", "refs/heads/next", sha, pinned),
+    ]);
+    expect(nextPush).toBe("Size: next explanation");
+    expect(mainPush).toBe("Size: main explanation");
+    expect(scheduled).toBe("Size: next explanation");
+    expect(dispatched).toBe("Size: main explanation");
+    expect(pinnedDispatch).toBe("Size: next explanation");
   });
 
   test("falls back to an open forward-merge PR body on workflow_dispatch only when every guard matches", async () => {
@@ -726,10 +739,10 @@ describe("push to next", () => {
       body: "Forward-merge\n\nSize: +3,848 B packed from trains in next.",
     };
 
-    const runLookup = (
+    const runLookup = async (
       pullsPayload: unknown[],
       opts: { event?: string; ref?: string; sha?: string; nightly?: string; mergeGroupRef?: string; pullBody?: string } = {},
-    ): string => {
+    ): Promise<string> => {
       const dir = mkdtempSync(join(tmpdir(), "ci-size-fm-lookup-"));
       try {
         mkdirSync(join(dir, "analysis"), { recursive: true });
@@ -748,7 +761,7 @@ describe("push to next", () => {
           ].join("\n") + "\n",
           { mode: 0o755 },
         );
-        const proc = Bun.spawnSync(["bash", "-euo", "pipefail", "-c", sizeStep!.run!], {
+        const child = Bun.spawn(["bash", "-euo", "pipefail", "-c", sizeStep!.run!], {
           cwd: dir,
           stdout: "pipe",
           stderr: "pipe",
@@ -763,33 +776,52 @@ describe("push to next", () => {
             GITHUB_REPOSITORY: "floor/material",
           },
         });
-        expect(proc.exitCode, proc.stderr ? proc.stderr.toString() : "").toBe(0);
+        const [stderr, exitCode] = await Promise.all([new Response(child.stderr).text(), child.exited]);
+        expect(exitCode, stderr).toBe(0);
         return readFileSync(join(dir, "analysis", "size-push-pr-body.txt"), "utf8").trim();
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
     };
 
+    const [
+      matched, otherSha, otherBranch, otherRef, otherBase, otherAuthor, fork, closed,
+      pushed, scheduled, nightlyDispatch, mergeGroup, noSizeBody,
+    ] = await Promise.all([
+      runLookup([validPr]),
+      runLookup([{ ...validPr, head: { ...validPr.head, sha: "0".repeat(40) } }]),
+      runLookup([{ ...validPr, head: { ...validPr.head, ref: "forward-merge/v3.23.10" } }]),
+      runLookup([validPr], { ref: "refs/heads/feat/not-forward-merge" }),
+      runLookup([{ ...validPr, base: { ref: "main" } }]),
+      runLookup([{ ...validPr, user: { login: "someone-else" } }]),
+      runLookup([{ ...validPr, head: { ...validPr.head, repo: { full_name: "fork/material" } } }]),
+      runLookup([{ ...validPr, state: "closed" }]),
+      runLookup([validPr], { event: "push", ref }),
+      runLookup([validPr], { event: "schedule", ref: "refs/heads/main", nightly: sha }),
+      runLookup([validPr], { event: "workflow_dispatch", ref, nightly: sha }),
+      runLookup([validPr], { event: "merge_group", mergeGroupRef: `refs/heads/gh-readonly-queue/main/pr-2284-${sha}` }),
+      runLookup([{ ...validPr, body: "Forward-merge without a size explanation." }]),
+    ]);
+
     // Exact match on workflow_dispatch is accepted.
-    expect(runLookup([validPr])).toBe(validPr.body);
+    expect(matched).toBe(validPr.body);
 
     // Other head SHA, other head branch, non-forward-merge ref, other base, other author, fork, and closed PR are all refused.
-    expect(runLookup([{ ...validPr, head: { ...validPr.head, sha: "0".repeat(40) } }])).toBe("");
-    expect(runLookup([{ ...validPr, head: { ...validPr.head, ref: "forward-merge/v3.23.10" } }])).toBe("");
-    expect(runLookup([validPr], { ref: "refs/heads/feat/not-forward-merge" })).toBe("");
-    expect(runLookup([{ ...validPr, base: { ref: "main" } }])).toBe("");
-    expect(runLookup([{ ...validPr, user: { login: "someone-else" } }])).toBe("");
-    expect(runLookup([{ ...validPr, head: { ...validPr.head, repo: { full_name: "fork/material" } } }])).toBe("");
-    expect(runLookup([{ ...validPr, state: "closed" }])).toBe("");
+    expect(otherSha).toBe("");
+    expect(otherBranch).toBe("");
+    expect(otherRef).toBe("");
+    expect(otherBase).toBe("");
+    expect(otherAuthor).toBe("");
+    expect(fork).toBe("");
+    expect(closed).toBe("");
 
     // push, nightly (schedule or NIGHTLY_NEXT_REVISION), and merge_group are unchanged.
-    expect(runLookup([validPr], { event: "push", ref })).toBe("");
-    expect(runLookup([validPr], { event: "schedule", ref: "refs/heads/main", nightly: sha })).toBe("");
-    expect(runLookup([validPr], { event: "workflow_dispatch", ref, nightly: sha })).toBe("");
-    expect(runLookup([validPr], { event: "merge_group", mergeGroupRef: `refs/heads/gh-readonly-queue/main/pr-2284-${sha}` })).toBe("Size: queued PR body");
+    expect(pushed).toBe("");
+    expect(scheduled).toBe("");
+    expect(nightlyDispatch).toBe("");
+    expect(mergeGroup).toBe("Size: queued PR body");
 
     // An open forward-merge PR with no Size: line still fails size:report.
-    const noSizeBody = runLookup([{ ...validPr, body: "Forward-merge without a size explanation." }]);
     expect(noSizeBody).toBe("Forward-merge without a size explanation.");
     const dir = mkdtempSync(join(tmpdir(), "ci-size-fm-nosize-"));
     try {
@@ -827,70 +859,108 @@ describe("push to next", () => {
     }
   });
 
-  // It spawns processes.
-  test("reports growth as warnings only on pushes to next and nightly schedule", () => {
+  const sizeReportFixture = () => {
     const dir = mkdtempSync(join(tmpdir(), "ci-size-policy-"));
     const base = join(dir, "base");
     const head = join(dir, "head");
     const script = resolve("scripts/size-report.ts");
+    for (const [tree, packageBytes, componentBytes] of [[base, 1000, 100], [head, 4000, 1500]] as const) {
+      const analysis = join(tree, "analysis");
+      mkdirSync(analysis, { recursive: true });
+      writeFileSync(join(analysis, "package-size.json"), JSON.stringify({
+        rows: [{ name: "Packed", gate: "packed", bytes: packageBytes }],
+        package: { size: packageBytes },
+      }));
+      writeFileSync(join(analysis, "component-size.json"), JSON.stringify({
+        rows: [{ name: "Button gzip", gate: "component-gzip", bytes: componentBytes }],
+      }));
+    }
+
+    const baseSha = "a".repeat(40);
+    const run = (event: string, ref: string, body = "", tag = "v3.17.4") => {
+      writeFileSync(join(head, "analysis", "size-push-pr-body.txt"), body);
+      return Bun.spawnSync([process.execPath, script], {
+        cwd: head,
+        stdout: "pipe",
+        stderr: "pipe",
+        env: {
+          ...process.env,
+          GITHUB_EVENT_NAME: event, GITHUB_REF: ref, GITHUB_EVENT_PATH: "", GITHUB_STEP_SUMMARY: "",
+          MTRL_SIZE_BASE: base, MTRL_SIZE_BASE_SHA: baseSha, MTRL_SIZE_TAG: tag, MTRL_SIZE_RELEASE: "false",
+        },
+      });
+    };
+    return { base, head, baseSha, run,
+      report: () => readFileSync(join(head, "analysis", "size-report.md"), "utf8"),
+      cleanup: () => rmSync(dir, { recursive: true, force: true }),
+    };
+  };
+
+  // Each case spawns its own processes and has a separate deadline.
+  test.each([
+    ["push", "refs/heads/next"],
+    ["workflow_dispatch", "refs/heads/next"],
+    ["schedule", "refs/heads/main"],
+    ["schedule", "refs/heads/next"],
+  ] as const)("size policy reports growth as warnings on %s %s", (event, ref) => {
+    const { run, report, cleanup } = sizeReportFixture();
     try {
-      for (const [tree, packageBytes, componentBytes] of [[base, 1000, 100], [head, 4000, 1500]] as const) {
-        const analysis = join(tree, "analysis");
-        mkdirSync(analysis, { recursive: true });
-        writeFileSync(join(analysis, "package-size.json"), JSON.stringify({
-          rows: [{ name: "Packed", gate: "packed", bytes: packageBytes }],
-          package: { size: packageBytes },
-        }));
-        writeFileSync(join(analysis, "component-size.json"), JSON.stringify({
-          rows: [{ name: "Button gzip", gate: "component-gzip", bytes: componentBytes }],
-        }));
-      }
-
-      const run = (event: string, ref: string, body = "") => {
-        writeFileSync(join(head, "analysis", "size-push-pr-body.txt"), body);
-        return Bun.spawnSync([process.execPath, script], {
-          cwd: head,
-          stdout: "pipe",
-          stderr: "pipe",
-          env: {
-            ...process.env,
-            GITHUB_EVENT_NAME: event, GITHUB_REF: ref, GITHUB_EVENT_PATH: "", GITHUB_STEP_SUMMARY: "",
-            MTRL_SIZE_BASE: base, MTRL_SIZE_TAG: "v3.17.4", MTRL_SIZE_RELEASE: "false",
-          },
-        });
-      };
-
-      for (const [event, ref] of [
-        ["push", "refs/heads/next"],
-        ["schedule", "refs/heads/main"],
-        ["schedule", "refs/heads/next"],
-      ] as const) {
-        for (const body of ["", "Size: explained growth"]) {
-          const result = run(event, ref, body);
-          expect(result.exitCode, result.stderr.toString()).toBe(0);
-          const warnings = result.stdout.toString().split("\n").filter(line => line.startsWith("::warning"));
-          expect(warnings).toHaveLength(2);
-          expect(warnings[0]).toContain("Packed grew by 3000 B");
-          expect(warnings[1]).toContain("Button gzip grew by 1400 B");
-          const report = readFileSync(join(head, "analysis", "size-report.md"), "utf8");
-          expect(report).toContain("| Packed | 1,000 B | 4,000 B | +3,000 B |");
-          expect(report).toContain("| Button gzip | 100 B | 1,500 B | +1,400 B |");
-        }
-      }
-
-      for (const [event, ref] of [
-        ["pull_request", "refs/pull/1/merge"],
-        ["push", "refs/heads/main"],
-        ["merge_group", "refs/heads/gh-readonly-queue/main/pr-1-deadbeef"],
-      ] as const) {
-        const result = run(event, ref);
-        expect(result.exitCode).toBe(1);
-        expect(result.stderr.toString()).toContain("Add a Size: line to the PR body");
-        expect(result.stdout.toString()).not.toContain("::warning");
-        expect(run(event, ref, "Size: explained growth").exitCode).toBe(0);
+      for (const body of ["", "Size: explained growth"]) {
+        const result = run(event, ref, body);
+        expect(result.exitCode, result.stderr.toString()).toBe(0);
+        const warnings = result.stdout.toString().split("\n").filter(line => line.startsWith("::warning"));
+        expect(warnings).toHaveLength(2);
+        expect(warnings[0]).toContain("Packed grew by 3000 B");
+        expect(warnings[1]).toContain("Button gzip grew by 1400 B");
+        expect(report()).toContain("| Packed | 1,000 B | 4,000 B | +3,000 B |");
+        expect(report()).toContain("| Button gzip | 100 B | 1,500 B | +1,400 B |");
+        expect(report()).toContain("- Warning: Packed grew by 3000 B");
+        expect(report()).toContain("- Warning: Button gzip grew by 1400 B");
       }
     } finally {
-      rmSync(dir, { recursive: true, force: true });
+      cleanup();
+    }
+  }, 30_000);
+
+  test.each([
+    ["pull_request", "refs/pull/1/merge"],
+    ["push", "refs/heads/main"],
+    ["workflow_dispatch", "refs/heads/main"],
+    ["workflow_dispatch", "refs/heads/forward-merge/v3.23.20"],
+    ["workflow_dispatch", "refs/heads/next-experiment"],
+    ["merge_group", "refs/heads/gh-readonly-queue/main/pr-1-deadbeef"],
+  ] as const)("size policy gates growth on %s %s", (event, ref) => {
+    const { run, cleanup } = sizeReportFixture();
+    try {
+      const result = run(event, ref);
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr.toString()).toContain("Add a Size: line to the PR body");
+      expect(result.stdout.toString()).not.toContain("::warning");
+      expect(run(event, ref, "Size: explained growth").exitCode).toBe(0);
+    } finally {
+      cleanup();
+    }
+  }, 30_000);
+
+  test("size policy gates growth against the tested PR base", () => {
+    const { base, baseSha, run, report, cleanup } = sizeReportFixture();
+    try {
+      const ref = "refs/pull/1/merge";
+      expect(run("pull_request", ref, "", "").exitCode).toBe(1);
+      expect(report()).toContain(`Base commit \`${baseSha}\`.`);
+      writeFileSync(join(base, "analysis", "package-size.json"), JSON.stringify({
+        rows: [{ name: "Packed", gate: "packed", bytes: 3900 }],
+        package: { size: 3900 },
+      }));
+      writeFileSync(join(base, "analysis", "component-size.json"), JSON.stringify({
+        rows: [{ name: "Button gzip", gate: "component-gzip", bytes: 1450 }],
+      }));
+      const own = run("pull_request", ref, "", "");
+      expect(own.exitCode, own.stderr.toString()).toBe(0);
+      expect(report()).toContain(`4,000 B packed (+100 B since ${baseSha}).`);
+      expect(report()).toContain("| Button gzip | 1,450 B | 1,500 B | +50 B |");
+    } finally {
+      cleanup();
     }
   }, 30_000);
 });

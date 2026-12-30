@@ -214,8 +214,12 @@ describe("the selector, with each check named by its spec instead of its script"
       }
     }
     expect(before.theme.size + before.ssr.size + before.badge.size).toBeGreaterThan(0);
-    // The inline picker check now measures the declarative shadow tree through upgrade.
-    expect(differ).toEqual(["ssr: timepicker-inline-targets:check joined"]);
+    expect(differ).toEqual([
+      // The chip keyboard press case loads the combined stylesheet from dist.
+      "theme: chip-hit-target:check joined",
+      // The inline picker checks the declarative shadow tree through upgrade.
+      "ssr: timepicker-inline-targets:check joined",
+    ]);
   }, 120_000);
 
   test("a spec's helpers under browser-checks/ are followed through their own imports", () => {

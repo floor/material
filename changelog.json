@@ -1,60 +1,18 @@
 {
-  "version": "3.23.16",
-  "date": "2026-12-28",
+  "version": "3.23.22",
+  "date": "2026-12-29",
   "entries": [
     {
-      "type": "Changed",
-      "component": "Components",
-      "summary": "Svelte wrappers without named slots ship less code and preserve their server-rendered markup.",
-      "pr": 2353
+      "type": "Fixed",
+      "component": "Progress",
+      "summary": "An unknown initial `shape` normalizes to `flat`, and `setShape()` keeps the `mtrl-progress--wavy` class in sync.",
+      "pr": 2406
     },
     {
       "type": "Fixed",
-      "component": "Date picker",
-      "summary": "Keep docked calendar open and focused when `ArrowDown` follows typed `Enter` instead of re-committing on blur and closing.",
-      "pr": 2340
-    },
-    {
-      "type": "Fixed",
-      "component": "Date picker",
-      "summary": "Hide the focus indicator on pointer opens in WebKit and restore it on keyboard input.",
-      "pr": 1468
-    },
-    {
-      "type": "Fixed",
-      "component": "Date picker",
-      "summary": "Emit `open` on `<dialog>` and `aria-expanded=\"true\"` on the trigger when server-rendering `<m-datepicker variant=\"docked\" open>`.",
-      "pr": 2339
-    },
-    {
-      "type": "Fixed",
-      "component": "Components",
-      "summary": "Defaults still apply when an option is explicitly `undefined`, so optional values can be passed through unchanged.",
-      "pr": 1458
-    },
-    {
-      "type": "Fixed",
-      "component": "Navigation drawer",
-      "summary": "Collapsible section rows grow and shrink from the header with the menu's scale and fade again, as in 3.23.10, without a gap.",
-      "pr": 2349
-    },
-    {
-      "type": "Fixed",
-      "component": "Menu",
-      "summary": "Keep disabled menu items and select options free of hover and pressed state layers and shape morphs while preserving keyboard focus layers.",
-      "pr": 2344
-    },
-    {
-      "type": "Fixed",
-      "component": "Time picker",
-      "summary": "OK respects a listener clearing the value without firing a second change.",
-      "pr": 2337
-    },
-    {
-      "type": "Fixed",
-      "component": "Time picker",
-      "summary": "Empty dialogs open with the current time adjusted to the allowed range and steps. The value stays empty until OK.",
-      "pr": 2338
+      "component": "Dialog",
+      "summary": "The browser check of the divider lines waits until the dialog is visible. The published package is unchanged.",
+      "pr": 2484
     }
   ]
 }

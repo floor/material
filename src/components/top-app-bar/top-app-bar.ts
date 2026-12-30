@@ -14,6 +14,12 @@ import { createConfig, isFlexibleAppBar } from "./config";
 import type { TopAppBarComponent, TopAppBarConfig, TopAppBarType } from "./types";
 import { TOP_APP_BAR_DEFAULTS, TOP_APP_BAR_TYPES } from "./constants";
 
+// An unknown or empty type falls back to "small", the default, so no modifier
+// class is ever built from a value the bar does not define.
+const TOP_APP_BAR_TYPE_VALUES: readonly string[] = Object.values(TOP_APP_BAR_TYPES);
+const normalizeType = (type: unknown): TopAppBarType =>
+  TOP_APP_BAR_TYPE_VALUES.includes(type as string) ? (type as TopAppBarType) : TOP_APP_BAR_TYPES.SMALL;
+
 // The one TopAppBarComponent declaration is the public one in types.ts; this
 // module re-exports it for the element, which imports it from here.
 export type { TopAppBarComponent };
@@ -30,6 +36,7 @@ export type { TopAppBarComponent };
 export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponent => {
   // Process configuration with defaults
   const componentConfig = createConfig(config);
+  componentConfig.type = normalizeType(componentConfig.type);
 
   // A selector the page cannot parse is refused here, before anything is
   // built: thrown later, it would leave the listeners of a bar nobody holds.
@@ -41,6 +48,9 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
   // Create base component
   const component = createBase(componentConfig);
 
+  const createHeadline = (level: unknown): HTMLElement =>
+    document.createElement([2, 3, 4, 5, 6].includes(level as number) ? `h${level}` : "h1");
+
   // Create containers for the top app bar structure
   const createContainers = () => {
     // Leading section container
@@ -48,7 +58,7 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
     leadingContainer.className = `${component.getClass("top-app-bar")}__leading`;
 
     // Headline element
-    const headlineElement = document.createElement("h1");
+    const headlineElement = createHeadline(componentConfig.headingLevel);
     headlineElement.className = `${component.getClass("top-app-bar")}__headline`;
     if (componentConfig.title) {
       headlineElement.textContent = componentConfig.title;
@@ -64,8 +74,9 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
   };
 
   // Create the main containers
-  const { leadingContainer, headlineElement, trailingContainer } =
+  const { leadingContainer, headlineElement: createdHeadline, trailingContainer } =
     createContainers();
+  let headlineElement = createdHeadline;
 
   const barClass = component.getClass("top-app-bar");
   const usesBaselineRows = (type: TopAppBarType | undefined): boolean => type === "medium" || type === "large";
@@ -135,7 +146,8 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
 
   const barElement = withLifecycleComponent.element;
   const syncTitleAlign = (): void => {
-    barElement.toggleAttribute("data-title-center", isFlexibleAppBar(componentConfig.type) && componentConfig.titleAlign === "center");
+    const { type, titleAlign } = componentConfig;
+    barElement.toggleAttribute("data-title-center", type === "center" || (titleAlign === "center" && !usesBaselineRows(type)));
   };
   const setupDomStructure = (): void => {
     if (isFlexibleAppBar(componentConfig.type)) {
@@ -148,10 +160,7 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
       bottomRow.append(headlineElement, subtitleElement);
       barElement.append(topRow, bottomRow);
     } else {
-      barElement.append(leadingContainer, headlineElement);
-      // The center-aligned bar keeps its headline alone, as the M3 anatomy does.
-      if (componentConfig.type !== "center") barElement.append(subtitleElement);
-      barElement.append(trailingContainer);
+      barElement.append(leadingContainer, headlineElement, subtitleElement, trailingContainer);
     }
     syncTitleAlign();
   };
@@ -267,6 +276,16 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
       return this;
     },
 
+    setHeadingLevel(level) {
+      const next = createHeadline(level);
+      if (next.localName === headlineElement.localName) return this;
+      for (const { name, value } of headlineElement.attributes) next.setAttribute(name, value);
+      next.append(...headlineElement.childNodes);
+      headlineElement.replaceWith(next);
+      headlineElement = next;
+      return this;
+    },
+
     setSubtitle(subtitle) {
       componentConfig.subtitle = subtitle;
       updateSubtitle();
@@ -294,6 +313,7 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
     },
 
     setType(type: TopAppBarType) {
+      type = normalizeType(type);
       componentConfig.type = type;
       barElement.classList.remove(...Object.values(TOP_APP_BAR_TYPES).map(value => `${barClass}--${value}`));
       if (type !== "small") barElement.classList.add(`${barClass}--${type}`);
