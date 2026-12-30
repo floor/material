@@ -155,16 +155,8 @@ test("button logical icon padding", async ({ page }) => {
     for (const [index, { id, variant, size, position }] of rows.entries()) {
       const base = sizePadding[size];
       let expected = [base, base];
-      // Text buttons have separate Compose insets. Keep their measured
-      // baseline here, including the larger text button's upgrade differences.
-      if (variant === "text") {
-        if (size === "xs" || size === "s") {
-          expected = position === "start" ? [12, 16] : position === "end" ? [16, 12] : [12, 12];
-        } else if (phase === "pre-upgrade" && position === "none") {
-          expected = [12, 12];
-        } else if (phase === "upgraded" && position === "end") {
-          expected = [16, 12];
-        }
+      if (variant === "text" && (size === "xs" || size === "s")) {
+        expected = position === "start" ? [12, 16] : position === "end" ? [16, 12] : [12, 12];
       }
       const actual = readings[index]!;
       const target = [...expected, sizeGap[size]].map(value => `${value}px`);
