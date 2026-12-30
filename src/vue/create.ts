@@ -176,7 +176,7 @@ export const createComponent = <S, E extends HTMLElement>(
   const described = describe(spec);
   const { attributes, properties, events, model, form } = described;
   const isTextField = spec.name === "text-field";
-  const discrete = !/field|search/.test(spec.name);
+  const textEntry = isTextField || spec.name === "search";
   const props = [...attributes.keys(), ...properties, ...(model ? ["modelValue"] : []), ...(form ? ["name"] : [])];
   const emits = [...events, ...properties.map((p) => `update:${p}`), ...(model ? ["update:modelValue"] : [])];
 
@@ -211,13 +211,14 @@ export const createComponent = <S, E extends HTMLElement>(
       };
 
       let previousProp: unknown;
+      let editing = false;
       const sync = (edited?: readonly string[] | null, initial = false): void => {
         const el = element.value;
         if (!el) return;
         writeDefaults(el, described, (key) => props[key]);
         const prop = model && live(model);
-        // An unrelated prop can render the host while the parent defers an edit.
-        const keepEdit = !initial && sameModelValue(previousProp, prop);
+        // Only text entry and unfinished input can outlive an unrelated render.
+        const keepEdit = !initial && (textEntry || editing) && sameModelValue(previousProp, prop);
         previousProp = prop;
         const read = isTextField ? excludingEdits(live, edited) : live;
         writeLive(el, described, (key) => key === model && keepEdit ? undefined : read(key));
@@ -226,20 +227,29 @@ export const createComponent = <S, E extends HTMLElement>(
 
       let pending = 0;
       let published: unknown;
-      const publishModel = (target: Record<string, unknown>, canReconcile: boolean): void => {
+      const publishModel = (target: Record<string, unknown>): void => {
         if (!model) return;
         const value = target[model];
-        if (sameModelValue(published, value)) {
-          if (pending && canReconcile) pending = 2;
-          return;
-        }
-        const was = pending;
-        const vnode = instance.vnode;
-        pending |= canReconcile ? 2 : 1;
+        if (sameModelValue(published, value)) return;
+        pending ||= 1;
         published = value;
         emit(`update:${model}`, value);
         emit("update:modelValue", value);
-        if (!was) {
+      };
+      const listener = (event: Event): void => {
+        const target = event.currentTarget as unknown as Record<string, unknown>;
+        if (ownEventsOnly && (event.target as unknown) !== target) return;
+        const { type } = event;
+        const was = pending;
+        const vnode = instance.vnode;
+        editing = type === "input";
+        publishModel(target);
+        emit(type, event);
+        publishModel(target);
+        // A change can finish an input batch without changing its value again.
+        if (pending && !textEntry && !editing && instance.vnode.props?.[toHandlerKey(type)]) pending = 2;
+        // The event handler itself may be the first to schedule a parent render.
+        if (!was && pending) {
           void nextTick(() => {
             const mode = pending;
             pending = 0;
@@ -259,15 +269,6 @@ export const createComponent = <S, E extends HTMLElement>(
             }
           });
         }
-      };
-      const listener = (event: Event): void => {
-        const target = event.currentTarget as unknown as Record<string, unknown>;
-        if (ownEventsOnly && (event.target as unknown) !== target) return;
-        const { type } = event;
-        const canReconcile = discrete && type !== "input" && !!instance.vnode.props?.[toHandlerKey(type)];
-        publishModel(target, canReconcile);
-        emit(type, event);
-        publishModel(target, canReconcile);
         for (const property of properties) {
           const value = target[property];
           if (property !== model && value !== live(property)) emit(`update:${property}`, value);

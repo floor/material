@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Components**: Vue handlers can read and override the new `v-model` value. Changing another prop preserves edits in progress. (#2575)
+**Components**: Vue handlers see the new `v-model` value and can reset a choice. Changing another prop no longer interrupts typing or dragging. (#2575)

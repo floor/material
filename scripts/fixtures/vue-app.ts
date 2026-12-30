@@ -4,7 +4,7 @@
 import { defineComponent, h, ref, onMounted, type Ref } from "vue";
 import {
   MButton, MCheckbox, MList, MListItem, MNavigationRail, MNavigationRailItem, MProgress, MRadio, MRadios, MSlider, MSwitch,
-  MTab, MTabs, MTextField, type Exposed,
+  MScrollField, MTab, MTabs, MTextField, type Exposed,
 } from "../../dist/vue/index.js";
 import type { SwitchElement } from "../../dist/elements/index.js";
 import { MChip, MChips } from "../../dist/vue/index.js";
@@ -65,6 +65,13 @@ export const App = defineComponent(() => {
   const deferredSlider = ref(40);
   const deferredSliderStatus = ref("idle");
   const resetSlider = ref(40);
+  const resetCount = ref(0);
+  const saving = ref(false);
+  const clicked = ref(false);
+  const switchChanges = ref(0);
+  const selected = ref(["a"]);
+  const row = ref(1);
+  const rowChoice = ref(0);
   const showTransient = ref(true);
   const transientChecked = ref(false);
   let detached: (HTMLElement & { checked: boolean }) | undefined;
@@ -155,6 +162,14 @@ export const App = defineComponent(() => {
         h(MChip, { value: "gf" }, () => "Gluten free"),
       ]),
       h("output", { id: "diet" }, String(diet.value)),
+      h(MChips, {
+        ariaLabel: selected.value.length === 1 ? "Choices" : "Both choices",
+        modelValue: selected.value,
+      }, () => [
+        h(MChip, { value: "a" }, () => "First choice"),
+        h(MChip, { value: "b" }, () => "Second choice"),
+      ]),
+      h("button", { id: "add-choice", onClick: () => { selected.value.push("b"); } }, "Add choice"),
       h(MList, { id: "li", ariaLabel: "Fruits", modelValue: fruit.value, "onUpdate:modelValue": (v: string) => (fruit.value = v) }, () => [
         h(MListItem, { value: "a" }, () => "Apple"),
         h(MListItem, { value: "b" }, () => "Banana"),
@@ -216,10 +231,35 @@ export const App = defineComponent(() => {
         ariaLabel: "Reset slider",
         modelValue: resetSlider.value,
         "onUpdate:modelValue": (value: number) => { resetSlider.value = value; },
-        onChange: () => { resetSlider.value = 40; },
+        onChange: () => { resetSlider.value = 40; resetCount.value++; },
       }),
       h("output", { id: "reset-slider-model" }, String(resetSlider.value)),
-      h(MCheckbox, { modelValue: false }, () => "One-way checkbox"),
+      h("output", { id: "reset-count" }, String(resetCount.value)),
+      h(MSwitch, {
+        ariaLabel: "Handler reset",
+        modelValue: false,
+        "onUpdate:modelValue": () => {},
+        onChange: () => { switchChanges.value++; },
+      }),
+      h("output", { id: "switch-changes" }, String(switchChanges.value)),
+      h(MScrollField, {
+        id: "reset-row",
+        defaultValues: "1,2,3",
+        modelValue: row.value,
+        "onUpdate:modelValue": (value: string | number) => { row.value = Number(value); },
+        onChange: () => { rowChoice.value = row.value; row.value = 1; },
+      }),
+      h("output", { id: "row-choice" }, String(rowChoice.value)),
+      h(MCheckbox, {
+        modelValue: false,
+        disabled: saving.value,
+        "onUpdate:modelValue": () => { saving.value = true; },
+      }, () => "Refused checkbox"),
+      h(MCheckbox, {
+        modelValue: false,
+        error: clicked.value,
+        onChange: () => { clicked.value = true; },
+      }, () => "One-way checkbox"),
       showTransient.value ? h(MCheckbox, {
         modelValue: transientChecked.value,
         "onUpdate:modelValue": (value: boolean) => { transientChecked.value = value; },
