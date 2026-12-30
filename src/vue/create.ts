@@ -47,6 +47,7 @@ import {
   describe,
   describeDeclaration,
   editedProperties,
+  excludingEdits,
   getPrefix,
   isBrowser,
   serverDefaults,
@@ -204,18 +205,12 @@ export const createComponent = <S, E extends HTMLElement>(
         return result;
       };
 
-      const synced: Record<string, unknown> = {};
-      const sync = (edited?: readonly string[] | null, initial = false): void => {
+      const sync = (edited?: readonly string[] | null): void => {
         const el = element.value;
         if (!el) return;
         writeDefaults(el, described, (key) => props[key]);
-        writeLive(el, described, (property) => {
-          const value = live(property);
-          const same = !initial && sameModelValue(synced[property], value);
-          synced[property] = value;
-          if (!same && property === model) published = value;
-          return same || (isTextField && edited?.includes(property)) ? undefined : value;
-        });
+        writeLive(el, described, isTextField ? excludingEdits(live, edited) : live);
+        if (model) published = (el as unknown as Record<string, unknown>)[model];
       };
 
       let pending = 0;
@@ -260,10 +255,10 @@ export const createComponent = <S, E extends HTMLElement>(
       onMounted(() => {
         const el = element.value;
         if (!el) return;
-        sync(editedProperties(el, false), true);
+        sync(editedProperties(el, false));
         define({ prefix: getPrefix() });
         const edited = editedProperties(el);
-        sync(edited, true);
+        sync(edited);
         // Vue adopts a pre-hydration text edit into v-model. Checkbox and
         // select keep Vue's normal initial model write.
         const v = live("value");
@@ -273,7 +268,7 @@ export const createComponent = <S, E extends HTMLElement>(
         }
         for (const event of events) el.addEventListener(event, listener);
       });
-      onUpdated(() => sync());
+      onUpdated(sync);
       onBeforeUnmount(() => {
         const el = element.value;
         if (el) for (const event of events) el.removeEventListener(event, listener);
@@ -283,12 +278,25 @@ export const createComponent = <S, E extends HTMLElement>(
         const nodes = slotted(slots);
         const tag = `${getPrefix()}-${spec.name}`;
         const hostProps = host();
+        // Unregistered, or in the browser, this is "" and the vnode children
+        // stay `nodes`. The parser consumes a template, so the client must not
+        // render one of its own. On the server the bridge has already rendered
+        // `nodes` once; rendering them again would run an async child twice.
         const inner = shadow(tag, hostProps, attrs, () => nodes);
         const isStr = typeof inner === "string";
+        // Vue compares the client's props with the DOM and ignores a `data-*`
+        // the client does not render, and it does not strip that attribute.
+        // A promise resolves to the template after the opening tag is written,
+        // so a host that is not statically opted out is marked; carousel and
+        // the FAB menu (`ssr: false`) are not.
         if (isStr ? inner.startsWith("<template shadowrootmode=") : (spec as { ssr?: unknown }).ssr !== false) {
           hostProps[RENDERED_HOST_ATTRIBUTE] = "";
+          // The marker is server HTML of the same kind: styles match the host
+          // before upgrade where the sheet cannot spell its tag.
           if (spec.marker) hostProps[spec.marker] = "";
         }
+        // A promise is an object, and Vue would treat it as a slot. The
+        // static vnode pushes its children straight into the SSR buffer.
         return h(
           tag,
           hostProps,
