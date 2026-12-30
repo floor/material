@@ -1,5 +1,6 @@
 // src/components/extended-fab/api.ts
-import { ExtendedFabComponent, ExtendedFabEvents } from './types';
+import { ExtendedFabComponent, ExtendedFabConfig, ExtendedFabEvents } from './types';
+import { normalizeClasses } from '../../core/dom/classes';
 import type { EventCallback } from '../../core/state/emitter';
 import type { IconManager } from '../../core/compose/features/icon';
 import type { TextManager } from '../../core/compose/features/text';
@@ -107,8 +108,10 @@ interface ComponentWithElements
  * @category Components
  * @internal This is an internal utility for the Extended FAB component
  */
-export const withAPI = ({ disabled, lifecycle, text, className }: ApiOptions) => 
-  (component: ComponentWithElements): ExtendedFabComponent => ({
+export const withAPI = ({ disabled, lifecycle, text, className }: ApiOptions, config: ExtendedFabConfig) => {
+  const placement = config.placement === "none" ? undefined : config.placement;
+  let previousPosition = config.placement === undefined ? config.position : undefined;
+  return (component: ComponentWithElements): ExtendedFabComponent => ({
     ...component,
     element: component.element as HTMLButtonElement,
     
@@ -155,7 +158,10 @@ export const withAPI = ({ disabled, lifecycle, text, className }: ApiOptions) =>
     },
     
     setPosition(position: string) {
-      // First remove any existing position classes
+      if (previousPosition && previousPosition !== placement) {
+        component.element.classList.remove(...normalizeClasses(`${className}--${previousPosition}`));
+      }
+      // Also clear the four physical classes for callers that set them directly.
       const positions = ['top-right', 'top-left', 'bottom-right', 'bottom-left'];
       positions.forEach(pos => {
         component.element.classList.remove(`${className}--${pos}`);
@@ -163,6 +169,7 @@ export const withAPI = ({ disabled, lifecycle, text, className }: ApiOptions) =>
       
       // An empty position only clears the previous class.
       if (position) component.element.classList.add(`${className}--${position}`);
+      previousPosition = position;
       return this;
     },
     
@@ -236,3 +243,4 @@ export const withAPI = ({ disabled, lifecycle, text, className }: ApiOptions) =>
       lifecycle.destroy();
     }
   });
+};
