@@ -157,6 +157,7 @@ describe("one time value for the API, callbacks and form", () => {
     for (const [unit, value, next] of [["hour", "10", "minute"], ["minute", "45", "second"]]) {
       const input = p.field(unit);
       input.value = value;
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
       input.dispatchEvent(new KeyboardEvent("keyup", { key: "Enter", bubbles: true }));
       expect(document.activeElement === p.field(next)).toBe(true);
     }
