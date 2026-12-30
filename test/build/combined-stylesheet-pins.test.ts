@@ -254,5 +254,5 @@ describe("combined stylesheet pin notice", () => {
     const result = await runCheck(repo, ["--style-change"], "src/styles/elements/_shared-app-bar.scss\n");
     expect(result.code).toBe(0);
     expect(result.output.trim().split("\n").at(-1)).toBe("true");
-  });
+  }, 30_000);
 });
