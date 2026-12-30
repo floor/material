@@ -2,7 +2,8 @@
 /**
  * The indicator of a scrollable row is part of what scrolls: a scroll of the
  * row leaves it on its tab without reading the layout, and does not cut short
- * its slide to a new tab. Runs with the indicator anchored by the stylesheet
+ * its slide to a new tab. A tab removed before the active one takes the
+ * indicator along. Runs with the indicator anchored by the stylesheet
  * and, as in a browser without anchor positioning, measured by the script.
  */
 import assert from "node:assert/strict";
@@ -49,7 +50,7 @@ for (const mode of ["anchored", "measured"] as const) {
         if (mode === "measured") CSS.supports = () => false;
         const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
         const frame = () => new Promise((done) => requestAnimationFrame(done));
-        const { createTabs } = window as unknown as { createTabs: (config: object) => { element: HTMLElement } };
+        const { createTabs } = window as unknown as { createTabs: (config: object) => { element: HTMLElement; removeTab(value: string): unknown } };
         const tabs = createTabs({
           tabs: Array.from({ length: 12 }, (_, i) => ({ text: `Section ${i}`, value: `s${i}`, state: i === 0 ? "active" : "inactive" })),
         });
@@ -90,12 +91,16 @@ for (const mode of ["anchored", "measured"] as const) {
         }
         await frame();
         const counted = reads;
-        return { before, sliding, settled, scrolls, reads: counted, scrolled: gap() };
+        const scrolled = gap();
+        tabs.removeTab("s0");
+        await wait(900);
+        return { before, sliding, settled, scrolls, reads: counted, scrolled, removed: gap() };
       }, { mode, dir });
       console.log(JSON.stringify(reading));
       assert(reading.sliding > 5, `a scroll cut the slide short: ${reading.before}px away, then ${reading.sliding}px`);
       assert(reading.settled < 1, `the indicator settled ${reading.settled}px off its tab`);
       assert(reading.scrolled < 1, `scrolling the row left the indicator ${reading.scrolled}px off its tab`);
+      assert(reading.removed < 1, `removing a tab left the indicator ${reading.removed}px off its tab`);
       assert(reading.scrolls >= 25, `only ${reading.scrolls} scroll events`);
       assert.equal(reading.reads, 0, `${reading.scrolls} scroll events read the layout ${reading.reads} times`);
     });
