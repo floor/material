@@ -6,13 +6,15 @@ import { dirname, join, resolve } from "node:path";
 import {
   assemble,
   changelogJson,
-  SECTION_ORDER,
-  lintChanges,
+  diffNoteDecision,
   fragmentEntry,
+  fragmentFromPullRequestTitle,
+  lintChanges,
   MAX_ENTRY_LENGTH,
   parseFragment,
   parseNameStatus,
   renderSection,
+  SECTION_ORDER,
   type Change,
   type Fragment,
 } from "../../scripts/changelog-fragments";
@@ -279,9 +281,17 @@ describe("the pull request rules", () => {
   const rules = (branch: string, changes: Change[], fragments = new Map<string, string>()): string[] =>
     lintChanges({ branch, changes, fragments });
 
-  test("a src/ change needs a fragment", () => {
-    expect(rules("feat/x", [change("M", "src/components/button/button.ts")]))
-      .toEqual(["src/: a change under src/ needs one .changes/<slug>.md fragment"]);
+  test("a src/ change without a fragment is not an error by itself; malformed notes stay red", () => {
+    expect(rules("feat/x", [change("M", "src/components/button/button.ts")])).toEqual([]);
+    expect(diffNoteDecision([change("M", "src/components/button/button.ts")]).needsNote).toBe(true);
+    expect(diffNoteDecision([
+      change("M", "src/components/button/button.ts"),
+      change("M", ".changes/other.md"),
+    ]).needsNote).toBe(true);
+    expect(diffNoteDecision([
+      change("M", "src/components/button/button.ts"),
+      change("A", ".changes/button.md"),
+    ]).needsNote).toBe(false);
     expect(rules("feat/x", [
       change("M", "src/components/button/button.ts"),
       change("A", ".changes/button.md"),
@@ -312,9 +322,13 @@ describe("the pull request rules", () => {
       { status: "A", path: ".changes/a.md" },
       { status: "R100", from: "src/old.ts", path: "src/new.ts" },
     ]);
-    // A move out of src/ still changed src code, so it needs a fragment.
-    expect(rules("fix/x", [{ status: "R100", from: "src/old.ts", path: "docs/old.ts" }]))
-      .toEqual(["src/: a change under src/ needs one .changes/<slug>.md fragment"]);
+    // A move out of src/ still changed src code, so it needs a note (notice, not lint error).
+    expect(rules("fix/x", [{ status: "R100", from: "src/old.ts", path: "docs/old.ts" }])).toEqual([]);
+    expect(diffNoteDecision([{ status: "R100", from: "src/old.ts", path: "docs/old.ts" }])).toEqual({
+      srcPaths: ["src/old.ts"],
+      addedNotes: [],
+      needsNote: true,
+    });
     // A move onto CHANGELOG.md is still a direct changelog edit.
     expect(rules("fix/x", [{ status: "R100", from: "notes.md", path: "CHANGELOG.md" }]))
       .toEqual(["CHANGELOG.md: a pull request adds .changes/<slug>.md instead; only release/* branches edit CHANGELOG.md"]);
@@ -328,9 +342,8 @@ describe("the pull request rules", () => {
     // The line form writes `"src/\303\251.ts"`, which has no src/ prefix; the
     // NUL form writes the name as it is.
     expect(parseNameStatus("M\0src/é.ts\0")).toEqual([{ status: "M", path: "src/é.ts" }]);
-    expect(rules("fix/x", parseNameStatus("M\0src/é.ts\0"))).toEqual([
-      "src/: a change under src/ needs one .changes/<slug>.md fragment",
-    ]);
+    expect(rules("fix/x", parseNameStatus("M\0src/é.ts\0"))).toEqual([]);
+    expect(diffNoteDecision(parseNameStatus("M\0src/é.ts\0")).needsNote).toBe(true);
   });
 
   test("a release pull request may add a fragment too", () => {
@@ -610,11 +623,11 @@ describe("a main release import into next", () => {
     });
   });
 
-  test("rejects an unrelated source path without a fragment", () => {
+  test("gives a notice and stays green for an unrelated source path without a fragment in a mixed sync", () => {
     fixture(({ commit, check, base, main }) => {
       const result = check(commit("sync", { ...resolved, "src/unrelated.ts": "new" }, [base, main]));
-      expect(result.exitCode).toBe(1);
-      expect(result.stderr.toString()).toContain("a change under src/ needs one .changes/<slug>.md fragment");
+      expect(result.exitCode).toBe(0);
+      expect(result.stdout.toString()).toContain("notice:");
     });
   });
 
@@ -635,7 +648,6 @@ describe("a main release import into next", () => {
       const result = check(commit("follow-up", { "after.txt": "later" }, [merge]));
       expect(result.exitCode).toBe(1);
       expect(result.stderr.toString()).toContain("the PR tip must be a two-parent merge");
-      expect(result.stderr.toString()).toContain("a change under src/ needs one .changes/<slug>.md fragment");
     });
   });
 
@@ -875,6 +887,115 @@ describe("a pull request behind its base", () => {
       expect(stderrOf(result)).toBe("");
       expect(result.exitCode).toBe(0);
       expect(result.stdout.toString()).toContain("release branch");
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("maintainer note draft", () => {
+  const script = resolve(import.meta.dir, "../../scripts/changelog-fragments.ts");
+
+  test("fragmentFromPullRequestTitle proposes .changes/pr-N.md and validates the entry", () => {
+    expect(fragmentFromPullRequestTitle("fix(menu): keep focus inside the panel", 42)).toEqual({
+      path: ".changes/pr-42.md",
+      section: "Fixed",
+      text: "**Menu**: keep focus inside the panel (#42)",
+    });
+    expect(fragmentFromPullRequestTitle("feat(button)!: drop the legacy size", 43).section).toBe("Changed");
+    expect(fragmentFromPullRequestTitle("fix(elements): keep label", 44, ["src/elements/slider.ts"]).text)
+      .toBe("**Slider**: keep label (#44)");
+    expect(() => fragmentFromPullRequestTitle("Update button", 45, ["src/components/button/a.ts"])).toThrow(/not conventional/);
+    expect(() => fragmentFromPullRequestTitle(`fix(button): ${"a".repeat(MAX_ENTRY_LENGTH)}`, 46)).toThrow(/exceeds/);
+  });
+
+  test("draft writes .changes/pr-N.md, never overwrites, skips existing additions, handles renames and main syncs", async () => {
+    const cwd = mkdtempSync(join(tmpdir(), "material-changelog-draft-"));
+    const env = {
+      ...process.env,
+      GIT_AUTHOR_NAME: "Test",
+      GIT_AUTHOR_EMAIL: "test@example.com",
+      GIT_COMMITTER_NAME: "Test",
+      GIT_COMMITTER_EMAIL: "test@example.com",
+    };
+    const git = (...args: string[]) => {
+      const r = Bun.spawnSync(["git", ...args], { cwd, env, stdout: "pipe", stderr: "pipe" });
+      if (!r.success) throw new Error(`git ${args[0]} failed: ${r.stderr.toString()}`);
+      return r.stdout.toString().trim();
+    };
+    const run = (args: string[], extra: Record<string, string>) =>
+      Bun.spawnSync([process.execPath, script, ...args], { cwd, env: { ...env, ...extra }, stdout: "pipe", stderr: "pipe" });
+
+    try {
+      git("init", "--quiet", "-b", "next");
+      mkdirSync(join(cwd, "src/components/button"), { recursive: true });
+      mkdirSync(join(cwd, ".changes"), { recursive: true });
+      writeFileSync(join(cwd, "CHANGELOG.md"), CHANGELOG);
+      writeFileSync(join(cwd, "src/components/button/a.ts"), "export const a = 1;\n");
+      writeFileSync(join(cwd, ".changes/existing.md"), "Section: Fixed\n\n**Menu**: Earlier fix. (#10)\n");
+      git("add", "--all"); git("commit", "-m", "base");
+      const base = git("rev-parse", "HEAD");
+      git("update-ref", "refs/remotes/origin/main", base);
+
+      // 1. Missing note + editing an unrelated note still drafts .changes/pr-42.md and check gives a notice (exit 0).
+      git("checkout", "-b", "fix/button-42", base);
+      writeFileSync(join(cwd, "src/components/button/a.ts"), "export const a = 2;\n");
+      writeFileSync(join(cwd, ".changes/existing.md"), "Section: Fixed\n\n**Menu**: Earlier fix, clarified. (#10)\n");
+      git("add", "--all"); git("commit", "-m", "fix(button): keep pressed layer");
+      const checkRes = run(["check"], { GITHUB_EVENT_NAME: "pull_request", GITHUB_HEAD_REF: "fix/button-42", CHANGELOG_BASE: base, CHANGELOG_BASE_REF: "next" });
+      expect(checkRes.exitCode, checkRes.stderr.toString()).toBe(0);
+      expect(checkRes.stdout.toString()).toContain("notice:");
+
+      const draftRes = run(["draft", "42", "fix(button): keep pressed layer"], { GITHUB_HEAD_REF: "fix/button-42", CHANGELOG_BASE: base, CHANGELOG_BASE_REF: "next" });
+      expect(draftRes.exitCode, draftRes.stderr.toString()).toBe(0);
+      const written = await Bun.file(join(cwd, ".changes/pr-42.md")).text();
+      expect(written).toBe("Section: Fixed\n\n**Button**: keep pressed layer (#42)\n");
+      expect(fragmentEntry(parseFragment(".changes/pr-42.md", written)).pr).toBe(42);
+
+      // 2. Never overwrites an existing .changes/pr-42.md on disk.
+      const collide = run(["draft", "42", "fix(button): other wording"], { GITHUB_HEAD_REF: "fix/button-42", CHANGELOG_BASE: base, CHANGELOG_BASE_REF: "next" });
+      expect(collide.exitCode).toBe(1);
+      expect(await Bun.file(join(cwd, ".changes/pr-42.md")).text()).toBe(written);
+
+      // 3. Once a valid new note is committed in the diff (even citing an issue), draft is a no-op.
+      rmSync(join(cwd, ".changes/pr-42.md"));
+      writeFileSync(join(cwd, ".changes/custom.md"), "Section: Fixed\n\n**Button**: Custom note. (#99)\n");
+      git("add", "--all"); git("commit", "-m", "add note");
+      const existsRes = run(["draft", "42", "fix(button): keep pressed layer"], { GITHUB_HEAD_REF: "fix/button-42", CHANGELOG_BASE: base, CHANGELOG_BASE_REF: "next" });
+      expect(existsRes.exitCode, existsRes.stderr.toString()).toBe(0);
+      expect(await Bun.file(join(cwd, ".changes/pr-42.md")).exists()).toBe(false);
+
+      // 4. Rename out of src/ still drafts using the old src/ path.
+      git("checkout", "-b", "refactor/move-43", base);
+      mkdirSync(join(cwd, "docs"), { recursive: true });
+      git("mv", "src/components/button/a.ts", "docs/a.ts");
+      git("commit", "-m", "refactor: move helper out of src");
+      const renameRes = run(["draft", "43", "refactor: move helper out of src"], { GITHUB_HEAD_REF: "refactor/move-43", CHANGELOG_BASE: base, CHANGELOG_BASE_REF: "next" });
+      expect(renameRes.exitCode, renameRes.stderr.toString()).toBe(0);
+      expect(await Bun.file(join(cwd, ".changes/pr-43.md")).text()).toBe("Section: Changed\n\n**Button**: move helper out of src (#43)\n");
+      rmSync(join(cwd, ".changes/pr-43.md"));
+
+      // 5. Pure verified main sync needs nothing; mixed sync drafts for the remaining own src/ change.
+      git("checkout", "-b", "main-work", base);
+      mkdirSync(join(cwd, "src/solid"), { recursive: true });
+      writeFileSync(join(cwd, "src/solid/create.ts"), "export const s = 1;\n");
+      git("add", "--all"); git("commit", "-m", "main fix");
+      const mainTip = git("rev-parse", "HEAD");
+      git("update-ref", "refs/remotes/origin/main", mainTip);
+
+      git("checkout", "-b", "sync/pure", base);
+      git("merge", "--no-ff", mainTip, "-m", "sync main");
+      const pureRes = run(["draft", "44", "chore: sync main"], { GITHUB_HEAD_REF: "sync/pure", CHANGELOG_BASE: base, CHANGELOG_BASE_REF: "next" });
+      expect(pureRes.exitCode, pureRes.stderr.toString()).toBe(0);
+      expect(await Bun.file(join(cwd, ".changes/pr-44.md")).exists()).toBe(false);
+
+      git("checkout", "-b", "sync/mixed", base);
+      git("merge", "--no-ff", "--no-commit", mainTip);
+      writeFileSync(join(cwd, "src/components/button/a.ts"), "export const a = 3;\n");
+      git("add", "--all"); git("commit", "-m", "mixed sync");
+      const mixedRes = run(["draft", "45", "fix: keep button fix"], { GITHUB_HEAD_REF: "sync/mixed", CHANGELOG_BASE: base, CHANGELOG_BASE_REF: "next" });
+      expect(mixedRes.exitCode, mixedRes.stderr.toString()).toBe(0);
+      expect(await Bun.file(join(cwd, ".changes/pr-45.md")).text()).toBe("Section: Fixed\n\n**Button**: keep button fix (#45)\n");
     } finally {
       rmSync(cwd, { recursive: true, force: true });
     }
