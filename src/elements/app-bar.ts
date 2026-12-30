@@ -8,8 +8,9 @@
  * action icon buttons. `heading-level` picks `h1`–`h6` for the headline,
  * defaulting to `1`. `type` is `small`, `center`, `medium` or `large`, as
  * the factory names them. Small, medium, large and flexible bars accept
- * `subtitle` below the headline; flexible bars also accept `headline-align`
- * and a noninteractive image in `slot="image"`.
+ * `subtitle` below the headline; small and flexible bars also accept
+ * `headline-align="center"`, and flexible bars a noninteractive image in
+ * `slot="image"`. `type="center"` is a small bar that is always centred.
  * Use `inset-layout="wide"` for wider edge and title insets.
  *
  * The bar shows its scrolled state once the window scrolls past

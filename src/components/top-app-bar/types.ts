@@ -43,10 +43,13 @@ export interface TopAppBarConfig {
    */
   headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
 
-  /** Supporting text below the title in the small, medium, large and flexible app bars. */
+  /** Supporting text below the title. */
   subtitle?: string;
 
-  /** Alignment of the title and subtitle in a flexible app bar. Defaults to start. */
+  /**
+   * Alignment of the title and subtitle in a small or flexible app bar.
+   * Defaults to start. `type: "center"` is a small bar that is always centred.
+   */
   titleAlign?: "start" | "center";
 
   /** Noninteractive image or logo above the expanded title in a flexible app bar. */
