@@ -1,5 +1,6 @@
 // src/components/menu/features/position.ts
 
+import { holdContains } from "../../../core/dom/hold";
 import { fitVertically } from "../../../core/dom/placement";
 import { effectiveZoom } from "../../../core/dom/zoom";
 import { MenuConfig, MenuFeatureHost } from "../types";
@@ -52,7 +53,7 @@ export const createPositioner = (
     // submenu is mounted on document.body even when its parent menu uses a
     // container, so it must be measured and positioned in document space.
     const hasContainer =
-      !topLayer && config.container && config.container !== document.body && config.container.contains(menuElement);
+      !topLayer && config.container && config.container !== document.body && holdContains(config.container, menuElement);
 
     // Ensure menu is positioned absolutely for proper scroll behavior
     menuElement.style.position = position;
@@ -164,7 +165,7 @@ export const createPositioner = (
       ? menuElement.parentElement
       : null;
     const measureContainer =
-      (topLayer && menuElement.parentNode) || (hasContainer ? config.container : null) || parentHost || document.body;
+      (topLayer && menuElement.parentNode) || (hasContainer ? (menuElement.parentNode ?? config.container) : null) || parentHost || document.body;
     measureContainer.appendChild(tempMenu);
 
     // Get measurements
