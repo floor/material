@@ -1153,6 +1153,14 @@ function queueRows(section: string): Map<number, string> {
   return rows;
 }
 
+async function readPull(api: Request, number: number): Promise<Pull> {
+  const response = await api("pulls/" + number);
+  if (!response.ok) throw Object.assign(new Error(`GET pulls/${number} returned ${response.status}`), { status: response.status });
+  const pr: Pull = await response.json();
+  if (pr.number !== number || !["open", "closed"].includes(pr.state)) throw new Error("Unexpected pull request");
+  return pr;
+}
+
 async function recoverQueuedPulls(
   api: Request,
   rows: Map<number, string>,
@@ -1166,12 +1174,11 @@ async function recoverQueuedPulls(
   for (const number of rows.keys()) {
     if (seen.has(number)) continue;
     try {
-      const response = await api("pulls/" + number);
-      if (!response.ok) throw Object.assign(new Error(`GET pulls/${number} returned ${response.status}`), { status: response.status });
-      const pr: Pull = await response.json();
-      if (pr.number !== number || !["open", "closed"].includes(pr.state)) throw new Error("Unexpected pull request");
-      recovered.set(number, pr);
-      pulls.push(pr);
+      const pr = await readPull(api, number);
+      if (pr.state === "closed") {
+        recovered.set(number, pr);
+        pulls.push(pr);
+      }
     } catch (error) {
       if ((error as { status?: number })?.status === 404) {
         if (scheduled) changes.set(number, "");
@@ -1199,7 +1206,6 @@ interface ReviewDecision {
   passed: boolean;
   description?: string;
   statuses?: StatusRow[];
-  mergedOnly?: boolean;
 }
 
 function agedForGreeting(pr: Pull, now: number): boolean {
@@ -1211,25 +1217,56 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
   const run = data.workflow_run;
   if (run && !((run.path === signal && ["pull_request", "pull_request_review"].includes(run.event)) ||
     (run.path === ci && run.event === "pull_request"))) return;
-  if (run?.path === signal) pullNumberFromSignal(run);
+  const signaledNumber = run?.path === signal ? pullNumberFromSignal(run)
+    : data.issue?.pull_request ? data.issue.number : undefined;
+  if (signaledNumber !== undefined && (!Number.isSafeInteger(signaledNumber) || signaledNumber < 1)) {
+    throw new Error("Invalid pull request number");
+  }
   const swept = await loadGraphqlSweep(api);
   const sweepByNumber = new Map((swept ?? []).map(detail => [detail.pr.number, detail]));
   const pulls = swept ? swept.map(detail => detail.pr) : await targets(api, event, data);
   const changes = new Map<number, string>();
   const errors: string[] = [];
-  const queue = pulls.some(outside) || event === "schedule" ? await provision(api) : await readPinnedQueue(api);
-  const queued = queueRows(queueSection.exec(queue?.body ?? "")?.[2] ?? "");
-  const recovered = await recoverQueuedPulls(api, queued, pulls, changes, errors, event === "schedule");
   const openPulls = pulls.filter(pr => pr.state === "open");
   const openHeads = new Set(openPulls.map(pr => pr.head.sha));
-  const external = pulls.filter(outside);
-  const outsideOpenHeads = new Set(external.filter(pr => pr.state === "open").map(pr => pr.head.sha));
-  const heads = new Map<string, ReviewDecision>();
+  const outsideOpenHeads = new Set(openPulls.filter(outside).map(pr => pr.head.sha));
+  const memberHeads = new Set<string>();
   for (const pr of openPulls) {
-    if (!isOutsideContributor(pr) && !outsideOpenHeads.has(pr.head.sha) && !heads.has(pr.head.sha)) {
-      heads.set(pr.head.sha, { passed: true, statuses: usableStatuses(sweepByNumber.get(pr.number)) });
+    const sha = pr.head.sha;
+    if (isOutsideContributor(pr) || outsideOpenHeads.has(sha) || memberHeads.has(sha)) continue;
+    memberHeads.add(sha);
+    try {
+      await status(api, sha, true, undefined, usableStatuses(sweepByNumber.get(pr.number)));
+    } catch (error) {
+      errors.push(`status ${sha.slice(0, 12)}: ${errorMessage(error)}`);
     }
   }
+
+  let signaledClosure: Pull | undefined;
+  if (swept && signaledNumber !== undefined && !sweepByNumber.has(signaledNumber)) {
+    try {
+      const pr = await readPull(api, signaledNumber);
+      if (pr.state === "closed" && (!run || matches(pr, run))) {
+        pulls.push(pr);
+        signaledClosure = pr;
+      }
+    } catch (error) {
+      if ((error as { status?: number })?.status !== 404) errors.push(`PR #${signaledNumber} closing signal: ${errorMessage(error)}`);
+    }
+  }
+
+  let queue: Queue | null = null;
+  try {
+    queue = pulls.some(outside) || event === "schedule" ? await provision(api) : await readPinnedQueue(api);
+  } catch (error) {
+    errors.push(`Outside queue: ${errorMessage(error)}`);
+  }
+  const queued = queueRows(queueSection.exec(queue?.body ?? "")?.[2] ?? "");
+  const recovered = await recoverQueuedPulls(api, queued, pulls, changes, errors, event === "schedule");
+  if (signaledClosure) recovered.set(signaledClosure.number, signaledClosure);
+  const external = pulls.filter(outside);
+  const heads = new Map<string, ReviewDecision>();
+  const finishedHeads = new Map<string, { numbers: number[]; statuses?: StatusRow[] }>();
 
   const branchCache = new Map<string, Promise<string | null>>();
   for (const pr of pulls) {
@@ -1250,7 +1287,6 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
   const tipCache: { tip?: string | null; commit?: GitCommit | null } = {};
   for (const candidate of external) {
     const n = candidate.number;
-    let wasOpen = candidate.state === "open";
     try {
       const cached = sweepByNumber.get(n);
       const pr: Pull = recovered.get(n) ?? (cached && !cached.overflow
@@ -1267,17 +1303,16 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
           for (const issueNumber of linkedIssueResult(pr.body, pr.closingIssuesReferences).issues) {
             landedIssues.add(issueNumber);
           }
-          // A closed pull request can finish a pending mark only if no open
-          // pull request in the sweep uses that commit.
-          if (!openHeads.has(pr.head.sha) && !heads.has(pr.head.sha)) {
-            heads.set(pr.head.sha, { passed: true, description: "merged", mergedOnly: true, statuses: usableStatuses(cached) });
-          }
+          const finished = finishedHeads.get(pr.head.sha) ?? { numbers: [], statuses: usableStatuses(cached) };
+          finished.numbers.push(n);
+          finishedHeads.set(pr.head.sha, finished);
+          continue;
         }
         changes.set(n, "");
         continue;
       }
-      wasOpen = true;
-      openHeads.add(pr.head.sha);
+      // A late reopen belongs to the next open sweep.
+      if (candidate.state !== "open") continue;
       let movedToNext = false;
       const aged = agedForGreeting(pr, now);
       if (aged && shouldMoveToNext(pr, repository)) {
@@ -1318,14 +1353,14 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
       const passed = ready || Boolean(noChange);
       const description = ready ? passedReview : (noChange ?? desiredIfKnown);
       const prior = heads.get(sha);
-      heads.set(sha, prior && !prior.mergedOnly
+      heads.set(sha, prior
         ? { passed: prior.passed && passed, description: prior.passed && passed ? (prior.description ?? description) : pendingReview, statuses: known ?? prior.statuses }
         : { passed, description, statuses: known });
       const labels = ["outside/" + result.state];
       changes.set(n, `- #${n} — ${labels.join(" ")}`);
       await label(api, pr, labels);
     } catch (error) {
-      if (wasOpen) {
+      if (candidate.state === "open") {
         const sha = candidate.head.sha;
         heads.set(sha, { passed: false, statuses: heads.get(sha)?.statuses ?? usableStatuses(sweepByNumber.get(n)) });
       }
@@ -1335,13 +1370,22 @@ export async function reconcile(api: Request, event: string, data: Delivery, now
   if (external.length || event === "schedule") await reconcileClaims(api, openPulls, details, now, errors, landedIssues);
   for (const [sha, head] of heads) {
     try {
-      let prior = head.statuses;
-      if (head.mergedOnly) {
-        if (openHeads.has(sha)) continue;
-        prior ??= await list<StatusRow>(api, "commits/" + sha + "/statuses");
-        if (prior.find(row => row.context === context)?.state !== "pending") continue;
+      await status(api, sha, head.passed, head.passed ? head.description : pendingReview, head.statuses);
+    } catch (error) {
+      errors.push(`status ${sha.slice(0, 12)}: ${errorMessage(error)}`);
+    }
+  }
+  for (const [sha, finished] of finishedHeads) {
+    try {
+      // Open pull requests own their shared mark. Otherwise, finish a
+      // pending mark before deleting the durable rows that allow retries.
+      if (!openHeads.has(sha)) {
+        const prior = finished.statuses ?? await list<StatusRow>(api, "commits/" + sha + "/statuses");
+        if (prior.find(row => row.context === context)?.state === "pending") {
+          await status(api, sha, true, "merged", prior);
+        }
       }
-      await status(api, sha, head.passed, head.passed ? head.description : pendingReview, prior);
+      for (const number of finished.numbers) changes.set(number, "");
     } catch (error) {
       errors.push(`status ${sha.slice(0, 12)}: ${errorMessage(error)}`);
     }
