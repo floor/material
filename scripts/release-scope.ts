@@ -90,7 +90,7 @@ export function isPackageJsonVersionOnly(
   return JSON.stringify(strip(oldPkg)) === JSON.stringify(strip(newPkg));
 }
 
-function isLibraryFile(file: string, packageJsonVersionOnly: boolean): boolean {
+export function isLibraryFile(file: string, packageJsonVersionOnly = false): boolean {
   if (file === "package.json") return !packageJsonVersionOnly;
   return (
     file.startsWith("src/") ||

@@ -54,7 +54,9 @@ declare global {
 }
 
 const synthetic = "Fixture entry";
+const tagged = (tag: string, raw: string): string => `\x1em1:${tag}\x1f${raw}`;
 const state = (page: Page, id: string) => page.locator("#" + id).evaluate((host: Host) => ({
+  tag: host.localName,
   write: window.formControlWrites[host.id]?.at(-1),
   value: host.value,
   submitted: new FormData(document.querySelector("form")!).get(host.getAttribute("name")!),
@@ -99,7 +101,9 @@ function expectValue(
 ): void {
   assert.equal(result.value, value);
   assert.equal(result.submitted, value);
-  assert.deepEqual(result.write, { value, state: expectedState, arguments: 2 });
+  assert.deepEqual(result.write, {
+    value, state: expectedState === null ? null : tagged(result.tag, expectedState), arguments: 2,
+  });
 }
 
 const field = '<m-text-field id="field" name="query" value="Ada"></m-text-field>';

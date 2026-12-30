@@ -27,6 +27,7 @@ const cards = [
   ['card-actions-promoted', 'Promoted card with actions', 'Promoted detail'],
   ['card-buttons-promoted', 'Promoted shorthand card', 'Promoted shorthand detail'],
   ['card-element-actions-promoted', 'Promoted element card', 'Promoted element detail'],
+  ['card-element-content-promoted', 'Promoted element content', 'Promoted content detail'],
 ] as const;
 
 let server: ReturnType<typeof Bun.serve>;
@@ -85,7 +86,8 @@ test('a18 card actions', async ({launch}) => {
     const text = (id: string) => document.getElementById(id)?.textContent ?? '';
     return text('card-actions-promoted').includes('Promoted detail')
       && text('card-buttons-promoted').includes('Promoted shorthand detail')
-      && text('card-element-actions-promoted').includes('Promoted element detail');
+      && text('card-element-actions-promoted').includes('Promoted element detail')
+      && text('card-element-content-promoted').includes('Promoted content detail');
   });
   await page.waitForTimeout(20); // stays: the warning is raised on a later task
   assert.deepEqual(errors, []);
@@ -99,7 +101,7 @@ test('a18 card actions', async ({launch}) => {
     const inner = (id: string) => id.startsWith('card-element')
       ? document.getElementById(id)?.shadowRoot?.querySelector('.mtrl-card') ?? null
       : document.getElementById(id);
-    return Object.fromEntries(['card-actions-promoted', 'card-buttons-promoted', 'card-element-actions-promoted'].map(id => [id, read(inner(id))]));
+    return Object.fromEntries(['card-actions-promoted', 'card-buttons-promoted', 'card-element-actions-promoted', 'card-element-content-promoted'].map(id => [id, read(inner(id))]));
   }) as Record<string, {role: string | null; tabIndex: number | null; tabindex: string | null}>;
 
   const client = await page.context().newCDPSession(page);

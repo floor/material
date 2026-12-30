@@ -18,13 +18,51 @@ const RULES = JSON.parse(readFileSync(join(ROOT, ".github/merge-evidence-rules.j
 const BASE = "54a83ebc798016867f7177072716025799999999";
 const HEAD = "99c131c2640123456789abcdef0123456789abcd";
 
-const runSelectJson = (files: readonly string[], extraEnv: Record<string, string> = {}): { picks: string[]; commands?: string[] } => {
+const gitEnv = {
+  ...process.env,
+  GIT_AUTHOR_NAME: "Fixture",
+  GIT_AUTHOR_EMAIL: "fixture@example.test",
+  GIT_COMMITTER_NAME: "Fixture",
+  GIT_COMMITTER_EMAIL: "fixture@example.test",
+};
+
+const gitAt = (cwd: string, args: string[]): string => {
+  const run = Bun.spawnSync(["git", ...args], { cwd, stdout: "pipe", stderr: "pipe", env: gitEnv });
+  expect(run.exitCode, `${args.join(" ")}: ${run.stderr.toString()}`).toBe(0);
+  return run.stdout.toString().trim();
+};
+
+/** A linked checkout of this repository whose HEAD is a merge commit; `change` undefined keeps the first parent's tree. */
+const repoMergeCheckout = (change?: string): string => {
+  const dir = mkdtempSync(join(tmpdir(), "check-plan-repo-"));
+  gitAt(ROOT, ["worktree", "add", "--detach", dir, "HEAD"]);
+  const base = gitAt(dir, ["rev-parse", "HEAD"]);
+  if (change === undefined) {
+    gitAt(dir, ["commit", "--allow-empty", "-m", "same tree"]);
+  } else {
+    writeFileSync(join(dir, "fixture-merge-change.txt"), change);
+    gitAt(dir, ["add", "fixture-merge-change.txt"]);
+    gitAt(dir, ["commit", "-m", "one byte"]);
+  }
+  const side = gitAt(dir, ["rev-parse", "HEAD"]);
+  gitAt(dir, ["checkout", "--detach", base]);
+  gitAt(dir, ["merge", "--no-ff", "-m", "merge side", side]);
+  return dir;
+};
+
+const removeRepoMergeCheckout = (dir: string): void => {
+  Bun.spawnSync(["git", "worktree", "remove", "--force", dir], { cwd: ROOT, stdout: "pipe", stderr: "pipe", env: gitEnv });
+  rmSync(dir, { recursive: true, force: true });
+  Bun.spawnSync(["git", "worktree", "prune"], { cwd: ROOT, stdout: "pipe", stderr: "pipe", env: gitEnv });
+};
+
+const runSelectJson = (files: readonly string[], extraEnv: Record<string, string> = {}, cwd = ROOT): { picks: string[]; commands?: string[] } => {
   const dir = mkdtempSync(join(tmpdir(), "check-plan-select."));
   const changed = join(dir, "changed");
   writeFileSync(changed, `${files.join("\n")}\n`);
   try {
-    const res = Bun.spawnSync([process.execPath, "scripts/ci-checks.ts", "select", "--json"], {
-      cwd: ROOT,
+    const res = Bun.spawnSync([process.execPath, join(cwd, "scripts/ci-checks.ts"), "select", "--json"], {
+      cwd,
       stdout: "pipe",
       stderr: "pipe",
       env: {
@@ -39,7 +77,7 @@ const runSelectJson = (files: readonly string[], extraEnv: Record<string, string
         ...extraEnv,
       },
     });
-    expect(res.exitCode).toBe(0);
+    expect(res.exitCode, res.stderr.toString()).toBe(0);
     return JSON.parse(res.stdout.toString().trim()) as { picks: string[]; commands?: string[] };
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -85,16 +123,21 @@ describe("#2171 shared check command formatting and trusted plan (4a)", () => {
   });
 
   test("select --json emits exact prefixed commands when CI_BASE_SHA and CI_HEAD_SHA are supplied", () => {
-    const out = runSelectJson(["src/core/compose/component.ts"], {
-      CI_BASE_REF: "next",
-      CI_BASE_SHA: BASE,
-      CI_HEAD_SHA: HEAD,
-    });
-    expect(out.commands).toBeDefined();
-    expect(out.commands).toEqual(formatPlanCommands(out.picks, { base: BASE, branch: "next", head: HEAD }));
-    expect(out.commands).toContain(`MATRIX_BASE_SHA=${BASE} bun run matrix:check`);
-    expect(out.commands).toContain(`PROTOTYPE_BASE_SHA=${BASE} bun run bottom-app-bar-toolbar:check`);
-    expect(out.commands).toContain("bun run tooltip:check");
+    const dir = repoMergeCheckout("basf\n");
+    try {
+      const out = runSelectJson(["src/core/compose/component.ts"], {
+        CI_BASE_REF: "next",
+        CI_BASE_SHA: BASE,
+        CI_HEAD_SHA: HEAD,
+      }, dir);
+      expect(out.commands).toBeDefined();
+      expect(out.commands).toEqual(formatPlanCommands(out.picks, { base: BASE, branch: "next", head: HEAD }));
+      expect(out.commands).toContain(`MATRIX_BASE_SHA=${BASE} bun run matrix:check`);
+      expect(out.commands).toContain(`PROTOTYPE_BASE_SHA=${BASE} bun run bottom-app-bar-toolbar:check`);
+      expect(out.commands).toContain("bun run tooltip:check");
+    } finally {
+      removeRepoMergeCheckout(dir);
+    }
   });
 
   test("#2178 MATRIX_BASE_SHA normalization binds ONLY to caller comparison, never untrusted log headers", () => {

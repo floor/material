@@ -1,6 +1,13 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { outsideState, reconcile } from "../../scripts/outside-pr-state";
 import { landedMarker, landedMessage, waitingReminderMarker, waitingReminderMessage } from "../../scripts/outside-thanks";
+
+const savedOutsideComments = process.env.OUTSIDE_COMMENTS;
+process.env.OUTSIDE_COMMENTS = "on";
+afterAll(() => {
+  if (savedOutsideComments === undefined) delete process.env.OUTSIDE_COMMENTS;
+  else process.env.OUTSIDE_COMMENTS = savedOutsideComments;
+});
 
 const hour = 3_600_000;
 const opened = Date.parse("2026-12-15T00:00:00Z");
@@ -13,7 +20,7 @@ const pr = {
   number: 42, user, author_association: "CONTRIBUTOR", state: "open", draft: false,
   created_at: at(0), commits: 1, labels: [{ name: "unrelated" }],
   base: { repo: { full_name: "floor/material" } },
-  head: { sha, ref: "topic", repo: { id: 123 } },
+  head: { sha, ref: "topic", repo: { id: 123, full_name: "contributor/material" } },
 };
 const run = {
   id: 1, event: "pull_request", path: ".github/workflows/ci.yml", display_title: "CI", conclusion: "success",
@@ -30,6 +37,22 @@ const now = opened + 3 * hour;
 const ready = "ready-to-merge";
 
 describe("outside PR decisions at the current head", () => {
+  test("a bot PR from our repository or a missing login is not outside, while forks and deleted forks are", () => {
+    const sameRepoBot = {
+      ...pr,
+      user: { login: "github-actions[bot]", type: "Bot" },
+      author_association: "CONTRIBUTOR",
+      head: { ...pr.head, repo: { id: 1, full_name: "floor/material" } },
+    };
+    expect(outsideState(sameRepoBot, [], [], [], [], now)).toBeNull();
+    for (const user of [{ login: "", type: "User" }, { type: "User", login: undefined as unknown as string }, null as unknown as typeof pr.user]) {
+      expect(outsideState({ ...pr, user }, [], [], [], [], now)).toBeNull();
+    }
+    expect(outsideState({ ...pr, head: { ...pr.head, repo: null } }, [], [], [], [], now)).toEqual({ state: "needs-review" });
+    expect(outsideState({ ...pr, head: { ...pr.head, repo: null }, user: { login: "github-actions[bot]", type: "Bot" } }, [], [], [], [], now)).toBeNull();
+    expect(outsideState({ ...pr, head: { ...pr.head, repo: { id: 1, full_name: "contributor/material" } } }, [], [], [], [], now)).toEqual({ state: "needs-review" });
+  });
+
   test("a fork needs review, members have no state", () => {
     expect(outsideState(pr, [], [], [], [commit], now)).toEqual({ state: "needs-review" });
     for (const author_association of ["OWNER", "MEMBER", "COLLABORATOR"]) {
@@ -51,7 +74,16 @@ describe("outside PR decisions at the current head", () => {
     const waiting = [wait, comment(wait.body, 2)];
     expect(outsideState(pr, [], waiting, [], [], opened + 20 * hour)).toEqual({ state: "waiting-on-author" });
     expect(outsideState(pr, [review], waiting, [{ ...signal, created_at: at(2.5) }], [], now))
-      .toEqual({ state: "needs-review" });
+      .toEqual({ state: "maintainer-fixing" });
+  });
+
+  test("an approval at the current head stays valid after a later signal at the same head", () => {
+    const later = { ...signal, id: 9, created_at: at(2.5) };
+    expect(outsideState(pr, [], approvals, [run, later], [commit], now)?.state).toBe(ready);
+    expect(outsideState(pr, [], [...approvals, comment("Changes requested at " + sha, 1)], [run, later], [commit], now)?.state)
+      .not.toBe(ready);
+    expect(outsideState(pr, [], [...approvals, comment("State: waiting-on-author", 0.4)], [run, later], [commit], now)?.state)
+      .toBe(ready);
   });
 
   test("the last non-empty signature counts with blank lines and API line endings", () => {
@@ -82,7 +114,7 @@ describe("outside PR decisions at the current head", () => {
       comment(sign("DeepSeek").body.replace(sha, old)), comment(sign("DeepSeek").body + "\nmore"),
       comment("State: ready-to-merge")]) expect(state([...first, third])).not.toBe(ready);
     expect(state(approvals, [])).not.toBe(ready);
-    for (const build of [{ ...run, head_sha: old }, { ...run, head_repository: { id: 456 } },
+    for (const build of [{ ...run, head_sha: old }, { ...run, head_repository: { id: 456, full_name: "other/material" } },
       { ...run, conclusion: "failure" }, { ...run, path: "other.yml" }]) expect(state(approvals, [build])).not.toBe(ready);
     expect(state(approvals, [run, { ...run, id: 2, conclusion: "failure" }])).not.toBe(ready);
     const ignored = { ...run, id: 2, display_title: "CI ignored label on PR #42 · run 2", conclusion: "skipped" };
@@ -137,28 +169,100 @@ describe("outside PR decisions at the current head", () => {
 
 const queue = {
   number: 91, title: "Outside queue", author: member,
-  body: "intro\n<!-- outside-queue:start -->\n- #5 — outside/needs-review\n<!-- outside-queue:end -->\nfooter",
+  body: "intro\n<!-- outside-queue:start -->\nNo open outside pull requests.\n<!-- outside-queue:end -->\nfooter",
 };
 
-type TestPull = typeof pr & { body?: string | null; merged?: boolean; merged_at?: string | null };
+type TestPull = Omit<typeof pr, "base"> & {
+  base: { ref?: string; repo: { full_name: string } };
+  body?: string | null;
+  title?: string | null;
+  merged?: boolean;
+  merged_at?: string | null;
+  merge_commit_sha?: string | null;
+};
+
+function graphqlLogin(user: { login?: string; type?: string } | undefined) {
+  const login = user?.login ?? "";
+  return user?.type === "Bot" ? login.replace(/\[bot\]$/, "") : login;
+}
+
+function sweepPullNode(pull: TestPull) {
+  const overflow = { pageInfo: { hasNextPage: true, endCursor: "more" }, nodes: [] as unknown[], totalCount: pull.commits ?? 1 };
+  const user = pull.user ?? { login: "", type: "User" };
+  return {
+    number: pull.number,
+    createdAt: pull.created_at,
+    updatedAt: pull.created_at,
+    title: pull.title ?? "",
+    body: pull.body ?? "",
+    isDraft: pull.draft,
+    state: pull.state === "open" ? "OPEN" : pull.merged ? "MERGED" : "CLOSED",
+    merged: Boolean(pull.merged),
+    mergedAt: pull.merged_at ?? null,
+    author: { login: graphqlLogin(user), __typename: user.type === "Bot" ? "Bot" : "User" },
+    authorAssociation: pull.author_association,
+    baseRefName: pull.base?.ref,
+    baseRepository: { nameWithOwner: pull.base?.repo?.full_name ?? "floor/material" },
+    headRefName: pull.head?.ref,
+    headRefOid: pull.head?.sha,
+    changedFiles: typeof (pull as { changed_files?: number }).changed_files === "number"
+      ? (pull as { changed_files?: number }).changed_files
+      : 1,
+    headRepository: pull.head?.repo
+      ? { databaseId: pull.head.repo.id, fullDatabaseId: String(pull.head.repo.id), nameWithOwner: pull.head.repo.full_name }
+      : null,
+    labels: { pageInfo: { hasNextPage: false }, nodes: pull.labels ?? [] },
+    comments: overflow,
+    reviews: overflow,
+    commits: overflow,
+    lastCommit: {
+      nodes: [{
+        commit: {
+          oid: pull.head?.sha,
+          checkSuites: { pageInfo: { hasNextPage: true } },
+          status: { contexts: [] },
+        },
+      }],
+    },
+    closingIssuesReferences: overflow,
+    mergeable: "UNKNOWN",
+    mergeCommit: pull.merge_commit_sha ? { oid: pull.merge_commit_sha } : null,
+    potentialMergeCommit: null,
+  };
+}
+
+function sweepGraphqlResponse(query: string, variables: { states?: string[] } | undefined, pulls: TestPull[]) {
+  if (!query.includes("pullRequests")) return null;
+  const closedQuery = (variables?.states ?? []).some(state => state === "CLOSED" || state === "MERGED");
+  const nodes = pulls
+    .filter(pull => closedQuery ? pull.state === "closed" : pull.state !== "closed")
+    .map(sweepPullNode);
+  return Response.json({
+    data: { repository: { pullRequests: { pageInfo: { hasNextPage: false, endCursor: null }, nodes } } },
+  });
+}
 
 function fixture(pulls: TestPull[] = [pr], comments = [] as typeof approvals, reviews = [] as typeof review[], fresh = false) {
   const writes: unknown[] = [];
+  const queued = { ...queue, body: queue.body.replace("No open outside pull requests.", "- #5 — outside/needs-review") };
   let pinned = !fresh;
   const labels: { name: string }[] = [];
   const api = async (path: string, method = "GET", data?: unknown) => {
     if (path === "graphql") {
-      const { query } = data as { query: string };
+      const body = data as { query: string; variables?: { states?: string[] } };
+      const { query } = body;
+      const sweep = sweepGraphqlResponse(query, body.variables, pulls);
+      if (sweep) return sweep;
       if (query.includes("closingIssuesReferences")) {
         return Response.json({ data: { repository: { pullRequest: { closingIssuesReferences: { nodes: [] } } } } });
       }
       if (query.startsWith("mutation")) { writes.push("pin"); pinned = true; }
-      return Response.json({ data: { repository: { pinnedIssues: { nodes: pinned ? [{ issue: queue }] : [] } } } });
+      return Response.json({ data: { repository: { pinnedIssues: { nodes: pinned ? [{ issue: queued }] : [] } } } });
     }
     if (method !== "GET") {
       writes.push([method, path, data]);
       if (path === "labels") labels.push(data as { name: string });
-      if (path === "issues") return Response.json({ ...queue, node_id: "issue" });
+      if (path === "issues") return Response.json({ ...queued, node_id: "issue" });
       const commentsMatch = /^issues\/(\d+)\/comments$/.exec(path.split("?")[0]);
       if (commentsMatch?.[1] === "42" && method === "POST") {
         comments.push({ body: (data as { body: string }).body, created_at: at(0.5), user: { login: "github-actions[bot]", type: "Bot" } });
@@ -171,9 +275,19 @@ function fixture(pulls: TestPull[] = [pr], comments = [] as typeof approvals, re
     }
     if (route === "labels") return Response.json(labels);
     if (route === "issues") return Response.json([]);
-    if (route === "pulls/42") return Response.json(pulls[0]);
-    if (route === "pulls/42/commits") return Response.json([commit]);
-    if (route === "pulls/42/reviews") return Response.json(reviews);
+    const pullMatch = /^pulls\/(\d+)$/.exec(route);
+    if (pullMatch) {
+      const found = pulls.find(pull => pull.number === Number(pullMatch[1]));
+      if (!found) return new Response(null, { status: 404 });
+      return Response.json(found);
+    }
+    const commitsMatch = /^pulls\/(\d+)\/commits$/.exec(route);
+    if (commitsMatch) {
+      const found = pulls.find(pull => pull.number === Number(commitsMatch[1]));
+      return Response.json(found ? [{ ...commit, sha: found.head.sha }] : []);
+    }
+    const reviewsMatch = /^pulls\/(\d+)\/reviews$/.exec(route);
+    if (reviewsMatch) return Response.json(Number(reviewsMatch[1]) === 42 ? reviews : []);
     if (route === "issues/42/comments") return Response.json(comments);
     if (/^issues\/\d+\/comments$/.test(route)) return Response.json([]);
     if (route === "actions/runs") return Response.json({ workflow_runs: [run, signal] });
@@ -187,7 +301,7 @@ describe("outside PR delivery", () => {
   test("PR and review signals use a number only, reject unrelated forks and preserve other labels", async () => {
     const { api, writes } = fixture([{ ...pr, labels: [...pr.labels, { name: "outside/waiting-on-author" }] }], [], [review]);
     await reconcile(api, "workflow_run", { workflow_run: { ...signal, head_branch: "wrong" } }, now);
-    expect(writes).toEqual([]);
+    expect(writes).toContainEqual(["POST", "issues/42/labels", { labels: ["outside/maintainer-fixing"] }]);
     await expect(reconcile(api, "workflow_run", { workflow_run: { ...signal, display_title: "Outside PR 42;echo" } }, now)).rejects.toThrow();
     await reconcile(api, "workflow_run", { workflow_run: { ...signal, event: "pull_request_review" } }, now);
     expect(writes).toContainEqual(["POST", "issues/42/labels", { labels: ["outside/maintainer-fixing"] }]);
@@ -229,7 +343,7 @@ describe("outside PR delivery", () => {
   test("a later page can revoke approval and a stale check cannot advance a newer head", async () => {
     const { api, writes } = fixture();
     await reconcile(api, "check_suite", { check_suite: { head_sha: old } }, now);
-    expect(writes).toEqual([]);
+    expect(writes).toContainEqual(["POST", "issues/42/labels", { labels: ["outside/needs-review"] }]);
     await reconcile(async (path, method, data) => {
       if (!path.startsWith("issues/42/comments?")) return api(path, method, data);
       if (path.endsWith("page=1")) return Response.json(approvals, { headers: { link: '<url>; rel="next"' } });
@@ -253,6 +367,37 @@ describe("outside PR delivery", () => {
     expect(patch).not.toContain("- #5");
     expect(patch).toContain("footer");
     expect(writes.filter(w => Array.isArray(w) && w[1] === "issues/42/comments")).toHaveLength(1);
+  });
+
+  test("without OUTSIDE_COMMENTS exactly on the sweep writes no comment, while labels, statuses and the queue issue still write", async () => {
+    const saved = process.env.OUTSIDE_COMMENTS;
+    try {
+      for (const value of [undefined, "", "ON", "true", "on "]) {
+        if (value === undefined) delete process.env.OUTSIDE_COMMENTS;
+        else process.env.OUTSIDE_COMMENTS = value;
+        const { api, writes } = fixture([{ ...pr, body: "Fixes #7", base: { ...pr.base, ref: "main" } }], [wait], [], true);
+        const wrapped = async (path: string, method = "GET", data?: unknown) => {
+          if (method === "GET" && path === "issues") return Response.json([{ number: 7, state: "open", labels: [] }]);
+          if (method === "GET" && path === "issues/7") return Response.json({ number: 7, state: "open", labels: [] });
+          if (method === "GET" && path === "issues/7/comments") return Response.json([]);
+          return api(path, method, data);
+        };
+        await reconcile(wrapped, "schedule", {}, opened + 20 * hour);
+        expect(writes.filter(w => Array.isArray(w) && /^issues\/\d+\/comments(?:\?|$)/.test(String(w[1])))).toEqual([]);
+        expect(writes).toContainEqual(["PATCH", "pulls/42", { base: "next" }]);
+        expect(writes.filter(w => Array.isArray(w) && w[1] === "issues/42/labels")).toEqual([
+          ["POST", "issues/42/labels", { labels: ["outside/waiting-on-author"] }],
+        ]);
+        expect(writes.filter(w => Array.isArray(w) && w[1] === "issues/7/labels")).toEqual([
+          ["POST", "issues/7/labels", { labels: ["outside/claimed"] }],
+        ]);
+        expect(writes.some(w => Array.isArray(w) && w[0] === "PATCH" && w[1] === "issues/91")).toBe(true);
+        expect(writes.some(w => Array.isArray(w) && w[0] === "POST" && w[1] === `statuses/${sha}`)).toBe(true);
+      }
+    } finally {
+      if (saved === undefined) delete process.env.OUTSIDE_COMMENTS;
+      else process.env.OUTSIDE_COMMENTS = saved;
+    }
   });
 
   test("a waiting pull request gets one friendly reminder on day 10, not before, and stays open at day 14", async () => {
@@ -377,6 +522,9 @@ describe("outside PR delivery", () => {
     const writes: unknown[] = [];
     const comments: Record<string, unknown>[] = [];
     const api = async (path: string, method = "GET", data?: unknown) => {
+      if (path === "graphql") {
+        return Response.json({ data: { repository: { pinnedIssues: { nodes: [] } } } });
+      }
       if (method !== "GET") {
         writes.push([method, path.split("?")[0], data]);
         if (path.startsWith("issues/500/comments")) {
@@ -862,7 +1010,7 @@ describe("outside PR delivery", () => {
       author_association: "MEMBER",
       body: "Fixes #7",
       base: { ref: "next", repo: { full_name: "floor/material" } },
-      head: { sha: internalHead, ref: "fix/ours", repo: { id: 1 } },
+      head: { sha: internalHead, ref: "fix/ours", repo: { id: 1, full_name: "floor/material" } },
     };
     const { api, writes } = fixture([internalPr]);
     const wrapped = async (path: string, method = "GET", data?: unknown) => {
@@ -881,6 +1029,54 @@ describe("outside PR delivery", () => {
           && (payload as { context?: string })?.context === "merge-evidence",
       ),
     ).toBe(false);
+  });
+
+  test("with OUTSIDE_COMMENTS off a closed outside pull request keeps the claimed issue's label", async () => {
+    const saved = process.env.OUTSIDE_COMMENTS;
+    delete process.env.OUTSIDE_COMMENTS;
+    try {
+      const closed = { ...pr, state: "closed", merged: false, body: "Fixes #7", labels: [] };
+      const labeled = [{ number: 7, state: "open", labels: [{ name: "outside/claimed" }] }];
+      const comments = [{
+        id: 900,
+        body: "This one is taken: alice is working on it in #42.\n\n<!-- outside-claim: 42 -->",
+        created_at: at(0),
+        user: { login: "github-actions[bot]", type: "Bot" },
+      }];
+      const labels = ["needs-review", "maintainer-fixing", "waiting-on-author", "ready-to-merge", "claimed"]
+        .map(suffix => ({ name: "outside/" + suffix }));
+      const writes: unknown[] = [];
+      const api = async (path: string, method = "GET", data?: unknown) => {
+        if (path === "graphql") {
+          const body = data as { query?: string; variables?: { states?: string[] } } | undefined;
+          const sweep = sweepGraphqlResponse(body?.query ?? "", body?.variables, [closed]);
+          if (sweep) return sweep;
+          if (body?.query?.includes("closingIssuesReferences")) {
+            return Response.json({ data: { repository: { pullRequest: { closingIssuesReferences: { nodes: [] } } } } });
+          }
+          return Response.json({ data: { repository: { pinnedIssues: { nodes: [{ issue: queue }] } } } });
+        }
+        if (method !== "GET") {
+          writes.push([method, path, data]);
+          return Response.json({});
+        }
+        const route = path.split("?")[0];
+        if (route === "pulls") return Response.json(path.includes("state=closed") ? [closed] : []);
+        if (route === "pulls/42") return Response.json(closed);
+        if (route === "labels") return Response.json(labels);
+        if (route === "issues") return Response.json(path.includes("labels=") ? labeled : []);
+        if (route === "issues/7") return Response.json({ number: 7, state: "open", labels: labeled[0]!.labels });
+        if (route === "issues/7/comments") return Response.json(comments);
+        if (route.endsWith("/statuses")) return Response.json([]);
+        throw new Error(path);
+      };
+      await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+      expect(writes).not.toContainEqual(["DELETE", "issues/7/labels/outside%2Fclaimed", undefined]);
+      expect(writes.filter(w => Array.isArray(w) && /comments/.test(String(w[1])))).toEqual([]);
+    } finally {
+      if (saved === undefined) delete process.env.OUTSIDE_COMMENTS;
+      else process.env.OUTSIDE_COMMENTS = saved;
+    }
   });
 
   test("a scheduled sweep keeps claims backed by open outside PRs and removes stale labels", async () => {
@@ -914,7 +1110,9 @@ describe("outside PR delivery", () => {
         .map(suffix => ({ name: "outside/" + suffix }));
       const api = async (path: string, method = "GET", data?: unknown) => {
         if (path === "graphql") {
-          const body = data as { query?: string } | undefined;
+          const body = data as { query?: string; variables?: { states?: string[] } } | undefined;
+          const sweep = sweepGraphqlResponse(body?.query ?? "", body?.variables, [closed, ...openPulls]);
+          if (sweep) return sweep;
           if (body?.query?.includes("closingIssuesReferences")) {
             return Response.json({ data: { repository: { pullRequest: { closingIssuesReferences: { nodes: [] } } } } });
           }
@@ -925,11 +1123,16 @@ describe("outside PR delivery", () => {
           return Response.json({});
         }
         const route = path.split("?")[0];
-        if (route === "pulls") return Response.json(openPulls);
+        if (route === "pulls") return Response.json(path.includes("state=closed") ? [closed] : openPulls);
         if (route === "pulls/42") return Response.json(closed);
+        if (route === "pulls/43") return Response.json(openPulls[0] ?? closed);
+        if (route === "pulls/43/commits") return Response.json([{ ...commit, sha: openPulls[0]?.head.sha ?? old }]);
+        if (route === "pulls/43/reviews") return Response.json([]);
+        if (route === "issues/43/comments") return Response.json([]);
         if (route === "labels") return Response.json(labels);
         if (route === "issues") return Response.json(path.includes("labels=") ? labeled : []);
         if (/^issues\/\d+\/comments$/.test(route)) return Response.json([]);
+        if (route === "actions/runs") return Response.json({ workflow_runs: [run, signal] });
         if (route.endsWith("/statuses")) return Response.json([]);
         throw new Error(path);
       };
@@ -951,7 +1154,7 @@ describe("outside PR delivery", () => {
       number: 43,
       body: "Fixes #7",
       user: { login: "bob", type: "User" },
-      head: { sha: "e".repeat(40), ref: "fix-two", repo: { id: 3 } },
+      head: { sha: "e".repeat(40), ref: "fix-two", repo: { id: 3, full_name: "bob/material" } },
     };
     const issueComments: Array<{ id: number; body: string; created_at: string; user: { login: string; type: string } }> = [];
     let openPulls: TestPull[] = [claimedPr];
@@ -973,6 +1176,15 @@ describe("outside PR delivery", () => {
     const { api } = fixture([claimedPr]);
     const wrapped = async (path: string, method = "GET", data?: unknown) => {
       const route = path.split("?")[0];
+      if (path === "graphql") {
+        const body = data as { query?: string; variables?: { states?: string[] } } | undefined;
+        const closed = pr42State.state === "closed" ? [pr42State, { ...secondPr, state: "closed", merged: false }] : [];
+        const sweep = sweepGraphqlResponse(body?.query ?? "", body?.variables, [
+          ...openPulls,
+          ...(closedCarrier ? [...closed, closedCarrier] : closed),
+        ]);
+        if (sweep) return sweep;
+      }
       if (method === "GET" && route === "pulls") {
         if (path.includes("state=closed")) {
           const closed = pr42State.state === "closed" ? [pr42State, { ...secondPr, state: "closed", merged: false }] : [];
@@ -980,6 +1192,10 @@ describe("outside PR delivery", () => {
         }
         return Response.json(openPulls);
       }
+      if (method === "GET" && route === "git/ref/heads/next") {
+        return Response.json({ object: { sha: closedCarrier?.head.sha ?? "f".repeat(40) } });
+      }
+      if (method === "GET" && route.startsWith("compare/")) return Response.json({ status: "ahead" });
       if (method === "GET" && route === "pulls/42") return Response.json(pr42State);
       if (method === "GET" && route === "pulls/43") return Response.json(secondPr);
       if (method === "GET" && route === "pulls/43/commits") return Response.json([{ ...commit, sha: secondPr.head.sha }]);
@@ -1133,7 +1349,7 @@ describe("outside PR delivery", () => {
       user: member,
       author_association: "MEMBER",
       body: "Carries #42",
-      head: { sha: "f".repeat(40), ref: "carry-42", repo: { id: 1 } },
+      head: { sha: "f".repeat(40), ref: "carry-42", repo: { id: 1, full_name: "floor/material" } },
     };
 
     async function runRemoval(opts: {
@@ -1146,6 +1362,14 @@ describe("outside PR delivery", () => {
       const { api } = fixture([]);
       const wrapped = async (path: string, method = "GET", data?: unknown) => {
         const route = path.split("?")[0];
+        if (path === "graphql") {
+          const body = data as { query?: string; variables?: { states?: string[] } } | undefined;
+          const closed = opts.closedPulls === "error"
+            ? []
+            : [...opts.closedPulls, ...(opts.laterClosedPulls ?? [])];
+          const sweep = sweepGraphqlResponse(body?.query ?? "", body?.variables, [...opts.openPulls, ...closed]);
+          if (sweep) return sweep;
+        }
         if (method === "GET" && route === "pulls") {
           if (path.includes("state=closed")) {
             if (opts.closedPulls === "error") {
@@ -1225,7 +1449,7 @@ describe("outside PR delivery", () => {
 
   test("one broken PR in a sweep does not stop reconciling the remaining PRs, skips claim removals, and fails at the end", async () => {
     const secondHead = "e".repeat(40);
-    const secondPr = { ...pr, number: 43, body: "Fixes #9", head: { sha: secondHead, ref: "fix-two", repo: { id: 3 } } };
+    const secondPr = { ...pr, number: 43, body: "Fixes #9", head: { sha: secondHead, ref: "fix-two", repo: { id: 3, full_name: "second/material" } } };
     const { api, writes } = fixture([pr, secondPr]);
     const wrapped = async (path: string, method = "GET", data?: unknown) => {
       const route = path.split("?")[0];
@@ -1257,7 +1481,7 @@ describe("outside PR delivery", () => {
 
   test("a GraphQL failure reading closingIssuesReferences never removes existing claims, still adds valid claims, and fails at the end", async () => {
     const secondHead = "e".repeat(40);
-    const secondPr = { ...pr, number: 43, body: "Fixes #9", head: { sha: secondHead, ref: "fix-two", repo: { id: 3 } } };
+    const secondPr = { ...pr, number: 43, body: "Fixes #9", head: { sha: secondHead, ref: "fix-two", repo: { id: 3, full_name: "second/material" } } };
     const { api, writes } = fixture([{ ...pr, body: "" }, secondPr]);
     const wrapped = async (path: string, method = "GET", data?: unknown) => {
       const route = path.split("?")[0];
@@ -1339,13 +1563,15 @@ describe("outside PR delivery", () => {
     expect(source.on.pull_request.types).toEqual(expect.arrayContaining(["opened", "edited", "synchronize", "reopened", "ready_for_review"]));
     expect(source.on.pull_request_review.types).toContain("submitted");
     const raw = await read("");
-    const writer = YAML.parse(raw) as { permissions: object; on: { schedule: { cron: string }[] } };
-    expect(writer.permissions).toEqual({ actions: "read", issues: "write", "pull-requests": "write", statuses: "write" });
+    const writer = YAML.parse(raw) as { permissions: object; on: { schedule: { cron: string }[]; push?: { branches: string[] } } };
+    expect(writer.permissions).toEqual({ actions: "read", checks: "read", contents: "read", issues: "write", "pull-requests": "write", statuses: "write" });
     expect(writer.on.schedule).toEqual([{ cron: "*/10 * * * *" }]);
+    expect(writer.on.push).toEqual({ branches: ["next"] });
     expect(raw).toContain("$GITHUB_WORKFLOW_SHA");
     expect(raw).toContain("outside-claims");
     expect(raw).toContain("outside-thanks");
     expect(raw).toContain("outside-greeting.mjs");
+    expect(raw).toContain("OUTSIDE_COMMENTS: ${{ vars.OUTSIDE_COMMENTS }}");
     expect(raw).not.toMatch(/checkout@|download-artifact|github\.event\.comment\.body/);
   });
 
@@ -1355,6 +1581,68 @@ describe("outside PR delivery", () => {
       permissions?: Record<string, string>;
     };
     expect(workflow.permissions?.["pull-requests"]).toBe("write");
+  });
+});
+
+describe("automatic pull requests in a schedule round", () => {
+  test("recorded data of #2373 writes no label, status, comment or queue line", async () => {
+    const pr2373 = {
+      number: 2373,
+      state: "open",
+      draft: false,
+      commits: 6,
+      created_at: "2026-12-28T09:05:23Z",
+      updated_at: "2026-12-28T09:22:58Z",
+      labels: [{ name: "full-ci" }],
+      title: "chore(release): forward-merge v3.23.16 into next",
+      body: "chore(release): forward-merge v3.23.16 into next",
+      user: { login: "github-actions[bot]", type: "Bot" },
+      author_association: "CONTRIBUTOR",
+      base: { ref: "next", repo: { id: 31100067, full_name: "floor/material" } },
+      head: {
+        sha: "ceac45730ff93175171b5515ef06264f645605d1",
+        ref: "forward-merge/v3.23.16",
+        repo: { id: 31100067, full_name: "floor/material" },
+      },
+    };
+    const writes: unknown[] = [];
+    const queue = {
+      number: 91,
+      title: "Outside queue",
+      author: { login: "floor" },
+      body: "Maintainers follow up.\n<!-- outside-queue:start -->\nNo open outside pull requests.\n<!-- outside-queue:end -->",
+    };
+    const labels = ["needs-review", "maintainer-fixing", "waiting-on-author", "ready-to-merge", "claimed"]
+      .map(suffix => ({ name: "outside/" + suffix }));
+    const api = async (path: string, method = "GET", data?: unknown) => {
+      if (path === "graphql") {
+        const body = data as { query: string; variables?: { states?: string[] } };
+        const sweep = sweepGraphqlResponse(body.query, body.variables, [pr2373 as TestPull]);
+        if (sweep) return sweep;
+        if (body.query.includes("closingIssuesReferences")) {
+          return Response.json({ data: { repository: { pullRequest: { closingIssuesReferences: { nodes: [] } } } } });
+        }
+        if (body.query.startsWith("mutation")) writes.push([method, path, data]);
+        return Response.json({ data: { repository: { pinnedIssues: { nodes: [{ issue: queue }] } } } });
+      }
+      if (method !== "GET") {
+        writes.push([method, path.split("?")[0], data]);
+        return Response.json({});
+      }
+      const route = path.split("?")[0];
+      if (route === "pulls") return Response.json(path.includes("state=closed") ? [] : [pr2373]);
+      if (route === "pulls/2373") return Response.json(pr2373);
+      if (route === "pulls/2373/commits") return Response.json([]);
+      if (route === "pulls/2373/reviews") return Response.json([]);
+      if (route === "issues/2373/comments") return Response.json([]);
+      if (route === "labels") return Response.json(labels);
+      if (route === "issues") return Response.json([]);
+      if (route === "actions/runs") return Response.json({ workflow_runs: [] });
+      if (route.endsWith("/statuses")) return Response.json([]);
+      throw new Error(path);
+    };
+    await reconcile(api, "schedule", {}, Date.parse("2026-12-28T09:15:00Z"));
+    expect(writes).toEqual([]);
   });
 });
 
@@ -1422,7 +1710,9 @@ describe("recorded GitHub event payload replays", () => {
       .map(suffix => ({ name: "outside/" + suffix }));
     const api = async (path: string, method = "GET", data?: unknown) => {
       if (path === "graphql") {
-        const body = data as { query: string };
+        const body = data as { query: string; variables?: { states?: string[] } };
+        const sweep = sweepGraphqlResponse(body.query, body.variables, [recordedPr as TestPull]);
+        if (sweep) return sweep;
         if (body.query.includes("closingIssuesReferences")) {
           return Response.json({
             data: { repository: { pullRequest: { closingIssuesReferences: { nodes: [] } } } },
@@ -1533,5 +1823,436 @@ describe("recorded GitHub event payload replays", () => {
       workflow_run: { ...recordedCiRun, event: "push" },
     }, now);
     expect(writes).toEqual([]);
+  });
+});
+
+describe("no change to next: code already reviewed there", () => {
+  const tip = "c".repeat(40);
+  const staleTip = "9".repeat(40);
+  const mergeSha = "d".repeat(40);
+  const tree = "e".repeat(40);
+  const otherTree = "f".repeat(40);
+  const reviewed = "1".repeat(40);
+  const otherHead = "2".repeat(40);
+  const nextBase = { ref: "next", repo: { full_name: "floor/material" } };
+  const noChange = (commit: string, tipSha = tip) =>
+    `no change to next at ${tipSha.slice(0, 12)}: code already reviewed in ${commit}`;
+  const alreadyThere = (tipSha: string) =>
+    `no change to next at ${tipSha.slice(0, 12)}: code already there`;
+  const contributorComment = (body: string, time = 0.5) =>
+    ({ body, created_at: at(time), user });
+
+  type MergeOpts = {
+    pull?: Record<string, unknown>;
+    comments?: { body: string; created_at: string; user: { login: string; type: string } }[];
+    reviews?: { body: string | null; created_at: string; user: { login: string; type: string }; state: string; submitted_at: string; commit_id: string }[];
+    runs?: typeof run[];
+    tipSha?: string | null;
+    mergeParents?: string[];
+    mergeTree?: string;
+    tipTree?: string;
+    mergeable?: boolean | null;
+    mergeCommit?: string | null;
+    files?: { filename: string }[];
+    pathCommits?: { sha: string; parents?: { sha: string }[] }[];
+    tipError?: boolean;
+    mergeError?: boolean;
+    compareStatus?: string;
+    compareError?: boolean;
+    compareFiles?: { filename: string }[];
+    compareNextPage?: boolean;
+  };
+
+  function mergeFixture(opts: MergeOpts = {}) {
+    const pull = {
+      ...pr,
+      base: nextBase,
+      mergeable: opts.mergeable === undefined ? true : opts.mergeable,
+      merge_commit_sha: opts.mergeCommit === undefined ? mergeSha : opts.mergeCommit,
+      ...opts.pull,
+    };
+    const comments = opts.comments ?? [];
+    const reviews = opts.reviews ?? [];
+    const runs = opts.runs ?? [run, signal];
+    const { api, writes } = fixture([pull as TestPull], comments, reviews);
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      const route = path.split("?")[0];
+      if (method === "GET" && route === "pulls/42") return Response.json(pull);
+      if (method === "GET" && route === "actions/runs") return Response.json({ workflow_runs: runs });
+      if (method === "GET" && route === "git/ref/heads/next") {
+        if (opts.tipError) throw new Error("GET git/ref/heads/next returned 502");
+        if (opts.tipSha === null) return new Response("missing", { status: 404 });
+        return Response.json({ object: { sha: opts.tipSha ?? tip } });
+      }
+      if (method === "GET" && route === "git/ref/pull/42/merge") {
+        if (opts.mergeCommit === null) return new Response("missing", { status: 404 });
+        return Response.json({ object: { sha: opts.mergeCommit ?? mergeSha } });
+      }
+      if (method === "GET" && route === `git/commits/${opts.mergeCommit ?? mergeSha}`) {
+        if (opts.mergeError) throw new Error("GET git/commits merge returned 502");
+        const parents = (opts.mergeParents ?? [opts.tipSha ?? tip, pull.head.sha]).map(sha => ({ sha }));
+        return Response.json({
+          sha: opts.mergeCommit ?? mergeSha,
+          parents,
+          tree: { sha: opts.mergeTree ?? tree },
+          commit: { tree: { sha: opts.mergeTree ?? tree } },
+        });
+      }
+      if (method === "GET" && route === `git/commits/${opts.tipSha ?? tip}`) {
+        return Response.json({
+          sha: opts.tipSha ?? tip,
+          parents: [{ sha: staleTip }],
+          tree: { sha: opts.tipTree ?? tree },
+          commit: { tree: { sha: opts.tipTree ?? tree } },
+        });
+      }
+      if (method === "GET" && route === "pulls/42/files") {
+        return Response.json(opts.files ?? [{ filename: "src/components/button/button.ts" }]);
+      }
+      if (method === "GET" && route === "commits") {
+        return Response.json(opts.pathCommits ?? [{ sha: reviewed, parents: [{ sha: staleTip }, { sha: otherHead }] }]);
+      }
+      if (method === "GET" && route === `git/commits/${reviewed}`) {
+        return Response.json({
+          sha: reviewed,
+          parents: [{ sha: staleTip }, { sha: otherHead }],
+          tree: { sha: tree },
+          commit: { tree: { sha: tree } },
+        });
+      }
+      if (method === "GET" && route.startsWith("compare/")) {
+        if (opts.compareError) throw new Error("GET compare returned 502");
+        const headers = opts.compareNextPage ? { link: '<https://api.github.com/compare?page=2>; rel="next"' } : undefined;
+        return Response.json({
+          status: opts.compareStatus ?? "ahead",
+          files: opts.compareFiles,
+        }, headers ? { headers } : undefined);
+      }
+      return api(path, method, data);
+    };
+    return { api: wrapped, writes, pull };
+  }
+
+  const statusWrite = (writes: unknown[]) =>
+    writes.find(write => Array.isArray(write) && write[0] === "POST" && String(write[1]).startsWith("statuses/")) as
+      [string, string, { state: string; context: string; description: string }] | undefined;
+
+  test("an equal merge tree into the current next tip passes without three labs", async () => {
+    const { api, writes } = mergeFixture();
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      context: "three-lab-review",
+      state: "success",
+      description: alreadyThere(tip),
+    }));
+    expect(statusWrite(writes)?.[2].description.length).toBeLessThanOrEqual(140);
+  });
+
+  test("when no verified landing note names a commit, the compared tip is named", async () => {
+    const { api, writes } = mergeFixture({ pathCommits: [] });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      state: "success",
+      description: alreadyThere(tip),
+    }));
+  });
+
+  test("a contributor landing note does not name its commit", async () => {
+    const { api, writes } = mergeFixture({
+      comments: [contributorComment(`Landed in next as ${reviewed}`)],
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      state: "success",
+      description: alreadyThere(tip),
+    }));
+  });
+
+  test("a team landing note names its commit only when that commit is in next", async () => {
+    const { api, writes } = mergeFixture({
+      comments: [comment(`Landed in next as ${reviewed}`)],
+      compareStatus: "ahead",
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      state: "success",
+      description: noChange(reviewed),
+    }));
+    expect(statusWrite(writes)?.[2].description.length).toBeLessThanOrEqual(140);
+  });
+
+  test("a team landing note whose commit is not in next names the compared tip", async () => {
+    const { api, writes } = mergeFixture({
+      comments: [comment(`Landed in next as ${reviewed}`)],
+      compareStatus: "diverged",
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      state: "success",
+      description: alreadyThere(tip),
+    }));
+  });
+
+  test("a compare error on a team landing note names the compared tip", async () => {
+    const { api, writes } = mergeFixture({
+      comments: [comment(`Landed in next as ${reviewed}`)],
+      compareError: true,
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      state: "success",
+      description: alreadyThere(tip),
+    }));
+  });
+
+  test("one line of difference stays pending", async () => {
+    const { api, writes } = mergeFixture({ mergeTree: otherTree });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      context: "three-lab-review",
+      state: "pending",
+    }));
+  });
+
+  test("a stale merge first parent stays pending", async () => {
+    const { api, writes } = mergeFixture({ mergeParents: [staleTip, sha] });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("an empty compare against the current next tip passes even when the trial merge still names the old next", async () => {
+    const { api, writes } = mergeFixture({
+      mergeParents: [staleTip, sha],
+      compareFiles: [],
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      state: "success",
+      description: alreadyThere(tip),
+    }));
+
+    const changed = mergeFixture({
+      mergeParents: [tip, sha],
+      compareFiles: [{ filename: "src/a.ts" }, { filename: "src/b.ts" }, { filename: "src/c.ts" }, { filename: "src/d.ts" }, { filename: "src/e.ts" }],
+    });
+    await reconcile(changed.api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(changed.writes)?.[2].state).toBe("success");
+
+    const many = mergeFixture({
+      mergeParents: [staleTip, sha],
+      compareFiles: Array.from({ length: 300 }, (_, i) => ({ filename: "src/f" + i + ".ts" })),
+    });
+    await reconcile(many.api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(many.writes)?.[2].state).toBe("pending");
+
+    const paged = mergeFixture({
+      mergeParents: [staleTip, sha],
+      compareFiles: [],
+      compareNextPage: true,
+    });
+    await reconcile(paged.api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(paged.writes)?.[2].state).toBe("pending");
+  });
+
+  test("a merge whose second parent is not the head stays pending", async () => {
+    const { api, writes } = mergeFixture({ mergeParents: [tip, otherHead] });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("a conflict stays pending", async () => {
+    const { api, writes } = mergeFixture({ mergeable: false, mergeCommit: null });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("a missing merge stays pending", async () => {
+    const { api, writes } = mergeFixture({ mergeCommit: null, mergeable: null });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("an API error stays pending", async () => {
+    const { api, writes } = mergeFixture({ tipError: true });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("a draft never passes even when the trees are equal", async () => {
+    const { api, writes } = mergeFixture({ pull: { draft: true } });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("red or missing CI stays pending even when the trees are equal", async () => {
+    for (const runs of [[signal], [{ ...run, conclusion: "failure" }, signal]]) {
+      const { api, writes } = mergeFixture({ runs });
+      await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+      expect(statusWrite(writes)?.[2].state).toBe("pending");
+    }
+  });
+
+  test("a request for changes still blocks an equal tree", async () => {
+    const { api, writes } = mergeFixture({ reviews: [review] });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("a COMMENTED team review whose first line requests changes still blocks an equal tree", async () => {
+    const { api, writes } = mergeFixture({
+      reviews: [{
+        ...comment("Changes requested at " + sha),
+        state: "COMMENTED",
+        submitted_at: at(0.5),
+        commit_id: sha,
+      }],
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+  });
+
+  test("a COMMENTED team review does not block when the first line, commit or state does not count", async () => {
+    for (const reviews of [
+      [{ ...comment("Looks fine\nChanges requested at " + sha), state: "COMMENTED", submitted_at: at(0.5), commit_id: sha }],
+      [{ ...comment("Changes requested at " + sha), state: "COMMENTED", submitted_at: at(0.5), commit_id: old }],
+      [{ ...comment("Changes requested at " + sha), state: "DISMISSED", submitted_at: at(0.5), commit_id: sha }],
+      [{ ...comment("Changes requested at " + sha), state: "PENDING", submitted_at: at(0.5), commit_id: sha }],
+    ]) {
+      const { api, writes } = mergeFixture({ reviews });
+      await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+      expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+        state: "success",
+        description: alreadyThere(tip),
+      }));
+    }
+  });
+
+  test("a contributor request for changes does not block an equal tree", async () => {
+    const { api, writes } = mergeFixture({
+      comments: [contributorComment("Changes requested at " + sha)],
+      reviews: [{ ...review, user }],
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      state: "success",
+      description: alreadyThere(tip),
+    }));
+  });
+
+  test("moved from main to next while the merge still has main's tip as first parent stays pending", async () => {
+    const mainTip = "8".repeat(40);
+    const { api, writes } = mergeFixture({
+      pull: { base: { ref: "main", repo: { full_name: "floor/material" } } },
+      mergeParents: [mainTip, sha],
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(writes).toContainEqual(["PATCH", "pulls/42", { base: "next" }]);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+    expect(statusWrite(writes)?.[2].description).not.toContain("no change to next");
+  });
+
+  test("a pull request into main that shouldMoveToNext leaves alone stays pending", async () => {
+    const { api, writes } = mergeFixture({
+      pull: {
+        base: { ref: "main", repo: { full_name: "floor/material" } },
+        user: { login: "contributor" },
+      },
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(writes).not.toContainEqual(["PATCH", "pulls/42", { base: "next" }]);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+    expect(statusWrite(writes)?.[2].description).not.toContain("no change to next");
+  });
+
+  test("a bot pull request into main gets no status write at all", async () => {
+    const { api, writes } = mergeFixture({
+      pull: {
+        base: { ref: "main", repo: { full_name: "floor/material" } },
+        user: { login: "contributor", type: "Bot" },
+      },
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(writes).not.toContainEqual(["PATCH", "pulls/42", { base: "next" }]);
+    expect(statusWrite(writes)).toBeUndefined();
+  });
+
+  test("a push to next rechecks every open outside pull request and the recently closed ones", async () => {
+    const closed = { ...pr, number: 43, state: "closed", merged: true, merged_at: at(1) };
+    const { api, writes, pull } = mergeFixture();
+    const seen: Array<{ path: string; query?: string; states?: string[] }> = [];
+    const wrapped = async (path: string, method = "GET", data?: unknown) => {
+      if (path === "graphql") {
+        const body = data as { query?: string; variables?: { states?: string[] } } | undefined;
+        seen.push({ path, query: body?.query, states: body?.variables?.states });
+        const sweep = sweepGraphqlResponse(body?.query ?? "", body?.variables, [pull as TestPull, closed]);
+        if (sweep) return sweep;
+      } else {
+        seen.push({ path });
+      }
+      if (method === "GET" && path.split("?")[0] === "pulls") {
+        return Response.json(path.includes("state=closed") ? [closed] : [pull]);
+      }
+      if (method === "GET" && path.split("?")[0] === "pulls/43") return Response.json(closed);
+      return api(path, method, data);
+    };
+    await reconcile(wrapped, "push", { ref: "refs/heads/next" }, now);
+    expect(seen.some(entry =>
+      (entry.query ?? "").includes("pullRequests")
+      && (entry.states ?? []).some(state => state === "CLOSED" || state === "MERGED")
+    )).toBe(true);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      state: "success",
+      description: alreadyThere(tip),
+    }));
+  });
+
+  test("a push to next turns a stale no-change success back to pending", async () => {
+    const moved = "7".repeat(40);
+    const { api, writes } = mergeFixture({
+      tipSha: moved,
+      mergeParents: [tip, sha],
+    });
+    await reconcile(api, "push", { ref: "refs/heads/next" }, now);
+    expect(statusWrite(writes)?.[2].state).toBe("pending");
+    expect(statusWrite(writes)?.[2].description).not.toContain("no change to next");
+  });
+
+  test("an own pull request is unchanged", async () => {
+    const { api, writes } = mergeFixture({
+      pull: { author_association: "MEMBER", user: member },
+    });
+    await reconcile(api, "workflow_run", { workflow_run: signal }, now);
+    expect(statusWrite(writes)?.[2]).toEqual(expect.objectContaining({
+      context: "three-lab-review",
+      state: "success",
+      description: "Review requirements met",
+    }));
+  });
+});
+
+describe("outside free-form Agent lines (#2483 and #2485)", () => {
+  const real2483 = "test(elements): cover switch custom element\n\nAgent: OpenAI coding assistant";
+  const real2485 = "test(elements): cover checkbox custom element\n\nAgent: OpenAI coding assistant";
+
+  test("real free-form Agent lines do not block three-lab-review and count openai as an author lab that cannot approve", () => {
+    for (const message of [real2483, real2485]) {
+      const outsideCommit = { sha, author: user, committer: user, commit: { message } };
+      // OpenAI (GPT) approval must NOT count because the commit names OpenAI -> only 2 valid approvals (Gemini, DeepSeek) -> not ready-to-merge.
+      expect(outsideState(pr, [], ["Gemini", "GPT", "DeepSeek"].map(sign), [run], [outsideCommit], now)?.state).toBe("maintainer-fixing");
+      // Three other labs (Gemini, DeepSeek, Claude) DO satisfy three-lab-review -> ready-to-merge.
+      expect(outsideState(pr, [], ["Gemini", "DeepSeek", "Claude"].map(sign), [run], [outsideCommit], now)?.state).toBe(ready);
+    }
+  });
+
+  test("outside commit with unknown free-form Agent line or no Agent line does not block three-lab-review", () => {
+    const unknownCommit = { sha, author: user, committer: user, commit: { message: "fix(button): tweak\n\nAgent: custom helper" } };
+    expect(outsideState(pr, [], ["Gemini", "GPT", "DeepSeek"].map(sign), [run], [unknownCommit], now)?.state).toBe(ready);
+    const plainCommit = { sha, author: user, committer: user, commit: { message: "fix(button): tweak" } };
+    expect(outsideState(pr, [], ["Gemini", "GPT", "DeepSeek"].map(sign), [run], [plainCommit], now)?.state).toBe(ready);
+  });
+
+  test("team commit with free-form Agent line still blocks three-lab-review", () => {
+    const teamFreeform = { sha, author: member, committer: member, commit: { message: real2483 } };
+    expect(outsideState(pr, [], ["Gemini", "DeepSeek", "Claude"].map(sign), [run], [teamFreeform], now)?.state).toBe("maintainer-fixing");
   });
 });

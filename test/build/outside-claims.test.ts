@@ -28,6 +28,7 @@ const outside = {
   user: { login: "alice-contributor", type: "User" },
   author_association: "FIRST_TIME_CONTRIBUTOR",
   base: { repo: { full_name: "floor/material" } },
+  head: { repo: { full_name: "alice-contributor/material" } },
 };
 const numbers = (count: number) => Array.from({ length: count }, (_, index) => index + 1);
 
@@ -158,7 +159,7 @@ test("late outside/claimed label still blocks unless the outside PR is waiting o
 
 test("'Carries #N' passes only when our branch contains #N's HEAD commit", () => {
   const outsideHead = "9".repeat(40);
-  const open = [ours, { ...outside, head: { sha: outsideHead }, body: "Fixes #7" }];
+  const open = [ours, { ...outside, head: { sha: outsideHead, repo: { full_name: "alice-contributor/material" } }, body: "Fixes #7" }];
   // Without #500's HEAD in our branch (e.g. contributor pushed a newer head or prose only), Carries #500 asks to merge their latest head.
   const withoutHead = outsideClaimConflict({ ...ours, body: "Fixes #7\n\nCarries #500" }, open, new Set([7]));
   expect(withoutHead).toBe('Fixes #7 with open outside PR #500; merge their latest head (9999999), or comment or push to check again.');
