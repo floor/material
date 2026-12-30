@@ -43,12 +43,14 @@ const menuDensityStep = (value: unknown): 0 | -1 | -2 | -3 | undefined => {
   return step === 0 || step === -1 || step === -2 || step === -3 ? step : undefined;
 };
 
+type WideConfig = SelectConfig<SelectOption | SelectDivider>;
+
 /**
  * The menu's density: the explicit step if one is given, on the option or the
  * select; else a compact field's dense step. The field's density does not move
  * the menu otherwise.
  */
-export const menuDensityFor = (config: SelectConfig, fieldDensity: string): 0 | -1 | -2 | -3 | undefined =>
+export const menuDensityFor = (config: WideConfig, fieldDensity: string): 0 | -1 | -2 | -3 | undefined =>
   menuDensityStep(config.menu?.density ?? config.menuDensity) ?? (fieldDensity === "compact" ? -3 : undefined);
 
 /** What a select carries for its API's setDensity, after the menu exists. */
@@ -101,7 +103,7 @@ const cloneOptions = (options: readonly (SelectOption | SelectDivider)[]): Selec
  * @returns Function that enhances a component with text field functionality
  */
 export const withTextField =
-  (config: SelectConfig) =>
+  (config: WideConfig) =>
   <C extends object>(
     component: C,
   ): C & Required<Pick<BaseComponent, "element" | "textField">> => {
@@ -681,7 +683,7 @@ const setupCombobox = (
  * @returns Function that enhances a component with menu functionality
  */
 export const withMenu =
-  (config: SelectConfig, getComponent: () => SelectComponent) =>
+  (config: WideConfig, getComponent: () => SelectComponent) =>
   // Without a text field the component comes back without menu and select
   <C extends BaseComponent>(component: C): C & Pick<BaseComponent, typeof MENU | "select"> => {
     if (!component.textField) {
@@ -739,7 +741,7 @@ export const withMenu =
       density: _menuOptionDensity,
       selectedIndicator: menuOptionIndicator,
       ...menuRest
-    } = (config.menu ?? {}) as NonNullable<SelectConfig["menu"]> & { class?: string };
+    } = (config.menu ?? {}) as NonNullable<WideConfig["menu"]> & { class?: string };
     const explicitMenuVariant = menuRest.variant !== undefined;
     const menuRootClassFor = (baseline: boolean, variant: MenuVariant | undefined): string =>
       [
