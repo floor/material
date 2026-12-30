@@ -249,4 +249,22 @@ describe("search IME composition keydown handling", () => {
         search.destroy();
       }));
   }
+  test("fullscreen composition Escape then a noncancelable cancel lets Search follow the close", () =>
+    withDom(async (w) => {
+      const { search, input, counters } = await mount(w, "fullscreen");
+      startComposition(w, input);
+      endComposition(w, input);
+      const escapeCase = KEY_CASES.find((keyCase) => keyCase.label === "Escape")!;
+      dispatchKey(w, input, escapeCase, 229, false);
+      expect(search.isExpanded()).toBe(true);
+      expect(search.getState()).toBe("view");
+      expect(counters.collapse).toBe(0);
+      const cancel = new w.Event("cancel", { cancelable: false });
+      search.element.querySelector("dialog")!.dispatchEvent(cancel);
+      expect(cancel.defaultPrevented).toBe(false);
+      expect(search.isExpanded()).toBe(false);
+      expect(search.getState()).toBe("bar");
+      expect(counters.collapse).toBe(1);
+      search.destroy();
+    }));
 });

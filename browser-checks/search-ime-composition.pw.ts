@@ -752,3 +752,81 @@ test("Search, Dialog, Bottom sheet, and Side sheet ignore IME composition keys",
     failures.map((row) => `${engine} ${row.component} ${row.variant} ${row.scenario} ${row.key}: ${row.detail}`).join("\n"),
   );
 });
+
+
+
+test("two trusted composing Escapes in a row keep full-screen Search in step with its dialog", async ({ launchBrowser, browserName }) => {
+  test.skip(browserName !== "chromium", "trusted CDP IME composition is Chromium-only");
+  const harness = await createSpecHarness({ component: "search", packageEntry: true, engine: "chromium" }, await launchBrowser());
+  try {
+    const page = harness.page;
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const session = await page.context().newCDPSession(page);
+    const prepare = async () => {
+      await mountSearch(page, "fullscreen");
+      await page.evaluate(() => {
+        const w = window as unknown as Fixture & { __cancelables?: boolean[]; __imeTrace?: KeyTrace[] };
+        const input = w.__search!.element.querySelector<HTMLInputElement>("input")!;
+        const surface = w.__search!.element.querySelector<HTMLDialogElement>("dialog")!;
+        w.__cancelables = [];
+        w.__imeTrace = [];
+        surface.addEventListener("cancel", (event) => {
+          w.__cancelables!.push(event.cancelable);
+        });
+        input.addEventListener("keydown", (event) => {
+          w.__imeTrace!.push({ key: event.key, keyCode: event.keyCode, isComposing: event.isComposing, trusted: event.isTrusted });
+        });
+      });
+    };
+    const pressTwice = async () => {
+      await session.send("Input.imeSetComposition", { text: "にほん", selectionStart: 3, selectionEnd: 3 });
+      await page.waitForTimeout(30);
+      const before = await readSnapshot(page);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(80);
+      const first = await readSnapshot(page);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(80);
+      const second = await readSnapshot(page);
+      const cancelables = await page.evaluate(() => (window as unknown as { __cancelables?: boolean[] }).__cancelables ?? []);
+      const trace = await page.evaluate(() => (window as unknown as { __imeTrace?: KeyTrace[] }).__imeTrace ?? []);
+      return { before, first, second, cancelables, trace };
+    };
+    try {
+      // Chromium's close-watcher allowance grants the harness page's first close
+      // requests a cancelable cancel. One refused composing pair spends that
+      // allowance, so on the reopened dialog the second Escape is a real
+      // noncancelable cancel that closes the dialog regardless of preventDefault.
+      await prepare();
+      const warmup = await pressTwice();
+      console.log(`SEARCH_IME_TWO_ESCAPES warmup cancelable=${JSON.stringify(warmup.cancelables)}`);
+      await session.send("Input.insertText", { text: "" });
+      await page.waitForTimeout(30);
+
+      await prepare();
+      const measured = await pressTwice();
+      const { before, first, second, cancelables, trace } = measured;
+      console.log(`SEARCH_IME_TWO_ESCAPES cancelable=${JSON.stringify(cancelables)} trace=${JSON.stringify(trace)} before=${JSON.stringify({ state: before.state, expanded: before.expanded, modalOpen: before.modalOpen })} first=${JSON.stringify({ state: first.state, expanded: first.expanded, modalOpen: first.modalOpen })} second=${JSON.stringify({ state: second.state, expanded: second.expanded, modalOpen: second.modalOpen, events: second.events })}`);
+      assert.deepEqual(
+        trace,
+        [
+          { key: "Escape", keyCode: 27, isComposing: true, trusted: true },
+          { key: "Escape", keyCode: 27, isComposing: true, trusted: true },
+        ],
+        "both Escapes are trusted composing keydowns",
+      );
+      assert.deepEqual(cancelables, [true, false], "the first cancel is cancelable and the second is not");
+      assert.equal(first.modalOpen, true, "the first composing Escape leaves the dialog open");
+      assert.equal(first.expanded, true, "the first composing Escape leaves Search expanded");
+      assert.equal(second.modalOpen, false, "the second composing Escape closes the dialog");
+      assert.equal(second.expanded, false, "Search follows the closed dialog");
+      assert.equal(second.state, "bar", "Search returns to the bar");
+      assert.equal(second.events.collapse - before.events.collapse, 1, "Search collapses once");
+      await session.send("Input.insertText", { text: "" });
+    } finally {
+      await session.detach();
+    }
+  } finally {
+    await harness.close();
+  }
+});
