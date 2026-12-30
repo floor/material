@@ -620,6 +620,20 @@ export const renderTimePicker = (
   // for integrations that commit directly; unchanged values do not notify twice.
   const isInput = (field: TimeField | undefined): field is HTMLInputElement => field?.tagName === "INPUT";
   const inputOrder = [hoursInput, minutesInput, secondsInput].filter(isInput);
+  // Enter acts on keyup, after a composition has already ended; carry the
+  // keydown's verdict to the keyup of the same field so a composing Enter's
+  // keyup is not mistaken for a normal one.
+  const normalEnterKeydown = new WeakMap<HTMLInputElement, boolean>();
+  const enterKeyupDecision = new WeakMap<KeyboardEvent, boolean>();
+  const isNormalEnterKeyup = (input: HTMLInputElement, event: KeyboardEvent): boolean => {
+    if (event.key !== "Enter") return false;
+    const decided = enterKeyupDecision.get(event);
+    if (decided !== undefined) return decided;
+    const normal = !isImeComposing(event) && normalEnterKeydown.get(input) === true;
+    enterKeyupDecision.set(event, normal);
+    normalEnterKeydown.delete(input);
+    return normal;
+  };
   const inputDirection = (input: HTMLInputElement): "ltr" | "rtl" =>
     typeof getComputedStyle === "function" && getComputedStyle(input).direction === "rtl" ? "rtl" : "ltr";
   const visualInputs = (): HTMLInputElement[] => {
@@ -703,6 +717,8 @@ export const renderTimePicker = (
     });
     input.addEventListener("keydown", (event) => {
       const e = event as KeyboardEvent;
+      if (e.key === "Enter") normalEnterKeydown.set(input, !isImeComposing(e));
+      else normalEnterKeydown.delete(input);
       if (isImeComposing(e)) return;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key === "ArrowUp" || e.key === "ArrowDown") {
@@ -741,8 +757,7 @@ export const renderTimePicker = (
       }
     });
     input.addEventListener("keyup", event => {
-      if (isImeComposing(event)) return;
-      if (event.key === "Enter") handleInputChange(event);
+      if (isNormalEnterKeyup(input, event)) handleInputChange(event);
     });
   }
 
@@ -750,31 +765,25 @@ export const renderTimePicker = (
   if (isInput(hoursInput) && isInput(minutesInput)) {
     const hours = hoursInput, minutes = minutesInput;
     hours.addEventListener("keyup", (e) => {
-      if (isImeComposing(e)) return;
-      if (e.key === "Enter") {
-        minutes.focus();
-        minutes.select();
-      }
+      if (!isNormalEnterKeyup(hours, e)) return;
+      minutes.focus();
+      minutes.select();
     });
 
     minutes.addEventListener("keyup", (e) => {
-      if (isImeComposing(e)) return;
-      if (e.key === "Enter") {
-        if (config.showSeconds && isInput(secondsInput)) {
-          secondsInput.focus();
-          secondsInput.select();
-        } else {
-          confirmButton.focus();
-        }
+      if (!isNormalEnterKeyup(minutes, e)) return;
+      if (config.showSeconds && isInput(secondsInput)) {
+        secondsInput.focus();
+        secondsInput.select();
+      } else {
+        confirmButton.focus();
       }
     });
 
     if (isInput(secondsInput)) {
       secondsInput.addEventListener("keyup", (e) => {
-        if (isImeComposing(e)) return;
-        if (e.key === "Enter") {
-          confirmButton.focus();
-        }
+        if (!isNormalEnterKeyup(secondsInput, e)) return;
+        confirmButton.focus();
       });
     }
   }
