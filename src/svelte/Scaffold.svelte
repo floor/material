@@ -16,7 +16,7 @@
     return {
       update(next) {
         const { defaultPane: _, ...props } = next.props;
-        mounted?.update?.({ ...next, props });
+        mounted?.update?.({ props, get live() { return next.live; }, set: next.set });
       },
       destroy() { mounted?.destroy?.(); },
     };
@@ -104,5 +104,5 @@
   this={runtime.tag}
   bind:this={node}
   {...attributes}
-  use:action={{ props: normalizedProps, live: { pane }, set: { pane: next => { pane = next as typeof pane; } } }}
+  use:action={{ props: normalizedProps, get live() { return { pane }; }, set: { pane: next => { pane = next as typeof pane; } } }}
 >{#if shadow}{@html shadow}{/if}<svelte:element this={"style"}>{rules}</svelte:element>{@render children?.()}{#each allSnippets as [slot, snippet] (slot)}<span style="display: contents" {...{ slot }}>{@render snippet()}</span>{/each}</svelte:element>
