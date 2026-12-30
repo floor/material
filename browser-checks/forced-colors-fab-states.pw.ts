@@ -51,7 +51,8 @@ test.afterAll(() => {
 async function mountControls(page: Page) {
   await page.goto(server!.url.href);
   await page.evaluate(async () => {
-    const mtrl = await import("/dist/index.js") as typeof import("../src/index");
+    const entry = "/dist/index.js";
+    const mtrl = await import(entry) as typeof import("../src/index");
     const stage = document.querySelector("main")!;
     const icon = '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2"/></svg>';
 
@@ -223,7 +224,9 @@ test("FAB and extended FAB keep distinct rest, hover, focus, and press in forced
         const box = await page.locator(sel).boundingBox();
         assert(box, `missing mobile box for ${sel}`);
         await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-        await settle(page);
+        await settle(page, {
+          until: () => page.locator(sel).evaluate((el) => !el.matches(":active")),
+        });
         const afterTap = await pseudoBorder(page, sel);
         check(
           afterTap.width === "0px" || afterTap.opacity === "0",
