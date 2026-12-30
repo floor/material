@@ -291,13 +291,18 @@ For Deprecated and Removed, end the summary with “Use X instead.” Leave inte
 checks and implementation details in the pull request. Files sort by section and
 then by filename. Name the file `<slug>.md`.
 
-`bun run changelog:check` requires a fragment when a pull request touches `src/`, including
-renames. It parses every fragment the change adds or edits. A `release/*` branch may edit
+`bun run changelog:check` warns when a pull request touches `src/`, including renames, and
+adds no `.changes/` note. The release then takes the changelog text from the conventional
+pull request title (`fix(menu): …`, `feat(button)!: …`). A malformed note still fails the
+check, and a pull request that deletes a note still fails: the release assembler deletes
+notes, not the pull request. If the title gives nothing usable, the release stops. It
+parses every fragment the change adds or edits. A `release/*` branch may edit
 `CHANGELOG.md` and consume fragments. A verified two-parent merge of main into next may
 import stable release sections and links verbatim in descending version order. In that
 merge, a source path can use the imported release notes when it matches main or the clean
 automatic merge. The PR body can also identify a hand resolution on a source path changed
-by main with an exact `Merge-resolution: <path>` line. Other source changes need a fragment.
+by main with an exact `Merge-resolution: <path>` line. Other source changes need a note,
+or a conventional title the release can read.
 
 ## Testing
 
