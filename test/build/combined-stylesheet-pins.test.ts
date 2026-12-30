@@ -38,7 +38,7 @@ describe("pull request stylesheet pins", () => {
   });
 });
 
-type Step = { name?: string; run?: string; if?: string; "continue-on-error"?: boolean };
+type Step = { name?: string; run?: string; if?: string; shell?: string; env?: Record<string, string>; "continue-on-error"?: boolean };
 type Job = {
   if?: string;
   needs?: string | string[];
@@ -109,6 +109,16 @@ describe("combined stylesheet pin workflows", () => {
     );
     expect(notice?.["continue-on-error"]).toBeUndefined();
     expect(pack.steps.indexOf(notice!)).toBeGreaterThan(pack.steps.findIndex(step => step.run === "bun run build" || step.name === "Fetch verified dist"));
+  });
+
+  test("a failed git diff fails the stylesheet-source step", async () => {
+    const workflow = await readWorkflow("ci");
+    const detect = workflow.jobs.package!.steps.find(step => step.name === "Stylesheet sources changed");
+    expect(detect?.shell).toBe("bash");
+    expect(detect?.env?.PR_BASE_SHA).toBe("${{ github.event.pull_request.base.sha }}");
+    expect(detect?.run).toContain("set -euo pipefail");
+    expect(detect?.run).toContain('git diff --name-only "$PR_BASE_SHA" HEAD | bun scripts/check-combined-stylesheet-pins.ts --style-change');
+    expect(detect?.run).not.toContain("github.event.pull_request.base.sha");
   });
 });
 
