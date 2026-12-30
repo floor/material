@@ -180,9 +180,15 @@ const sliderSpec = {
       const low = Number(parts[0]);
       if (c.getSecondValue() !== null) {
         const high = Number(parts[1]);
-        if (parts.length !== 2 || !parts[0] || !parts[1] || !Number.isFinite(low) || !Number.isFinite(high)) return;
+        if (parts.length !== 2 || !parts[0] || !parts[1] || !Number.isFinite(low) || !Number.isFinite(high)) return false;
         setRange(c, low, high);
-      } else if (Number.isFinite(low)) c.setValue(low, false);
+        return true;
+      }
+      if (Number.isFinite(low)) {
+        c.setValue(low, false);
+        return true;
+      }
+      return false;
     },
     disable: (c, disabled) => void (disabled ? c.disable() : c.enable()),
   },
