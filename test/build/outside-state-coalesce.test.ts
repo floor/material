@@ -1228,6 +1228,59 @@ describe("outside state coalesce", () => {
     }]);
   });
 
+  test("a failed merged mark keeps its queue row for the next sweep", async () => {
+    const merged = pull(42, {
+      state: "closed",
+      merged: true,
+      merge_commit_sha: sha,
+      labels: [{ name: "outside/ready-to-merge" }],
+    });
+    const fixture = sweepFixture({
+      pulls: [],
+      closed: [merged],
+      statuses: { [merged.head.sha]: [{ context: "three-lab-review", state: "pending", description: pendingReview }] },
+      queueBody: "Maintainers follow up.\n<!-- outside-queue:start -->\n- #42 — outside/ready-to-merge\n<!-- outside-queue:end -->",
+    });
+    const api = async (path: string, method = "GET", data?: unknown) => {
+      if (method === "POST" && path === "statuses/" + merged.head.sha) throw new Error("status write unavailable");
+      return fixture.api(path, method, data);
+    };
+    await expect(reconcile(api, "schedule", {}, opened + 3 * hour)).rejects.toThrow("status write unavailable");
+    expect(fixture.writes.some(write => Array.isArray(write) && write[0] === "PATCH" && write[1] === "issues/91")).toBe(false);
+    await reconcile(fixture.api, "schedule", {}, opened + 3 * hour);
+    const status = fixture.writes.findIndex(write => Array.isArray(write) && write[1] === "statuses/" + merged.head.sha);
+    const removal = fixture.writes.findIndex(write => Array.isArray(write) && write[0] === "PATCH" && write[1] === "issues/91");
+    expect(status).toBeGreaterThanOrEqual(0);
+    expect(removal).toBeGreaterThan(status);
+  });
+
+  test("a member's automatic mark survives a failed queue read", async () => {
+    const open = pull(42, { user: member, author_association: "MEMBER" });
+    const fixture = sweepFixture({ pulls: [open] });
+    const api = async (path: string, method = "GET", data?: unknown) => {
+      if (path === "graphql" && (data as { query: string }).query.includes("pinnedIssues")) {
+        throw new Error("queue unavailable");
+      }
+      return fixture.api(path, method, data);
+    };
+    await expect(reconcile(api, "issue_comment", { issue: { number: 42, pull_request: {} } }, opened + 3 * hour))
+      .rejects.toThrow("queue unavailable");
+    expect(fixture.writes).toContainEqual(["POST", "statuses/" + open.head.sha, {
+      state: "success", context: "three-lab-review", description: "Review requirements met",
+    }]);
+  });
+
+  test("a closing signal recovers an older pull request without a queue row", async () => {
+    const old = pull(130, { state: "closed", labels: [{ name: "outside/needs-review" }] });
+    const fixture = sweepFixture({
+      pulls: [],
+      closed: [...Array.from({ length: 30 }, (_, index) => pull(index + 42, { state: "closed" })), old],
+    });
+    await reconcile(fixture.api, "workflow_run", { workflow_run: signalFor(old, 1) }, opened + 3 * hour);
+    expect(fixture.reads).toContain("GET pulls/130");
+    expect(fixture.writes).toContainEqual(["DELETE", "issues/130/labels/outside%2Fneeds-review", undefined]);
+  });
+
   test("a 404 reading a merged pull request mark still thanks the author and goes on with the other pull requests", async () => {
     const merged = pull(42, {
       state: "closed",
