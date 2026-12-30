@@ -2873,6 +2873,7 @@
     "@media not (width >= 840px)",
     "@media print",
     "@media(forced-colors: active)",
+    "@media(forced-colors: active)and (hover: hover)and (pointer: fine)",
     "@media(forced-colors: active)and (min-width: 600px)",
     "@media(max-width: 359.98px)",
     "@media(max-width: 487.98px)",

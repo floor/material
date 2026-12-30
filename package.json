@@ -892,6 +892,7 @@
     "list-drifts:check": "bunx --bun playwright test browser-checks/list-drifts.pw.ts",
     "list-item-trailing-slot:check": "bunx --bun playwright test browser-checks/list-item-trailing-slot.pw.ts",
     "list-selected-state-layer:check": "bunx --bun playwright test browser-checks/list-selected-state-layer.pw.ts",
+    "forced-colors-list:check": "bunx --bun playwright test browser-checks/forced-colors-list-states.pw.ts",
     "list-trailing-gap:check": "bunx --bun playwright test browser-checks/list-trailing-gap.pw.ts",
     "list-row-refresh-focus:check": "bunx --bun playwright test browser-checks/list-row-refresh-focus.pw.ts",
     "list-row-targets:check": "bunx --bun playwright test browser-checks/list-row-targets.pw.ts",
