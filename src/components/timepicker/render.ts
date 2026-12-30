@@ -9,6 +9,7 @@ import {
   TIME_PERIOD,
 } from "./types";
 import { TIMEPICKER_ICONS } from "./constants";
+import { isImeComposing } from "../../core/dom/ime";
 import { padZero, convertTo12Hour, limitsOf, reachable, constrainTime, secondsOfTime, timeStep, roundToStep } from "./utils";
 import { createDial, nameFor, type DialSelector } from "./dial";
 import { createScrollField, type ScrollFieldComponent } from "../scroll-field";
@@ -702,6 +703,7 @@ export const renderTimePicker = (
     });
     input.addEventListener("keydown", (event) => {
       const e = event as KeyboardEvent;
+      if (isImeComposing(e)) return;
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key === "ArrowUp" || e.key === "ArrowDown") {
         if (e.shiftKey) return;
@@ -739,6 +741,7 @@ export const renderTimePicker = (
       }
     });
     input.addEventListener("keyup", event => {
+      if (isImeComposing(event)) return;
       if (event.key === "Enter") handleInputChange(event);
     });
   }
@@ -747,6 +750,7 @@ export const renderTimePicker = (
   if (isInput(hoursInput) && isInput(minutesInput)) {
     const hours = hoursInput, minutes = minutesInput;
     hours.addEventListener("keyup", (e) => {
+      if (isImeComposing(e)) return;
       if (e.key === "Enter") {
         minutes.focus();
         minutes.select();
@@ -754,6 +758,7 @@ export const renderTimePicker = (
     });
 
     minutes.addEventListener("keyup", (e) => {
+      if (isImeComposing(e)) return;
       if (e.key === "Enter") {
         if (config.showSeconds && isInput(secondsInput)) {
           secondsInput.focus();
@@ -766,6 +771,7 @@ export const renderTimePicker = (
 
     if (isInput(secondsInput)) {
       secondsInput.addEventListener("keyup", (e) => {
+        if (isImeComposing(e)) return;
         if (e.key === "Enter") {
           confirmButton.focus();
         }
