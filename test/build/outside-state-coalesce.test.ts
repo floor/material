@@ -29,7 +29,8 @@ const { YAML } = Bun as unknown as {
   YAML: {
     parse(text: string): {
       concurrency: Record<string, unknown>;
-      jobs: { reconcile: { if: string } };
+      permissions: Record<string, string>;
+      jobs: { reconcile: { if: string; permissions?: Record<string, string> } };
     };
   };
 };
@@ -610,13 +611,18 @@ describe("outside state coalesce", () => {
     expect(requestCount(reads)).toBeLessThanOrEqual(150);
   });
 
-  test("the sweep query reads statuses and check suites of the last commit only", async () => {
+  test("the sweep reads only the last commit's checks and the writer has read-only Checks permissions", async () => {
     const { api, reads } = sweepFixture({ pulls: [pull(42)], cold: true });
     await reconcile(api, "schedule", {}, opened + 3 * hour);
     const queries = reads.filter(path => path.startsWith("graphql ") && path.includes("pullRequests"));
     expect(queries.length).toBeGreaterThan(0);
+    const workflow = YAML.parse(await Bun.file(".github/workflows/outside-pr-state.yml").text());
+    const permissions = workflow.jobs.reconcile.permissions ?? workflow.permissions;
     for (const query of queries) {
       expect(query).toContain("commits(last: 1)");
+      const lastCommit = query.slice(query.indexOf("lastCommit:"));
+      expect(lastCommit).toContain("checkSuites");
+      expect(permissions.checks).toBe("read");
       const firstCommits = /commits\(first: \d+\) \{[\s\S]*?\n  lastCommit:/.exec(query)?.[0] ?? "";
       expect(firstCommits.length).toBeGreaterThan(0);
       expect(firstCommits).not.toContain("checkSuites");
