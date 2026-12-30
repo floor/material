@@ -349,9 +349,11 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
             }
           }
         }
-        if (entry.name === "text-field-group") {
-          // Propagate connected-corner custom properties set by setup() onto the
-          // cloned light-DOM children so SSR markup matches upgraded DOM.
+        if (entry.name === "text-field-group" && !element.shadowRoot?.querySelector("style[data-mtrl-rows]")) {
+          // Single-axis groups still propagate the connected-corner custom
+          // properties setup() writes onto the cloned light-DOM children. Row
+          // groups keep their fields untouched: their layout and corners live
+          // in the shadow style.
           const lightElements = light.filter((node): node is Element => node.nodeType === 1);
           const mountedElements = Array.from(element.children);
           for (let i = 0; i < lightElements.length && i < mountedElements.length; i++) {
