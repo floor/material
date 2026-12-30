@@ -121,8 +121,6 @@ const checkActions = async (page: Page, engine: string) => {
   for (const [barIndex, bar] of bars.entries()) {
     for (const [dirIndex, direction] of directions.entries()) {
       for (const { title, leading, trailing } of cases) {
-        // Medium and large bars do not reserve the place of a plain-text title yet.
-        if (title === "plain" && (bar.type === "medium" || bar.type === "large")) continue;
         await page.setViewportSize({ width: title === "wrapped" ? 280 : 400, height: 800 });
         const url = `${server.url.href}?bar=${barIndex}&dir=${dirIndex}&title=${title}&leading=${Number(leading)}&trailing=${trailing}`;
         await page.goto(url, { waitUntil: "load" });

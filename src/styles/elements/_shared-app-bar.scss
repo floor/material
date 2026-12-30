@@ -178,9 +178,12 @@
     }
 
     &:is([type='medium'], [type='large']) {
-      padding: 0;
+      // Where a title given as plain text goes, which no selector can place,
+      // and the headline: the same place as a title element's below.
+      align-items: flex-start;
+      padding: 68px 16px 0;
 
-      &::after { height: 112px; }
+      &::after { height: auto; }
 
       > :is(#{$leading}, #{$trailing}) {
         inset-block-start: 20px;
@@ -197,7 +200,7 @@
     }
 
     &[type='large'] {
-      &::after { height: 152px; }
+      padding-block-start: 88px;
 
       > #{$title} {
         inset-block-start: 124px;
@@ -208,5 +211,7 @@
     &:is([type='medium'], [type='large']):not(:has(> :is([slot='leading'], [slot='trailing']))) > #{$title} {
       translate: 0 -100%;
     }
+
+    &[type='medium']:not(:has(> :is([slot='leading'], [slot='trailing']))) { padding-block-start: 56px; }
   }
 }
