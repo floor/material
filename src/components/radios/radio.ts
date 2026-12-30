@@ -55,8 +55,9 @@ export const withRadio =
       input.checked = true;
     }
     
-    // Set disabled state if needed
-    if (config.disabled || option.disabled) {
+    // A radio starts disabled with the group as it is now, not as it was created:
+    // enable() and disable() move the root's class.
+    if (option.disabled || component.element.classList.contains(`${radiosClass}--disabled`)) {
       input.disabled = true;
       radioContainer.classList.add(`${radiosClass}__item--disabled`);
     }
