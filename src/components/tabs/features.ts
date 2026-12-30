@@ -361,6 +361,13 @@ export const withIndicator =
     // Add the indicator to the scroll container
     scrollContainer.appendChild(indicator.element);
 
+    // The tab the indicator was last sent to, and where that tab stood in the row.
+    let sent: { tab: TabComponent; left: number; width: number } | undefined;
+    const sendTo = (tab: TabComponent, immediate = false): void => {
+      indicator.moveToTab(tab, immediate);
+      sent = { tab, left: tab.element.offsetLeft, width: tab.element.offsetWidth };
+    };
+
     // Store the original handlers to enhance
     const originalHandleTabClick = component.handleTabClick;
 
@@ -377,7 +384,7 @@ export const withIndicator =
 
       // Move indicator with a slight delay to ensure DOM updates
       setTimeout(() => {
-        indicator.moveToTab(tab);
+        sendTo(tab);
       }, 10);
     };
 
@@ -386,7 +393,7 @@ export const withIndicator =
     const updateIndicator = () => {
       const activeTab = component.tabs.find((tab) => tab.isActive());
       if (activeTab) {
-        indicator.moveToTab(activeTab, true);
+        sendTo(activeTab, true);
       }
     };
 
@@ -400,8 +407,15 @@ export const withIndicator =
 
     resizeObserver?.observe(scrollContainer);
 
-    // A tab added or removed before the active one moves it within the row.
-    const rowObserver = new MutationObserver(updateIndicator);
+    // A tab added or removed can move the active one within the row, and takes
+    // the indicator along. Otherwise a slide to a newly selected tab goes on.
+    const rowObserver = new MutationObserver(() => {
+      const tab = component.tabs.find((tab) => tab.isActive());
+      if (!tab) return;
+      const { offsetLeft, offsetWidth } = tab.element;
+      if (tab !== sent?.tab) sendTo(tab);
+      else if (offsetLeft !== sent.left || offsetWidth !== sent.width) sendTo(tab, true);
+    });
     rowObserver.observe(scrollContainer, { childList: true });
 
     // Add MutationObserver to detect tab state changes
@@ -410,7 +424,7 @@ export const withIndicator =
       // including a preceding scrollable tab that changes the active tab's offset.
       if (mutations.some(mutation => mutation.attributeName === "data-has-badge")) {
         const activeTab = component.tabs.find(tab => tab.isActive());
-        if (activeTab) indicator.moveToTab(activeTab);
+        if (activeTab) sendTo(activeTab);
       }
       for (const mutation of mutations) {
         if (
@@ -426,7 +440,7 @@ export const withIndicator =
             (tab) => tab.element === tabElement
           );
           if (activeTab) {
-            indicator.moveToTab(activeTab);
+            sendTo(activeTab);
           }
         }
       }
