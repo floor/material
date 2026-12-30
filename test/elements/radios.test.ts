@@ -153,6 +153,18 @@ test("a radio added later follows the group as it is now", async () => {
   }
 });
 
+test("aria-disabled on the group follows the disabled attribute", () => {
+  const host = create({ disabled: "" });
+  const root = group(host);
+  expect(root.getAttribute("aria-disabled")).toBe("true");
+
+  host.removeAttribute("disabled");
+  expect(root.hasAttribute("aria-disabled")).toBe(false);
+
+  host.setAttribute("disabled", "");
+  expect(root.getAttribute("aria-disabled")).toBe("true");
+});
+
 test("required sets and clears the group and native input flags in place", () => {
   const plain = create();
   expect(group(plain).hasAttribute("aria-required")).toBe(false);
