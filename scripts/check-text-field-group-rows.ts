@@ -52,14 +52,15 @@ const componentBuilt = await Bun.build({ entrypoints: [componentEntry], target: 
 assert(componentBuilt.success, String(componentBuilt.logs));
 componentJs = await componentBuilt.outputs[0]!.text();
 
-const shell = (body = '<div id="stage"></div>', extraHead = ""): string =>
-  `<!doctype html><html data-theme="baseline"><head><meta charset="utf-8"><style>${pageCss}
+const shell = (body = '<div id="stage"></div>', extraHead = "", styleNonce = ""): string =>
+  `<!doctype html><html data-theme="baseline"><head><meta charset="utf-8"><style${styleNonce ? ` nonce="${styleNonce}"` : ""}>${pageCss}
   body { margin: 0; padding: 24px; }
   #stage, #root { width: 640px; }
 </style>${extraHead}</head><body>${body}</body></html>`;
 
 const hydratePages = new Map<string, string>();
 const hydrateClients = new Map<string, string>();
+const cspApps = new Set(["direct-csp"]);
 
 const server = Bun.serve({
   hostname: "127.0.0.1",
@@ -79,7 +80,9 @@ const server = Bun.serve({
       }
       const page = hydratePages.get(rest);
       if (page === undefined) return new Response(null, { status: 404 });
-      return new Response(page, { headers: { "Content-Type": "text/html" } });
+      const headers: Record<string, string> = { "Content-Type": "text/html" };
+      if (cspApps.has(rest)) headers["Content-Security-Policy"] = "default-src 'self'; style-src 'nonce-rows-nonce'";
+      return new Response(page, { headers });
     }
     if (pathname === "/") {
       return new Response(shell(`<div id="stage"></div><script type="module">
@@ -877,7 +880,8 @@ const sheetsJson = JSON.stringify(sheets);
 // shadow root after define.
 const directMarkup = renderElement("m-text-field-group", groupProps, fieldsMarkup, { nonce: "rows-nonce" });
 hydratePages.set("direct", shell(`<div id="root">${directMarkup}</div>`));
-hydrateClients.set("direct", await bundleEntry("direct-client", `
+hydratePages.set("direct-csp", shell(`<div id="root">${directMarkup}</div>`, "", "rows-nonce"));
+const directClientCode = await bundleEntry("direct-client", `
 import { registerStyles } from ${absSrc("src/elements/styles.ts")};
 import { defineTextField } from ${absSrc("src/elements/text-field.ts")};
 import { defineTextFieldGroup } from ${absSrc("src/elements/text-field-group.ts")};
@@ -885,7 +889,9 @@ registerStyles(${sheetsJson});
 defineTextField();
 defineTextFieldGroup();
 window.__hydrateReady = true;
-`));
+`);
+hydrateClients.set("direct", directClientCode);
+hydrateClients.set("direct-csp", directClientCode);
 
 // React.
 await import("../src/ssr/react");
@@ -1084,7 +1090,7 @@ const measureHydrated = async (page: Page): Promise<HydratedMeasure> =>
         };
       }),
       stylePresent: style !== null,
-      styleNonce: style?.getAttribute("nonce") ?? null,
+      styleNonce: style?.nonce ?? null,
       slots: root.querySelectorAll("slot").length,
       slotName: slot?.getAttribute("name") ?? null,
       slotDisplay: slot ? getComputedStyle(slot).display : "",
@@ -1135,6 +1141,15 @@ const checkHydrated = (label: string, m: HydratedMeasure, rows: readonly number[
 
 const hydrateApp = async (engine: string, context: BrowserContext, app: string): Promise<void> => {
   const page = await context.newPage();
+  if (app === "direct-csp") {
+    await page.addInitScript(() => {
+      const state = { violations: [] as string[] };
+      (window as unknown as { __cspViolations: string[] }).__cspViolations = state.violations;
+      document.addEventListener("securitypolicyviolation", (event) => {
+        state.violations.push(event.violatedDirective);
+      });
+    });
+  }
   const errors: string[] = [];
   const warnings: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -1148,7 +1163,7 @@ const hydrateApp = async (engine: string, context: BrowserContext, app: string):
     await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => done())));
     const before = await measureHydrated(page);
     checkHydrated(`${engine} hydration ${app} before upgrade`, before, [1, 2], "ltr");
-    if (app === "direct") check(before.styleNonce === "rows-nonce", `${engine} hydration direct: nonce ${before.styleNonce}`);
+    if (app === "direct" || app === "direct-csp") check(before.styleNonce === "rows-nonce", `${engine} hydration ${app} before upgrade: nonce ${before.styleNonce}`);
     await page.evaluate(async (path) => { await import(path); }, `/hydrate/${app}.js`);
     await page.waitForFunction(() => (window as unknown as { __hydrateReady?: boolean }).__hydrateReady === true, undefined, { timeout: 15000 });
     await page.waitForFunction(() => {
@@ -1159,7 +1174,12 @@ const hydrateApp = async (engine: string, context: BrowserContext, app: string):
     await settle(page);
     const after = await measureHydrated(page);
     checkHydrated(`${engine} hydration ${app} after hydration`, after, [1, 2], "ltr");
-    if (app === "direct") check(after.styleNonce === "rows-nonce", `${engine} hydration direct after upgrade: nonce ${after.styleNonce}`);
+    if (app === "direct" || app === "direct-csp") check(after.styleNonce === "rows-nonce", `${engine} hydration ${app} after upgrade: nonce ${after.styleNonce}`);
+    if (app === "direct-csp") {
+      const violations = await page.evaluate(() => (window as unknown as { __cspViolations?: string[] }).__cspViolations ?? []);
+      const styleViolations = violations.filter((directive) => directive.startsWith("style-src"));
+      check(styleViolations.length === 0, `${engine} hydration direct-csp: CSP style violations ${JSON.stringify(styleViolations)}`);
+    }
     for (const error of errors) failures.push(`${engine} hydration ${app}: page error ${error}`);
     for (const warning of warnings) {
       if (/hydrat|mismatch|error/i.test(warning)) failures.push(`${engine} hydration ${app}: warning ${warning}`);
@@ -1192,7 +1212,7 @@ try {
         ? browser as unknown as BrowserContext
         : await (browser as Browser).newContext({ viewport: { width: 900, height: 900 } });
       try {
-        for (const app of ["direct", "react", "vue", "solid", "svelte"]) {
+        for (const app of ["direct", "direct-csp", "react", "vue", "solid", "svelte"]) {
           await hydrateApp(engine, context, app);
         }
       } finally {

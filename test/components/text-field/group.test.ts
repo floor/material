@@ -120,4 +120,36 @@ describe("createTextFieldGroup rows (two-axis card form, #2064)", () => {
     group.destroy();
     expect(fields.every((field) => !field.element.hasAttribute("data-mtrl-rows-top") && !field.element.hasAttribute("data-mtrl-rows-end"))).toBe(true);
   });
+
+  test("a moved field keeps its new group's marks and the old group follows its current rows", async () => {
+    const a = createTextField({ label: "A" });
+    const b = createTextField({ label: "B" });
+    const c = createTextField({ label: "C" });
+    const d = createTextField({ label: "D" });
+    const e = createTextField({ label: "E" });
+    const oldGroup = mount(createTextFieldGroup({ fields: [a, b, c, d], rows: [2, 2] }));
+    expect(a.element.hasAttribute("data-mtrl-rows-end")).toBe(true);
+    const newGroup = mount(createTextFieldGroup({ fields: [e, a], rows: [1, 1] }));
+    const marks = (field: typeof a) => ({
+      top: field.element.hasAttribute("data-mtrl-rows-top"),
+      end: field.element.hasAttribute("data-mtrl-rows-end"),
+    });
+    expect(marks(a)).toEqual({ top: true, end: false });
+    expect(marks(e)).toEqual({ top: false, end: true });
+
+    // Old sibling error recompute uses the old group's current DOM rows and never touches A.
+    b.setError(true, "Required");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(marks(a)).toEqual({ top: true, end: false });
+    expect(marks(c)).toEqual({ top: false, end: false });
+    expect(marks(d)).toEqual({ top: false, end: false });
+
+    oldGroup.destroy();
+    expect(marks(a)).toEqual({ top: true, end: false });
+    expect(marks(e)).toEqual({ top: false, end: true });
+    expect(marks(b)).toEqual({ top: false, end: false });
+    expect(marks(c)).toEqual({ top: false, end: false });
+    expect(marks(d)).toEqual({ top: false, end: false });
+    newGroup.destroy();
+  });
 });

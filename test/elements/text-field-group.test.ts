@@ -840,3 +840,62 @@ describe("<m-text-field-group> Leander review cases: corners, SSR adoption, text
     expect(fields[0]!.style.getPropertyValue("--mtrl-text-field-corner-es")).toContain("extra-small");
   });
 });
+
+describe("<m-text-field-group> second round review cases: CSP nonce and late-fit SSR corners", () => {
+  test("reads a server nonce held only by style.nonce through the upgrade", async () => {
+    const tag = "csp-text-field-group";
+    const fieldTag = "csp-text-field";
+    const group = document.createElement(tag);
+    group.setAttribute("rows", "1,2");
+    for (let i = 0; i < 3; i++) {
+      const field = document.createElement(fieldTag);
+      field.setAttribute("label", `Field ${i + 1}`);
+      group.appendChild(field);
+    }
+    document.body.appendChild(group);
+    const root = group.attachShadow({ mode: "open" });
+    const serverStyle = document.createElement("style");
+    serverStyle.setAttribute("data-mtrl-rows", "");
+    Object.defineProperty(serverStyle, "nonce", { configurable: true, value: "ssr-nonce-321" });
+    expect(serverStyle.getAttribute("nonce")).toBeNull();
+    serverStyle.textContent = "/* server rows style */";
+    root.append(serverStyle, document.createElement("slot"));
+    Object.defineProperty(group, "attachShadow", {
+      configurable: true,
+      value: () => { root.replaceChildren(); return root; },
+    });
+    defineTextFieldGroup({ prefix: "csp" });
+    await tick();
+    const rowsStyle = root.querySelector("style[data-mtrl-rows]") as HTMLStyleElement;
+    expect(rowsStyle.nonce).toBe("ssr-nonce-321");
+    expect(rowsStyle.textContent).toContain("@supports selector(:nth-child(1 of *))");
+  });
+
+  test("adopts the server's vertical corners even when the group fits rows before upgrade", async () => {
+    const innerToken = "var(--mtrl-sys-shape-corner-extra-small, 4px)";
+    const group = document.createElement("latefit-text-field-group");
+    group.setAttribute("data-mtrl-ssr", "");
+    group.setAttribute("rows", "1,2");
+    const fields = ["A", "B", "C", "D"].map((label) => {
+      const field = document.createElement("latefit-text-field");
+      field.setAttribute("label", label);
+      return field;
+    });
+    const setStyle = (field: HTMLElement, names: string[]) => {
+      for (const name of names) field.style.setProperty(`--mtrl-text-field-corner-${name}`, innerToken);
+    };
+    setStyle(fields[0]!, ["es", "ee"]);
+    setStyle(fields[1]!, ["ss", "se", "es", "ee"]);
+    setStyle(fields[2]!, ["ss", "se", "es", "ee"]);
+    setStyle(fields[3]!, ["ss", "se"]);
+    group.append(...fields);
+    document.body.appendChild(group);
+    fields[3]!.remove();
+    defineTextFieldGroup({ prefix: "latefit" });
+    await tick();
+    expect(rowsCss(group)).toContain("@supports selector(:nth-child(1 of *))");
+    for (const field of fields.slice(0, 3)) {
+      expect(field.getAttribute("style") ?? "").toBe("");
+    }
+  });
+});
