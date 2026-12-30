@@ -1017,13 +1017,15 @@ describe("release assembly derives notes from first-parent pull requests", () =>
       writeFileSync(join(cwd, "CHANGELOG.md"), mainChangelog);
       git("add", "--all"); git("commit", "-m", "chore(release): 3.23.19");
 
-      // Forward-merge main into next with colon-style merge subject (no 'from forward-merge/...').
-      git("checkout", "next");
+      // Forward-merge main into next via a PR branch merged with colon-style subject (same shape as #2486).
+      git("checkout", "-b", "forward-merge/v3.23.19", "next");
       git("merge", "--no-ff", "--no-commit", "-X", "ours", "main");
       writeFileSync(join(cwd, "package.json"), JSON.stringify({ name: "material", version: "3.24.0" }, null, 2) + "\n");
       writeFileSync(join(cwd, "CHANGELOG.md"), mainChangelog);
       git("add", "--all");
-      git("commit", "-m", "Merge pull request #2486: chore(release): forward-merge v3.23.19 into next");
+      git("commit", "-m", "chore(release): forward-merge v3.23.19 into next");
+      git("checkout", "next");
+      git("merge", "--no-ff", "forward-merge/v3.23.19", "-m", "Merge pull request #2486: chore(release): forward-merge v3.23.19 into next");
 
       const report = await pullRequestNoteReport(cwd, await Bun.file(join(cwd, "CHANGELOG.md")).text());
       expect(report.find(r => r.number === 2486)?.outcome).toBe("skipped");

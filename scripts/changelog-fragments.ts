@@ -446,7 +446,7 @@ type MainSync = {
   handResolved: ReadonlySet<string>;
 };
 
-const touchedPaths = (changes: readonly Change[]) =>
+export const touchedPaths = (changes: readonly Change[]) =>
   changes.flatMap(change => change.from === undefined ? [change.path] : [change.from, change.path]);
 
 export interface ChangeSet {
@@ -596,6 +596,73 @@ export interface PullRequestNoteReport {
   fragment?: Fragment;
 }
 
+export function fragmentReferenceNumbers(text: string): number[] {
+  const refs = new Set<number>();
+  for (const match of text.matchAll(/\(#([1-9]\d*)\)/g)) {
+    const n = Number(match[1]);
+    if (Number.isSafeInteger(n) && n > 0) refs.add(n);
+  }
+  return [...refs].sort((a, b) => a - b);
+}
+
+/**
+ * Fragment files in `changes` that actually cover one of `references`:
+ * added/copied fragments always count; modified/renamed fragments count only
+ * when their content references one of `references` (PR or closed issue).
+ */
+export async function coveringNotePaths(
+  changes: readonly Change[],
+  references: readonly number[],
+  readText: (path: string) => Promise<string | undefined>,
+): Promise<string[]> {
+  const refSet = new Set(references);
+  const covered: string[] = [];
+  for (const change of changes) {
+    if (change.status.startsWith("D") || !isFragment(change.path)) continue;
+    if (change.status.startsWith("A") || change.status.startsWith("C")) {
+      covered.push(change.path);
+      continue;
+    }
+    if (refSet.size === 0) continue;
+    const text = await readText(change.path);
+    if (text === undefined) continue;
+    try {
+      const parsed = parseFragment(change.path, text);
+      if (fragmentReferenceNumbers(parsed.text).some(ref => refSet.has(ref))) {
+        covered.push(change.path);
+      }
+    } catch {
+      // Malformed fragment cannot prove coverage.
+    }
+  }
+  return covered;
+}
+
+/** Find a valid `.changes/*.md` fragment at `ref` whose text cites any number in `references`. */
+export async function findMatchingNoteInRef(
+  cwd: string,
+  ref: string,
+  references: readonly number[],
+): Promise<{ path: string; content: string; fragment: Fragment } | null> {
+  if (references.length === 0) return null;
+  const refSet = new Set(references);
+  const raw = await git(["ls-tree", "-r", "--name-only", "-z", ref, "--", FRAGMENT_DIR], { cwd, allowExitOne: true });
+  const paths = raw.split("\0").filter(p => isFragment(p)).sort();
+  for (const path of paths) {
+    const content = await git(["show", `${ref}:${path}`], { cwd, allowExitOne: true });
+    if (!content) continue;
+    try {
+      const fragment = parseFragment(path, content);
+      if (fragmentReferenceNumbers(fragment.text).some(r => refSet.has(r))) {
+        return { path, content, fragment };
+      }
+    } catch {
+      // Ignore unrelated legacy/malformed fragments when searching by reference.
+    }
+  }
+  return null;
+}
+
 async function noteFragmentsByPullRequest(root: string): Promise<Map<number, string[]>> {
   const directory = join(root, FRAGMENT_DIR);
   const names = (await readdir(directory).catch(() => [] as string[])).filter(name => name.endsWith(".md")).sort();
@@ -603,9 +670,7 @@ async function noteFragmentsByPullRequest(root: string): Promise<Map<number, str
   for (const name of names) {
     const path = `${FRAGMENT_DIR}/${name}`;
     const fragment = parseFragment(path, await readFile(join(directory, name), "utf8"));
-    for (const match of fragment.text.matchAll(/\(#([1-9]\d*)\)/g)) {
-      const pr = Number(match[1]);
-      if (!Number.isSafeInteger(pr)) continue;
+    for (const pr of fragmentReferenceNumbers(fragment.text)) {
       const paths = byPullRequest.get(pr) ?? [];
       paths.push(path);
       byPullRequest.set(pr, paths);
@@ -616,7 +681,7 @@ async function noteFragmentsByPullRequest(root: string): Promise<Map<number, str
 
 const CLOSING_ISSUE_PATTERN = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s*#([1-9]\d*)\b/gi;
 
-function closedIssueNumbers(text: string): number[] {
+export function closedIssueNumbers(text: string): number[] {
   const issues = new Set<number>();
   for (const match of text.matchAll(CLOSING_ISSUE_PATTERN)) {
     const issue = Number(match[1]);
@@ -661,18 +726,36 @@ export async function pullRequestNoteReport(root: string, changelog: string): Pr
     const number = Number(match[1]);
     const branch = match[3] ?? "";
     const title = (match[2]?.trim() || body.split(/\r?\n/).map(line => line.trim()).find(Boolean) || "").trim();
-    if (branch.startsWith("forward-merge/") || branch.includes("/forward-merge/")) {
+    let effectiveSrcPaths = srcPaths;
+    const isForwardMergeBranch = branch.startsWith("forward-merge/") || branch.includes("/forward-merge/");
+    if (effectiveSrcPaths.length > 0) {
+      const mainSync = await verifyMainSync(firstParent, sha, changes, touched, [], root, { allowMergedPrTip: true });
+      if (typeof mainSync === "object") {
+        effectiveSrcPaths = effectiveSrcPaths.filter(path => !mainSync.sourcePaths.has(path));
+        if (effectiveSrcPaths.length === 0) {
+          report.push({ number, merge: sha, title, outcome: "skipped", reason: "forward-merge" });
+          continue;
+        }
+      } else if (isForwardMergeBranch) {
+        report.push({ number, merge: sha, title, outcome: "skipped", reason: "forward-merge" });
+        continue;
+      }
+    } else if (isForwardMergeBranch) {
       report.push({ number, merge: sha, title, outcome: "skipped", reason: "forward-merge" });
       continue;
     }
-    if (srcPaths.length === 0) {
+    if (effectiveSrcPaths.length === 0) {
       report.push({ number, merge: sha, title, outcome: "skipped", reason: "no src/ change" });
       continue;
     }
     const mergedMessages = await git(["log", "--format=%B", `${firstParent}..${sha}`], { cwd: root, encoding: "utf8" });
     const closedIssues = closedIssueNumbers(`${subject}\n${body}\n${mergedMessages}`);
     const references = [number, ...closedIssues];
-    const noteFiles = changes.filter(change => !change.status.startsWith("D") && isFragment(change.path)).map(change => change.path);
+    const noteFiles = await coveringNotePaths(
+      changes,
+      references,
+      (path) => git(["show", `${sha}:${path}`], { cwd: root }).catch(() => undefined),
+    );
     for (const ref of references) {
       for (const path of existingNotes.get(ref) ?? []) {
         if (!noteFiles.includes(path)) noteFiles.push(path);
@@ -698,7 +781,7 @@ export async function pullRequestNoteReport(root: string, changelog: string): Pr
       continue;
     }
     try {
-      const fragment = fragmentFromPullRequestTitle(title, number, srcPaths);
+      const fragment = fragmentFromPullRequestTitle(title, number, effectiveSrcPaths);
       for (const ref of references) derivedByReference.set(ref, number);
       report.push({ number, merge: sha, title, outcome: "derived", fragment });
     } catch (error) {
@@ -743,8 +826,8 @@ async function git(args: string[], options: { encoding?: BufferEncoding; allowEx
   return Buffer.from(stdout).toString(options.encoding ?? "utf8");
 }
 
-async function treeEntries(ref: string, path: string): Promise<Map<string, string>> {
-  const entries = await git(["ls-tree", "-r", "--full-tree", "-z", ref, "--", path]);
+async function treeEntries(ref: string, path: string, cwd?: string): Promise<Map<string, string>> {
+  const entries = await git(["ls-tree", "-r", "--full-tree", "-z", ref, "--", path], { cwd });
   const files = new Map<string, string>();
   for (const entry of entries.split("\0").filter(Boolean)) {
     const tab = entry.indexOf("\t");
@@ -754,8 +837,8 @@ async function treeEntries(ref: string, path: string): Promise<Map<string, strin
   return files;
 }
 
-async function verifySourceImports(common: string, base: string, head: string, main: string, touched: readonly string[], declarations: readonly string[]) {
-  const mainChanges = parseNameStatus(await git(["diff", "--name-status", "-z", common, main]));
+async function verifySourceImports(common: string, base: string, head: string, main: string, touched: readonly string[], declarations: readonly string[], cwd?: string) {
+  const mainChanges = parseNameStatus(await git(["diff", "--name-status", "-z", common, main], { cwd }));
   const mainPaths = new Set(touchedPaths(mainChanges));
   const relevant = [...new Set(touched)].filter(path => path.startsWith("src/") && mainPaths.has(path));
   const sourcePaths = new Set<string>();
@@ -763,14 +846,14 @@ async function verifySourceImports(common: string, base: string, head: string, m
   if (relevant.length === 0) return { sourcePaths, handResolved };
 
   const [merge, headEntries, mainEntries] = await Promise.all([
-    git(["merge-tree", "--write-tree", "--name-only", "--no-messages", "-z", base, main], { allowExitOne: true }),
-    treeEntries(head, "src"),
-    treeEntries(main, "src"),
+    git(["merge-tree", "--write-tree", "--name-only", "--no-messages", "-z", base, main], { cwd, allowExitOne: true }),
+    treeEntries(head, "src", cwd),
+    treeEntries(main, "src", cwd),
   ]);
   const [tree, ...unmerged] = merge.split("\0");
   if (!tree) throw new Error("git merge-tree did not return a tree");
   const conflicts = new Set(unmerged);
-  const mergedEntries = await treeEntries(tree, "src");
+  const mergedEntries = await treeEntries(tree, "src", cwd);
   for (const path of relevant) {
     const proposed = headEntries.get(path);
     if (proposed === mainEntries.get(path) || (!conflicts.has(path) && proposed === mergedEntries.get(path))) {
@@ -784,13 +867,13 @@ async function verifySourceImports(common: string, base: string, head: string, m
 }
 
 async function verifyConsumedFragments(
-  base: string, main: string, changes: readonly Change[], imported: readonly ChangelogBlock[],
+  base: string, main: string, changes: readonly Change[], imported: readonly ChangelogBlock[], cwd?: string,
 ): Promise<Set<string>> {
   const consumed = new Set<string>();
   const deleted = changes.filter(change => change.status.startsWith("D") && isFragment(change.path));
   if (!imported.length || !deleted.length) return consumed;
 
-  const mainEntries = await treeEntries(main, FRAGMENT_DIR);
+  const mainEntries = await treeEntries(main, FRAGMENT_DIR, cwd);
   // A patch release cherry-picks fixes from next onto a release branch cut
   // from main (after the merge-base), so consumed fragments may exist on next
   // without existing in common. Require that main no longer carries the
@@ -810,7 +893,7 @@ async function verifyConsumedFragments(
     }
   }
   await Promise.all(candidates.map(async ({ path }) => {
-    const source = await git(["show", `${base}:${path}`]);
+    const source = await git(["show", `${base}:${path}`], { cwd });
     try {
       if (releasedEntries.has(renderSection([parseFragment(path, source)]))) consumed.add(path);
     } catch {
@@ -821,18 +904,43 @@ async function verifyConsumedFragments(
 }
 
 async function verifyMainSync(
-  base: string, head: string, changes: readonly Change[], touched: readonly string[], declarations: readonly string[],
+  base: string,
+  head: string,
+  changes: readonly Change[],
+  touched: readonly string[],
+  declarations: readonly string[],
+  cwd?: string,
+  options?: { allowMergedPrTip?: boolean },
 ): Promise<MainSync | string> {
-  const [, firstParent, mainParent, ...extra] = (await git(["rev-list", "--parents", "-n", "1", head])).trim().split(" ");
-  const baseOid = (await git(["rev-parse", base])).trim();
-  if (!firstParent || !mainParent || extra.length || firstParent !== baseOid) {
+  const [, firstParent, secondParent, ...extra] = (await git(["rev-list", "--parents", "-n", "1", head], { cwd })).trim().split(" ");
+  const baseOid = (await git(["rev-parse", base], { cwd })).trim();
+  if (!firstParent || !secondParent || extra.length || firstParent !== baseOid) {
     return "the PR tip must be a two-parent merge with the PR base as its first parent";
   }
-  const mainAncestor = (await git(["merge-base", mainParent, "refs/remotes/origin/main"], { allowExitOne: true })).trim();
-  if (mainAncestor !== mainParent) return "the second parent must be an ancestor of origin/main";
+  const originMain = (await git(["rev-parse", "--verify", "--quiet", "refs/remotes/origin/main^{commit}"], { cwd, allowExitOne: true })).trim();
+  const mainRef = originMain
+    ? "refs/remotes/origin/main"
+    : ((await git(["rev-parse", "--verify", "--quiet", "refs/heads/main^{commit}"], { cwd, allowExitOne: true })).trim() ? "refs/heads/main" : "");
+  if (!mainRef) return "the second parent must be an ancestor of origin/main";
+  const headAncestor = (await git(["merge-base", head, mainRef], { cwd, allowExitOne: true })).trim();
+  if (headAncestor === head) return "the merge commit is already on main, not a sync from main into next";
+
+  let mainParent = secondParent;
+  const directMainAncestor = (await git(["merge-base", secondParent, mainRef], { cwd, allowExitOne: true })).trim();
+  if (directMainAncestor !== secondParent) {
+    if (!options?.allowMergedPrTip) return "the second parent must be an ancestor of origin/main";
+    const [, prP1, prP2, ...prExtra] = (await git(["rev-list", "--parents", "-n", "1", secondParent], { cwd })).trim().split(" ");
+    if (!prP1 || !prP2 || prExtra.length) return "the second parent must be an ancestor of origin/main";
+    const prMainAncestor = (await git(["merge-base", prP2, mainRef], { cwd, allowExitOne: true })).trim();
+    const prBaseAncestor = (await git(["merge-base", prP1, firstParent], { cwd, allowExitOne: true })).trim();
+    if (prMainAncestor !== prP2 || prBaseAncestor !== prP1) {
+      return "the second parent must be an ancestor of origin/main";
+    }
+    mainParent = prP2;
+  }
 
   const [basePkgRaw, headPkgRaw, mainPkgRaw] = await Promise.all(
-    [base, head, mainParent].map(ref => git(["show", `${ref}:package.json`]).catch(() => "")),
+    [base, head, mainParent].map(ref => git(["show", `${ref}:package.json`], { cwd }).catch(() => "")),
   );
   if (headPkgRaw.trim() && mainPkgRaw.trim()) {
     const headVersion = (JSON.parse(headPkgRaw) as { version?: string }).version;
@@ -852,14 +960,14 @@ async function verifyMainSync(
   if (touched.includes("CHANGELOG.md")) {
     // Latin-1 maps the bytes one-to-one, including UTF-8 and line endings.
     const [before, proposed, released] = await Promise.all([base, head, mainParent].map(
-      ref => git(["show", `${ref}:CHANGELOG.md`], { encoding: "latin1" }),
+      ref => git(["show", `${ref}:CHANGELOG.md`], { cwd, encoding: "latin1" }),
     ));
     imported = importsReleasedSections(before!, proposed!, released!);
   }
-  const common = (await git(["merge-base", base, mainParent])).trim();
+  const common = (await git(["merge-base", base, mainParent], { cwd })).trim();
   const [consumedFragments, sourceImports] = await Promise.all([
-    verifyConsumedFragments(base, mainParent, changes, imported ?? []),
-    verifySourceImports(common, base, head, mainParent, touched, declarations),
+    verifyConsumedFragments(base, mainParent, changes, imported ?? [], cwd),
+    verifySourceImports(common, base, head, mainParent, touched, declarations, cwd),
   ]);
   return { allowChangelog: imported !== undefined, consumedFragments, ...sourceImports };
 }
@@ -912,7 +1020,12 @@ async function checkCommand(): Promise<void> {
   for (const path of declarations) {
     if (!verified?.handResolved.has(path)) errors.push(`${resolutionPrefix}${path} does not name a hand-resolved source path`);
   }
-  const added = changes.filter(change => isFragment(change.path) && change.status.startsWith("A")).length;
+  const prReferences = [
+    ...(number !== undefined ? [number] : []),
+    ...closedIssueNumbers(`${title ?? ""}\n${process.env.CHANGELOG_PR_BODY ?? ""}`),
+  ];
+  const covering = await coveringNotePaths(changes, prReferences, async (path) => fragments.get(path));
+  const added = covering.length;
   if (!added && verified) {
     for (const path of verified.handResolved) {
       if (!verified.sourcePaths.has(path)) errors.push(`${path}: add a fragment or include "${resolutionPrefix}${path}" in the PR body`);

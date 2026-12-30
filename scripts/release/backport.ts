@@ -21,10 +21,20 @@
  *   commit or branch list.
  */
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { FRAGMENT_DIR, fragmentFromPullRequestTitle, parseFragment } from "../changelog-fragments";
+import {
+  FRAGMENT_DIR,
+  closedIssueNumbers,
+  coveringNotePaths,
+  findMatchingNoteInRef,
+  fragmentFromPullRequestTitle,
+  fragmentReferenceNumbers,
+  parseFragment,
+  parseNameStatus,
+  touchedPaths,
+} from "../changelog-fragments";
 import { releaseCommitSubject } from "../release-prepare";
 import { filesFeedPublishedPackage } from "./backport-label";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
@@ -422,6 +432,71 @@ function changelogSectionForVersion(changelog: string, version: string): string 
   return nextHeading ? rest.slice(0, nextHeading.index) : rest;
 }
 
+async function findLaterNoteOnNext(
+  cwd: string,
+  remote: string,
+  commitSha: string,
+  references: readonly number[],
+): Promise<{ path: string; content: string; text: string } | null> {
+  if (references.length === 0) return null;
+  for (const ref of [`${remote}/next`, "refs/heads/next", "next"]) {
+    const exists = await execGit(cwd, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
+    if (exists.code !== 0) continue;
+    const isAncestor = await execGit(cwd, ["merge-base", "--is-ancestor", commitSha, ref]);
+    if (isAncestor.code !== 0) continue;
+    const found = await findMatchingNoteInRef(cwd, ref, references);
+    if (found) return { path: found.path, content: found.content, text: found.fragment.text };
+    return null;
+  }
+  return null;
+}
+
+type ResolvedBackportNote =
+  | { kind: "commit-notes"; paths: string[] }
+  | { kind: "later-note"; path: string; content: string; text: string }
+  | { kind: "derived"; path: string; content: string; text: string }
+  | { kind: "none" };
+
+async function resolveBackportNote(options: {
+  cwd: string;
+  remote: string;
+  baseRef: string;
+  headRef: string;
+  sourceCommitSha: string;
+  prNumber: number;
+  prTitle: string;
+  commitMessage: string;
+  readText: (path: string) => Promise<string | undefined>;
+}): Promise<{ note: ResolvedBackportNote; references: number[] }> {
+  const { cwd, remote, baseRef, headRef, sourceCommitSha, prNumber, prTitle, commitMessage, readText } = options;
+  const changes = parseNameStatus(await mustGit(cwd, ["diff", "--name-status", "-z", baseRef, headRef]));
+  const references = [prNumber, ...closedIssueNumbers(commitMessage)];
+  const ownCovering = await coveringNotePaths(changes, references, readText);
+  if (ownCovering.length > 0) {
+    return { note: { kind: "commit-notes", paths: ownCovering }, references };
+  }
+  const srcPaths = touchedPaths(changes).filter((file) => file.startsWith("src/"));
+  if (srcPaths.length === 0) {
+    return { note: { kind: "none" }, references };
+  }
+  const later = await findLaterNoteOnNext(cwd, remote, sourceCommitSha, references);
+  if (later) {
+    const parsed = parseFragment(later.path, later.content);
+    return {
+      note: { kind: "later-note", path: later.path, content: later.content, text: parsed.text },
+      references,
+    };
+  }
+  const derived = fragmentFromPullRequestTitle(prTitle, prNumber, srcPaths);
+  const derivedPath = `${FRAGMENT_DIR}/${prNumber}.md`;
+  const content = `Section: ${derived.section}\n\n${derived.text}\n`;
+  const parsed = parseFragment(derivedPath, content);
+  return {
+    note: { kind: "derived", path: derivedPath, content, text: parsed.text },
+    references,
+  };
+}
+
 export async function verifyBackportInReleaseBranch(
   options: BackportCheckOptions,
 ): Promise<BackportCheckResult> {
@@ -478,27 +553,34 @@ export async function verifyBackportInReleaseBranch(
   const parentsLine = await mustGit(cwd, ["rev-list", "--parents", "-n", "1", commitSha]);
   const firstParent = parentsLine.split(" ")[1];
   if (firstParent) {
-    const diffRes = await execGit(cwd, [
-      "diff",
-      "--name-only",
-      "--diff-filter=AM",
-      `${firstParent}..${commitSha}`,
-      "--",
-      ".changes/",
-    ]);
-    const fragments = diffRes.stdout
-      ? diffRes.stdout
-          .split("\n")
-          .map((line) => line.trim())
-          .filter((file) => file.endsWith(".md"))
-      : [];
-    if (fragments.length > 0) {
+    const commitMessage = await mustGit(cwd, ["show", "-s", "--format=%B", commitSha]);
+    let resolved: ResolvedBackportNote;
+    try {
+      ({ note: resolved } = await resolveBackportNote({
+        cwd,
+        remote,
+        baseRef: firstParent,
+        headRef: commitSha,
+        sourceCommitSha: commitSha,
+        prNumber,
+        prTitle: options.prTitle,
+        commitMessage,
+        readText: async (path) => {
+          const raw = await execGit(cwd, ["show", `${commitSha}:${path}`]);
+          return raw.code === 0 ? raw.stdout : undefined;
+        },
+      }));
+    } catch {
+      resolved = { kind: "derived", path: `${FRAGMENT_DIR}/${prNumber}.md`, content: "", text: "" };
+    }
+
+    if (resolved.kind === "commit-notes") {
       const changelogRes = await execGit(cwd, ["show", `${branchRef}:CHANGELOG.md`]);
       const versionSection = changelogRes.code === 0
         ? changelogSectionForVersion(changelogRes.stdout, target.version)
         : "";
       const missing: string[] = [];
-      for (const file of fragments) {
+      for (const file of resolved.paths) {
         const stillInChanges = await execGit(cwd, ["cat-file", "-e", `${branchRef}:${file}`]);
         if (stillInChanges.code === 0) continue;
         const rawFragment = await execGit(cwd, ["show", `${commitSha}:${file}`]);
@@ -523,43 +605,24 @@ export async function verifyBackportInReleaseBranch(
           comment: formatBackportCheckFailureComment(prNumber, target.version, target.branch, detail),
         };
       }
-    } else {
-      const srcDiff = await execGit(cwd, [
-        "diff",
-        "--name-only",
-        `${firstParent}..${commitSha}`,
-        "--",
-        "src/",
-      ]);
-      const srcPaths = srcDiff.stdout
-        ? srcDiff.stdout.split("\n").map((line) => line.trim()).filter(Boolean)
-        : [];
-      if (srcPaths.length > 0) {
-        const derivedPath = `${FRAGMENT_DIR}/${prNumber}.md`;
-        const stillInChanges = await execGit(cwd, ["cat-file", "-e", `${branchRef}:${derivedPath}`]);
-        if (stillInChanges.code !== 0) {
-          const changelogRes = await execGit(cwd, ["show", `${branchRef}:CHANGELOG.md`]);
-          const versionSection = changelogRes.code === 0
-            ? changelogSectionForVersion(changelogRes.stdout, target.version)
-            : "";
-          let derivedText: string | undefined;
-          try {
-            derivedText = fragmentFromPullRequestTitle(options.prTitle, prNumber, srcPaths).text;
-          } catch {
-            derivedText = undefined;
-          }
-          if (!derivedText || !versionSection.includes(derivedText)) {
-            const detail = `${target.branch} is missing derived changelog fragment ${derivedPath} for #${prNumber} (neither in .changes/ nor assembled under ## [${target.version}] in CHANGELOG.md).`;
-            return {
-              status: "fail",
-              ok: false,
-              reason: "missing-fragment",
-              version: target.version,
-              branch: target.branch,
-              detail,
-              comment: formatBackportCheckFailureComment(prNumber, target.version, target.branch, detail),
-            };
-          }
+    } else if (resolved.kind === "later-note" || resolved.kind === "derived") {
+      const stillInChanges = await execGit(cwd, ["cat-file", "-e", `${branchRef}:${resolved.path}`]);
+      if (stillInChanges.code !== 0) {
+        const changelogRes = await execGit(cwd, ["show", `${branchRef}:CHANGELOG.md`]);
+        const versionSection = changelogRes.code === 0
+          ? changelogSectionForVersion(changelogRes.stdout, target.version)
+          : "";
+        if (!resolved.text || !versionSection.includes(resolved.text)) {
+          const detail = `${target.branch} is missing ${resolved.kind === "later-note" ? "changelog" : "derived changelog"} fragment ${resolved.path} for #${prNumber} (neither in .changes/ nor assembled under ## [${target.version}] in CHANGELOG.md).`;
+          return {
+            status: "fail",
+            ok: false,
+            reason: "missing-fragment",
+            version: target.version,
+            branch: target.branch,
+            detail,
+            comment: formatBackportCheckFailureComment(prNumber, target.version, target.branch, detail),
+          };
         }
       }
     }
@@ -1116,35 +1179,65 @@ export async function runBackportInRepo(options: BackportRepoOptions): Promise<B
     };
   }
 
-  const pickedFilesRaw = await mustGit(cwd, ["diff", "--name-only", "HEAD~1", "HEAD"]);
-  const pickedFiles = pickedFilesRaw
-    ? pickedFilesRaw.split("\n").map((line) => line.trim()).filter(Boolean)
-    : [];
-  const pickedFragments = pickedFiles.filter((file) => file.startsWith(`${FRAGMENT_DIR}/`) && file.endsWith(".md"));
-  const pickedSrc = pickedFiles.filter((file) => file.startsWith("src/"));
-  if (pickedFragments.length === 0 && pickedSrc.length > 0) {
-    let derived: ReturnType<typeof fragmentFromPullRequestTitle>;
-    try {
-      derived = fragmentFromPullRequestTitle(prTitle, prNumber, pickedSrc);
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      const detail = `Cannot derive a changelog note from #${prNumber} (${reason}); write .changes/${prNumber}.md with a Section: line and **Component**: summary (#${prNumber}), or update the pull request title.`;
-      return {
-        status: "prepare-failed",
-        ok: false,
-        kind: "prepare-failed",
-        version: target.version,
-        branch: target.branch,
-        pushed: false,
-        detail,
-        comment: formatConflictComment(prNumber, target.version, target.branch, detail),
-        issue: formatPrepareFailureIssue(prNumber, prTitle, target.version, target.branch, detail),
-      };
+  const pickedMessage = await mustGit(cwd, ["show", "-s", "--format=%B", "HEAD"]);
+  let resolvedNote: ResolvedBackportNote;
+  let noteReferences: number[];
+  try {
+    ({ note: resolvedNote, references: noteReferences } = await resolveBackportNote({
+      cwd,
+      remote,
+      baseRef: "HEAD~1",
+      headRef: "HEAD",
+      sourceCommitSha: source,
+      prNumber,
+      prTitle,
+      commitMessage: pickedMessage,
+      readText: async (path) => readFile(join(cwd, path), "utf8").catch(() => undefined),
+    }));
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    const detail = `Cannot derive a changelog note from #${prNumber} (${reason}); write .changes/${prNumber}.md with a Section: line and **Component**: summary (#${prNumber}), or update the pull request title.`;
+    return {
+      status: "prepare-failed",
+      ok: false,
+      kind: "prepare-failed",
+      version: target.version,
+      branch: target.branch,
+      pushed: false,
+      detail,
+      comment: formatConflictComment(prNumber, target.version, target.branch, detail),
+      issue: formatPrepareFailureIssue(prNumber, prTitle, target.version, target.branch, detail),
+    };
+  }
+  if (resolvedNote.kind === "later-note" || resolvedNote.kind === "derived") {
+    const targetPath = resolvedNote.path;
+    const existingOnBranch = await readFile(join(cwd, targetPath), "utf8").catch(() => undefined);
+    if (existingOnBranch !== undefined) {
+      const refSet = new Set(noteReferences);
+      let matches = false;
+      try {
+        matches = fragmentReferenceNumbers(parseFragment(targetPath, existingOnBranch).text).some((r) => refSet.has(r));
+      } catch {
+        matches = false;
+      }
+      if (!matches) {
+        const detail = `Cannot write ${targetPath} for #${prNumber} because ${targetPath} already exists on ${target.branch} for another change; resolve the filename collision before backporting.`;
+        return {
+          status: "prepare-failed",
+          ok: false,
+          kind: "prepare-failed",
+          version: target.version,
+          branch: target.branch,
+          pushed: false,
+          detail,
+          comment: formatConflictComment(prNumber, target.version, target.branch, detail),
+          issue: formatPrepareFailureIssue(prNumber, prTitle, target.version, target.branch, detail),
+        };
+      }
     }
-    const derivedPath = `${FRAGMENT_DIR}/${prNumber}.md`;
     await mkdir(join(cwd, FRAGMENT_DIR), { recursive: true });
-    await writeFile(join(cwd, derivedPath), `Section: ${derived.section}\n\n${derived.text}\n`, "utf8");
-    await mustGit(cwd, ["add", "--", derivedPath]);
+    await writeFile(join(cwd, targetPath), resolvedNote.content, "utf8");
+    await mustGit(cwd, ["add", "--", targetPath]);
     await mustGit(cwd, ["commit", "--amend", "--no-edit"]);
   }
 

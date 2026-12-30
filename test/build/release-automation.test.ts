@@ -2896,7 +2896,7 @@ describe("derived changelog notes on patch backport and weekly minor routes", ()
         prTitle: "Update button",
         openReleaseBranches: ["release/3.20.1"],
       });
-      expect(verified.ok, verified.detail).toBe(true);
+      expect(verified.ok, JSON.stringify(verified)).toBe(true);
     } finally {
       await rm(fixture.root, { recursive: true, force: true });
     }
@@ -3006,7 +3006,7 @@ describe("derived changelog notes on patch backport and weekly minor routes", ()
         prTitle: "refactor(button): move api helper",
         openReleaseBranches: ["release/3.20.1"],
       });
-      expect(verified.ok, verified.detail).toBe(true);
+      expect(verified.ok, JSON.stringify(verified)).toBe(true);
     } finally {
       await rm(fixture.root, { recursive: true, force: true });
     }
