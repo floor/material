@@ -202,18 +202,21 @@ export const withLeadingIcon = <T extends LeadingIconConfig & object>(config: T)
       }
     };
 
-    const write = (element: HTMLElement, value: string): void => {
-      setHTML(element, value);
-    };
-
     const directionalClass = component.getClass("icon--directional");
-    const syncDirection = (el: HTMLElement | null) => {
-      el?.classList.toggle(directionalClass, Boolean(config.leadingIconDirectional));
+    const write = (element: HTMLElement, value: string): void => {
+      if (element.tagName === 'BUTTON' && config.leadingIconDirectional) {
+        const glyph = document.createElement('span');
+        glyph.className = directionalClass;
+        setHTML(glyph, value);
+        element.replaceChildren(glyph);
+        return;
+      }
+      setHTML(element, value);
+      element.classList.toggle(directionalClass, Boolean(config.leadingIconDirectional));
     };
 
     if (config.leadingIcon) {
       write(ensureSlot(), config.leadingIcon);
-      syncDirection(slot);
     }
 
     if ('lifecycle' in component && component.lifecycle?.destroy) {
@@ -236,7 +239,6 @@ export const withLeadingIcon = <T extends LeadingIconConfig & object>(config: T)
         if (nextLabel !== undefined) label = nextLabel;
         this.leadingIcon = ensureSlot();
         write(this.leadingIcon, html);
-        syncDirection(this.leadingIcon);
         return this;
       },
 

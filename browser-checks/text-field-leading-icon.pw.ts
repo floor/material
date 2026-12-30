@@ -401,3 +401,20 @@ test("host and field clicks focus the input before and after adding a trailing b
   }
   assert.deepEqual(failures, [], failures.join("\n"));
 });
+
+test("RTL mirrors the leading glyph without mirroring its button", async ({ page }) => {
+  await page.goto(`http://127.0.0.1:${server.port}/`);
+  await page.waitForFunction(() => "ready" in window);
+  const actual = await page.evaluate(icon => {
+    const field = document.createElement("m-text-field");
+    field.dir = "rtl";
+    field.setAttribute("leading-icon", icon);
+    field.setAttribute("leading-icon-label", "Go back");
+    field.setAttribute("leading-icon-directional", "");
+    document.querySelector("#stage")!.replaceChildren(field);
+    const button = field.shadowRoot!.querySelector("button")!;
+    const glyph = button.querySelector("span");
+    return [getComputedStyle(button).scale, glyph?.matches(".mtrl-icon--directional"), glyph && getComputedStyle(glyph).scale];
+  }, ICON);
+  assert.deepEqual(actual, ["none", true, "-1 1"]);
+});
