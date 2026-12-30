@@ -153,8 +153,6 @@
     ".mtrl-button--outlined:disabled",
     ".mtrl-button--s",
     ".mtrl-button--s .mtrl-button__icon,.mtrl-button--s .mtrl-button__progress,.mtrl-button--s .mtrl-button__progress.mtrl-progress",
-    ".mtrl-button--s.mtrl-button--icon",
-    ".mtrl-button--s.mtrl-button--icon:has(.mtrl-button__icon--end)",
     ".mtrl-button--s.mtrl-button--outlined",
     ".mtrl-button--s.mtrl-button--square",
     ".mtrl-button--s:active,.mtrl-button--s.mtrl-button--active",
