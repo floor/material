@@ -54,15 +54,27 @@ async function mountControls(page: Page) {
     const stage = document.querySelector("main")!;
 
     const icon = '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 2l3 7h7l-5.5 4.5L18.5 21 12 17l-6.5 4 2-7.5L2 9h7z" fill="currentColor"/></svg>';
+    const checkboxEntry = "/dist/elements/checkbox.js";
+    const checkboxMod = await import(checkboxEntry) as typeof import("../src/elements/checkbox");
+    checkboxMod.defineCheckbox();
     const trailingControl = mtrl.createIconButton({ icon, ariaLabel: "Row action" });
-    const leadingControl = mtrl.createCheckbox({ checked: true, ariaLabel: "Row check" });
+    const leadingControl = document.createElement("m-checkbox");
+    leadingControl.setAttribute("checked", "");
+    leadingControl.setAttribute("aria-label", "Row check");
+    const plainSlot = document.createElement("span");
+    plainSlot.className = "slotted-plain";
+    plainSlot.textContent = "12";
+    const svgWrap = document.createElement("span");
+    svgWrap.className = "slotted-svg";
+    svgWrap.innerHTML = icon;
 
     const standard = mtrl.createList({
       ariaLabel: "Standard list",
       multiSelect: true,
       items: [
         { id: "sel", headline: "Selected row", selected: true, leading: { type: "icon", content: icon }, trailing: { type: "text", content: "12" } },
-        { id: "sel-ctrl", headline: "Selected with controls", selected: true, leading: { type: "control", content: leadingControl.element }, trailing: { type: "control", content: trailingControl.element } },
+        { id: "sel-ctrl", headline: "Selected with controls", selected: true, leading: { type: "control", content: leadingControl }, trailing: { type: "control", content: trailingControl.element } },
+        { id: "sel-plain", headline: "Selected with slotted text and svg", selected: true, leading: { type: "control", content: svgWrap }, trailing: { type: "control", content: plainSlot } },
         { id: "unsel", headline: "Unselected row" },
         { id: "dis", headline: "Disabled row", disabled: true },
       ],
@@ -174,20 +186,51 @@ test("list keeps distinct selected, hover, focus, and press in forced colours (p
       `disabled selected row radio expected GrayText ring & dot, got ${JSON.stringify(disSelRadio)} (grayText=${palette.grayText})`,
     );
 
-    // (2) Slotted controls on a selected row get Canvas bg / CanvasText color so controls
-    // stay legible, while icon/text slots stay HighlightText without Canvas fill.
-    for (const slotSel of [
-      '#list-standard [data-id="sel-ctrl"] > .mtrl-list__leading',
-      '#list-standard [data-id="sel-ctrl"] > .mtrl-list__trailing',
-    ]) {
-      const slotStyle = await page.locator(slotSel).evaluate((el) => {
-        const s = getComputedStyle(el);
-        return { bg: s.backgroundColor, color: s.color };
-      });
+    // (2) Slotted controls on a selected row get Canvas bg / CanvasText color at rest,
+    // hovered, and keyboard-focused (plain text, currentColor SVG, and m-checkbox),
+    // while icon/text slots stay HighlightText without Canvas fill.
+    const controlSlotChecks = [
+      { rowSel: '#list-standard [data-id="sel-ctrl"]', slotSel: '#list-standard [data-id="sel-ctrl"] > .mtrl-list__leading', childSel: '#list-standard [data-id="sel-ctrl"] m-checkbox', label: "m-checkbox" },
+      { rowSel: '#list-standard [data-id="sel-ctrl"]', slotSel: '#list-standard [data-id="sel-ctrl"] > .mtrl-list__trailing', childSel: '#list-standard [data-id="sel-ctrl"] > .mtrl-list__trailing', label: "icon-button" },
+      { rowSel: '#list-standard [data-id="sel-plain"]', slotSel: '#list-standard [data-id="sel-plain"] > .mtrl-list__leading', childSel: '#list-standard [data-id="sel-plain"] .slotted-svg svg', label: "currentColor SVG" },
+      { rowSel: '#list-standard [data-id="sel-plain"]', slotSel: '#list-standard [data-id="sel-plain"] > .mtrl-list__trailing', childSel: '#list-standard [data-id="sel-plain"] .slotted-plain', label: "plain text" },
+    ];
+    for (const { rowSel, slotSel, childSel, label } of controlSlotChecks) {
+      const readSlot = () => page.evaluate(({ s, c }) => {
+        const slot = getComputedStyle(document.querySelector(s)!);
+        const child = getComputedStyle(document.querySelector(c)!);
+        return { bg: slot.backgroundColor, color: slot.color, childColor: child.color };
+      }, { s: slotSel, c: childSel });
+
+      const restStyle = await readSlot();
       check(
-        slotStyle.bg === palette.canvas && slotStyle.color === palette.canvasText,
-        `${slotSel} control slot on selected row expected Canvas bg / CanvasText color, got ${JSON.stringify(slotStyle)} (canvas=${palette.canvas}, canvasText=${palette.canvasText})`,
+        restStyle.bg === palette.canvas && restStyle.color === palette.canvasText && restStyle.childColor === palette.canvasText,
+        `${label} (${slotSel}) rest expected Canvas bg / CanvasText color, got ${JSON.stringify(restStyle)} (canvas=${palette.canvas}, canvasText=${palette.canvasText})`,
       );
+
+      const actionSel = `${rowSel} > .mtrl-list__action`;
+      const rowBox = await page.locator(actionSel).boundingBox();
+      assert(rowBox, `missing box for ${actionSel}`);
+      await page.mouse.move(rowBox.x + rowBox.width / 2, rowBox.y + rowBox.height / 2);
+      await settle(page);
+      const hoverStyle = await readSlot();
+      check(
+        hoverStyle.bg === palette.canvas && hoverStyle.color === palette.canvasText && hoverStyle.childColor === palette.canvasText,
+        `${label} (${slotSel}) hovered expected Canvas bg / CanvasText color, got ${JSON.stringify(hoverStyle)}`,
+      );
+      await page.mouse.move(2, 2);
+
+      await page.locator("#before").focus();
+      await page.keyboard.press(tabKey);
+      await page.locator(actionSel).focus();
+      await settle(page);
+      const focusStyle = await readSlot();
+      check(
+        focusStyle.bg === palette.canvas && focusStyle.color === palette.canvasText && focusStyle.childColor === palette.canvasText,
+        `${label} (${slotSel}) keyboard-focused expected Canvas bg / CanvasText color, got ${JSON.stringify(focusStyle)}`,
+      );
+      await page.locator("#before").focus();
+      await settle(page);
     }
     for (const slotSel of [
       '#list-standard [data-id="sel"] > .mtrl-list__leading',
