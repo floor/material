@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { transformAsync } from "@babel/core";
 import type { BunPlugin } from "bun";
 import { checkAdapterEventValues } from "../scripts/check-adapter-event-values";
-import { test, type Page } from "./fixtures";
+import { engines, test, type Page } from "./fixtures";
 
 const solid = (generate: "dom" | "ssr", hydratable = true): BunPlugin => ({
   name: "solid",
@@ -406,13 +406,14 @@ const run = async (page: Page): Promise<void> => {
   }
 };
 
-test("solid", async ({ page, browserName }) => {
-  test.skip(browserName !== "chromium", "SSR+hydration suite runs on chromium");
+engines("chromium");
+
+test("solid", async ({ page }) => {
   await run(page);
   console.log(`solid: ${checks} checks passed`);
 });
 
-test("solid client-rendered scaffold labels and list item attributes (#2553)", async ({ page, browserName }) => {
+test("solid client-rendered scaffold labels and list item attributes (#2553)", async ({ page }) => {
   const client = await bundle("scripts/fixtures/solid-client-attrs.tsx", "browser", false);
   const http = Bun.serve({
     hostname: "127.0.0.1",
@@ -450,12 +451,12 @@ test("solid client-rendered scaffold labels and list item attributes (#2553)", a
       };
     });
 
-    assert.equal(initial.listItemHeadlineAttr, "Inbox", `${browserName} ListItem headline attr`);
-    assert.equal(initial.listItemValueAttr, "row-1", `${browserName} ListItem value attr`);
-    assert.ok(initial.listShadowText.includes("Inbox"), `${browserName} List renders headline: ${JSON.stringify(initial.listShadowText)}`);
-    assert.equal(initial.scaffoldListLabelAttr, "Conversations", `${browserName} Scaffold list-label attr`);
-    assert.equal(initial.scaffoldDetailLabelAttr, "Message", `${browserName} Scaffold detail-label attr`);
-    assert.equal(initial.scaffoldListAriaLabel, "Conversations", `${browserName} Scaffold shadow aria-label`);
+    assert.equal(initial.listItemHeadlineAttr, "Inbox", "ListItem headline attr");
+    assert.equal(initial.listItemValueAttr, "row-1", "ListItem value attr");
+    assert.ok(initial.listShadowText.includes("Inbox"), `List renders headline: ${JSON.stringify(initial.listShadowText)}`);
+    assert.equal(initial.scaffoldListLabelAttr, "Conversations", "Scaffold list-label attr");
+    assert.equal(initial.scaffoldDetailLabelAttr, "Message", "Scaffold detail-label attr");
+    assert.equal(initial.scaffoldListAriaLabel, "Conversations", "Scaffold shadow aria-label");
 
     // Reactive update, post-upgrade snap-anchors write, and removal
     const updated = await page.evaluate(async () => {
@@ -487,12 +488,12 @@ test("solid client-rendered scaffold labels and list item attributes (#2553)", a
       };
     });
 
-    assert.equal(updated.mid.listLabelAttr, "Threads", `${browserName} reactive Scaffold list-label update`);
-    assert.equal(updated.mid.snapAnchorsAttr, "0.3,0.5", `${browserName} post-upgrade Scaffold snap-anchors attr`);
-    assert.equal(updated.listItemHeadlineAttr, "Archive", `${browserName} reactive ListItem headline`);
-    assert.ok(updated.listShadowText.includes("Archive"), `${browserName} reactive List shadow text`);
-    assert.equal(updated.scaffoldHasListLabel, false, `${browserName} reactive Scaffold list-label removal`);
-    assert.deepEqual(problems, [], `${browserName} no page errors`);
+    assert.equal(updated.mid.listLabelAttr, "Threads", "reactive Scaffold list-label update");
+    assert.equal(updated.mid.snapAnchorsAttr, "0.3,0.5", "post-upgrade Scaffold snap-anchors attr");
+    assert.equal(updated.listItemHeadlineAttr, "Archive", "reactive ListItem headline");
+    assert.ok(updated.listShadowText.includes("Archive"), "reactive List shadow text");
+    assert.equal(updated.scaffoldHasListLabel, false, "reactive Scaffold list-label removal");
+    assert.deepEqual(problems, [], "no page errors");
   } finally {
     http.stop(true);
   }
