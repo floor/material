@@ -35,8 +35,8 @@
 import { createShadowDrawer } from "../components/drawer/drawer";
 import type { NavigationDrawerComponent, NavigationDrawerConfig, NavigationDrawerItemConfig, NavigationDrawerSectionEvent } from "../components/drawer/types";
 import {
-  createDeclarationClass, defineElement, DEFAULT_PREFIX, type Config, type DefineOptions, type ElementAttributes,
-  type ElementHost, type ElementInstance, type ElementSpec,
+  createDeclarationClass, defineElement, DEFAULT_PREFIX, reflectConfiguredBoolean,
+  type Config, type DefineOptions, type ElementAttributes, type ElementHost, type ElementInstance, type ElementSpec,
 } from "./define";
 
 const collapsedDeclarations = new WeakSet<Element>();
@@ -232,7 +232,7 @@ export const createDrawerSpec = (name: string) => ({
     };
     // A modal drawer closes itself (Escape, the backdrop): `open` reflects it.
     const reflect = (): void => {
-      if (host.hasAttribute("modal")) host.toggleAttribute("open", component.isOpen());
+      if (host.hasAttribute("modal")) reflectConfiguredBoolean(host, "open", component.isOpen());
     };
     // The factory's `dismissible` turns off the scrim and Escape together:
     // each is refused here on its own, before the factory's listener closes.
