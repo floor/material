@@ -296,17 +296,30 @@ test("list keeps distinct selected, hover, focus, and press in forced colours (p
       await mountControls(page);
     }
 
-    // (3) Focus ring after ArrowDown in a single-select listbox stays HighlightText on the newly selected option.
+    // (3) Focus ring after arrow navigation in a single-select listbox:
+    // ArrowDown moves focus to the unselected option, ArrowUp returns focus to the
+    // selected option (HighlightText ring), and ArrowDown + Space selects the next
+    // option (also HighlightText ring).
     await page.locator("#before").focus();
     await page.keyboard.press(tabKey);
     await page.locator('#list-options [data-id="opt-sel"]').focus();
     await settle(page);
     await page.keyboard.press("ArrowDown");
     await settle(page);
-    const arrowOutline = await elementOutline(page, '#list-options [data-id="opt-unsel"]');
+    await page.keyboard.press("ArrowUp");
+    await settle(page);
+    const arrowBackOutline = await elementOutline(page, '#list-options [data-id="opt-sel"]');
     check(
-      arrowOutline.width === "3px" && arrowOutline.style === "solid" && arrowOutline.offset === "-3px" && arrowOutline.color === palette.highlightText,
-      `listbox option after ArrowDown expected 3px solid -3px HighlightText focus ring, got ${JSON.stringify(arrowOutline)} (highlightText=${palette.highlightText})`,
+      arrowBackOutline.width === "3px" && arrowBackOutline.style === "solid" && arrowBackOutline.offset === "-3px" && arrowBackOutline.color === palette.highlightText,
+      `selected listbox option after ArrowDown+ArrowUp expected 3px solid -3px HighlightText focus ring, got ${JSON.stringify(arrowBackOutline)} (highlightText=${palette.highlightText})`,
+    );
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Space");
+    await settle(page);
+    const arrowSelectOutline = await elementOutline(page, '#list-options [data-id="opt-unsel"]');
+    check(
+      arrowSelectOutline.width === "3px" && arrowSelectOutline.style === "solid" && arrowSelectOutline.offset === "-3px" && arrowSelectOutline.color === palette.highlightText,
+      `newly selected listbox option after ArrowDown+Space expected 3px solid -3px HighlightText focus ring, got ${JSON.stringify(arrowSelectOutline)} (highlightText=${palette.highlightText})`,
     );
 
     // Disabled rows must not paint hover borders.
