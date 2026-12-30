@@ -162,6 +162,25 @@ const submitOnEnter = (form: HTMLFormElement): void => {
 const choices = new WeakMap<Element, TextFieldConfig["suggestions"]>();
 const owner = (c: TextFieldComponent) => shadowHost(c.input.getRootNode())!;
 
+const focusTextField = function (this: ElementHost<TextFieldElementComponent>, options?: FocusOptions): void {
+  const component = this.component;
+  if (component?.leadingIcon?.tagName === "BUTTON") component.input.focus(options);
+  else HTMLElement.prototype.focus.call(this, options);
+};
+
+const focusFieldSurface = (event: PointerEvent): void => {
+  const host = event.currentTarget as ElementHost<TextFieldElementComponent>;
+  const component = host.component;
+  if (event.defaultPrevented || event.button !== 0 || !component ||
+      component.leadingIcon?.tagName !== "BUTTON" || component.input.disabled) return;
+  const target = event.composedPath()[0];
+  if (!(target instanceof Element) || !component.field.contains(target) ||
+      target.closest("input, textarea, button, a[href], label, [tabindex], [contenteditable]")) return;
+  // Native delegated focus would pick the first button on the shadow tab path.
+  event.preventDefault();
+  component.input.focus({ preventScroll: true });
+};
+
 const textFieldSpec = {
   name: "text-field",
   create: (config) => create(config as TextFieldConfig),
@@ -355,6 +374,12 @@ const textFieldSpec = {
     disable: (c, disabled) => void (disabled ? c.disable() : c.enable()),
   },
   setup: (host, c) => {
+    // Keep the host's imperative focus target independent of its tab order.
+    const prototype = textFieldElement.element.prototype;
+    if (!Object.hasOwn(prototype, "focus")) {
+      Object.defineProperty(prototype, "focus", { configurable: true, writable: true, value: focusTextField });
+    }
+    host.addEventListener("pointerdown", focusFieldSurface);
     // The rendered input records its original type before any script can
     // switch it. The marker also distinguishes older markup at upgrade.
     c.input.setAttribute(TEXT_ORIGIN, acceptsState(host, c) ? "editable" : "protected");
@@ -408,6 +433,7 @@ const textFieldSpec = {
     refocus.get(host)?.(c);
     refocus.delete(host);
     return () => {
+      host.removeEventListener("pointerdown", focusFieldSurface);
       input.removeEventListener("input", stop);
       input.removeEventListener("keydown", onEnter);
       host.removeEventListener("invalid", onInvalid);

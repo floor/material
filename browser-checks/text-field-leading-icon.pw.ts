@@ -357,3 +357,47 @@ engines("chromium", "firefox", "webkit");
 test("leading icon button is accessible before the text field input", async ({ launch, browserName }) => {
   await runEngine(browserName, await launch({ viewport: { width: 900, height: 800 } }));
 });
+
+test("host and field clicks focus the input before and after adding a trailing button", async ({ page, browserName }) => {
+  await page.goto(`http://127.0.0.1:${server.port}/`);
+  await page.waitForFunction(() => "ready" in window);
+  const failures: string[] = [];
+  for (const trailing of [false, true]) {
+    await page.evaluate(({ trailing, icon }) => {
+      const field = document.createElement("m-text-field");
+      field.setAttribute("label", "Date");
+      field.setAttribute("leading-icon", icon);
+      field.setAttribute("leading-icon-label", "Pick date");
+      if (trailing) {
+        field.setAttribute("trailing-icon", icon);
+        field.setAttribute("trailing-icon-label", "More options");
+      }
+      document.querySelector("#stage")!.replaceChildren(field);
+      field.focus();
+    }, { trailing, icon: ICON });
+    const target = page.locator("m-text-field");
+    const active = () => target.evaluate(host => host.shadowRoot?.activeElement?.className);
+    if (!(await active())?.includes("__input")) failures.push(`host.focus(), trailing=${trailing}: ${await active()}`);
+
+    await page.locator("#before").focus();
+    const field = target.locator(".mtrl-text-field__field");
+    // Make a patch of container surface outside the stretched input hit area.
+    await target.locator(".mtrl-text-field__input-insets").evaluate(el => {
+      (el as HTMLElement).style.pointerEvents = "none";
+    });
+    await target.locator(".mtrl-text-field__input").evaluate(el => {
+      (el as HTMLElement).style.pointerEvents = "none";
+    });
+    await field.click({ position: { x: 220, y: 3 } });
+    if (!(await active())?.includes("__input")) failures.push(`field click, trailing=${trailing}: ${await active()}`);
+
+    if (browserName !== "webkit") {
+      await page.locator("#before").focus();
+      await page.keyboard.press("Tab");
+      if (!(await active())?.includes("__leading-icon")) failures.push(`first Tab, trailing=${trailing}: ${await active()}`);
+      await page.keyboard.press("Tab");
+      if (!(await active())?.includes("__input")) failures.push(`second Tab, trailing=${trailing}: ${await active()}`);
+    }
+  }
+  assert.deepEqual(failures, [], failures.join("\n"));
+});
