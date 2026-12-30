@@ -165,7 +165,7 @@ export const GROUPS: readonly Group[] = [
   { group: "tabs-scrollable", browsers: "chromium firefox webkit", checks: ["tabs-scrollable:check"] },
   { group: "timepicker-scroll", browsers: "chromium firefox webkit", checks: ["timepicker-scroll:check", "timepicker-throw:check", "timepicker-capture-loss:check", "timepicker-scroll-bounds:check", "drift-822:check", "scroll-field-focus-ring:check"] },
   { group: "scroll-field", browsers: "chromium webkit", checks: ["scroll-field:check", "scroll-field-border:check", "scroll-field-sizing:check", "scroll-field-element:check"] },
-  { group: "components-b", browsers: "chromium webkit", checks: ["consumer:check", "tabs:check", "tooltip-menu:check", "drawer:check", "drawer-pressed-layer:check", "drawer-focus:check", "navigation-bar:check", "toolbar-card:check", "select:check", "select-popup:check"] },
+  { group: "components-b", browsers: "chromium firefox webkit", checks: ["consumer:check", "tabs:check", "tooltip-menu:check", "drawer:check", "drawer-pressed-layer:check", "drawer-focus:check", "navigation-bar:check", "toolbar-card:check", "select:check", "select-popup:check"] },
   { group: "components-b-interactions", browsers: "chromium webkit", checks: ["datepicker-deferred:check", "readme-browser:check", "rtl:check", "touch-selection:check", "progress:check", "progress-context-retry:check", "progress-hebrew-rtl:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "segmented-button-aria-label:check", "switch-transition:check", "bottom-sheet:check", "bottom-sheet-focus:check", "snackbar-conformance:check", "snackbar-close-state-layer:check", "aria-describedby:check"] },
   { group: "bottom-sheet-motion", browsers: "chromium firefox webkit", checks: ["bottom-sheet-motion:check"] },
   { group: "theme-documents", browsers: "chromium firefox webkit", checks: ["theme-documents:check", "m3-breakpoints:check", "breakpoint-visibility:check", "minified-breakpoint-bounds:check", "space-tokens:check", "layout-grid:check"] },
@@ -242,7 +242,7 @@ export const GROUPS: readonly Group[] = [
   { group: "timepicker-dial-targets", browsers: "chromium webkit", checks: ["timepicker-dial-targets:check"] },
   { group: "timepicker-toggle-ripple", browsers: "chromium firefox webkit", checks: ["timepicker-toggle-ripple:check"] },
   { group: "upgrade-focus", browsers: "chromium firefox webkit", checks: ["upgrade-focus:check", "upgrade-focus-rest:check", "upgrade-checked-state:check", "upgrade-text-state:check", "upgrade-control-focus:check", "adapter-hydration-edits:check"] },
-  { group: "form-control-state", browsers: "chromium firefox webkit", checks: ["form-control-state:check", "solid-forms:check"] },
+  { group: "form-control-state", browsers: "chromium firefox webkit", checks: ["form-control-state:check", "form-coverage:check", "solid-forms:check"] },
   { group: "boolean-value-default", browsers: "chromium firefox webkit", checks: ["boolean-value-default:check"] },
   { group: "form-reconnect", browsers: "chromium firefox webkit", checks: ["form-reconnect:check"] },
   { group: "card-state-layers", browsers: "chromium webkit", checks: ["card-state-layers:check", "card-names:check", "card-actions-gap:check", "card-link:check"] },
@@ -295,8 +295,8 @@ export interface NonGroupCheck {
 export const RELEASE_ONLY: Readonly<Record<string, NonGroupCheck>> = {
   "check:dist-tags": { event: "release:prepare", reason: "Verifies npm next/latest dist-tags during publish.yml release verification." },
   "scripts/check-dist-tags.ts": { event: "release:prepare", reason: "Verifies npm next/latest dist-tags during publish.yml release verification." },
-  "combined-stylesheet-pins:check": { event: "release:prepare", reason: "Runs on release candidates in ci.yml package job, publish.yml, and combined-stylesheet-pins.yml." },
-  "scripts/check-combined-stylesheet-pins.ts": { event: "release:prepare", reason: "Runs on release candidates in ci.yml package job, publish.yml, and combined-stylesheet-pins.yml." },
+  "combined-stylesheet-pins:check": { event: "release:prepare", reason: "Strict on release candidates in ci.yml, publish.yml, and combined-stylesheet-pins.yml; a style pull request runs the same check in notice mode." },
+  "scripts/check-combined-stylesheet-pins.ts": { event: "release:prepare", reason: "Strict on release candidates in ci.yml, publish.yml, and combined-stylesheet-pins.yml; a style pull request runs the same check in notice mode." },
 };
 
 /**

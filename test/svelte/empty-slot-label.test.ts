@@ -1,0 +1,169 @@
+// test/svelte/empty-slot-label.test.ts
+//
+// <Checkbox label="Accept terms" /> and the other label-slot elements from
+// Svelte render empty text node anchors into the host's light DOM. The label
+// attribute must stay visible and keep naming the control.
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { JSDOM } from "jsdom";
+import { compile } from "svelte/compiler";
+import { buttonElement } from "../../src/elements/button";
+import { checkboxElement } from "../../src/elements/checkbox";
+import { extendedFabElement } from "../../src/elements/extended-fab";
+import { switchElement } from "../../src/elements/switch";
+import { componentSource } from "../../scripts/svelte-package";
+
+const dom = new JSDOM("<!doctype html><html><body></body></html>", {
+  url: "http://localhost/",
+  pretendToBeVisual: true,
+});
+const w = dom.window;
+const previous = new Map<string, PropertyDescriptor | undefined>();
+const globals: Record<string, unknown> = {
+  window: w,
+  document: w.document,
+  navigator: w.navigator,
+  HTMLElement: w.HTMLElement,
+  HTMLInputElement: w.HTMLInputElement,
+  HTMLButtonElement: w.HTMLButtonElement,
+  SVGElement: w.SVGElement,
+  Element: w.Element,
+  Node: w.Node,
+  Text: w.Text,
+  Comment: w.Comment,
+  DocumentFragment: w.DocumentFragment,
+  Event: w.Event,
+  CustomEvent: w.CustomEvent,
+  MouseEvent: w.MouseEvent,
+  KeyboardEvent: w.KeyboardEvent,
+  FocusEvent: w.FocusEvent,
+  MutationObserver: w.MutationObserver,
+  NodeFilter: w.NodeFilter,
+  customElements: w.customElements,
+  getComputedStyle: w.getComputedStyle.bind(w),
+  requestAnimationFrame: (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 0),
+  cancelAnimationFrame: () => {},
+  ResizeObserver: class { observe() {} disconnect() {} unobserve() {} },
+};
+
+beforeAll(() => {
+  for (const [key, value] of Object.entries(globals)) {
+    previous.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
+    Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
+  }
+  Object.defineProperty(w.HTMLElement.prototype, "attachInternals", { value: undefined });
+});
+
+afterAll(() => w.close());
+
+afterEach(() => {
+  w.document.body.replaceChildren();
+});
+
+const flatText = (node: Node): string => {
+  if (node.nodeType === 3) return (node as Text).data;
+  if (node.nodeType !== 1 && node.nodeType !== 11) return "";
+  if (node.nodeType === 1 && ((node as Element).localName === "style" || (node as Element).localName === "script")) return "";
+  if (node.nodeType === 1 && (node as Element).localName === "slot") {
+    const slot = node as HTMLSlotElement;
+    const assigned = typeof slot.assignedNodes === "function" ? slot.assignedNodes() : [];
+    const nodes = assigned.length > 0 ? assigned : Array.from(slot.childNodes);
+    return nodes.map(flatText).join("");
+  }
+  return Array.from(node.childNodes).map(flatText).join("");
+};
+
+const root = process.cwd();
+const components = [
+  ["checkbox", checkboxElement.spec],
+  ["switch", switchElement.spec],
+  ["button", buttonElement.spec],
+  ["extended-fab", extendedFabElement.spec],
+] as const;
+
+const renderComponent = async (name: string, spec: (typeof components)[number][1]): Promise<HTMLElement> => {
+  const live = Object.keys(spec.properties ?? {});
+  let source = componentSource(name, live, name, [...(spec.styles ?? [])], [...(spec.slots ?? [])]);
+  source = source
+    .replace(/^\s*import\s+"material\/elements\/css\/[^"]+";\s*$/gm, "")
+    .replaceAll(`from "../elements/${name}.js"`, `from ${JSON.stringify(join(root, "src/elements", `${name}.ts`))}`)
+    .replaceAll('from "./runtime.js"', `from ${JSON.stringify(join(root, "src/svelte/runtime.ts"))}`);
+  const compiled = compile(source, { filename: `${name}.svelte`, generate: "client", dev: true });
+  const Pascal = name.split("-").map((part) => part[0]!.toUpperCase() + part.slice(1)).join("");
+  const entry = `
+import Component from "virtual:${Pascal}.svelte";
+import { mount, unmount } from ${JSON.stringify(join(root, "node_modules/svelte/src/index-client.js"))};
+import { registerStyles } from ${JSON.stringify(join(root, "src/elements/styles.ts"))};
+export function render(target, props) {
+  registerStyles({
+    ripple: "", checkbox: "", switch: "", button: "", "extended-fab": "", progress: "", "text-field": "",
+  });
+  const app = mount(Component, { target, props });
+  return () => unmount(app);
+}
+`;
+  const built = await Bun.build({
+    entrypoints: ["virtual:entry"], target: "browser", format: "esm",
+    plugins: [{
+      name: "svelte-empty-slot",
+      setup(build) {
+        build.onResolve({ filter: /^virtual:entry$/ }, () => ({ path: "entry", namespace: "v" }));
+        build.onResolve({ filter: new RegExp(`^virtual:${Pascal}\\.svelte$`) }, () => ({ path: `${Pascal}.svelte`, namespace: "v" }));
+        build.onResolve({ filter: /^svelte\/internal\/client$/ }, () => ({ path: join(root, "node_modules/svelte/src/internal/client/index.js") }));
+        build.onResolve({ filter: /^svelte\/internal\/disclose-version$/ }, () => ({ path: join(root, "node_modules/svelte/src/internal/disclose-version.js") }));
+        build.onLoad({ filter: /.*/, namespace: "v" }, (args) => ({
+          contents: args.path === "entry" ? entry : compiled.js.code,
+          loader: "js",
+          resolveDir: root,
+        }));
+      },
+    }],
+  });
+  expect(built.success).toBe(true);
+  const dir = await mkdtemp(join(tmpdir(), "svelte-empty-slot-"));
+  try {
+    const file = join(dir, "bundle.mjs");
+    await writeFile(file, await built.outputs[0]!.text());
+    const mod = await import(file);
+    const target = w.document.createElement("div");
+    w.document.body.append(target);
+    mod.render(target, { label: "Accept terms" });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    return target.querySelector<HTMLElement>(`m-${name}`)!;
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+};
+
+describe("Svelte label-slot elements with an empty text node anchor", () => {
+  for (const [name, spec] of components) {
+    test(`<${name.split("-").map((p) => p[0]!.toUpperCase() + p.slice(1)).join("")} label="Accept terms"> shows its label`, async () => {
+      const host = await renderComponent(name, spec);
+      expect(host).not.toBeNull();
+      expect(host.shadowRoot).not.toBeNull();
+      expect(flatText(host.shadowRoot!).trim()).toBe("Accept terms");
+    });
+  }
+
+  test("Svelte's empty text node stays in the host, later fills the label, and clearing restores the attribute", async () => {
+    const host = await renderComponent("checkbox", checkboxElement.spec);
+    const node = Array.from(host.childNodes).find((child) => child.nodeType === 3);
+    expect(node).toBeDefined();
+    expect((node as Text).data).toBe("");
+    expect(host.firstElementChild).toBeNull();
+    expect(flatText(host.shadowRoot!).trim()).toBe("Accept terms");
+    expect(host.contains(node!)).toBe(true);
+
+    (node as Text).data = "Typed";
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(flatText(host.shadowRoot!).trim()).toBe("Typed");
+    expect(host.contains(node!)).toBe(true);
+
+    (node as Text).data = "";
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(flatText(host.shadowRoot!).trim()).toBe("Accept terms");
+    expect(host.contains(node!)).toBe(true);
+  });
+});
