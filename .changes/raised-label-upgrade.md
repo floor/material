@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Text field and select**: Raised labels use the correct right-to-left pivot on the first frame after server-rendered fields upgrade. (#2354)
+**Text field**: Raised labels, also in Select, keep the correct pivot in right-to-left pages when server-rendered fields upgrade. (#2354)
