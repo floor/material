@@ -750,9 +750,19 @@ async function verifyMainSync(
   return { allowChangelog: imported !== undefined, consumedFragments, ...sourceImports };
 }
 
-async function inspectPullRequestDiff(defaultBaseRef?: string) {
+function defaultBaseRefFor(base: string): string | undefined {
+  if (base === "next" || base === "origin/next" || base === "refs/heads/next" || base === "refs/remotes/origin/next") {
+    return "next";
+  }
+  if (base === "main" || base === "origin/main" || base === "refs/heads/main" || base === "refs/remotes/origin/main") {
+    return "main";
+  }
+  return undefined;
+}
+
+async function inspectPullRequestDiff() {
   const base = process.env.CHANGELOG_BASE ?? "origin/next";
-  const baseRef = process.env.CHANGELOG_BASE_REF ?? defaultBaseRef;
+  const baseRef = process.env.CHANGELOG_BASE_REF ?? defaultBaseRefFor(base);
   const branch = process.env.GITHUB_HEAD_REF ?? (await git(["rev-parse", "--abbrev-ref", "HEAD"])).trim();
   const head = process.env.CHANGELOG_HEAD ?? "HEAD";
   // The pull request's own changes start at the merge base. Diffing the base
@@ -837,7 +847,7 @@ async function draftCommand(rawNumber: string | undefined, rawTitle: string | un
   if (!Number.isSafeInteger(pr) || pr <= 0) {
     throw new Error("usage: bun run changelog:draft <pr-number> <title>");
   }
-  const { branch, head, decision } = await inspectPullRequestDiff("next");
+  const { branch, head, decision } = await inspectPullRequestDiff();
   if (isReleaseBranch(branch)) {
     console.log("changelog:draft: release branch; nothing written");
     return;
