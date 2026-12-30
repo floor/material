@@ -403,3 +403,98 @@ test("placing the same auto-width menu twice at the right edge preserves its wid
     `second placement measured stretched width: first=${JSON.stringify(first)}, second=${JSON.stringify(second)}`,
   );
 });
+
+test("deeper submenu under body uses the real mount with its own zoom and stays with next without it (#2307)", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 400 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(server.url.toString());
+  await page.waitForFunction(() => (window as unknown as Fixture).ready);
+
+  const openSubmenu = async (submenuZoom: string): Promise<void> => {
+    await page.evaluate(({ submenuZoom }) => {
+      const w = window as unknown as Fixture;
+      w.menu?.destroy();
+      document.documentElement.dir = "ltr";
+      window.scrollTo(0, 0);
+      const anchor = document.querySelector<HTMLElement>("#anchor")!;
+      const destination = document.querySelector<HTMLElement>("#destination")!;
+      anchor.replaceChildren();
+      anchor.style.cssText = "position: static;";
+      destination.style.cssText = "position: absolute; top: 20px; left: 40px;";
+      const scroller = document.createElement("div");
+      scroller.id = "scroller";
+      scroller.style.cssText = "position: relative; overflow: auto; width: 620px; height: 320px; border: 5px solid; zoom: 0.8;";
+      const filler = document.createElement("div");
+      filler.style.height = "400px";
+      const button = document.createElement("button");
+      button.id = "opener";
+      button.textContent = "Open";
+      button.style.cssText = "position: absolute; top: 140px; inset-inline-start: 120px; width: 140px; height: 40px;";
+      scroller.append(filler, button);
+      destination.replaceChildren(scroller);
+      scroller.scrollTop = 90;
+      document.body.style.setProperty("--fixture-submenu-zoom", submenuZoom);
+      const menu = w.mtrl.createMenu({
+        opener: button,
+        container: scroller,
+        offset: 0,
+        autoFlip: false,
+        items: [{ id: "more", text: "More", hasSubmenu: true, submenu: [{ id: "child", text: "Child" }] }],
+      });
+      w.menu = menu;
+      menu.element.id = "probe-menu";
+      menu.open();
+    }, { submenuZoom });
+    await page.locator("#probe-menu.mtrl-menu--visible").waitFor();
+    await page.evaluate(() => {
+      document.querySelector<HTMLElement>("#probe-menu [role=menuitem]")!.click();
+    });
+    await page.locator(".mtrl-menu--submenu.mtrl-menu--visible").waitFor();
+  };
+
+  await openSubmenu("0.7");
+  const zoomed = await page.evaluate(() => {
+    const menu = document.querySelector<HTMLElement>(".mtrl-menu--submenu.mtrl-menu--visible")!;
+    const parent = document.querySelector<HTMLElement>("#probe-menu")!;
+    const item = parent.querySelector<HTMLElement>("[role=menuitem]")!;
+    const mr = menu.getBoundingClientRect();
+    const pr = parent.getBoundingClientRect();
+    const ir = item.getBoundingClientRect();
+    return {
+      dx: mr.left - pr.right, dy: mr.top - ir.top,
+      left: parseFloat(menu.style.left), right: menu.style.right, parentRight: pr.right,
+    };
+  });
+  assert.ok(Math.abs(zoomed.dx) <= 1 && Math.abs(zoomed.dy) <= 1,
+    `submenu own zoom must use the real body mount: ${JSON.stringify(zoomed)}`);
+  assert.ok(Math.abs(zoomed.left - zoomed.parentRight / 0.7) <= 1,
+    `submenu own zoom local left: ${JSON.stringify(zoomed)}`);
+  assert.equal(zoomed.right, "");
+
+  await openSubmenu("1");
+  const plain = await page.evaluate(() => {
+    const menu = document.querySelector<HTMLElement>(".mtrl-menu--submenu.mtrl-menu--visible")!;
+    const parent = document.querySelector<HTMLElement>("#probe-menu")!;
+    const item = parent.querySelector<HTMLElement>("[role=menuitem]")!;
+    const scroller = document.querySelector<HTMLElement>("#scroller")!;
+    const sr = scroller.getBoundingClientRect();
+    const pr = parent.getBoundingClientRect();
+    const ir = item.getBoundingClientRect();
+    const zoom = 0.8;
+    const border = 5;
+    const portLeft = sr.left + border * zoom;
+    const portTop = sr.top + border * zoom;
+    return {
+      left: parseFloat(menu.style.left),
+      top: parseFloat(menu.style.top),
+      right: menu.style.right,
+      expectedLeft: (pr.right - portLeft) / zoom + scroller.scrollLeft,
+      expectedTop: (ir.top - portTop) / zoom + scroller.scrollTop,
+    };
+  });
+  assert.ok(Math.abs(plain.left - plain.expectedLeft) <= 1,
+    `unzoomed submenu must stay with next's scroller placement: ${JSON.stringify(plain)}`);
+  assert.ok(Math.abs(plain.top - plain.expectedTop) <= 1,
+    `unzoomed submenu must stay with next's scroller placement: ${JSON.stringify(plain)}`);
+  assert.equal(plain.right, "");
+});

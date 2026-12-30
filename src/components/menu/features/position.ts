@@ -48,9 +48,22 @@ export const createPositioner = (
     const topLayer = config.layer === "top";
     const position = topLayer ? "fixed" : "absolute";
 
-    // Check if menu is inside a container (not document.body)
-    const hasContainer =
-      !topLayer && config.container && config.container !== document.body;
+    const ownZoom = parseFloat(getComputedStyle(menuElement).zoom);
+    const menuOwnZoom = Number.isFinite(ownZoom) && ownZoom > 0 ? ownZoom : 1;
+    const hasOwnZoom = menuOwnZoom !== 1;
+
+    // Check if menu is inside a container (not document.body). A menu with its
+    // own zoom follows its real mount: a submenu mounted under body is not in
+    // the parent menu's container.
+    const configuredContainer =
+      !topLayer && config.container && config.container !== document.body
+        ? config.container
+        : undefined;
+    const container =
+      configuredContainer && (!hasOwnZoom || configuredContainer.contains(menuElement))
+        ? configuredContainer
+        : undefined;
+    const hasContainer = Boolean(container);
 
     // Ensure menu is positioned absolutely for proper scroll behavior
     menuElement.style.position = position;
@@ -72,8 +85,6 @@ export const createPositioner = (
     // The opener supplies viewport geometry. Only the destination determines
     // the zoom to undo when writing local lengths.
     const menuZoom = effectiveZoom(menuElement);
-    const ownZoom = parseFloat(getComputedStyle(menuElement).zoom);
-    const menuOwnZoom = Number.isFinite(ownZoom) && ownZoom > 0 ? ownZoom : 1;
     // A submenu aligns vertically with the item that opened it and horizontally
     // with the menu surface that item sits in, so the vertical menu's 4dp
     // inline container padding does not pull the submenu 4dp inside the parent.
@@ -109,16 +120,16 @@ export const createPositioner = (
     let limitTop = 0;
     let limitBottom = viewportHeight;
     let containerClips = false;
-    if (hasContainer && config.container) {
-      const overflow = getComputedStyle(config.container);
+    if (hasContainer && container) {
+      const overflow = getComputedStyle(container);
       containerClips = [overflow.overflow, overflow.overflowX, overflow.overflowY]
         .some((value) => value !== "visible");
-      const port = config.container.getBoundingClientRect();
-      containerZoom = effectiveZoom(config.container);
-      portTop = port.top + config.container.clientTop * containerZoom;
-      portLeft = port.left + config.container.clientLeft * containerZoom;
+      const port = container.getBoundingClientRect();
+      containerZoom = effectiveZoom(container);
+      portTop = port.top + container.clientTop * containerZoom;
+      portLeft = port.left + container.clientLeft * containerZoom;
       if (containerClips) {
-        const portBottom = portTop + config.container.clientHeight * containerZoom;
+        const portBottom = portTop + container.clientHeight * containerZoom;
         limitTop = Math.max(limitTop, portTop);
         limitBottom = Math.min(limitBottom, portBottom);
       }
@@ -150,7 +161,7 @@ export const createPositioner = (
       // The clone is measured in the zoomed subtree: its width is the opener's
       // rect width divided back to the menu's own local pixels, or the menu is
       // zoom-times too wide (or too narrow when the menu carries its own zoom).
-      tempMenu.style.width = `${elementRect.width / menuZoom}px`;
+      tempMenu.style.width = `${elementRect.width / (hasOwnZoom ? menuZoom : (hasContainer ? containerZoom : contextZoom))}px`;
     }
 
     // Add it to the DOM temporarily (use container if available for accurate measurement).
@@ -163,7 +174,7 @@ export const createPositioner = (
       ? menuElement.parentElement
       : null;
     const measureContainer =
-      (topLayer && menuElement.parentNode) || config.container || parentHost || document.body;
+      (topLayer && menuElement.parentNode) || container || parentHost || document.body;
     measureContainer.appendChild(tempMenu);
 
     // Get measurements
@@ -290,9 +301,9 @@ export const createPositioner = (
     // zoom keeps next's value; with its own zoom the fitted height is in
     // viewport pixels and converted to the menu's own local pixels.
     const capLocal = fitted !== null
-      ? menuOwnZoom === 1
-        ? (hasContainer ? fitted / containerZoom : fitted)
-        : fitted / menuZoom
+      ? hasOwnZoom
+        ? fitted / menuZoom
+        : (hasContainer ? fitted / containerZoom : fitted)
       : null;
     menuElement.style.maxHeight = capLocal !== null ? `${capLocal}px` : (config.maxHeight ?? "");
 
@@ -359,9 +370,17 @@ export const createPositioner = (
     const contextPortTop = contextRect ? contextRect.top + contextElement!.clientTop * contextZoom : 0;
     const contextPortLeft = contextRect ? contextRect.left + contextElement!.clientLeft * contextZoom : 0;
     const contextLocalTop = (viewport: number): number =>
-      contextRect ? ((viewport - contextPortTop) + contextElement!.scrollTop * contextZoom) / menuZoom : (viewport + scrollY) / menuZoom;
+      contextRect
+        ? hasOwnZoom
+          ? ((viewport - contextPortTop) + contextElement!.scrollTop * contextZoom) / menuZoom
+          : (viewport - contextPortTop) / contextZoom + contextElement!.scrollTop
+        : hasOwnZoom ? (viewport + scrollY) / menuZoom : viewport + scrollY;
     const contextLocalLeft = (viewport: number): number =>
-      contextRect ? ((viewport - contextPortLeft) + contextElement!.scrollLeft * contextZoom) / menuZoom : (viewport + scrollX) / menuZoom;
+      contextRect
+        ? hasOwnZoom
+          ? ((viewport - contextPortLeft) + contextElement!.scrollLeft * contextZoom) / menuZoom
+          : (viewport - contextPortLeft) / contextZoom + contextElement!.scrollLeft
+        : hasOwnZoom ? (viewport + scrollX) / menuZoom : viewport + scrollX;
     // Viewport <-> write space, for the clamps that live in viewport pixels.
     const toViewportTop = (value: number): number => (contextRect ? value : value - scrollY);
     const fromViewportTop = (value: number): number => (contextRect ? value : value + scrollY);
@@ -458,15 +477,19 @@ export const createPositioner = (
       // container's border and scroll live at containerZoom while lengths
       // written to the menu live at menuZoom.
       const toLocalY = (value: number) =>
-        ((value - portTop) + (config.container?.scrollTop ?? 0) * containerZoom) / menuZoom;
+        hasOwnZoom
+          ? ((value - portTop) + (container?.scrollTop ?? 0) * containerZoom) / menuZoom
+          : (value - portTop) / containerZoom + (container?.scrollTop ?? 0);
       const toLocalX = (value: number) =>
-        ((value - portLeft) + (config.container?.scrollLeft ?? 0) * containerZoom) / menuZoom;
+        hasOwnZoom
+          ? ((value - portLeft) + (container?.scrollLeft ?? 0) * containerZoom) / menuZoom
+          : (value - portLeft) / containerZoom + (container?.scrollLeft ?? 0);
       menuElement.style.top = `${toLocalY(top)}px`;
       menuElement.style.left = `${toLocalX(left)}px`;
 
       // For 'width: 100%' configuration, match the opener width
       if (config.width === "100%" && !isSubmenu) {
-        menuElement.style.width = `${elementRect.width / menuZoom}px`;
+        menuElement.style.width = `${elementRect.width / (hasOwnZoom ? menuZoom : containerZoom)}px`;
       }
 
       return; // Exit early for container-based menus
@@ -483,14 +506,15 @@ export const createPositioner = (
     const bottomEdge = toViewportTop(top) + height;
     if (fitted === null && bottomEdge > viewportHeight - VIEWPORT_MARGIN) {
       const available = viewportHeight - toViewportTop(top) - VIEWPORT_MARGIN;
-      const shrunk = Math.max(available, Math.min(height, MIN_MENU_HEIGHT)) / menuZoom;
+      const shrunkRaw = Math.max(available, Math.min(height, MIN_MENU_HEIGHT));
+      const shrunk = hasOwnZoom ? shrunkRaw / menuZoom : shrunkRaw;
       const configured = config.maxHeight ? parseInt(config.maxHeight, 10) : NaN;
       menuElement.style.maxHeight = `${Number.isNaN(configured) ? shrunk : Math.min(shrunk, configured)}px`;
     }
 
     // For 'width: 100%' configuration, match the opener width
     if (config.width === "100%" && !isSubmenu) {
-      menuElement.style.width = `${elementRect.width / menuZoom}px`;
+      menuElement.style.width = `${elementRect.width / (hasOwnZoom ? menuZoom : contextZoom)}px`;
     }
 
     // Apply final positions, ensuring menu stays within viewport (and within
