@@ -27,6 +27,7 @@ interface SuggestionsHost {
     // string, which it cannot take -- contravariant and unsound, and the
     // second of the two roots behind search's cascade.
     selectSuggestion: (suggestion: SearchSuggestion) => void;
+    onValueChange?: (listener: (value: string) => void) => () => void;
   };
   // SearchStructure, not a loose record: the record said
   // `HTMLElement | undefined` where the real thing has `HTMLElement | null`.
@@ -81,6 +82,26 @@ export const withSuggestions =
       strong,
       document.createTextNode(text.slice(matchIndex + query.length)),
     ];
+  };
+
+  /**
+   * Updates only the suggestion label nodes in place when the query changes,
+   * preserving highlightedIndex, aria-activedescendant, and any supporting text.
+   */
+  const updateHighlights = (query = component.input?.getValue?.() || ""): void => {
+    const suggestionsList = component.structure?.suggestionsList;
+    if (!suggestionsList) return;
+    const suggestions = getSuggestions();
+    const textClass = getClass(SEARCH_CLASSES.SUGGESTION_TEXT);
+    const supportingClass = getClass(SEARCH_CLASSES.SUGGESTION_SUPPORTING);
+    suggestionsList.querySelectorAll<HTMLElement>("[data-index]").forEach((item) => {
+      const suggestion = suggestions[Number(item.dataset.index)];
+      if (!suggestion) return;
+      const label = item.querySelector<HTMLElement>(`.${textClass}`);
+      if (!label) return;
+      const supporting = label.querySelector<HTMLElement>(`.${supportingClass}`);
+      label.replaceChildren(...highlightMatch(suggestion.text, query), ...(supporting ? [supporting] : []));
+    });
   };
 
   /**
@@ -395,6 +416,8 @@ export const withSuggestions =
   setTimeout(setupKeyboardNavigation, 0);
   // Reopening always uses the current suggestions.
   component.on?.("expand", () => renderSuggestions());
+  // Query changes refresh only the bold match in place without resetting highlight state.
+  component.input?.onValueChange?.((value) => updateHighlights(value));
 
   // Return enhanced component with suggestions features
   return {

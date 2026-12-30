@@ -31,8 +31,14 @@ const dividerSpec = {
       update: (c, v) => void c.setOrientation(v === "vertical" ? "vertical" : "horizontal"),
     },
     variant: { type: "string", config: "variant", update: (c, v) => void c.setVariant(variant(v)) },
-    "inset-start": { type: "number", config: "insetStart" },
-    "inset-end": { type: "number", config: "insetEnd" },
+    "inset-start": {
+      type: "number", config: "insetStart",
+      update: (c, v) => void c.setInset(typeof v === "number" ? v : null),
+    },
+    "inset-end": {
+      type: "number", config: "insetEnd",
+      update: (c, v) => void c.setInset(undefined, typeof v === "number" ? v : null),
+    },
     thickness: { type: "number", config: "thickness", update: (c, v) => void c.setThickness(Number(v ?? 1)) },
     color: { type: "string", config: "color", update: (c, v) => void c.setColor(String(v ?? "")) },
   },

@@ -12,7 +12,7 @@
 // spawned or imported and its spec no longer names joins the parent's
 // command, as its own spec when it has one. Each independently selected
 // check runs its own steps. With every converted script in package.json switched:
-// - the components it exercises (checkExercises) are the same;
+// - the specs keep the components their scripts exercised, adding Select for pending menu keys;
 // - a change to the spec picks the checks a change to the script picked (classify);
 // - its membership in the theme, SSR and badge sets (collectHotPathImporters) is the same.
 // No browser runs: the selector only reads files.
@@ -89,7 +89,7 @@ const CHILDREN: Record<string, string[]> = {};
 const switched: Record<string, string> = Object.fromEntries(
   Object.entries(scripts).map(([name, command]) => {
     const added: string[] = [];
-    const replaced = command.replace(SCRIPT_RUN, (run, script: string, rest: string) => {
+    let replaced = command.replace(SCRIPT_RUN, (run, script: string, rest: string) => {
       const spec = specOf(script);
       if (!spec) return run;
       for (const child of droppedChildren(script)) {
@@ -100,6 +100,14 @@ const switched: Record<string, string> = Object.fromEntries(
     });
     if (added.length) CHILDREN[name] = added;
     const chained = added.map((child) => (child.startsWith("browser-checks/") ? runSpec(child, []) : `bun run ${child}`));
+    // Keep the historical two runs in the input. The slider spec now also
+    // covers Firefox, so its first two steps become one per named project.
+    if (name === "slider:check") {
+      const file = "browser-checks/slider.pw.ts";
+      const original = [runSpec(file, []), runSpec(file, ["--webkit"])].join(" && ");
+      const projects = [...ENGINES].map(engine => runSpec(file, [`--${engine}`])).join(" && ");
+      replaced = replaced.replace(original, projects);
+    }
     return [name, [replaced, ...chained].join(" && ")];
   }),
 );
@@ -150,7 +158,7 @@ describe("the selector, with each check named by its spec instead of its script"
     expect(Object.fromEntries(named.map((check) => [check, switched[check]]))).toEqual({
       "elements:check": `${run} browser-checks/elements.pw.ts`,
       "elements:check:a": `${run} browser-checks/elements.pw.ts -g '@a$'`,
-      "elements:check:b": expect.stringMatching(/^bunx --bun playwright test browser-checks\/elements\.pw\.ts -g '@b\$' && /),
+      "elements:check:b": `${run} browser-checks/elements.pw.ts -g '@b$'`,
       "card-actions-gap:check": `${run} browser-checks/elements.pw.ts -g '@card-actions-gap$' && ${run} browser-checks/elements.pw.ts -g '@card-actions-gap$' --project=webkit`,
       "card-link:check": `${run} browser-checks/card-browser.pw.ts -g '@link-only$'`,
       "carousel-fluid-sweep:check": `${run} browser-checks/carousel-fluid-sweep.pw.ts --project=chromium`,
@@ -169,14 +177,18 @@ describe("the selector, with each check named by its spec instead of its script"
     });
   });
 
-  test("every check exercises the same components", async () => {
+  test("the specs include the component coverage added since the switch", async () => {
     const before = await checkExercises(scripts, components, elements);
     const after = await checkExercises(pkg.scripts, components, elements);
     const afterOf = (check: string): string[] => sorted(after.get(check));
     const differ = everyCheck
       .filter((check) => JSON.stringify(sorted(before.get(check))) !== JSON.stringify(afterOf(check)))
       .map((check) => `${check}: ${sorted(before.get(check)).join(",") || "-"} -> ${afterOf(check).join(",") || "-"}`);
-    expect(differ).toEqual([]);
+    // After the switch, #2322 added keyboard and pointer cases for submenu and listbox selects.
+    expect(differ).toEqual([
+      "menu-pending-keys:check: fab-menu,menu -> fab-menu,menu,select",
+      "timepicker-inline-targets:check: timepicker -> scroll-field,timepicker",
+    ]);
   }, 120_000);
 
   test("a changed spec picks the checks its changed script picked", () => {
@@ -202,7 +214,8 @@ describe("the selector, with each check named by its spec instead of its script"
       }
     }
     expect(before.theme.size + before.ssr.size + before.badge.size).toBeGreaterThan(0);
-    expect(differ).toEqual([]);
+    // The inline picker check now measures the declarative shadow tree through upgrade.
+    expect(differ).toEqual(["ssr: timepicker-inline-targets:check joined"]);
   }, 120_000);
 
   test("a spec's helpers under browser-checks/ are followed through their own imports", () => {

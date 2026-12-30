@@ -83,10 +83,16 @@ function fixturePackage(version: string): string {
   }, null, 2) + "\n";
 }
 
+function readme(intro: string, size: string, end = "Guide"): string {
+  return `\n# Material\n${intro}\n\n<!-- sizes -->\n| Import | ${size} kB |\n<!-- /sizes -->\n\n${end}\n\n`;
+}
+
 async function setupReleaseFixture(opts: {
   baseVersion: string;
   mainVersion: string;
   nextVersion: string;
+  mainReadme?: string;
+  nextReadme?: string;
   shippedFragment?: { name: string; content: string; changelogEntry: string };
   conflictOnNext?: boolean;
 }): Promise<{ dir: string; mainSha: string; nextSha: string }> {
@@ -96,14 +102,15 @@ async function setupReleaseFixture(opts: {
   await git(dir, ["config", "user.email", "test@example.invalid"]);
   await writeFile(join(dir, "package.json"), fixturePackage(opts.baseVersion));
   await writeFile(join(dir, "CHANGELOG.md"), `# Changelog\n\n## [${opts.baseVersion}] - 2026-12-20\n\n### Fixed\n\n- Base fix.\n`);
-  await writeFile(join(dir, "README.md"), "# Material\nbase readme\n");
+  await writeFile(join(dir, "README.md"), readme("Base", "1.0"));
   await writeFile(join(dir, "SIZES.md"), "base sizes\n");
   await writeFile(join(dir, "shared.txt"), "base\n");
   await git(dir, ["add", "."]);
   await git(dir, ["commit", "-m", "chore: base"]);
   await git(dir, ["checkout", "-b", "next"]);
   await writeFile(join(dir, "package.json"), fixturePackage(opts.nextVersion));
-  await writeFile(join(dir, "README.md"), "# Material\nnext readme\n");
+  await writeFile(join(dir, "README.md"), opts.nextReadme ?? readme("Next instructions", "2.0"));
+  await writeFile(join(dir, "SIZES.md"), "next sizes\n");
   if (opts.shippedFragment) {
     await Bun.write(join(dir, ".changes", opts.shippedFragment.name), opts.shippedFragment.content);
   }
@@ -116,7 +123,7 @@ async function setupReleaseFixture(opts: {
 
   await git(dir, ["checkout", "main"]);
   await writeFile(join(dir, "package.json"), fixturePackage(opts.mainVersion));
-  await writeFile(join(dir, "README.md"), `# Material\nrelease ${opts.mainVersion} readme\n`);
+  await writeFile(join(dir, "README.md"), opts.mainReadme ?? readme("Base", "3.0", "Released guide"));
   await writeFile(join(dir, "SIZES.md"), `release ${opts.mainVersion} sizes\n`);
   const entry = opts.shippedFragment?.changelogEntry ?? `- Release ${opts.mainVersion} change.`;
   await writeFile(
@@ -134,7 +141,38 @@ async function setupReleaseFixture(opts: {
 }
 
 describe("after-release automated forward-merge (points 2 & 3)", () => {
-  test("3.21.0 minor fixture and 3.21.1 patch fixture reproduce identical trees and take README/SIZES from main", async () => {
+  for (const [scenario, mainReadme, nextReadme, expected] of [
+    ["unchanged main", readme("Base", "1.0"), readme("Next", "1.0"), readme("Next", "1.0")],
+    ["clean size update", readme("Base", "3.0"), readme("Next", "1.0"), readme("Next", "3.0")],
+    ["next-only size edit", readme("Base", "1.0"), readme("Next", "2.0"), readme("Next", "1.0")],
+    ["conflicting prose", readme("Main", "3.0"), readme("Next", "2.0"), null],
+    ["ambiguous markers", readme("Base", "3.0"), readme("Next", "2.0") + "<!-- sizes -->\n", null],
+  ] as const) {
+    test(`forward README: ${scenario}`, async () => {
+      const { dir, mainSha, nextSha } = await setupReleaseFixture({
+        baseVersion: "3.21.0", mainVersion: "3.21.1", nextVersion: "3.22.0", mainReadme, nextReadme,
+      });
+      try {
+        const result = await runForwardMergeInRepo({
+          cwd: dir, remote: "origin", mainRef: mainSha, nextRef: nextSha,
+          version: "3.21.1", npmLatestVersion: "3.21.1", push: false,
+        });
+        if (expected === null) {
+          expect(result.status).toBe("conflict");
+          if (result.status === "conflict") expect(result.detail).toContain("README.md");
+          expect(await git(dir, ["rev-parse", "HEAD"])).toBe(nextSha);
+        } else {
+          expect(result.status).toBe("merged");
+        }
+        expect(await readFile(join(dir, "README.md"), "utf8")).toBe(expected ?? nextReadme);
+        expect(await git(dir, ["status", "--porcelain"])).toBe("");
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+    });
+  }
+
+  test("minor and patch replays merge README prose from both sides and take only the size tables from main", async () => {
     const f3210 = await setupReleaseFixture({
       baseVersion: "3.20.2",
       mainVersion: "3.21.0",
@@ -154,7 +192,8 @@ describe("after-release automated forward-merge (points 2 & 3)", () => {
       if (merged.status !== "merged") return;
       const headTree = await git(f3210.dir, ["rev-parse", `${merged.headSha}^{tree}`]);
       expect(JSON.parse(await readFile(join(f3210.dir, "package.json"), "utf8")).version).toBe("3.22.0");
-      expect(await git(f3210.dir, ["show", `${merged.headSha}:README.md`])).toContain("release 3.21.0 readme");
+      expect(await readFile(join(f3210.dir, "README.md"), "utf8")).toBe(readme("Next instructions", "3.0", "Released guide"));
+      expect(await git(f3210.dir, ["show", `${merged.headSha}:SIZES.md`])).toBe("release 3.21.0 sizes");
 
       const r1 = await reproduceForwardMergeTreeInRepo({
         cwd: f3210.dir,
@@ -615,7 +654,7 @@ describe("after-release automated forward-merge (points 2 & 3)", () => {
     expect(staleHeadDeps.mergedCalls).toEqual([{ prNumber: 2050, headSha: headSha2 }]);
   });
 
-  test("real 3.21.1 parents: 887ff4410 + d4b82d2ef reproduces identical tree twice; 9fe6802d7 + d4b82d2ef refuses loudly naming conflicting files", async () => {
+  test("real 3.21.1 parents reproduce identical trees and refuse when the release changes a conflicting matrix row", async () => {
     const main3211 = "d4b82d2ef9ef6b39ba6eeee9b052638f420fd20b";
     const nextPreBump = "887ff441083bda331401032ea8489aa259df3e4d";
     const nextConflict = "9fe6802d7f738bd06d6bc80e8fd7a353dc918381";
@@ -660,21 +699,31 @@ describe("after-release automated forward-merge (points 2 & 3)", () => {
       if ("tree" in run1 && "tree" in run2) {
         expect(run1.tree).toBe(run2.tree);
       }
+
+      // The historical hashes alone are now resolvable. Plant a real release
+      // change in a conflicting record to exercise the content refusal.
+      const file = "conformance/matrix/app-bar.json";
+      await git(cloneDir, ["checkout", "--detach", main3211]);
+      const record = JSON.parse(await readFile(join(cloneDir, file), "utf8")) as {
+        component: { properties: [{ material: { value: string } }] };
+      };
+      record.component.properties[0].material.value = "Different surface";
+      await writeFile(join(cloneDir, file), JSON.stringify(record, null, 2) + "\n");
+      await git(cloneDir, ["add", file]);
+      await git(cloneDir, ["commit", "-m", "test: change a measured release row"]);
+
+      const conflict = await reproduceForwardMergeTreeInRepo({
+        cwd: cloneDir,
+        version: "3.21.1",
+        baseParent: nextConflict,
+        mainParent: await git(cloneDir, ["rev-parse", "HEAD"]),
+      });
+      expect(conflict).toMatchObject({
+        ok: false,
+        reason: expect.stringContaining(file),
+      });
     } finally {
       await rm(scratch, { recursive: true, force: true });
-    }
-
-    // Conflicting merge on real parents 9fe6802d7 (next, 3.22.0) + d4b82d2ef (v3.21.1 main)
-    const conflict = await reproduceForwardMergeTreeInRepo({
-      cwd: root,
-      version: "3.21.1",
-      baseParent: nextConflict,
-      mainParent: main3211,
-    });
-    expect(conflict.ok).toBe(false);
-    if ("reason" in conflict) {
-      expect(conflict.reason).toMatch(/conflict/i);
-      expect(conflict.reason).toMatch(/conformance\/matrix/);
     }
   }, 30_000);
 

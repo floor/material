@@ -9,6 +9,7 @@ import { SCROLL_FIELD_DEFAULTS, SCROLL_FIELD_EVENTS } from "./constants";
 import { attachScrollInput, createScrollEngine, type ScrollEngine, type Track } from "../../core/scroll/engine";
 import { createWindow, uniformRange, type WindowPlan } from "../../core/scroll/window";
 import { markPrefixUsed } from "../../core/config";
+import { isServerDocument } from "../../core/dom/server-document";
 import type {
   ScrollFieldComponent,
   ScrollFieldConfig,
@@ -29,6 +30,44 @@ let nextFieldId = 0;
 
 const normalizeItem = (item: ScrollFieldItem): ScrollFieldOption =>
   typeof item === "string" || typeof item === "number" ? { value: item } : item;
+
+type InputModality = "keyboard" | "pointer" | null;
+const documentModality = new WeakMap<Document, { last: InputModality }>();
+
+/**
+ * Shared per-document input modality (SSR-safe), read in the capture phase so
+ * an opener's pointer or key event is seen before the focus it moves. No
+ * modality until an input arrives; until then the field follows
+ * `:focus-visible`.
+ */
+const modalityOfDocument = (doc: Document): { last: InputModality } => {
+  let state = documentModality.get(doc);
+  if (!state) {
+    state = { last: null };
+    documentModality.set(doc, state);
+    doc.addEventListener("pointerdown", () => { state!.last = "pointer"; }, true);
+    doc.addEventListener("mousedown", () => { state!.last = "pointer"; }, true);
+    doc.addEventListener("keydown", () => { state!.last = "keyboard"; }, true);
+  }
+  return state;
+};
+
+// Installed when the module loads, so a first click that creates and opens a
+// picker in its handler is seen before the focus that handler moves.
+if (typeof document !== "undefined") modalityOfDocument(document);
+
+const inputModalityOf = (node: Node): { last: InputModality } => {
+  const doc = node.ownerDocument;
+  return doc ? modalityOfDocument(doc) : { last: null };
+};
+
+const matchesSelector = (element: Element, selector: string): boolean => {
+  try {
+    return element.matches(selector);
+  } catch {
+    return false;
+  }
+};
 
 const NUMERIC_RE = /^-?\d+(\.\d+)?$/;
 
@@ -137,7 +176,6 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   let suppressRestChange = false;
   let caughtOnPress = false;
   let lastWheelStamp = -Infinity;
-  let lastInputModality: "keyboard" | "pointer" = "keyboard";
   let typeBuffer = "";
   let typeTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -207,6 +245,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     container.setAttribute("aria-label", "Scroll field");
   }
   container.tabIndex = disabled ? -1 : 0;
+  const inputModality = inputModalityOf(container);
 
   // Hidden width sizers: the value sizer holds every formatted value on its own
   // line so the container's max-content width is the widest value; the input
@@ -436,6 +475,12 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
 
   const renderAt = (_positionPx: number): void => {
     const p = pitch();
+    const owner = element.ownerDocument;
+    // A row's own height is the pitch fallback. Resolve it in CSS until the
+    // field has a live document, including fields adopted after creation.
+    const serverPitch = isServerDocument(owner) || !owner.defaultView
+      ? `var(--${prefix}-scroll-field-pitch, 100%)`
+      : undefined;
     const actualPx = engine.position();
     const rowFloat = actualPx / p;
     const centreRow = Math.round(rowFloat);
@@ -452,8 +497,10 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     };
 
     rowWindow.update(plan, windowPx, visibleExtent, [], (node, slot) => {
-      const dy = (slot.occurrence - rowFloat) * p;
-      node.element.style.transform = `translate3d(0, ${dy.toFixed(2)}px, 0)`;
+      const offset = slot.occurrence - rowFloat;
+      node.element.style.transform = serverPitch
+        ? `translate3d(0, calc(${serverPitch} * ${offset}), 0)`
+        : `translate3d(0, ${(offset * p).toFixed(2)}px, 0)`;
       const isSelected = slot.occurrence === centreRow;
       node.element.toggleAttribute("data-selected", isSelected);
       node.element.setAttribute("aria-selected", isSelected ? "true" : "false");
@@ -621,19 +668,38 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   resizeObserver?.observe(container);
 
   // --- Input modality tracking (keyboard-only focus ring) ---
-  const onPointerDownModality = (): void => {
-    lastInputModality = "pointer";
+  // data-pointer suppresses a browser's :focus-visible match on pointer focus
+  // (WebKit matches it for every focus inside a modal dialog); keyboard focus
+  // sets data-keyboard-focus and clears the pointer mark.
+  const pointerFocus = (): void => {
     container.removeAttribute("data-keyboard-focus");
+    container.setAttribute("data-pointer", "");
+  };
+  const keyboardFocus = (): void => {
+    container.removeAttribute("data-pointer");
+    container.setAttribute("data-keyboard-focus", "");
+  };
+  const onPointerDownModality = (): void => {
+    inputModality.last = "pointer";
+    pointerFocus();
   };
   const onKeyDownModality = (): void => {
-    lastInputModality = "keyboard";
+    inputModality.last = "keyboard";
+    if (matchesSelector(container, ":focus")) keyboardFocus();
   };
   const onContainerFocus = (): void => {
-    if (lastInputModality === "keyboard") container.setAttribute("data-keyboard-focus", "");
-    else container.removeAttribute("data-keyboard-focus");
+    const keyboard = inputModality.last === "keyboard"
+      || (inputModality.last === null && matchesSelector(container, ":focus-visible"));
+    if (keyboard) keyboardFocus();
+    else if (inputModality.last === "pointer") pointerFocus();
+    else {
+      container.removeAttribute("data-keyboard-focus");
+      container.removeAttribute("data-pointer");
+    }
   };
   const onContainerBlur = (): void => {
     container.removeAttribute("data-keyboard-focus");
+    container.removeAttribute("data-pointer");
   };
   container.addEventListener("pointerdown", onPointerDownModality);
   container.addEventListener("keydown", onKeyDownModality);

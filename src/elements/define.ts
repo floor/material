@@ -24,9 +24,10 @@
 import { MOUNT, DISPOSE, hasStaticServerMount, isServerMount } from "./lifecycle";
 import { isServerDocument } from "../core/dom/server-document";
 import { PREFIX } from "../core/config";
+import { getComponentDefaults, type ComponentConfigMap } from "../core/config/global";
 import { trackDirection } from "../core/dom/direction";
 import { bindSlotHost, syncSlottedIcon } from "../core/compose/features/icon-slot";
-import { applyStyles, DEFAULT_PREFIX, hasStyles, registerStyles } from "./styles";
+import { applyStyles, DEFAULT_PREFIX, hasStyles, registerStyles, RENDERED_HOST_ATTRIBUTE } from "./styles";
 import type { Keeping, Upgrade } from "./keep";
 
 /** The part of a component the element relies on. */
@@ -51,8 +52,13 @@ export interface AttributeSpec<C> {
   default?: boolean;
   /** Config key the attribute feeds at creation. Omitted: the attribute is not passed to the factory. */
   config?: string;
-  /** Applies a change after creation. Omitted: the component is recreated. */
-  update?: (component: C, value: AttributeValue, host: HTMLElement) => void;
+  /** Applies a change after creation. Omitted, or when it returns false: the component is recreated. */
+  update?: (component: C, value: AttributeValue, host: HTMLElement) => unknown;
+  /**
+   * False: the element itself resolves the attribute, so a new element does
+   * not read its configured default and removing the attribute does not either.
+   */
+  global?: boolean;
 }
 
 export interface PropertySpec<C> {
@@ -141,6 +147,8 @@ export interface ElementHost<C extends ElementComponent> extends HTMLElement {
 export interface ElementSpec<C extends ElementComponent> {
   /** Name after the prefix: "switch" registers `<m-switch>`. */
   name: string;
+  /** The component's key in `setGlobalDefaults`, where it is not `name`. */
+  configName?: string;
   create: (config: Config) => C;
   /**
    * Whether renderElement may build this element's shadow root. Defaults to
@@ -388,6 +396,23 @@ const read = (host: HTMLElement, name: string, type: AttributeType): AttributeVa
 };
 
 /**
+ * The value a removed attribute falls back to: the configured default
+ * (`setGlobalDefaults`), as for a new element, in the attribute's own type.
+ * Undefined when there is none, or none an attribute could carry, and for an
+ * on/off attribute, whose absence is a value of its own.
+ */
+const configured = <C extends ElementComponent>(spec: ElementSpec<C>, { config, type, global }: AttributeSpec<C>): AttributeValue | undefined => {
+  // An on/off attribute says off by being absent, whatever the default is.
+  if (!config || global === false || type === "boolean") return undefined;
+  const value = (getComponentDefaults((spec.configName ?? spec.name) as keyof ComponentConfigMap) as Config)[config];
+  if (value === undefined || value === null) return undefined;
+  if (type === "boolean-value") return !!value;
+  if (type === "tokens" && Array.isArray(value)) return value as string[];
+  if (typeof value === "object" || typeof value === "function") return undefined;
+  return type === "number" ? Number(value) : type === "tokens" ? String(value).split(/\s+/) : String(value);
+};
+
+/**
  * Writes a property to its attribute. A boolean is present for any value but
  * `false`, `null` and `undefined`, so `""` (how server-rendered markup and
  * framework adapters spell a present boolean) reads as true.
@@ -494,6 +519,20 @@ const hasContent = (host: HTMLElement): boolean => {
   return false;
 };
 
+/** @internal The server-rendered properties edited before the adapter took ownership. */
+export const hydrationEdits = new WeakMap<HTMLElement, readonly string[] | null>();
+const hydrationDefaults = new WeakMap<HTMLElement, readonly unknown[]>();
+
+/** @internal Ends the handoff so subsequent updates belong to the adapter. */
+export const finishHydration = (host: HTMLElement): void => {
+  if (hydrationDefaults.delete(host)) hydrationEdits.set(host, null);
+};
+
+const sameModelValue = (previous: unknown, current: unknown): boolean =>
+  Object.is(previous, current) ||
+  (Array.isArray(previous) && Array.isArray(current) && previous.length === current.length &&
+    previous.every((value, i) => Object.is(value, current[i])));
+
 /** The element class for a spec. Called on first use, never at import. */
 export const createElementClass = <C extends ElementComponent>(spec: ElementSpec<C>): CustomElementConstructor => {
   const staticServer = hasStaticServerMount(spec);
@@ -534,7 +573,17 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     /** One dirty marker for every instance: the host is the listener's current target. */
     static #userChanged(event: Event): void {
       const host = event.currentTarget as MElement;
-      if (event.target === host) host.#dirty = true;
+      if (event.target === host) {
+        host.#dirty = true;
+        host.#keepHydrationEdit();
+      }
+    }
+
+    #keepHydrationEdit(): void {
+      const defaults = hydrationDefaults.get(this);
+      if (defaults) {
+        hydrationEdits.set(this, backed.filter((name, i) => !sameModelValue(defaults[i], this.getProperty(name))));
+      }
     }
 
     /**
@@ -669,8 +718,13 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       // A default no longer moves a dirty state; a reset reads it again.
       if (this.#dirty && backing.has(name)) return;
       if (attribute.update) {
-        this.#quietly(() => attribute.update?.(this.component as C, read(this, name, attribute.type), this));
-        this.#syncForm();
+        let updated: unknown;
+        const value = (next === null ? configured(spec, attribute) : undefined) ?? read(this, name, attribute.type);
+        this.#quietly(() => {
+          updated = attribute.update?.(this.component as C, value, this);
+        });
+        if (updated === false) this.#rebuild(true);
+        else this.#syncForm();
       } else {
         this.#rebuild(true);
       }
@@ -695,6 +749,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       }
       this.#dirty = true; // a restored state is the user's, as natively
       this.#quietly(() => form.restore?.(this.component as C, state));
+      this.#keepHydrationEdit();
       this.#syncForm();
     }
 
@@ -869,12 +924,20 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         if (property) this.#quietly(() => property.set(component, value));
       }
       this.#pending = null;
+      if (backed.length && this.hasAttribute(RENDERED_HOST_ATTRIBUTE) &&
+          !hydrationDefaults.has(this) && hydrationEdits.get(this) !== null) {
+        hydrationDefaults.set(this, backed.map(name => {
+          const value = this.getProperty(name);
+          return Array.isArray(value) ? [...value] : value;
+        }));
+      }
       if (this.#restoreState !== null) {
         const state = this.#restoreState;
         this.#restoreState = null;
         if (spec.form?.acceptsState?.(this, component) !== false) {
           this.#dirty = true;
           this.#quietly(() => spec.form?.restore?.(component, state));
+          this.#keepHydrationEdit();
         }
       }
 
@@ -904,7 +967,8 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       // The first build over server markup: back on the new nodes what was noted.
       const kept = this.#kept;
       this.#kept = null;
-      if (!kept?.(root)) this.#syncForm();
+      if (kept?.(root)) this.#keepHydrationEdit();
+      else this.#syncForm();
       kept?.focus?.(root);
     }
 

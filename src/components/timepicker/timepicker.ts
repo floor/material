@@ -7,12 +7,10 @@ import { withLifecycle } from "../../core/compose/features/lifecycle";
 import {
   TimePickerConfig,
   TimePickerComponent,
-  TimeValue,
-  TIME_PERIOD,
 } from "./types";
 import { createBaseConfig, getContainerConfig, getApiConfig } from "./config";
 import { createTimePickerAPI } from "./api";
-import { parseTime, formatFormValue } from "./utils";
+import { initialTime, parseTime, formatFormValue } from "./utils";
 import { createFormValue } from "../../core/dom/form-value";
 
 /**
@@ -22,8 +20,9 @@ import { createFormValue } from "../../core/dom/form-value";
  */
 let pickers = 0;
 
-const createTimePicker = (
-  config: TimePickerConfig = {}
+export const buildTimePicker = (
+  config: TimePickerConfig = {},
+  host?: { empty: boolean }
 ): TimePickerComponent => {
   const baseConfig = createBaseConfig(config);
 
@@ -69,20 +68,9 @@ const createTimePicker = (
 
     container.appendChild(modalElement);
 
-    // Parse initial time value
-    let timeValue: TimeValue;
-    if (baseConfig.value) {
-      timeValue = parseTime(baseConfig.value, baseConfig.format);
-    } else {
-      // Default to current time
-      const now = new Date();
-      timeValue = {
-        hours: now.getHours(),
-        minutes: now.getMinutes(),
-        seconds: baseConfig.showSeconds ? now.getSeconds() : 0,
-        period: now.getHours() >= 12 ? TIME_PERIOD.PM : TIME_PERIOD.AM,
-      };
-    }
+    const timeValue = baseConfig.value
+      ? parseTime(baseConfig.value, baseConfig.format)
+      : initialTime(baseConfig);
 
     // A time picker renders no form control of its own, so without this it
     // submits nothing. It lives on the component's own element rather than in
@@ -102,7 +90,8 @@ const createTimePicker = (
       timeValue,
       baseConfig,
       getApiConfig(baseComponent),
-      formValue
+      formValue,
+      host
     );
 
     // Open when the factory returns, as every overlay's `open` option: the
@@ -119,4 +108,5 @@ const createTimePicker = (
   }
 };
 
+const createTimePicker: (config?: TimePickerConfig) => TimePickerComponent = buildTimePicker;
 export default createTimePicker;

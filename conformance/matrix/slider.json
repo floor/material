@@ -1712,8 +1712,8 @@
         "property": "Active stop indicator container color",
         "aspect": "colour",
         "m3Token": "md.comp.slider.active.stop-indicator.container.color",
-        "case": "xs/rest/light",
-        "element": "activeDot",
+        "case": "xs/discrete/light",
+        "element": "activeTickStroke",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1755,8 +1755,8 @@
         "property": "Active stop indicator container opacity",
         "aspect": "colour",
         "m3Token": "md.comp.slider.active.stop-indicator.container.opacity",
-        "case": "xs/rest/light",
-        "element": "activeDot",
+        "case": "xs/discrete/light",
+        "element": "activeTickStroke",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -1933,11 +1933,11 @@
       },
       {
         "id": "slider/m3/slider/disabled/active/stop-indicator/container/color",
-        "property": "Active stop indicator container color",
+        "property": "Disabled active stop indicator container color",
         "aspect": "colour",
         "m3Token": "md.comp.slider.disabled.active.stop-indicator.container.color",
-        "case": "xs/disabled/light",
-        "element": "activeDot",
+        "case": "xs/discrete-disabled/light",
+        "element": "activeTickStroke",
         "state": "disabled",
         "density": 0,
         "spec": {
@@ -2363,8 +2363,8 @@
         "property": "Stop indicator color selected",
         "aspect": "colour",
         "m3Token": "md.comp.slider.disabled.stop-indicator.color-selected",
-        "case": "xs/disabled/light",
-        "element": "activeDot",
+        "case": "xs/discrete-disabled/light",
+        "element": "activeTickStroke",
         "state": "disabled",
         "density": 0,
         "spec": {
@@ -4559,8 +4559,8 @@
         "property": "Stop indicator color selected",
         "aspect": "colour",
         "m3Token": "md.comp.slider.stop-indicator.color-selected",
-        "case": "xs/rest/light",
-        "element": "activeDot",
+        "case": "xs/discrete/light",
+        "element": "activeTickStroke",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6384,8 +6384,5 @@
       }
     ]
   },
-  "provenance": {
-    "inputHash": "40de8153d3ba450e66a9536de5a6f68b8835ca56eb546119fb4b04cf38cae09b",
-    "measurementHash": "c10bdec47f4a2dac48d89431cc0240e80f6a4e5f01d16b544be3ecb0cc862759"
-  }
+  "measured": "2026-12-25"
 }

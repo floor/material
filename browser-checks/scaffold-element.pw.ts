@@ -711,8 +711,8 @@ try {
   for (const writeAgain of [false, true]) {
     const opened = await open("", 500);
     const outcome = await opened.page.evaluate(({ markup, writeAgain }) => {
-      type Base = { new(): ScaffoldElement & { attributeChangedCallback(name: string, old: string | null, value: string | null): void } };
-      const Base = customElements.get("m-scaffold") as Base;
+      type BaseConstructor = { new(): ScaffoldElement & { attributeChangedCallback(name: string, old: string | null, value: string | null): void } };
+      const Base = customElements.get("m-scaffold") as BaseConstructor;
       let first = true;
       const writes: [string | null, string | null][] = [];
       customElements.define("x-scaffold", class extends Base {
@@ -746,8 +746,8 @@ try {
   for (const first of ["size", "pane"] as const) {
     const opened = await open("", 900);
     await opened.page.evaluate(({ markup, first }) => {
-      type Base = { new(): ScaffoldElement & { attributeChangedCallback(name: string, old: string | null, value: string | null): void }; observedAttributes: string[] };
-      const Base = customElements.get("m-scaffold") as Base;
+      type BaseConstructor = { new(): ScaffoldElement & { attributeChangedCallback(name: string, old: string | null, value: string | null): void }; observedAttributes: string[] };
+      const Base = customElements.get("m-scaffold") as BaseConstructor;
       const wrap = document.getElementById("wrap") as HTMLElement;
       customElements.define("x-scaffold", class extends Base {
         static override observedAttributes = [...Base.observedAttributes, "size"];
@@ -1024,11 +1024,11 @@ try {
     };
 
     const direct = await withBar(written("", bar() + BOTH));
-    assert.deepEqual(await measure(direct.page), { row: 64, pane: 64, position: "static", inner: null }, "an app bar slotted in top: a 64px row, the panes under it");
+    assert.deepEqual(await measure(direct.page), { row: 64, pane: 64, position: "relative", inner: null }, "an app bar slotted in top: a 64px row, the panes under it");
     await direct.page.close();
 
     const wrapped = await withBar(written("", `<span slot="top" style="display:contents"><m-app-bar headline="Inbox" id="bar"></m-app-bar></span>` + BOTH));
-    assert.deepEqual(await measure(wrapped.page), { row: 64, pane: 64, position: "static", inner: null }, "the bar inside one wrapper, as an adapter writes it");
+    assert.deepEqual(await measure(wrapped.page), { row: 64, pane: 64, position: "relative", inner: null }, "the bar inside one wrapper, as an adapter writes it");
     await wrapped.page.close();
 
     // A bar inside a pane is the app's own business: it keeps the position it had.
@@ -1037,12 +1037,12 @@ try {
     await lone.page.close();
     assert.notEqual(alone, "static", "control: outside a scaffold the bar is not in the flow");
     const inside = await withBar(written("", bar() + `<div slot="list" id="list"><m-app-bar headline="Nested" id="inner-bar"></m-app-bar></div>` + pane("detail")));
-    assert.deepEqual([(await measure(inside.page)).position, (await measure(inside.page)).inner], ["static", alone], "a bar inside a pane keeps the position it has outside a scaffold");
+    assert.deepEqual([(await measure(inside.page)).position, (await measure(inside.page)).inner], ["relative", alone], "a bar inside a pane keeps the position it has outside a scaffold");
     await inside.page.close();
 
     // A bar inside the slotted bar is not the one the rule is for.
     const within = await withBar(written("", `<m-app-bar slot="top" headline="Inbox" id="bar"><m-app-bar slot="trailing" headline="In" id="inner-bar"></m-app-bar></m-app-bar>` + BOTH));
-    assert.deepEqual([(await measure(within.page)).position, (await measure(within.page)).inner], ["static", alone], "a bar nested in the slotted bar keeps the position it has outside a scaffold");
+    assert.deepEqual([(await measure(within.page)).position, (await measure(within.page)).inner], ["relative", alone], "a bar nested in the slotted bar keeps the position it has outside a scaffold");
     await within.page.close();
     checked += 1;
 
@@ -1059,13 +1059,13 @@ try {
       w.appRoot.innerHTML = markup;
     }, { markup: written("", bar() + BOTH) });
     await owned.settle();
-    assert.deepEqual(await measure(owned.page), { row: 64, pane: 64, position: "static", inner: null }, "in an app's own shadow root, closed: the rule is adopted there");
+    assert.deepEqual(await measure(owned.page), { row: 64, pane: 64, position: "relative", inner: null }, "in an app's own shadow root, closed: the rule is adopted there");
     assert.equal(await owned.page.evaluate(() => document.adoptedStyleSheets.length), 0, "and not into the document, where no scaffold stands");
     await owned.page.close();
 
     // Another tag prefix: the rule names that prefix's tags.
     const prefixed = await withBar(`<x-scaffold id="s">${bar("x")}${BOTH}</x-scaffold>`, ["x"]);
-    assert.deepEqual(await measure(prefixed.page), { row: 64, pane: 64, position: "static", inner: null }, "with the tag prefix x: x-scaffold and x-app-bar");
+    assert.deepEqual(await measure(prefixed.page), { row: 64, pane: 64, position: "relative", inner: null }, "with the tag prefix x: x-scaffold and x-app-bar");
     await prefixed.page.close();
     checked += 7;
   }

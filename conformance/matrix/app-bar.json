@@ -816,16 +816,16 @@
           }
         },
         "material": {
-          "value": "Level2",
+          "value": "Level0",
           "engines": null,
           "resolved": {
-            "elevation": "3dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
+            "elevation": "0dp",
+            "shadow": "none"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -861,16 +861,16 @@
           }
         },
         "material": {
-          "value": "Level2",
+          "value": "Level0",
           "engines": null,
           "resolved": {
-            "elevation": "3dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
+            "elevation": "0dp",
+            "shadow": "none"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -909,16 +909,16 @@
           }
         },
         "material": {
-          "value": "Level2",
+          "value": "Level0",
           "engines": null,
           "resolved": {
-            "elevation": "3dp",
-            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 2px 6px 2px"
+            "elevation": "0dp",
+            "shadow": "none"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -1952,8 +1952,5 @@
       }
     ]
   },
-  "provenance": {
-    "inputHash": "be82034c4182d46c6a5888ba52ab2b569f968bf6d3020b1df7cde1001d5f32cd",
-    "measurementHash": "571f592bc5f02e6528b7a0c512e8bf35db1f9096079fc7b39ce1912553b4098c"
-  }
+  "measured": "2026-12-26"
 }

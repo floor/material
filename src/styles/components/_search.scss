@@ -6,6 +6,7 @@
 @use "../abstract/variables" as v;
 @use "../abstract/mixins" as m;
 @use "../abstract/theme" as t;
+@use "../abstract/native-scrim" as scrim;
 
 $component: "#{base.$prefix}-search";
 
@@ -125,9 +126,8 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
             width: var(--#{$component}-width);
             height: auto;
 
-            &::backdrop {
-                background: t.alpha("scrim", 0.32);
-            }
+            // The independent scrim supplies the docked backdrop.
+            &::backdrop { opacity: 0; }
         }
 
         .#{$component}__container {
@@ -243,6 +243,24 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
     }
 }
 
+// The bar returns to its normal layout as the independent scrim fades out.
+.#{$component} [data-search-scrim] {
+    position: fixed;
+    inset: 0;
+    width: 0;
+    height: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    pointer-events: none;
+    @include scrim.fade(":popover-open", none, var(--#{$component}-scrim-color, #{t.alpha("scrim", 0.32)}));
+
+    @media (prefers-reduced-motion: no-preference) {
+        transition: display v.motion("duration-short3") allow-discrete,
+            overlay v.motion("duration-short3") allow-discrete;
+    }
+}
+
 .#{$component}--contained.#{$component}--view {
     .#{$component}__container {
         border-radius: $bar-shape;
@@ -273,6 +291,10 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
 
 .#{$component}--contained.#{$component}--fullscreen.#{$component}--view {
     @include contained-fullscreen;
+}
+
+.#{$component}--fullscreen .#{$component}__surface[data-search-placing] {
+    transition-property: none;
 }
 
 // The results reveal on the emphasized decelerate curve (the
@@ -315,6 +337,12 @@ $transition-easing: cubic-bezier(0.2, 0, 0, 1);
         background-color $transition-duration $transition-easing,
         border-radius $transition-duration $transition-easing,
         height $transition-duration $transition-easing;
+}
+
+// Full-screen placement changes immediately in both directions. Keep the
+// header geometry in step with the surface and still fade its state colour.
+.#{$component}--fullscreen .#{$component}__container {
+    transition-property: background-color;
 }
 
 // The bar's hover state layer: on-surface at 8%.
@@ -528,7 +556,11 @@ button.#{$component}__avatar {
 // SearchViewTokens.DividerColor is outline (it was outline-variant).
 .#{$component}__divider {
     width: 100%;
-    height: 1px;
+    // Let the browser snap the default height to a device-pixel border width.
+    // The background paints through it and remains customizable.
+    box-sizing: border-box;
+    height: 0;
+    border-top: 1px solid transparent;
     background-color: t.color("outline");
     flex-shrink: 0;
 }
@@ -542,6 +574,7 @@ button.#{$component}__avatar {
     .#{$component}__divider {
         forced-color-adjust: none;
         background-color: CanvasText;
+        border-top-color: CanvasText;
     }
 
     // Compact docked views fill the viewport. On wider windows the divided
@@ -662,9 +695,20 @@ button.#{$component}__avatar {
 }
 
 .#{$component}__suggestion-divider {
-    height: 1px;
+    // Let the browser snap the default height to a device-pixel border width.
+    // The background paints through it and remains customizable.
+    box-sizing: border-box;
+    height: 0;
+    border-top: 1px solid transparent;
     margin: 8px 0;
     background-color: t.color("outline-variant");
+}
+
+@include m.high-contrast {
+    .#{$component}__suggestion-divider {
+        background-color: CurrentColor;
+        border-top-color: CurrentColor;
+    }
 }
 
 // The live region: read, not seen.
@@ -687,6 +731,16 @@ button.#{$component}__avatar {
         max-width: 100%;
 
         // Compact windows: docked opens full screen, M3's default there.
+        &--docked {
+            .#{$component}__container {
+                transition-property: background-color;
+            }
+
+            .#{$component}__surface[data-search-placing] {
+                transition-property: none;
+            }
+        }
+
         &--docked.#{$component}--view {
             .#{$component}__surface {
                 inset: 0;

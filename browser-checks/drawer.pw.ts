@@ -548,9 +548,9 @@ test("drawer", async ({ launch, browserName }) => {
     // ========================================================================
     // The menu reveals with transform scaleY + opacity on duration-medium1
     // (250ms) + easing-emphasized (styles/components/_menu.scss). The drawer
-    // section uses the same reveal (the shared reveal-motion mixin, owner
-    // 2026-11-28): the rows scale from the header's edge with the fade, and
-    // the panel's height grows on the same tokens so the rows below move in
+    // section uses the same reveal (the menu mixin reveal-motion): the rows
+    // scale from the header's edge with the fade, and the panel's height grows
+    // on the same tokens so the rows below move in
     // step; no spring overshoot; the chevron turns on the same duration.
     // Sampled per frame below.
     const motionPage = await browser.browser()!.newPage({ viewport: { width: 640, height: 800 } });
