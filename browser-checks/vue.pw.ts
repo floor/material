@@ -204,6 +204,9 @@ test("vue adapter SSR and hydration", async ({ page }) => {
     check("chips: v-model");
     await checkAdapterEventValues(page);
     check("change/input handlers read boolean, string and array detail.value equal to the host model");
+    await page.locator("#add-choice").click();
+    const choices = page.getByRole("grid", { name: "Both choices" });
+    assert.equal(await choices.getByRole("gridcell", { name: "Second choice", selected: true }).count(), 1);
 
     // ------------------------------------------------------------- navigation rail
     const rail = page.getByRole("navigation", { name: "Main" });
@@ -231,14 +234,27 @@ test("vue adapter SSR and hydration", async ({ page }) => {
     assert.deepEqual(await page.evaluate(() => (window as unknown as Win).api.activationModels), ["action", "direct"]);
     check("list: activate sees the new model and can clear it through Vue or the host");
     assert.deepEqual(await page.evaluate(() => (window as unknown as Win).api.activationUpdates), ["action"]);
+    const refused = page.getByRole("checkbox", { name: "Refused checkbox" });
+    await refused.click();
+    assert.equal(await refused.isDisabled(), true);
+    assert.equal(await refused.isChecked(), false);
     const oneWay = page.getByRole("checkbox", { name: "One-way checkbox" });
     await oneWay.click();
-    assert.equal(await oneWay.isChecked(), true);
+    assert.equal(await oneWay.isChecked(), false);
+    const handlerReset = page.getByRole("switch", { name: "Handler reset" });
+    await handlerReset.click();
+    await page.waitForFunction(() => document.getElementById("switch-changes")?.textContent === "1");
+    assert.equal(await handlerReset.isChecked(), false);
+    const row = page.locator("#reset-row");
+    await row.getByRole("spinbutton").press("ArrowDown");
+    await page.waitForFunction(() => document.getElementById("row-choice")?.textContent === "2");
+    assert.equal(await row.getAttribute("value"), "1");
     const deferred = page.getByRole("textbox", { name: "Deferred input" });
     await deferred.fill("new");
     await page.waitForFunction(() => document.getElementById("deferred-status")?.textContent === "loading");
     const editing = page.getByRole("textbox", { name: "Editing input 1" });
     assert.equal(await editing.inputValue(), "new");
+    assert.deepEqual(await editing.evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd]), [3, 3]);
     assert.equal(await page.locator("#deferred-model").textContent(), "old");
     await page.evaluate(() => (window as unknown as Win).api.acceptDeferred());
     assert.equal(await page.locator("#deferred-model").textContent(), "new");
@@ -262,7 +278,7 @@ test("vue adapter SSR and hydration", async ({ page }) => {
     await deferredSlider.focus();
     await page.keyboard.press("ArrowRight");
     await page.waitForFunction(() => document.getElementById("deferred-slider-status")?.textContent === "loading");
-    assert.equal(await deferredSlider.getAttribute("aria-valuenow"), "50");
+    assert.equal(await deferredSlider.getAttribute("aria-valuenow"), "40");
     assert.equal(await page.locator("#deferred-slider-model").textContent(), "40");
     const track = page.locator("#deferred-slider .mtrl-slider__track");
     await deferredSlider.scrollIntoViewIfNeeded();
@@ -282,8 +298,9 @@ test("vue adapter SSR and hydration", async ({ page }) => {
     const resetSlider = page.getByRole("slider", { name: "Reset slider", exact: true });
     await resetSlider.focus();
     await page.keyboard.press("ArrowRight");
-    await page.waitForTimeout(50);
-    assert.equal(await resetSlider.getAttribute("aria-valuenow"), "40");
+    await page.waitForFunction(() => document.getElementById("reset-count")?.textContent === "1");
+    await page.waitForFunction(() => document.getElementById("reset-slider")?.shadowRoot
+      ?.querySelector('[role="slider"]')?.getAttribute("aria-valuenow") === "40");
     assert.equal(await page.locator("#reset-slider-model").textContent(), "40");
     const namedAction = page.getByRole("button", { name: "Run named action" });
     await namedAction.click();
