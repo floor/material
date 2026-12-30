@@ -246,9 +246,9 @@ const TALL_SIDE_NEXT_39D2845AD: Record<string, string> = {
 };
 
 // A submenu mounted under body while its config still names the parent menu's
-// scroller: host zoom 0.8, 5px border, scrollTop 90. With no submenu own zoom
-// next measures it in that scroller; with its own zoom 0.7 the real body mount
-// is used instead.
+// scroller: host zoom 0.8, 5px border, scrollTop 90. Because only the main menu
+// uses its configured container (#2546), the submenu uses its real body mount
+// both without own zoom and with own zoom 0.7.
 const submenuCase = (menuOwnZoom = "1"): StyleValues => {
   const hostZoom = 0.8;
   const border = 5;
