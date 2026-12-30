@@ -20,6 +20,9 @@ import {
 export const normalizeShape = (shape: unknown): ProgressShape =>
   shape === PROGRESS_SHAPES.WAVY ? PROGRESS_SHAPES.WAVY : PROGRESS_SHAPES.FLAT;
 
+/** The bar's fraction of nothing, 0 / 0, is not a number: it is drawn and announced as 0. */
+const numberOrZero = (value: number): number => (Number.isNaN(value) ? 0 : value);
+
 /**
  * Default configuration for the Progress component
  */
@@ -51,7 +54,14 @@ export const createBaseConfig = (
     config,
     "progress"
   ) as ProgressConfig;
-  return { ...base, shape: normalizeShape(base.shape) };
+  return {
+    ...base,
+    value: base.value === undefined ? undefined : numberOrZero(base.value),
+    buffer: base.buffer === undefined ? undefined : numberOrZero(base.buffer),
+    // A total of 0 has no fraction either. aria-valuemax was already 100 there.
+    max: base.max || 100,
+    shape: normalizeShape(base.shape),
+  };
 };
 
 /**
@@ -130,7 +140,7 @@ export const getApiConfig = (comp: ProgressApiHost) => {
       setValue: (value: number) => {
         if (comp.state) {
           // Clamp value between 0 and max
-          const clampedValue = Math.max(0, Math.min(comp.state.max, value));
+          const clampedValue = Math.max(0, Math.min(comp.state.max, numberOrZero(value)));
           // Update the state value
           comp.state.value = clampedValue;
           // Update label if it exists
@@ -147,7 +157,7 @@ export const getApiConfig = (comp: ProgressApiHost) => {
     buffer: {
       getBuffer: () => comp.state.buffer,
       setBuffer: (value: number) => {
-        comp.state.buffer = Math.max(0, Math.min(comp.state.max, value));
+        comp.state.buffer = Math.max(0, Math.min(comp.state.max, numberOrZero(value)));
       },
     },
     disabled: {
