@@ -5483,6 +5483,11 @@
       "status": "public"
     },
     {
+      "name": "SelectOptionInput",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "SelectVariant",
       "kind": "type",
       "status": "public"

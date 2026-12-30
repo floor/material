@@ -51,10 +51,10 @@ export interface SelectOption {
   hasSubmenu?: boolean;
 
   /**
-   * Optional array of submenu options (and optional dividers)
+   * Optional array of submenu options
    * Only used when hasSubmenu is true
    */
-  submenu?: Array<SelectOption | SelectDivider>;
+  submenu?: SelectOption[];
 
   /**
    * Additional data associated with the option
@@ -78,18 +78,18 @@ export interface SelectDivider {
 }
 
 /**
- * The public entry type a select exposes: plain options unless the inferred
- * options array holds a divider, in which case dividers are included.
+ * Input for a Select that opts into dividers. Dividers can appear at any
+ * level of its options tree. Option lookups return plain SelectOption objects.
  */
-export type SelectEntryUnion<Entry extends SelectOption | SelectDivider = SelectOption> =
-  [Extract<Entry, SelectDivider>] extends [never] ? SelectOption : SelectOption | SelectDivider;
+export type SelectOptionInput = SelectDivider | (Omit<SelectOption, "submenu"> & {
+  submenu?: SelectOptionInput[];
+});
 
 /**
- * Configuration interface for the Select component. `Entry` defaults to a
- * plain option, so dividers are opt-in through `SelectConfig<SelectOption |
- * SelectDivider>` (or inference from an options array that holds a divider).
+ * Configuration interface for the Select component. The default is a plain
+ * options tree; use SelectConfig<SelectOptionInput> to allow dividers.
  */
-export interface SelectConfig<Entry extends SelectOption | SelectDivider = SelectOption> {
+export interface SelectConfig<Entry extends SelectOptionInput = SelectOption> {
   /**
    * Array of options (and, when opted in, dividers) to display in the select menu
    */
@@ -265,7 +265,7 @@ export interface SelectConfig<Entry extends SelectOption | SelectDivider = Selec
  * Select component interface. `Entry` matches its config's entry type: plain
  * options by default, wider when the config opted into dividers.
  */
-export interface SelectComponent<Entry extends SelectOption | SelectDivider = SelectOption> {
+export interface SelectComponent<Entry extends SelectOptionInput = SelectOption> {
   /**
    * The root element of the select
    */
@@ -469,7 +469,7 @@ export interface ApiOptions {
     getText: () => string;
     getSelectedOption: () => SelectOption | null;
     getOptions: () => SelectOption[];
-    setOptions: (options: Array<SelectOption | SelectDivider>) => void;
+    setOptions: (options: SelectOptionInput[]) => void;
     open: () => void;
     close: () => void;
     isOpen: () => boolean;
@@ -498,7 +498,7 @@ export interface SelectController {
   getText: () => string;
   getSelectedOption: () => SelectOption | null;
   getOptions: () => SelectOption[];
-  setOptions: (options: Array<SelectOption | SelectDivider>) => BaseComponent;
+  setOptions: (options: SelectOptionInput[]) => BaseComponent;
   open: (event?: Event, interactionType?: "mouse" | "keyboard") => BaseComponent;
   close: (event?: Event) => BaseComponent;
   isOpen: () => boolean;

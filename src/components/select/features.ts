@@ -5,7 +5,7 @@ import createTextField from "../text-field";
 import { createOnDemandMenu, type OnDemandMenu } from "../menu/on-demand";
 import { MenuItem, MenuContent, MenuDivider, MenuPosition, MenuVariant } from "../menu/types";
 import { MENU } from "../menu/inner";
-import { SelectOption, SelectDivider, SelectConfig, SelectComponent, BaseComponent } from "./types";
+import { SelectOption, SelectOptionInput, SelectDivider, SelectConfig, SelectComponent, BaseComponent } from "./types";
 import { warnUnknownValue } from "../../core/utils/warn";
 import { activeElementOf } from "../../core/dom/focus";
 import { createPendingMenuKeys } from "../../core/dom/pending-keys";
@@ -43,7 +43,8 @@ const menuDensityStep = (value: unknown): 0 | -1 | -2 | -3 | undefined => {
   return step === 0 || step === -1 || step === -2 || step === -3 ? step : undefined;
 };
 
-type WideConfig = SelectConfig<SelectOption | SelectDivider>;
+type WideConfig = SelectConfig<SelectOptionInput>;
+type SelectableInput = Exclude<SelectOptionInput, SelectDivider>;
 
 /**
  * The menu's density: the explicit step if one is given, on the option or the
@@ -68,12 +69,12 @@ export interface SelectMenuVariantOwner {
  * inside a `submenu`), skipping dividers and submenu-opener items.
  */
 const findOption = (
-  options: readonly (SelectOption | SelectDivider)[],
+  options: readonly SelectOptionInput[],
   id: string,
 ): SelectOption | undefined => {
   for (const opt of options) {
     if (!opt || isDivider(opt)) continue;
-    if (!opt.hasSubmenu && opt.id === id) return opt;
+    if (!opt.hasSubmenu && opt.id === id) return plainOption(opt);
     if (Array.isArray(opt.submenu)) {
       const nested = findOption(opt.submenu, id);
       if (nested) return nested;
@@ -87,15 +88,20 @@ const findOption = (
  * option object and nested `submenu` array) so callers inspecting
  * `getOptions()` cannot mutate internal state.
  */
-const cloneOptions = (options: readonly (SelectOption | SelectDivider)[]): SelectOption[] =>
+const cloneOptions = (options: readonly SelectOptionInput[]): SelectOption[] =>
   options
-    .filter((opt): opt is SelectOption => !isDivider(opt))
-    .map((opt) => {
-      if (!opt || typeof opt !== "object") return opt;
-      return Array.isArray(opt.submenu)
-        ? { ...opt, submenu: cloneOptions(opt.submenu) }
-        : { ...opt };
+    .filter((opt): opt is SelectableInput => !isDivider(opt))
+    .map((opt): SelectOption => {
+      if (!opt || typeof opt !== "object") return opt as SelectOption;
+      return plainOption(opt, true);
     });
+
+// A selected leaf normally has no submenu. If input supplied one anyway,
+// expose a divider-free copy without changing the identity of ordinary leaves.
+const plainOption = (option: SelectableInput, clone = false): SelectOption =>
+  Array.isArray(option.submenu)
+    ? { ...option, submenu: cloneOptions(option.submenu) }
+    : (clone ? { ...option } : option) as SelectOption;
 
 /**
  * Creates a text field for the select component
@@ -195,7 +201,7 @@ export const withTextField =
  * Whether menu item data is a select option. Callers can replace the menu
  * items through `config.menu`, so the data is not known to be one.
  */
-const isSelectOption = (value: unknown): value is SelectOption =>
+const isSelectOption = (value: unknown): value is SelectableInput =>
   typeof value === "object" &&
   value !== null &&
   !("type" in value && (value as { type?: unknown }).type === "divider") &&
@@ -215,11 +221,11 @@ const isSelectOption = (value: unknown): value is SelectOption =>
  * branch it is true in, but leaves the union intact in the branch after it,
  * so every field read below would still see MenuDivider.
  */
-const isDivider = (option: SelectOption | SelectDivider | MenuDivider): option is SelectDivider | MenuDivider =>
+const isDivider = (option: SelectOptionInput | MenuDivider): option is SelectDivider | MenuDivider =>
   typeof option === "object" && option !== null && "type" in option && option.type === "divider";
 
 const processMenuItems = (
-  options: Array<SelectOption | SelectDivider | MenuDivider>
+  options: Array<SelectOptionInput | MenuDivider>
 ): MenuContent[] => {
   return options.map((option): MenuContent => {
     if (isDivider(option)) {
@@ -352,8 +358,8 @@ const setupCombobox = (
   component: BaseComponent,
   textField: NonNullable<BaseComponent["textField"]>,
   menu: OnDemandMenu,
-  state: { options: Array<SelectOption | SelectDivider>; selectedOption: SelectOption | null },
-  choose: (option: SelectOption, originalEvent?: Event) => void,
+  state: { options: SelectOptionInput[]; selectedOption: SelectOption | null },
+  choose: (option: SelectableInput, originalEvent?: Event) => void,
   prefix: string,
 ): void => {
   const input = textField.input as HTMLInputElement;
@@ -393,10 +399,10 @@ const setupCombobox = (
       (option) =>
         option.getAttribute("aria-disabled") !== "true" && option.checkVisibility?.() !== false,
     );
-  const optionFor = (element: HTMLElement | null): SelectOption | undefined =>
+  const optionFor = (element: HTMLElement | null): SelectableInput | undefined =>
     element
       ? state.options.find(
-          (option): option is SelectOption =>
+          (option): option is SelectableInput =>
             !isDivider(option) && String(option.id) === element.getAttribute("data-id"),
         )
       : undefined;
@@ -833,7 +839,8 @@ export const withMenu =
     textField.input.addEventListener("focus", preload, { once: true });
 
     // Selecting an option, by pointer or by key
-    const choose = (option: SelectOption, originalEvent?: Event) => {
+    const choose = (input: SelectableInput, originalEvent?: Event) => {
+      const option = plainOption(input);
       state.selectedOption = option;
 
       // Update text field

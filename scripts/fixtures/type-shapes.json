@@ -2223,11 +2223,11 @@
       "string"
     ]
   },
-  "SelectOption.submenu[]": {
+  "SelectOptionInput": {
     "kind": "union",
     "members": [
-      "SelectDivider",
-      "SelectOption"
+      "Omit<SelectOption, \"submenu\"> & { submenu?: SelectOptionInput[] | undefined; }",
+      "SelectDivider"
     ]
   },
   "SelectVariant": {

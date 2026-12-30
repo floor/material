@@ -15,7 +15,7 @@
 // keeps the previous selection for a value no option carries, where tabs refuse
 // the first and radios clear on the second.
 import { describe, test, expect, beforeEach, mock } from 'bun:test';
-import type { SelectConfig, SelectDivider, SelectOption } from '../../../src/components/select/types';
+import type { SelectConfig, SelectDivider, SelectOption, SelectOptionInput } from '../../../src/components/select/types';
 import { JSDOM } from 'jsdom';
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true });
 const g = globalThis as unknown as Record<string, unknown>;
@@ -49,7 +49,7 @@ const OPTIONS = () => [
 
 beforeEach(() => { document.body.innerHTML = ''; });
 
-const mount = async (config: Partial<SelectConfig<SelectOption | SelectDivider>> = {}) => {
+const mount = async (config: Partial<SelectConfig<SelectOptionInput>> = {}) => {
   const select = createSelect({ label: 'Size', options: OPTIONS(), ...config });
   document.body.append(select.element);
   await wait(20);
@@ -220,6 +220,9 @@ describe('select', () => {
         { id: 'plain', text: 'Plain' },
       ],
     });
+    expect(subSelect.getOptions()[0]?.submenu?.map(option => option.id)).toEqual(['one', 'two']);
+    subSelect.setValue('one');
+    expect(subSelect.getSelectedOption()?.id).toBe('one');
     subSelect.open();
     await wait(80);
     const opener = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
