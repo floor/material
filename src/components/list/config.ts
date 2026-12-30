@@ -6,6 +6,7 @@ import {
   createComponentConfig,
   createElementConfig as coreCreateElementConfig,
 } from "../../core/config/component";
+import { getComponentDefaults } from "../../core/config/global";
 import { LIST_VARIANTS } from "./constants";
 import { LIST_TONES } from "./tone";
 import type {
@@ -14,6 +15,7 @@ import type {
   ListItem,
   ListRenderer,
   ListSelection,
+  ListSelectionMode,
   ListTone,
   ListVariant,
 } from "./types";
@@ -31,6 +33,38 @@ export const defaultConfig: Partial<ListConfig<ListItem>> = {
   trackSelection: true,
   multiSelect: false,
   animate: false,
+};
+
+const isSelectionMode = (value: unknown): value is ListSelectionMode =>
+  value === "none" || value === "single" || value === "multiple" || value === "action";
+
+/**
+ * Resolves the effective list selection mode with precedence:
+ * 1. instance `config.selection`
+ * 2. instance `config.trackSelection` / `config.multiSelect`
+ * 3. app default `selection` from `setComponentDefaults("list", ...)`
+ * 4. default booleans (`trackSelection` / `multiSelect`, defaulting to `"single"`)
+ */
+export const resolveListSelectionMode = (
+  config: Partial<ListConfig<ListItem>> = {},
+  defaults: Partial<ListConfig<ListItem>> = (getComponentDefaults("list") ?? {}) as Partial<ListConfig<ListItem>>,
+): ListSelectionMode => {
+  if (isSelectionMode(config.selection)) return config.selection;
+  if (config.trackSelection !== undefined || config.multiSelect !== undefined) {
+    if (isSelectionMode(defaults.selection)) {
+      if (config.trackSelection === false) return "none";
+      if (config.multiSelect === true) return "multiple";
+      if (config.multiSelect === false) return "single";
+      return defaults.multiSelect ? "multiple" : "single";
+    }
+    const effectiveTrack = config.trackSelection ?? defaults.trackSelection ?? true;
+    const effectiveMulti = config.multiSelect ?? defaults.multiSelect ?? false;
+    return effectiveTrack === false ? "none" : effectiveMulti ? "multiple" : "single";
+  }
+  if (isSelectionMode(defaults.selection)) return defaults.selection;
+  if (defaults.trackSelection === false) return "none";
+  if (defaults.multiSelect) return "multiple";
+  return "single";
 };
 
 /**
@@ -60,7 +94,10 @@ export const createBaseConfig = (
   const tone = Object.values(LIST_TONES).includes(merged.tone as ListTone)
     ? (merged.tone as ListTone)
     : undefined;
-  return { ...merged, variant, rowSpacing, tone, items: merged.items ?? [] };
+  const selection = resolveListSelectionMode(config);
+  const trackSelection = selection === "single" || selection === "multiple";
+  const multiSelect = selection === "multiple";
+  return { ...merged, variant, rowSpacing, tone, selection, trackSelection, multiSelect, items: merged.items ?? [] };
 };
 
 /**

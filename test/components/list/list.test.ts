@@ -2,7 +2,10 @@ import { installGlobals } from "../../dom-globals";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import createList, { renderListRow, withSingleSelectListbox } from "../../../src/components/list";
+import { resolveListSelectionMode } from "../../../src/components/list/config";
 import createSwitch from "../../../src/components/switch";
+import { clearGlobalDefaults, setComponentDefaults } from "../../../src/core/config/global";
+import { defineList, type ListElement } from "../../../src/elements/list";
 import type { ListComponent, ListConfig, ListItem } from "../../../src/components/list/types";
 
 let dom: JSDOM;
@@ -919,5 +922,565 @@ describe("renderListRow", () => {
     expect(control.getAttribute("aria-labelledby")).not.toBe(first);
     expect(control.getAttribute("aria-labelledby")).toBe(host.querySelector(".mtrl-list__headline")!.id);
     expect(control.hasAttribute("aria-describedby")).toBe(false);
+  });
+});
+
+describe("list action rows and selection option precedence", () => {
+  test("selection: action renders full-row buttons without aria-pressed or tracking and emits select repeatedly", () => {
+    const list = createList({
+      selection: "action",
+      trackSelection: true,
+      multiSelect: true,
+      initialSelection: ["share"],
+      items: [
+        { kind: "subheader", headline: "Actions" },
+        { id: "share", headline: "Share", selected: true },
+        { id: "link", headline: "Get link" },
+        { kind: "divider" },
+        { id: "archive", headline: "Archive", disabled: true },
+        { id: "delete", headline: "Delete" },
+      ],
+    });
+    const container = document.createElement("div");
+    container.append(list.element);
+    document.body.append(container);
+
+    const rows = Array.from(list.element.querySelectorAll<HTMLElement>(".mtrl-list__item"));
+    expect(rows.length).toBe(4);
+    for (const row of rows) {
+      const btn = row.querySelector<HTMLButtonElement>(".mtrl-list__action");
+      expect(btn).not.toBeNull();
+      expect(btn!.type).toBe("button");
+      expect(btn!.hasAttribute("aria-pressed")).toBe(false);
+      expect(btn!.hasAttribute("aria-selected")).toBe(false);
+      expect(row.classList.contains("mtrl-list__item--selected")).toBe(false);
+    }
+
+    // Roving tabindex: first enabled row is 0, others -1
+    const [shareBtn, linkBtn, archiveBtn, deleteBtn] = rows.map(r => r.querySelector<HTMLButtonElement>(".mtrl-list__action")!);
+    expect(shareBtn.tabIndex).toBe(0);
+    expect(linkBtn.tabIndex).toBe(-1);
+    expect(archiveBtn.tabIndex).toBe(-1);
+    expect(deleteBtn.tabIndex).toBe(-1);
+
+    // Programmatic selection is ignored
+    list.selectItem("share");
+    list.setSelection(["share", "link"]);
+    expect(list.getSelectedItemIds()).toEqual([]);
+    expect(list.getSelectedItems()).toEqual([]);
+
+    // Repeated clicks emit select without selecting
+    const fired: string[] = [];
+    list.on("select", (e) => fired.push(String(e.value)));
+    shareBtn.click();
+    shareBtn.click();
+    linkBtn.click();
+    deleteBtn.click();
+    expect(fired).toEqual(["share", "share", "link", "delete"]);
+    expect(list.getSelectedItemIds()).toEqual([]);
+    expect(rows.some(r => r.classList.contains("mtrl-list__item--selected"))).toBe(false);
+
+    // Wrapping arrows + Home/End skip disabled rows, dividers and headers; Escape bubbles unprevented
+    shareBtn.focus();
+    shareBtn.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(deleteBtn);
+    expect(deleteBtn.tabIndex).toBe(0);
+    expect(shareBtn.tabIndex).toBe(-1);
+
+    deleteBtn.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(shareBtn);
+
+    shareBtn.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(linkBtn);
+
+    linkBtn.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(deleteBtn);
+
+    deleteBtn.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(linkBtn);
+
+    linkBtn.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(shareBtn);
+
+    shareBtn.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(deleteBtn);
+
+    const esc = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    deleteBtn.dispatchEvent(esc);
+    expect(esc.defaultPrevented).toBe(false);
+
+    // Refresh preserves action-row semantics and no tracking
+    list.refresh();
+    expect(list.getSelectedItemIds()).toEqual([]);
+    expect(list.element.querySelectorAll(".mtrl-list__action[aria-pressed]").length).toBe(0);
+
+    list.destroy();
+    container.remove();
+  });
+
+  test("selection option wins over trackSelection and multiSelect for none, single, and multiple", () => {
+    const items = [{ id: "a", headline: "A" }, { id: "b", headline: "B" }];
+
+    const noneList = createList({ selection: "none", trackSelection: true, multiSelect: true, items });
+    expect(noneList.element.querySelectorAll(".mtrl-list__action").length).toBe(0);
+    noneList.destroy();
+
+    const singleList = createList({ selection: "single", trackSelection: false, multiSelect: true, items });
+    const [a1, b1] = Array.from(singleList.element.querySelectorAll<HTMLButtonElement>(".mtrl-list__action"));
+    a1.click();
+    b1.click();
+    expect(singleList.getSelectedItemIds()).toEqual(["b"]);
+    singleList.destroy();
+
+    const multiList = createList({ selection: "multiple", trackSelection: false, multiSelect: false, items });
+    const [a2, b2] = Array.from(multiList.element.querySelectorAll<HTMLButtonElement>(".mtrl-list__action"));
+    a2.click();
+    b2.click();
+    expect(multiList.getSelectedItemIds()).toEqual(["a", "b"]);
+    multiList.destroy();
+  });
+
+  test("selection precedence respects instance selection > instance booleans > default selection > default booleans", () => {
+    const items = [{ id: "a", headline: "A" }, { id: "b", headline: "B" }];
+    try {
+      // 4. Default booleans when no default selection and no instance options
+      setComponentDefaults("list", { trackSelection: false });
+      expect(resolveListSelectionMode({})).toBe("none");
+      clearGlobalDefaults();
+      setComponentDefaults("list", { multiSelect: true });
+      expect(resolveListSelectionMode({})).toBe("multiple");
+
+      // 3. App default selection wins over default booleans
+      clearGlobalDefaults();
+      setComponentDefaults("list", { selection: "action", trackSelection: true, multiSelect: true });
+      expect(resolveListSelectionMode({})).toBe("action");
+      const fromDefault = createList({ items });
+      const [da, db] = Array.from(fromDefault.element.querySelectorAll<HTMLButtonElement>(".mtrl-list__action"));
+      expect(da.hasAttribute("aria-pressed")).toBe(false);
+      da.click();
+      expect(fromDefault.getSelectedItemIds()).toEqual([]);
+      expect(db.tabIndex).toBe(-1);
+      fromDefault.destroy();
+
+      // 2. Instance booleans win over app default selection
+      expect(resolveListSelectionMode({ trackSelection: false })).toBe("none");
+      expect(resolveListSelectionMode({ multiSelect: true })).toBe("multiple");
+      expect(resolveListSelectionMode({ trackSelection: true, multiSelect: false })).toBe("single");
+      const instBool = createList({ trackSelection: true, multiSelect: false, items });
+      const [ba] = Array.from(instBool.element.querySelectorAll<HTMLButtonElement>(".mtrl-list__action"));
+      expect(ba.getAttribute("aria-pressed")).toBe("false");
+      ba.click();
+      expect(instBool.getSelectedItemIds()).toEqual(["a"]);
+      instBool.destroy();
+
+      // 1. Instance selection wins over instance booleans and app defaults
+      expect(resolveListSelectionMode({ selection: "single", trackSelection: false, multiSelect: true })).toBe("single");
+      expect(resolveListSelectionMode({ selection: "none", trackSelection: true, multiSelect: true })).toBe("none");
+    } finally {
+      clearGlobalDefaults();
+    }
+  });
+
+  test("<m-list> without selection attribute follows setComponentDefaults('list', { selection: 'action' }) and explicit attribute overrides it", () => {
+    const restoreCE = installGlobals({ customElements: dom.window.customElements });
+    try {
+      defineList();
+      setComponentDefaults("list", { selection: "action" });
+
+      const host = document.createElement("m-list") as ListElement;
+      const itemA = document.createElement("m-list-item");
+      itemA.setAttribute("value", "a");
+      itemA.textContent = "Alpha";
+      const itemB = document.createElement("m-list-item");
+      itemB.setAttribute("value", "b");
+      itemB.textContent = "Beta";
+      host.append(itemA, itemB);
+      document.body.append(host);
+
+      const buttons = Array.from(host.shadowRoot!.querySelectorAll<HTMLButtonElement>(".mtrl-list__action"));
+      expect(buttons.length).toBe(2);
+      expect(buttons[0].hasAttribute("aria-pressed")).toBe(false);
+      expect(buttons[0].tabIndex).toBe(0);
+      expect(buttons[1].tabIndex).toBe(-1);
+
+      const activates: string[] = [];
+      let changes = 0;
+      host.addEventListener("activate", (e) => activates.push((e as CustomEvent<{ value: string }>).detail.value));
+      host.addEventListener("change", () => { changes++; });
+      buttons[0].click();
+      expect(activates).toEqual(["a"]);
+      expect(changes).toBe(0);
+      expect(host.value).toBeNull();
+      expect(host.values).toEqual([]);
+      host.remove();
+
+      // Explicit attribute overrides the app default
+      const explicit = document.createElement("m-list") as ListElement;
+      explicit.setAttribute("selection", "single");
+      const itemC = document.createElement("m-list-item");
+      itemC.setAttribute("value", "c");
+      itemC.textContent = "Gamma";
+      explicit.append(itemC);
+      document.body.append(explicit);
+      const btnC = explicit.shadowRoot!.querySelector<HTMLButtonElement>(".mtrl-list__action")!;
+      expect(btnC.getAttribute("aria-pressed")).toBe("false");
+      btnC.click();
+      expect(explicit.value).toBe("c");
+      explicit.remove();
+    } finally {
+      clearGlobalDefaults();
+      restoreCE();
+    }
+  });
+
+  test("without selection, explicit multiSelect: false does not override app default trackSelection: false", () => {
+    const items = [{ id: "a", headline: "A" }, { id: "b", headline: "B" }];
+    try {
+      setComponentDefaults("list", { trackSelection: false });
+      expect(resolveListSelectionMode({ multiSelect: false })).toBe("none");
+      expect(resolveListSelectionMode({ multiSelect: true })).toBe("none");
+      const list = createList({ multiSelect: false, items });
+      expect(list.element.querySelectorAll(".mtrl-list__action").length).toBe(0);
+      list.destroy();
+    } finally {
+      clearGlobalDefaults();
+    }
+  });
+
+  test("renderItem reusing the same element across refreshes keeps exactly one list-owned action button", () => {
+    const reused = new Map<string, HTMLElement>();
+    const selectedIds: string[] = [];
+    const list = createList({
+      selection: "action",
+      items: [{ id: "one", headline: "One" }, { id: "two", headline: "Two" }],
+      renderItem(item) {
+        const key = String(item.id);
+        let el = reused.get(key);
+        if (!el) {
+          el = document.createElement("div");
+          const label = document.createElement("span");
+          label.textContent = item.headline ?? "";
+          el.append(label);
+          reused.set(key, el);
+        }
+        return el;
+      },
+    });
+    list.on("select", (e) => selectedIds.push(e.value));
+    document.body.append(list.element);
+
+    list.refresh();
+    list.refresh();
+
+    for (const rowEl of Array.from(list.element.querySelectorAll<HTMLElement>(".mtrl-list__item"))) {
+      const buttons = rowEl.querySelectorAll<HTMLButtonElement>(".mtrl-list__action");
+      expect(buttons.length).toBe(1);
+    }
+    list.element.querySelector<HTMLButtonElement>('[data-id="one"] .mtrl-list__action')!.click();
+    expect(selectedIds).toEqual(["one"]);
+    list.destroy();
+  });
+
+  test("renderItem returning a button uses it as the row action with type='button' and adds no second button", () => {
+    const selectedIds: string[] = [];
+    const list = createList({
+      selection: "action",
+      items: [{ id: "edit", headline: "Edit" }],
+      renderItem(item) {
+        const btn = document.createElement("button");
+        btn.textContent = item.headline ?? "";
+        return btn;
+      },
+    });
+    list.on("select", (e) => selectedIds.push(e.value));
+    document.body.append(list.element);
+
+    const rowEl = list.element.querySelector<HTMLElement>('[data-id="edit"]')!;
+    const buttons = rowEl.querySelectorAll<HTMLButtonElement>("button");
+    expect(buttons.length).toBe(1);
+    expect(buttons[0].classList.contains("mtrl-list__action")).toBe(true);
+    expect(buttons[0].getAttribute("type")).toBe("button");
+    buttons[0].click();
+    expect(selectedIds).toEqual(["edit"]);
+    list.destroy();
+  });
+
+  test("whitespace-only headline falls back to item value instead of naming the action with spaces", () => {
+    const list = createList({
+      selection: "action",
+      items: [{ id: "fallback-id", headline: "   " }],
+    });
+    document.body.append(list.element);
+    const btn = list.element.querySelector<HTMLButtonElement>('[data-id="fallback-id"] .mtrl-list__action')!;
+    expect(btn.hasAttribute("aria-labelledby")).toBe(false);
+    expect(btn.getAttribute("aria-label")).toBe("fallback-id");
+    list.destroy();
+  });
+});
+
+describe("renderItem rows keep ownership of what the list writes", () => {
+  type Surface = "factory" | "element";
+  type Spec = { id: string; headline?: string; supportingText?: string; disabled?: boolean };
+  const withCustomList = async (
+    surface: Surface,
+    specs: Spec[],
+    renderItem: NonNullable<ListConfig<ListItem>["renderItem"]>,
+    run: (view: { root: ParentNode; items: ListItem[]; refresh: () => Promise<unknown> }) => Promise<void>,
+    container?: HTMLElement,
+  ) => {
+    const restoreCE = installGlobals({ customElements: dom.window.customElements });
+    try {
+      const parent = container ?? document.body;
+      if (surface === "factory") {
+        const items: ListItem[] = specs.map((spec) => ({ ...spec }));
+        const list = createList({ selection: "action", items, renderItem });
+        lists.push(list);
+        parent.append(list.element);
+        if (!parent.isConnected) document.body.append(parent);
+        await run({ root: list.element, items, refresh: () => list.refresh() });
+      } else {
+        defineList();
+        setComponentDefaults("list", { renderItem });
+        const host = document.createElement("m-list") as ListElement;
+        host.setAttribute("selection", "action");
+        for (const spec of specs) {
+          const child = document.createElement("m-list-item");
+          child.setAttribute("value", spec.id);
+          if (spec.disabled) child.setAttribute("disabled", "");
+          child.textContent = spec.headline ?? "";
+          host.append(child);
+        }
+        parent.append(host);
+        if (!parent.isConnected) document.body.append(parent);
+        const component = host.component!;
+        const items = component.getAllItems();
+        await run({ root: host.shadowRoot!, items, refresh: () => component.refresh() });
+        host.remove();
+      }
+      if (container) container.remove();
+    } finally {
+      clearGlobalDefaults();
+      restoreCE();
+    }
+  };
+  const actionIn = (root: ParentNode, id: string) =>
+    root.querySelector<HTMLButtonElement>(`[data-id="${id}"] .mtrl-list__action`);
+
+  const buttonTypeScenario = async (surface: Surface) => {
+    const buttons = new Map<string, HTMLButtonElement>();
+    const renderItem: NonNullable<ListConfig<ListItem>["renderItem"]> = (item) => {
+      let button = buttons.get(String(item.id));
+      if (!button) {
+        button = document.createElement("button");
+        button.textContent = String(item.headline ?? "");
+        button.setAttribute("type", String(item.id));
+        buttons.set(String(item.id), button);
+      }
+      return button;
+    };
+    const form = document.createElement("form");
+    const input = document.createElement("input");
+    input.setAttribute("value", "original");
+    input.value = "edited";
+    form.append(input);
+    let submits = 0;
+    let resets = 0;
+    form.addEventListener("submit", (event) => { submits++; event.preventDefault(); });
+    form.addEventListener("reset", (event) => { resets++; event.preventDefault(); });
+    await withCustomList(surface, [
+      { id: "submit", headline: "Send" },
+      { id: "reset", headline: "Clear" },
+      { id: "plain", headline: "Plain" },
+    ], (item, index) => {
+      const rendered = renderItem(item, index);
+      if (String(item.id) === "plain") rendered.setAttribute("type", "");
+      return rendered;
+    }, async ({ root }) => {
+      for (const id of ["submit", "reset", "plain"]) {
+        const button = actionIn(root, id)!;
+        expect(button.type, `${surface} ${id} button type`).toBe("button");
+        button.click();
+      }
+      expect(submits, `${surface} submits`).toBe(0);
+      expect(resets, `${surface} resets`).toBe(0);
+      expect(input.value, `${surface} input unchanged`).toBe("edited");
+    }, form);
+  };
+
+  const fallbackLabelScenario = async (surface: Surface) => {
+    const button = document.createElement("button");
+    const renderItem: NonNullable<ListConfig<ListItem>["renderItem"]> = () => button;
+    await withCustomList(surface, [{ id: "pay", headline: "Pay invoice" }], renderItem, async ({ root, items, refresh }) => {
+      const action = actionIn(root, "pay")!;
+      expect(action).toBe(button);
+      expect(action.getAttribute("aria-label")).toBe("Pay invoice");
+      items[0]!.headline = "Cancel payment";
+      await refresh();
+      expect(action.getAttribute("aria-label")).toBe("Cancel payment");
+      button.textContent = "Pay now";
+      await refresh();
+      expect(action.hasAttribute("aria-label")).toBe(false);
+      button.textContent = "";
+      await refresh();
+      expect(action.getAttribute("aria-label")).toBe("Cancel payment");
+      button.setAttribute("aria-label", "Caller label");
+      items[0]!.headline = "Pay invoice";
+      await refresh();
+      expect(action.getAttribute("aria-label")).toBe("Caller label");
+      button.textContent = "Real text";
+      await refresh();
+      expect(action.getAttribute("aria-label")).toBe("Caller label");
+    });
+  };
+
+  const disabledScenario = async (surface: Surface) => {
+    const rows = new Map<string, HTMLElement>();
+    for (const id of ["own", "caller", "static"]) {
+      const rowElement = document.createElement("div");
+      rowElement.textContent = id;
+      rows.set(id, rowElement);
+    }
+    rows.get("caller")!.setAttribute("aria-disabled", "false");
+    rows.get("static")!.setAttribute("aria-disabled", "true");
+    const renderItem: NonNullable<ListConfig<ListItem>["renderItem"]> = (item) => rows.get(String(item.id))!;
+    await withCustomList(surface, [
+      { id: "own", headline: "Own", disabled: true },
+      { id: "caller", headline: "Caller", disabled: true },
+      { id: "static", headline: "Static" },
+    ], renderItem, async ({ items, refresh }) => {
+      expect(rows.get("own")!.getAttribute("aria-disabled")).toBe("true");
+      expect(rows.get("caller")!.getAttribute("aria-disabled")).toBe("true");
+      expect(rows.get("static")!.getAttribute("aria-disabled")).toBe("true");
+      items[0]!.disabled = false;
+      items[1]!.disabled = false;
+      await refresh();
+      expect(rows.get("own")!.hasAttribute("aria-disabled")).toBe(false);
+      expect(rows.get("caller")!.getAttribute("aria-disabled")).toBe("false");
+      expect(rows.get("static")!.getAttribute("aria-disabled")).toBe("true");
+    });
+  };
+
+  const refsScenario = async (surface: Surface) => {
+    const button = document.createElement("button");
+    button.setAttribute("aria-describedby", "app-note");
+    button.setAttribute("aria-labelledby", "app-title");
+    const renderItem: NonNullable<ListConfig<ListItem>["renderItem"]> = () => button;
+    await withCustomList(surface, [{ id: "row", headline: "Row", supportingText: "Detail" }], renderItem, async ({ root, refresh }) => {
+      const note = document.createElement("span");
+      note.className = "mtrl-list__supporting";
+      note.id = "row-note";
+      note.textContent = "Detail";
+      const headline = document.createElement("span");
+      headline.className = "mtrl-list__headline";
+      headline.id = "row-headline";
+      headline.textContent = "Row";
+      button.replaceChildren(headline, note);
+      await refresh();
+      const action = actionIn(root, "row")!;
+      expect(action.getAttribute("aria-describedby")).toBe("app-note row-note");
+      expect(action.getAttribute("aria-labelledby")).toBe("app-title row-headline");
+      button.replaceChildren();
+      await refresh();
+      expect(action.getAttribute("aria-describedby")).toBe("app-note");
+      expect(action.getAttribute("aria-labelledby")).toBe("app-title");
+    });
+  };
+
+  test("factory: a caller's button always becomes type=button and cannot submit or reset a form", async () => {
+    await buttonTypeScenario("factory");
+  });
+
+  test("factory: the list renews and removes its own fallback label and leaves a caller label alone", async () => {
+    await fallbackLabelScenario("factory");
+  });
+
+  test("factory: the list clears only the aria-disabled it set on a kept row", async () => {
+    await disabledScenario("factory");
+  });
+
+  test("factory: the list takes back only its own aria-describedby and aria-labelledby tokens", async () => {
+    await refsScenario("factory");
+  });
+
+  const threeButtons = () => {
+    const buttons = new Map<string, HTMLButtonElement>();
+    for (const id of ["a", "b", "c"]) {
+      const button = document.createElement("button");
+      button.textContent = id.toUpperCase();
+      buttons.set(id, button);
+    }
+    return buttons;
+  };
+  const mountThree = (buttons: Map<string, HTMLButtonElement>) =>
+    mount([{ id: "a", headline: "A" }, { id: "b", headline: "B" }, { id: "c", headline: "C" }], {
+      selection: "action",
+      renderItem: (item) => buttons.get(String(item.id))!,
+    });
+
+  test("factory: a disabled caller button gives the action tab stop to the next usable row", async () => {
+    const buttons = threeButtons();
+    buttons.get("a")!.disabled = true;
+    const list = mountThree(buttons);
+    const a = actionIn(list.element, "a")!;
+    const b = actionIn(list.element, "b")!;
+    expect(a.tabIndex).toBe(-1);
+    expect(b.tabIndex).toBe(0);
+    expect(actionIn(list.element, "c")!.tabIndex).toBe(-1);
+    a.dispatchEvent(new Event("focusin", { bubbles: true }));
+    expect(a.tabIndex).toBe(-1);
+    expect(b.tabIndex).toBe(0);
+  });
+
+  test("factory: arrow keys, Home and End skip rows whose caller button is disabled", async () => {
+    const buttons = threeButtons();
+    const list = mountThree(buttons);
+    const a = actionIn(list.element, "a")!;
+    const b = actionIn(list.element, "b")!;
+    const c = actionIn(list.element, "c")!;
+    buttons.get("c")!.disabled = true;
+    await list.refresh();
+    a.focus();
+    a.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(b);
+    b.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(a);
+    buttons.get("a")!.disabled = true;
+    buttons.get("b")!.disabled = true;
+    buttons.get("c")!.disabled = false;
+    await list.refresh();
+    buttons.get("a")!.disabled = false;
+    buttons.get("b")!.disabled = true;
+    await list.refresh();
+    a.focus();
+    a.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(c);
+    c.focus();
+    c.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(a);
+  });
+
+  test("factory: clicking the row wrapper does not activate a row whose caller button is disabled", async () => {
+    const buttons = threeButtons();
+    buttons.get("a")!.disabled = true;
+    const list = mountThree(buttons);
+    const selected: string[] = [];
+    list.on("select", (event) => selected.push(String(event.value)));
+    list.element.querySelector<HTMLElement>('[data-id="a"]')!.click();
+    expect(selected).toEqual([]);
+  });
+
+  test("factory: a caller-disabled action button keeps its disabled state across refresh", async () => {
+    const button = document.createElement("button");
+    button.textContent = "Run";
+    button.disabled = true;
+    const renderItem: NonNullable<ListConfig<ListItem>["renderItem"]> = () => button;
+    const list = mount([{ id: "run", headline: "Run" }], { selection: "action", renderItem });
+    expect(button.disabled).toBe(true);
+    list.getAllItems()[0]!.disabled = true;
+    await list.refresh();
+    expect(button.disabled).toBe(true);
+    list.getAllItems()[0]!.disabled = false;
+    await list.refresh();
+    expect(button.disabled).toBe(true);
   });
 });

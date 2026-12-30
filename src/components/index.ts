@@ -190,6 +190,7 @@ export type { IconButtonVariant } from "./icon-button/constants";
 // List
 export type {
   ListConfig,
+  ListSelectionMode,
   ListVariant,
   ListItem,
   ListSlot,
