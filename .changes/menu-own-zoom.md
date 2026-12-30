@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Menu**: A menu with its own CSS `zoom` now converts its position, matched width, edge inset, and capped height using the menu's own effective zoom. (#2307)
+**Menu**: A menu with its own `zoom` converts position, width and height with it; in a positioned host, the 16 px right inset now uses the window. (#2307)
