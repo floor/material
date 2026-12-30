@@ -438,7 +438,7 @@ const STATE_END = "\x1f";
 const decodeState = (state: string, tag: string): string | null => {
   const expected = STATE_PREFIX + tag + STATE_END;
   if (state.startsWith(expected)) return state.slice(expected.length);
-  return state[0] === "\x1e" ? null : state;
+  return state.startsWith(STATE_PREFIX) ? null : state;
 };
 const noEntries: ReadonlyArray<readonly [string, unknown]> = [];
 const noCleanup: ReadonlyArray<() => void> = [];

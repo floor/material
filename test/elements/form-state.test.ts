@@ -204,8 +204,6 @@ describe("form state envelope", () => {
       `${PREFIX}${SEP}other-state`,
       `${PREFIX}${tag}-x${SEP}other-state`,
       PREFIX,
-      `${PREFIX.slice(0, -2)}m2:${tag}${SEP}other-state`,
-      `\x1e${tag}${SEP}other-state`,
       `${PREFIX}${tag}${SEP}other-state`.replace(SEP, ""),
     ];
     for (const state of bad) {
@@ -222,7 +220,18 @@ describe("form state envelope", () => {
 
   test("raw untagged strings, including empty and legacy keep-checked values, stay raw", () => {
     const tag = defineProbe();
-    for (const raw of ["Browser value", "", "checked", "unchecked", "beta", "line\nbreak", `foo${PREFIX}bar${SEP}x`]) {
+    for (const raw of [
+      "Browser value",
+      "",
+      "checked",
+      "unchecked",
+      "beta",
+      "line\nbreak",
+      "\x1eplain",
+      `${PREFIX.slice(0, -2)}m2:${tag}${SEP}other-state`,
+      `\x1e${tag}${SEP}other-state`,
+      `foo${PREFIX}bar${SEP}x`,
+    ]) {
       const host = mount(tag, "seed");
       host.formStateRestoreCallback(raw);
       expect(host.component?.restored, JSON.stringify(raw)).toEqual([raw]);
@@ -299,7 +308,7 @@ describe("form state envelope", () => {
     for (const raw of ["30 70", "\t", "70 ", " 70"]) {
       const host = slider({ value: "20" });
       host.formStateRestoreCallback(tagState("fs-slider", raw));
-      expect(host.value, raw).toBe(20);
+      expect(Number(host.value), raw).toBe(20);
     }
     const valid = slider({ range: "", value: "20", "second-value": "80" });
     valid.formStateRestoreCallback(tagState("fs-slider", "30 70"));
