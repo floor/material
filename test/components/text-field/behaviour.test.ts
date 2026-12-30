@@ -25,6 +25,7 @@ g.cancelAnimationFrame = () => {};
 g.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} };
 
 import createTextField from "../../../src/components/text-field";
+import { TEXT_FIELD_EVENTS } from "../../../src/components/text-field/constants";
 import { withSupportingText } from "../../../src/components/text-field/features/supporting-text";
 import { createBase, withElement } from "../../../src/core/compose/component";
 import { withLifecycle } from "../../../src/core/compose/features/lifecycle";
@@ -234,4 +235,8 @@ describe("text field density reaches the input", () => {
     expect(field.element.getAttribute("data-density")).toBe("compact");
     expect(field.input.getAttribute("data-density")).toBe("compact");
   });
+});
+
+test("the leading action has a public event constant", () => {
+  expect(TEXT_FIELD_EVENTS).toHaveProperty("LEADING", "leading");
 });

@@ -62,6 +62,8 @@ const TEXT_FIELD_EVENTS = {
   FOCUS: "focus",
   /** Fired when text field loses focus */
   BLUR: "blur",
+  /** Fired when the leading icon button is activated (`leadingIconLabel`) */
+  LEADING: "leading",
   /** Fired when the trailing icon button is activated (`trailingIconLabel`) */
   TRAILING: "trailing",
   /** Legacy name, not emitted; listen for keydown on the input and check key === "Enter" */
