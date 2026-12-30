@@ -30,6 +30,17 @@ test("m-select server field stays one line when text-field defaults set multilin
   expect(input!.getAttribute("aria-autocomplete")).toBeNull();
 });
 
+test("m-select server field stays one line when text-field defaults use the legacy multiline spelling", () => {
+  (setComponentDefaults as (name: string, config: Record<string, unknown>) => void)("text-field", { multiline: true });
+  const root = render();
+  const input = root.querySelector("input");
+  expect(input).not.toBeNull();
+  expect(input!.getAttribute("type")).toBe("text");
+  expect(root.querySelector("textarea")).toBeNull();
+  expect(root.querySelector(".mtrl-text-field--multiline")).toBeNull();
+  expect(input!.getAttribute("aria-autocomplete")).toBeNull();
+});
+
 test("m-select server field has no suggestions when text-field defaults set suggestions", () => {
   setComponentDefaults("text-field", {
     suggestions: [{ text: "Apple" }],

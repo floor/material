@@ -47,6 +47,7 @@ afterEach(() => {
 });
 
 const options = [{ id: "apple", text: "Apple" }];
+const setTextFieldDefaults = setComponentDefaults as (name: string, config: Record<string, unknown>) => void;
 
 const expectOneLine = (element: HTMLElement, input: Element) => {
   expect(input.localName).toBe("input");
@@ -61,6 +62,14 @@ const expectOneLine = (element: HTMLElement, input: Element) => {
 describe("select field ignores text-field defaults", () => {
   test("factory keeps one line when text-field defaults set multiline and rows", () => {
     setComponentDefaults("text-field", { type: "multiline", rows: 3 });
+    const select = createSelect({ label: "Fruit", options });
+    expectOneLine(select.element, select.textField.input);
+    expect(select.textField.input.getAttribute("aria-autocomplete")).toBeNull();
+    select.destroy();
+  });
+
+  test("factory keeps one line when text-field defaults use the legacy multiline spelling", () => {
+    setTextFieldDefaults("text-field", { multiline: true });
     const select = createSelect({ label: "Fruit", options });
     expectOneLine(select.element, select.textField.input);
     expect(select.textField.input.getAttribute("aria-autocomplete")).toBeNull();
@@ -91,6 +100,23 @@ describe("select field ignores text-field defaults", () => {
 
   test("m-select keeps one line when text-field defaults set multiline and rows", () => {
     setComponentDefaults("text-field", { type: "multiline", rows: 3 });
+    const host = dom.window.document.createElement("m-select") as SelectElement;
+    host.setAttribute("label", "Fruit");
+    const option = dom.window.document.createElement("m-select-option");
+    option.setAttribute("value", "apple");
+    option.textContent = "Apple";
+    host.append(option);
+    dom.window.document.body.append(host);
+    const root = host.shadowRoot!;
+    const input = root.querySelector(".mtrl-text-field__input")!;
+    const field = input.closest(".mtrl-text-field") as HTMLElement;
+    expectOneLine(field, input);
+    expect(input.getAttribute("aria-autocomplete")).toBeNull();
+    host.remove();
+  });
+
+  test("m-select keeps one line when text-field defaults use the legacy multiline spelling", () => {
+    setTextFieldDefaults("text-field", { multiline: true });
     const host = dom.window.document.createElement("m-select") as SelectElement;
     host.setAttribute("label", "Fruit");
     const option = dom.window.document.createElement("m-select-option");
