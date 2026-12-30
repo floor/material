@@ -41,12 +41,15 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
         elements.push(element); return;
       }
       const id = itemId(item, index);
+      const actionOnly = config.selection === "action";
       const existing = config.renderItem ? undefined : previous.get(id);
       let element: HTMLElement;
+      let ownButton: HTMLButtonElement | undefined;
       if (config.renderItem) {
         const content = config.renderItem(item, index);
         if (content.matches("button, input, select, textarea, a")) {
           element = document.createElement("div"); element.append(content);
+          if (actionOnly && content.tagName === "BUTTON") ownButton = content as HTMLButtonElement;
         } else element = content;
       } else element = renderAnatomy(item, getClass, existing?.element);
       element.classList.add(getClass("list__item"));
@@ -56,24 +59,40 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
       if (item.disabled) element.setAttribute("aria-disabled", "true");
       else if (existing) element.removeAttribute("aria-disabled");
       let action: HTMLButtonElement | undefined;
-      const actionOnly = config.selection === "action";
       if (config.trackSelection || actionOnly) {
-        action = existing?.action ?? document.createElement("button"); action.type = "button";
-        action.className = getClass("list__action"); action.disabled = !!item.disabled;
-        if (!actionOnly && !existing?.action) action.setAttribute("aria-pressed", "false");
+        const actionClass = getClass("list__action");
+        const existingActions = existing?.action
+          ? [existing.action]
+          : Array.from(element.children).filter(
+            (child): child is HTMLButtonElement => child.tagName === "BUTTON" && child.classList.contains(actionClass),
+          );
+        const reusedAction = ownButton ?? existingActions[0];
+        if (!ownButton) for (const extra of existingActions.slice(1)) extra.remove();
+        action = reusedAction ?? document.createElement("button");
+        if (ownButton) {
+          if (!ownButton.hasAttribute("type")) ownButton.type = "button";
+          action.classList.add(actionClass);
+        } else {
+          action.type = "button";
+          action.className = actionClass;
+        }
+        action.disabled = !!item.disabled;
+        if (actionOnly) action.removeAttribute("aria-pressed");
+        else if (!reusedAction) action.setAttribute("aria-pressed", "false");
         const headline = element.querySelector<HTMLElement>(`.${getClass("list__headline")}`);
         const supporting = element.querySelector<HTMLElement>(`.${getClass("list__supporting")}`);
-        if (headline?.id && headline.textContent) {
+        if (headline?.id && headline.textContent?.trim()) {
           action.setAttribute("aria-labelledby", headline.id);
           action.removeAttribute("aria-label");
-        } else {
+        } else if (!ownButton || (!ownButton.textContent?.trim() && !ownButton.getAttribute("aria-label") && !ownButton.getAttribute("aria-labelledby"))) {
           action.removeAttribute("aria-labelledby");
-          action.setAttribute("aria-label", itemLabel(item) || element.textContent || "Select item");
+          const fallbackName = itemLabel(item)?.trim() || element.textContent?.trim() || (item.id !== undefined ? String(item.id).trim() : "") || "Select item";
+          action.setAttribute("aria-label", fallbackName);
         }
         if (supporting?.id) addIdRef(action, "aria-describedby", supporting.id);
         else action.removeAttribute("aria-describedby");
         element.classList.add(getClass("list__item--interactive"));
-        if (!existing?.action) element.prepend(action);
+        if (!reusedAction) element.prepend(action);
       }
       nextRows.push({ item, id, index, element, action });
       elements.push(element);

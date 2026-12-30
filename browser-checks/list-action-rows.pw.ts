@@ -273,7 +273,7 @@ async function inspectMarkup(page: Page) {
         const btn = buttons[0] ?? null;
         const labelledBy = btn?.getAttribute("aria-labelledby");
         const name = labelledBy
-          ? labelledBy.split(/\s+/).map((ref) => root.getElementById(ref)?.textContent ?? "").join(" ").trim()
+          ? labelledBy.split(/\s+/).map((ref) => root.querySelector(`#${CSS.escape(ref)}`)?.textContent ?? "").join(" ").trim()
           : (btn?.getAttribute("aria-label") ?? btn?.textContent ?? "").trim();
         const icons = [...row.querySelectorAll(".mtrl-list__leading--icon, .mtrl-list__trailing--icon")];
         return {

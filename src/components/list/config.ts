@@ -51,10 +51,15 @@ export const resolveListSelectionMode = (
 ): ListSelectionMode => {
   if (isSelectionMode(config.selection)) return config.selection;
   if (config.trackSelection !== undefined || config.multiSelect !== undefined) {
-    if (config.trackSelection === false) return "none";
-    if (config.multiSelect === true) return "multiple";
-    if (config.multiSelect === false) return "single";
-    return defaults.multiSelect ? "multiple" : "single";
+    if (isSelectionMode(defaults.selection)) {
+      if (config.trackSelection === false) return "none";
+      if (config.multiSelect === true) return "multiple";
+      if (config.multiSelect === false) return "single";
+      return defaults.multiSelect ? "multiple" : "single";
+    }
+    const effectiveTrack = config.trackSelection ?? defaults.trackSelection ?? true;
+    const effectiveMulti = config.multiSelect ?? defaults.multiSelect ?? false;
+    return effectiveTrack === false ? "none" : effectiveMulti ? "multiple" : "single";
   }
   if (isSelectionMode(defaults.selection)) return defaults.selection;
   if (defaults.trackSelection === false) return "none";
