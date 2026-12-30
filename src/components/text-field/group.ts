@@ -11,6 +11,8 @@ const fieldElement = (item: TextFieldGroupField): HTMLElement =>
   item instanceof HTMLElement ? item : item.element;
 
 const COMPONENT = "text-field-group";
+const ROW_TOP_ATTRIBUTE = "data-mtrl-rows-top";
+const ROW_END_ATTRIBUTE = "data-mtrl-rows-end";
 
 /**
  * Creates a connected group of text fields (M3 Expressive connected text fields).
@@ -40,6 +42,8 @@ export function createTextFieldGroup(config: TextFieldGroupConfig = {}): TextFie
 
   const fields = config.fields ? [...config.fields] : [];
   const rows = parseRows(config.rows, fields.length);
+  let rowObserver: MutationObserver | undefined;
+  const rowFields: HTMLElement[][] = [];
   if (rows) {
     // Two-axis layout (M3 card form): wrap fields into row containers.
     element.classList.add(`${baseClass}--rows`);
@@ -47,9 +51,47 @@ export function createTextFieldGroup(config: TextFieldGroupConfig = {}): TextFie
     for (const count of rows) {
       const row = document.createElement("div");
       row.className = `${baseClass}__row`;
-      for (let c = 0; c < count; c++) row.appendChild(fieldElement(fields[index++]!));
+      const rowElements: HTMLElement[] = [];
+      for (let c = 0; c < count; c++) {
+        const field = fieldElement(fields[index++]!);
+        rowElements.push(field);
+        row.appendChild(field);
+      }
+      rowFields.push(rowElements);
       element.appendChild(row);
     }
+    const errorClass = `${prefix}-text-field--error`;
+    const isClean = (field: HTMLElement): boolean =>
+      !field.classList.contains(errorClass) && !field.hasAttribute("error");
+    const overlaps = (r: number, c: number, otherRow: number): boolean => {
+      if (otherRow < 0 || otherRow >= rowFields.length) return false;
+      const count = rowFields[r]!.length;
+      const otherCount = rowFields[otherRow]!.length;
+      for (let j = 0; j < otherCount; j++) {
+        if (!isClean(rowFields[otherRow]![j]!)) continue;
+        if (c * otherCount < (j + 1) * count && j * count < (c + 1) * otherCount) return true;
+      }
+      return false;
+    };
+    const syncBlockJoins = (): void => {
+      for (let r = 0; r < rowFields.length; r++) {
+        for (let c = 0; c < rowFields[r]!.length; c++) {
+          const field = rowFields[r]![c]!;
+          const clean = isClean(field);
+          field.toggleAttribute(ROW_TOP_ATTRIBUTE, clean && overlaps(r, c, r - 1));
+          field.toggleAttribute(ROW_END_ATTRIBUTE, clean && overlaps(r, c, r + 1));
+        }
+      }
+    };
+    if (typeof MutationObserver === "function") {
+      rowObserver = new MutationObserver(syncBlockJoins);
+      for (const row of rowFields) {
+        for (const field of row) {
+          rowObserver.observe(field, { attributes: true, attributeFilter: ["class", "error"] });
+        }
+      }
+    }
+    syncBlockJoins();
   } else {
     for (const field of fields) {
       element.appendChild(fieldElement(field));
@@ -62,6 +104,13 @@ export function createTextFieldGroup(config: TextFieldGroupConfig = {}): TextFie
     rows,
     fields,
     destroy: () => {
+      rowObserver?.disconnect();
+      for (const row of rowFields) {
+        for (const field of row) {
+          field.removeAttribute(ROW_TOP_ATTRIBUTE);
+          field.removeAttribute(ROW_END_ATTRIBUTE);
+        }
+      }
       element.remove();
     },
   };

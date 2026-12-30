@@ -23,6 +23,8 @@ import type {
   TextFieldGroupOrientation,
 } from "../components/text-field/types";
 import { PREFIX } from "../core/config";
+import { RENDERED_HOST_ATTRIBUTE } from "./styles";
+import { shadowHost } from "../core/dom/shadow-host";
 import {
   defineElement,
   type DefineOptions,
@@ -37,6 +39,7 @@ const ERROR_CLASS = (): string => `${PREFIX}-text-field--error`;
 const FIELD_CLASS = (): string => `${PREFIX}-text-field`;
 const GROUP_CLASS = (): string => `${PREFIX}-text-field-group`;
 const ROWS_STYLE_ATTRIBUTE = "data-mtrl-rows";
+const rowsStyleNonces = new WeakMap<HTMLElement, string>();
 
 const cornerProp = (corner: Corner): string => `--${PREFIX}-text-field-corner-${corner}`;
 
@@ -73,21 +76,33 @@ const rowsStyleText = (fieldTag: string, rows: readonly number[], errors: readon
   const rules: string[] = [
     `${base}{display:grid;grid-template-columns:minmax(0, 1fr);row-gap:2px;align-items:start;align-content:start}`,
     `${base}>slot{display:contents}`,
-    `${base}>slot::slotted(${tag}[hidden], ${tag}[type="hidden" i]){display:none}`,
+    `${base}>slot::slotted(${tag}:is([hidden],[type="hidden" i])){display:none}`,
   ];
-  const hasClean = (row: number): boolean => {
-    let start = 0;
-    for (let r = 0; r < row; r++) start += rows[r]!;
-    for (let i = 0; i < rows[row]!; i++) if (!errors[start + i]) return true;
+  const rowStarts: number[] = [];
+  let start = 0;
+  for (const count of rows) {
+    rowStarts.push(start);
+    start += count;
+  }
+  const joins = (r: number, c: number, dr: -1 | 1): boolean => {
+    const other = r + dr;
+    if (other < 0 || other >= rows.length) return false;
+    const n = rows[r]!;
+    const m = rows[other]!;
+    const base = rowStarts[other]!;
+    for (let j = 0; j < m; j++) {
+      if (errors[base + j]) continue;
+      if (c * m < (j + 1) * n && j * n < (c + 1) * m) return true;
+    }
     return false;
   };
   let index = 0;
   for (let r = 0; r < rows.length; r++) {
     const count = rows[r]!;
-    const topClean = r > 0 && hasClean(r - 1);
-    const bottomClean = r < rows.length - 1 && hasClean(r + 1);
     for (let c = 0; c < count; c++, index++) {
       const error = errors[index]!;
+      const topClean = joins(r, c, -1);
+      const bottomClean = joins(r, c, 1);
       const props = [
         "box-sizing:border-box",
         "min-inline-size:0",
@@ -116,7 +131,6 @@ interface OwnedCorner {
 }
 
 const syncHandlers = new WeakMap<HTMLElement, () => void>();
-const rebindHandlers = new WeakMap<HTMLElement, () => void>();
 const nameObservers = new WeakMap<HTMLElement, MutationObserver[]>();
 
 const labelRoot = (host: HTMLElement): Document | ShadowRoot => host.getRootNode() as Document | ShadowRoot;
@@ -226,7 +240,7 @@ const textFieldGroupSpec = {
     rows: {
       type: "string",
       update: (_c, _v, host) => {
-        rebindHandlers.get(host)?.();
+        syncHandlers.get(host)?.();
       },
     },
     "aria-label": {
@@ -239,6 +253,14 @@ const textFieldGroupSpec = {
       update: (c, _v, host) => syncGroupName(host, c.element),
     },
   },
+  keep: {
+    capture(root) {
+      const host = shadowHost(root);
+      const nonce = root.querySelector(`style[${ROWS_STYLE_ATTRIBUTE}]`)?.getAttribute("nonce");
+      if (host && nonce) rowsStyleNonces.set(host as HTMLElement, nonce);
+      return null;
+    },
+  },
   setup: (host, c) => {
     const slot = document.createElement("slot");
     c.element.appendChild(slot);
@@ -246,6 +268,27 @@ const textFieldGroupSpec = {
     let disposed = false;
     let rowsStyle: HTMLStyleElement | null = null;
     const owned = new Map<HTMLElement, Map<Corner, OwnedCorner>>();
+    const adoptServerCorners = (): void => {
+      if (!host.hasAttribute(RENDERED_HOST_ATTRIBUTE)) return;
+      const fieldTag = fieldTagForHost(host);
+      if (analyzeRows(host, fieldTag)) return;
+      const inner = INNER_CORNER();
+      for (const child of directElementChildren(host)) {
+        if (child.localName.toLowerCase() !== fieldTag) continue;
+        for (const corner of ["ss", "se", "es", "ee"] as const) {
+          const prop = cornerProp(corner);
+          const current = child.style.getPropertyValue(prop).trim();
+          if (!current || current !== inner) continue;
+          let map = owned.get(child);
+          if (!map) {
+            map = new Map();
+            owned.set(child, map);
+          }
+          const priority = typeof child.style.getPropertyPriority === "function" ? child.style.getPropertyPriority(prop) : "";
+          map.set(corner, { prior: "", priority, last: inner });
+        }
+      }
+    };
 
     syncGroupName(host, c.element);
     if (host.hasAttribute("aria-labelledby") && !c.element.hasAttribute("aria-label") && typeof queueMicrotask === "function") {
@@ -330,6 +373,8 @@ const textFieldGroupSpec = {
       if (!rowsStyle) {
         rowsStyle = document.createElement("style");
         rowsStyle.setAttribute(ROWS_STYLE_ATTRIBUTE, "");
+        const nonce = rowsStyleNonces.get(host);
+        if (nonce) rowsStyle.setAttribute("nonce", nonce);
       }
       if (rowsStyle.textContent !== css) rowsStyle.textContent = css;
       if (!rowsStyle.parentNode) c.element.insertBefore(rowsStyle, slot);
@@ -401,6 +446,21 @@ const textFieldGroupSpec = {
       }
     };
 
+    const textObserver = typeof MutationObserver === "function" ? new MutationObserver(() => recompute()) : null;
+    let observedTextNodes: Text[] = [];
+    const syncTextObservation = (): void => {
+      if (!textObserver) return;
+      const nodes: Text[] = [];
+      for (const node of Array.from(host.childNodes)) {
+        if (node.nodeType === 3) nodes.push(node as Text);
+      }
+      const same = observedTextNodes.length === nodes.length && nodes.every((node, index) => node === observedTextNodes[index]);
+      if (same) return;
+      textObserver.disconnect();
+      observedTextNodes = nodes;
+      for (const node of nodes) textObserver.observe(node, { characterData: true });
+    };
+
     const shadowObserver = typeof MutationObserver === "function" ? new MutationObserver(() => recompute()) : null;
     let observedRoots: ShadowRoot[] = [];
     const syncShadowObservation = (children: readonly HTMLElement[]): void => {
@@ -426,32 +486,29 @@ const textFieldGroupSpec = {
       }
     };
 
-    const pendingUpgrades = new Set<Element>();
-    const awaitUpgrades = (children: readonly HTMLElement[]): void => {
+    let awaitedFieldTag: string | null = null;
+    const awaitFieldUpgrade = (children: readonly HTMLElement[], fieldTag: string): void => {
       if (typeof customElements === "undefined" || typeof customElements.whenDefined !== "function") return;
-      for (const child of children) {
-        if (child.shadowRoot || !child.localName.includes("-") || pendingUpgrades.has(child)) continue;
-        pendingUpgrades.add(child);
-        void customElements.whenDefined(child.localName).then(() => {
-          pendingUpgrades.delete(child);
-          if (disposed || child.parentNode !== host) return;
-          recompute();
-        }, () => {
-          pendingUpgrades.delete(child);
-        });
-      }
+      if (awaitedFieldTag === fieldTag) return;
+      if (!children.some((child) => child.localName.toLowerCase() === fieldTag && !child.shadowRoot)) return;
+      awaitedFieldTag = fieldTag;
+      void customElements.whenDefined(fieldTag).then(() => {
+        if (!disposed) recompute();
+      }, () => {});
     };
 
     function recompute(): void {
       if (disposed) return;
       const children = directElementChildren(host);
       syncChildObservation(children);
+      syncTextObservation();
       syncShadowObservation(children);
-      awaitUpgrades(children);
-      const analysis = analyzeRows(host, fieldTagForHost(host));
+      const fieldTag = fieldTagForHost(host);
+      awaitFieldUpgrade(children, fieldTag);
+      const analysis = analyzeRows(host, fieldTag);
       if (analysis) {
         releaseAllOwned();
-        showRowsStyle(rowsStyleText(fieldTagForHost(host), analysis.rows, analysis.errors));
+        showRowsStyle(rowsStyleText(fieldTag, analysis.rows, analysis.errors));
       } else {
         hideRowsStyle();
         syncOrdinary();
@@ -459,24 +516,24 @@ const textFieldGroupSpec = {
     }
 
     syncHandlers.set(host, recompute);
-    rebindHandlers.set(host, recompute);
     slot.addEventListener("slotchange", recompute);
     const hostObserver = typeof MutationObserver === "function" ? new MutationObserver(() => recompute()) : undefined;
     if (hostObserver) hostObserver.observe(host, { childList: true });
+    adoptServerCorners();
     recompute();
 
     return () => {
       disposed = true;
       syncHandlers.delete(host);
-      rebindHandlers.delete(host);
       disconnectNameObservers(host);
       slot.removeEventListener("slotchange", recompute);
       hostObserver?.disconnect();
       childObserver?.disconnect();
+      textObserver?.disconnect();
       shadowObserver?.disconnect();
       observedChildren = [];
+      observedTextNodes = [];
       observedRoots = [];
-      pendingUpgrades.clear();
       hideRowsStyle();
       releaseAllOwned();
     };
