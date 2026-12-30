@@ -28,6 +28,7 @@ const bundle = async (entry: string, target: "browser" | "bun"): Promise<string>
 type Win = Window & {
   hydrated?: boolean;
   api: {
+    activationModels: Array<string | null>;
     log: Array<{ id: string; detail: unknown }>;
     submits: number;
     model: { value: boolean };
@@ -212,6 +213,16 @@ test("vue adapter SSR and hydration", async ({ page }) => {
     await page.waitForFunction(() => document.getElementById("fruit")?.textContent === "c");
     assert.equal(await fruits.getByRole("button", { name: "Cherry", pressed: true }).count(), 1);
     check("list: a click on an item updates v-model");
+    const action = page.getByRole("button", { name: "Run action" });
+    await action.click();
+    assert.equal(await page.locator("#action-value").textContent(), "null");
+    assert.equal(await action.getAttribute("aria-pressed"), "false");
+    const direct = page.getByRole("button", { name: "Run direct action" });
+    await direct.click();
+    assert.equal(await page.locator("#direct-action-value").textContent(), "null");
+    assert.equal(await direct.getAttribute("aria-pressed"), "false");
+    assert.deepEqual(await page.evaluate(() => (window as unknown as Win).api.activationModels), ["action", "direct"]);
+    check("list: activate sees the new model and can clear it through Vue or the host");
     // ------------------------------------------------------------- select
     const pet = page.getByRole("combobox", { name: "Pet", exact: true });
     assert.equal(await pet.inputValue(), "Cat");
