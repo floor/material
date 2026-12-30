@@ -1,18 +1,18 @@
 {
-  "version": "3.23.15",
-  "date": "2026-12-27",
+  "version": "3.23.22",
+  "date": "2026-12-29",
   "entries": [
     {
       "type": "Fixed",
-      "component": "Scroll field",
-      "summary": "Honour `--mtrl-scroll-field-padding-inline` at every size (`small`, `medium`, `large`) for both the class and the element.",
-      "pr": 2333
+      "component": "Progress",
+      "summary": "An unknown initial `shape` normalizes to `flat`, and `setShape()` keeps the `mtrl-progress--wavy` class in sync.",
+      "pr": 2406
     },
     {
       "type": "Fixed",
-      "component": "Time picker",
-      "summary": "Commit inline choices before emitting `input` so listeners, getters, and form data already read the new time.",
-      "pr": 2336
+      "component": "Dialog",
+      "summary": "The browser check of the divider lines waits until the dialog is visible. The published package is unchanged.",
+      "pr": 2484
     }
   ]
 }

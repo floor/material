@@ -13,11 +13,23 @@ $standard-border-width: 1px;
 // Only used as a CSS fallback if --#{base.$prefix}-drawer-width is not set by JS
 $default-width: 360px;
 
-// The section height, fade and chevron share the menu's duration and easing.
-// The optional reveal scale adds a transform when a consumer sets it below 1.
+// Section motion: Material defines no drawer sub-menu, but it defines the
+// menu (https://m3.material.io/components/menus/guidelines and
+// https://m3.material.io/components/menus/specs, read 2026-12-27), so a
+// section takes the menu's motion — something tangible and coherent, not
+// invented. The rows scale from the header edge with a fade, as the menu
+// does (abstract/_mixins.scss reveal-motion, used by components/_menu.scss):
+// transform scaleY and opacity on duration-medium1 and easing-emphasized.
+// The panel's height rides the same duration and curve, as the menu's own
+// surface does; unlike the overlay menu, the drawer's section sits in the
+// list, so its height also moves the rows below it. Reduced motion still wins.
+//   --mtrl-drawer-section-motion-duration  (default duration-medium1, 250ms)
+//   --mtrl-drawer-section-motion-easing    (default easing-emphasized)
+//   --mtrl-drawer-section-reveal-scale     (default 0: the rows scale from the
+//     header like a menu; 1: a plain height reveal with the fade)
 $section-duration: var(--#{base.$prefix}-drawer-section-motion-duration, #{v.motion("duration-medium1")});
 $section-easing: var(--#{base.$prefix}-drawer-section-motion-easing, #{v.motion("easing-emphasized")});
-$section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 1);
+$section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
 
 // ==========================================================================
 // ROOT CONTAINER
@@ -660,8 +672,11 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 1);
         grid-template-rows: minmax(0, 0fr);
         visibility: hidden;
         overflow: hidden;
-        // A single track controls the exposed height and the space
-        // occupied by the section on the menu's easing curve.
+        // A single track controls the exposed height and the space occupied
+        // by the section on the menu's easing curve. This is the difference
+        // from the menu that must stay: a menu floats above the page, while
+        // the section lives in the list, so its height carries the rows
+        // below it on the same duration and curve.
         // The panel's visibility is the plumbing around the reveal, not part
         // of it: expanding flips it visible at once — a row has to be
         // focusable the instant its section opens — and collapsing delays
@@ -689,10 +704,18 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 1);
 
     &__group-items-inner {
         // Keep the content at its natural height and let the grid's overflow
-        // clip reveal it. A fractional track can stretch the child to a
-        // different height than the panel while it is growing or shrinking.
+        // clip reveal it: a fractional track can stretch the child to a
+        // different height than the panel while it is growing or shrinking,
+        // which left a gap between the panel and its rows (#2294).
         block-size: max-content;
         opacity: 0;
+        // The rows grow from the header the way a menu grows from its opener:
+        // scaleY from the top edge with a fade, the same transform, origin,
+        // opacity and timing as reveal-motion uses for the menu. The panel's
+        // height above rides the same duration and curve, so the painted rows
+        // and the panel height match on every frame and the rows below move
+        // in step with the scale. A consumer can set the reveal scale to 1
+        // for a plain height reveal with the fade.
         transform: scaleY($section-reveal-scale);
         transform-origin: top center;
         transition:

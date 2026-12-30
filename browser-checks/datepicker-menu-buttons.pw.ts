@@ -25,9 +25,10 @@ import type createDatePicker from "../src/components/datepicker";
 import type createDeferredDatePicker from "../src/components/datepicker/deferred";
 import { datepickerElement, type defineDatepicker } from "../src/elements/datepicker";
 import { renderElement } from "../src/ssr";
-import { engines, test } from "./fixtures";
+import { engines, expect, test, type Page } from "./fixtures";
 
 let ssrHtml: string;
+let ssrDockedCloseHtml: string;
 let css: string;
 let js: string;
 
@@ -49,6 +50,12 @@ test.beforeAll(async () => {
       undefined,
       { styles: "link", cssBase: "/dist/elements/css" },
     );
+  ssrDockedCloseHtml = renderElement(
+    "m-datepicker",
+    { id: "ssr-docked-close", variant: "docked", value: "2025-08-15", open: true, "close-on-select": true },
+    undefined,
+    { styles: "link", cssBase: "/dist/elements/css" },
+  );
   assert.equal(datepickerElement.spec.name, "datepicker");
   assert.ok(
     datepickerElement.spec.attributes &&
@@ -1338,3 +1345,230 @@ test("date picker menu buttons", async ({ page, browserName }) => {
 
   assert.deepEqual(failures, [], `Date picker menu buttons failures:\n${failures.join("\n")}`);
 });
+
+// A new page for each action keeps the custom element registry empty until
+// the browser has parsed the server's declarative shadow root.
+for (const action of ["Escape", "outside click", "day selection", "open attribute removal"]) {
+  test(`server-rendered docked calendar stays open through upgrade and closes on ${action}`, async ({ page }) => {
+    await page.setContent(`<!doctype html><html lang="en"><body><input id="outside" aria-label="Outside">${ssrDockedCloseHtml}</body></html>`);
+    const host = page.locator("m-datepicker");
+    const state = () => page.evaluate(() => {
+      const picker = document.querySelector("m-datepicker")!;
+      const root = picker.shadowRoot!;
+      return {
+        defined: picker.matches(":defined"),
+        api: picker.component?.isOpen() ?? null,
+        open: picker.hasAttribute("open"),
+        dialog: root.querySelector("dialog")!.open,
+        expanded: root.querySelector('[data-action="open"]')!.getAttribute("aria-expanded"),
+      };
+    });
+    const outside = page.locator("#outside");
+    await outside.focus();
+    expect(await state()).toEqual({ defined: false, api: null, open: true, dialog: true, expanded: "true" });
+    await expect(outside).toBeFocused();
+
+    await page.addScriptTag({ content: js });
+    await page.evaluate(() => { (window as unknown as MtrlWindow).mtrl.defineDatepicker(); });
+    expect(await state()).toEqual({ defined: true, api: true, open: true, dialog: true, expanded: "true" });
+    await expect(outside).toBeFocused();
+    const trigger = host.locator('[data-action="open"]');
+    if (action === "Escape") {
+      const day = host.locator('[data-date="2025-08-15"]');
+      await day.focus();
+      await expect(day).toBeFocused();
+      await page.keyboard.press("Escape");
+    } else if (action === "outside click") {
+      await host.locator('[data-date="2025-08-15"]').focus();
+      await outside.click();
+    } else if (action === "open attribute removal") {
+      await host.evaluate(element => element.removeAttribute("open"));
+    } else {
+      const day = host.locator('[data-date="2025-08-20"]');
+      await day.focus();
+      await day.click();
+    }
+
+    expect(await state()).toEqual({ defined: true, api: false, open: false, dialog: false, expanded: "false" });
+    await expect(host).toHaveJSProperty("value", action === "day selection" ? "2025-08-20" : "2025-08-15");
+    await expect(action === "Escape" || action === "day selection" ? trigger : outside).toBeFocused();
+    if (action === "Escape") {
+      await trigger.press("Enter");
+      await expect(host.locator('[data-date="2025-08-15"]')).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(trigger).toBeFocused();
+    }
+  });
+}
+
+test("Tab behaves the same when a docked calendar is opened by markup or a user", async ({ page }) => {
+  await page.setContent(`<!doctype html><html lang="en"><body><input id="outside" aria-label="Outside">${ssrDockedCloseHtml}</body></html>`);
+  const outside = page.locator("#outside");
+  await outside.focus();
+  await page.addScriptTag({ content: js });
+  await page.evaluate(() => { (window as unknown as MtrlWindow).mtrl.defineDatepicker(); });
+
+  const host = page.locator("m-datepicker");
+  const trigger = host.locator('[data-action="open"]');
+  const tabFromTrigger = async () => {
+    await trigger.focus();
+    await page.keyboard.press("Tab");
+    return host.evaluate(element => {
+      const root = element.shadowRoot!;
+      const active = root.activeElement ?? document.activeElement;
+      return {
+        open: element.hasAttribute("open"),
+        focus: active?.getAttribute("data-action") ?? active?.getAttribute("data-date") ?? active?.id ?? active?.tagName,
+      };
+    });
+  };
+  const initial = await tabFromTrigger();
+  await outside.focus();
+  await host.evaluate(element => element.removeAttribute("open"));
+  await expect(outside).toBeFocused();
+
+  await trigger.press("Enter");
+  await expect(host.locator('[data-date="2025-08-15"]')).toBeFocused();
+  expect(await tabFromTrigger()).toEqual(initial);
+});
+
+type DockedWindow = MtrlWindow & { log: string[] };
+
+for (const entry of ["default", "deferred"] as const) {
+  test.describe(`docked date input (${entry})`, () => {
+    const mount = async (page: Page, selectionMode: "single" | "range" = "single") => {
+      await page.setContent(`<!doctype html><html lang="en" data-theme="baseline"><style>${css}</style><body><main></main><button id="outside">Outside</button></body></html>`);
+      await page.addScriptTag({ content: js });
+      await page.evaluate(({ kind, mode }) => {
+        const w = window as unknown as DockedWindow;
+        const create = kind === "default" ? w.mtrl.createDatePicker : w.mtrl.createDeferredDatePicker;
+        const picker = create({ variant: "docked", selectionMode: mode, locale: "en-US", animate: false, closeOnSelect: true });
+        document.querySelector("main")!.append(picker.element);
+        w.picker = picker;
+        w.log = [];
+        picker.on("open", () => w.log.push("open"));
+        picker.on("close", () => w.log.push("close"));
+        picker.on("change", v => w.log.push(`change:${v.iso}`));
+        picker.input.focus();
+      }, { kind: entry, mode: selectionMode });
+    };
+
+    test("ArrowDown commits once with or without Enter and focuses the selected day", async ({ page }) => {
+      await mount(page);
+      for (const day of ["15", "16"]) {
+        await page.evaluate(() => {
+          const w = window as unknown as DockedWindow;
+          w.log.length = 0;
+          w.picker.input.select();
+        });
+        await page.keyboard.type(`03/${day}/2026`);
+        if (day === "15") await page.keyboard.press("Enter");
+        await page.keyboard.press("ArrowDown");
+        await expect(page.locator(`dialog[open] [data-date="2026-03-${day}"]`)).toBeFocused();
+        expect(await page.evaluate(() => {
+          const w = window as unknown as DockedWindow;
+          return { open: w.picker.isOpen(), events: w.log };
+        })).toEqual({ open: true, events: [`change:2026-03-${day}`, "open"] });
+        await page.keyboard.press("Escape");
+      }
+    });
+
+    for (const mode of ["single", "range"] as const) {
+      test(`a day click survives leaving edited text (${mode})`, async ({ page }) => {
+        await mount(page, mode);
+        const date = (d: string) => mode === "single" ? `03/${d}/2026` : `03/${d}/2026 - 03/20/2026`;
+        await page.keyboard.type(date("15"));
+        await page.keyboard.press("ArrowDown");
+        await expect(page.locator('dialog[open] [data-date="2026-03-15"]')).toBeFocused();
+        await page.evaluate(() => {
+          const w = window as unknown as DockedWindow;
+          w.picker.input.select();
+          w.log.length = 0;
+        });
+        await page.keyboard.type(date("16"));
+        await page.locator('[data-date="2026-03-17"]').click();
+        if (mode === "range") {
+          await expect(page.locator('dialog[open] [data-date="2026-03-17"]')).toBeFocused();
+          await page.locator('[data-date="2026-03-20"]').click();
+        }
+        expect(await page.evaluate(() => {
+          const w = window as unknown as DockedWindow;
+          return { open: w.picker.isOpen(), text: w.picker.input.value, events: w.log };
+        })).toEqual({
+          open: false, text: date("17"),
+          events: [mode === "single" ? "change:2026-03-17" : "change:2026-03-17/2026-03-20", "close"],
+        });
+      });
+    }
+
+    for (const [kind, text] of [
+      ["edited", "03/16/2026"], ["cleared", ""], ["invalid", "02/31/2026"], ["range", "03/16/2026 - 03/21/2026"],
+    ] as const) {
+      test(`calendar navigation with ${kind} text keeps the edit pending`, async ({ page }) => {
+        const range = kind === "range";
+        await mount(page, range ? "range" : "single");
+        await page.evaluate(range => {
+          (window as unknown as DockedWindow).picker.setValue(range ? ["2026-03-15", "2026-03-20"] : "2026-03-15").open();
+        }, range);
+        const dialog = page.locator("dialog[open]");
+        await expect(dialog.locator('[data-date="2026-03-15"]')).toBeFocused();
+        const live = dialog.locator('[aria-live="polite"][aria-atomic="true"]');
+        await expect(live).toHaveText("March 2026");
+        await page.evaluate(() => (window as unknown as DockedWindow).picker.input.select());
+        if (text) await page.keyboard.type(text);
+        else await page.keyboard.press("Backspace");
+
+        const state = () => page.evaluate(() => {
+          const w = window as unknown as DockedWindow;
+          return { open: w.picker.isOpen(), text: w.picker.input.value, value: w.picker.getFormattedValue(), events: w.log };
+        });
+        const pending = { open: true, text, value: range ? "03/15/2026 - 03/20/2026" : "03/15/2026", events: ["open"] };
+        const press = async (selector: string, announcement: string) => {
+          await dialog.locator(selector).click();
+          expect(await state(), selector).toEqual(pending);
+          expect(await page.evaluate(() => document.activeElement === (window as unknown as DockedWindow).picker.input)).toBe(true);
+          await expect(live).toHaveText(announcement);
+        };
+        await press('[data-action="month"]', "Choose month, March 2026");
+        await press('[data-month="2"]', "March 2026");
+        await press('[data-action="year"]', "Choose year, March 2026");
+        await press('[data-action="year"]', "March 2026");
+        await press('[data-action="month"]', "Choose month, March 2026");
+        await press('[data-month="3"]', "April 2026");
+        await press('[data-action="year"]', "Choose year, April 2026");
+        await press('[data-year="2027"]', "April 2027");
+        await press('[data-action="next-year"]', "April 2028");
+        await press('[data-action="next"]', "May 2028");
+        const day = dialog.locator('[data-date="2028-05-17"]');
+        await expect(day).toBeVisible();
+        expect(await state()).toEqual(pending);
+        if (kind === "edited" || range) {
+          await page.keyboard.press("Enter");
+          const iso = range ? "2026-03-16/2026-03-21" : "2026-03-16";
+          expect(await state()).toEqual({ open: true, text, value: text, events: ["open", `change:${iso}`] });
+        } else {
+          await day.click();
+          expect(await state()).toEqual({ open: false, text: "05/17/2028", value: "05/17/2028", events: ["open", "change:2028-05-17", "close"] });
+        }
+      });
+    }
+
+    for (const action of ["ArrowDown", "open"]) {
+      test(`${action} respects focus moved by a change listener`, async ({ page }) => {
+        await mount(page);
+        await page.evaluate(() => {
+          const w = window as unknown as DockedWindow;
+          w.picker.on("change", () => document.getElementById("outside")!.focus());
+        });
+        await page.keyboard.type("03/15/2026");
+        if (action === "ArrowDown") await page.keyboard.press(action);
+        else await page.evaluate(() => { (window as unknown as DockedWindow).picker.open(); });
+        await page.waitForFunction(() => (window as unknown as DockedWindow).log.some(e => e.startsWith("change:")));
+        expect(await page.evaluate(() => {
+          const w = window as unknown as DockedWindow;
+          return { focus: document.activeElement?.id || document.activeElement?.tagName, events: w.log };
+        })).toEqual({ focus: "outside", events: ["change:2026-03-15"] });
+      });
+    }
+  });
+}

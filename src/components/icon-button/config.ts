@@ -8,6 +8,43 @@ import {
   createElementConfig,
 } from "../../core/config/component";
 import { IconButtonConfig } from "./types";
+import {
+  ICON_BUTTON_VARIANTS,
+  ICON_BUTTON_SIZES,
+  ICON_BUTTON_SHAPES,
+  ICON_BUTTON_WIDTHS,
+  ICON_BUTTON_TYPES,
+  DEFAULT_RIPPLE_CONFIG,
+  type IconButtonVariant,
+  type IconButtonSize,
+  type IconButtonShape,
+  type IconButtonWidth,
+} from "./constants";
+
+const VALID_VARIANTS = new Set<string>(Object.values(ICON_BUTTON_VARIANTS));
+const VALID_SIZES = new Set<string>(Object.values(ICON_BUTTON_SIZES));
+const VALID_SHAPES = new Set<string>(Object.values(ICON_BUTTON_SHAPES));
+const VALID_WIDTHS = new Set<string>(Object.values(ICON_BUTTON_WIDTHS));
+
+export const normalizeVariant = (variant: unknown): IconButtonVariant =>
+  typeof variant === "string" && VALID_VARIANTS.has(variant)
+    ? (variant as IconButtonVariant)
+    : ICON_BUTTON_VARIANTS.STANDARD;
+
+export const normalizeSize = (size: unknown): IconButtonSize =>
+  typeof size === "string" && VALID_SIZES.has(size)
+    ? (size as IconButtonSize)
+    : ICON_BUTTON_SIZES.S;
+
+export const normalizeShape = (shape: unknown): IconButtonShape =>
+  typeof shape === "string" && VALID_SHAPES.has(shape)
+    ? (shape as IconButtonShape)
+    : ICON_BUTTON_SHAPES.ROUND;
+
+export const normalizeWidth = (width: unknown): IconButtonWidth =>
+  typeof width === "string" && VALID_WIDTHS.has(width)
+    ? (width as IconButtonWidth)
+    : ICON_BUTTON_WIDTHS.DEFAULT;
 
 /**
  * Default configuration for the IconButton component
@@ -19,18 +56,18 @@ import { IconButtonConfig } from "./types";
  * @internal
  */
 export const defaultConfig: Partial<IconButtonConfig> = {
-  variant: "standard",
-  size: "s",
-  shape: "round",
-  width: "default",
+  variant: ICON_BUTTON_VARIANTS.STANDARD,
+  size: ICON_BUTTON_SIZES.S,
+  shape: ICON_BUTTON_SHAPES.ROUND,
+  width: ICON_BUTTON_WIDTHS.DEFAULT,
   disabled: false,
-  type: "button",
+  type: ICON_BUTTON_TYPES.BUTTON,
   toggle: false,
   selected: false,
   ripple: true,
   tooltip: false,
   rippleConfig: {
-    duration: 450,
+    duration: DEFAULT_RIPPLE_CONFIG.DURATION,
   },
 };
 
@@ -48,12 +85,20 @@ export const defaultConfig: Partial<IconButtonConfig> = {
  */
 export const createBaseConfig = (
   config: IconButtonConfig,
-): IconButtonConfig =>
-  createComponentConfig(
+): IconButtonConfig => {
+  const baseConfig = createComponentConfig(
     defaultConfig,
     config,
     "icon-button",
   ) as IconButtonConfig;
+  return {
+    ...baseConfig,
+    variant: normalizeVariant(baseConfig.variant),
+    size: normalizeSize(baseConfig.size),
+    shape: normalizeShape(baseConfig.shape),
+    width: normalizeWidth(baseConfig.width),
+  };
+};
 
 /**
  * Generates element configuration for the IconButton component
@@ -98,8 +143,9 @@ export const getElementConfig = (config: IconButtonConfig) => {
   const componentClasses: string[] = [];
 
   // Add size class (default is 's')
-  if (config.size && config.size !== "s") {
-    componentClasses.push(`${PREFIX}-icon-button--${config.size}`);
+  const size = normalizeSize(config.size);
+  if (size !== ICON_BUTTON_SIZES.S) {
+    componentClasses.push(`${PREFIX}-icon-button--${size}`);
   }
 
   // Add shape class, the default round included: the selected and pressed
@@ -107,12 +153,13 @@ export const getElementConfig = (config: IconButtonConfig) => {
   // off the merge: a call that passes the key with an undefined value (a
   // spread options object) overwrites the default with it, and a missing
   // --round leaves the container at the default size's radius at every size.
-  const shape = config.shape || "round";
+  const shape = normalizeShape(config.shape);
   componentClasses.push(`${PREFIX}-icon-button--${shape}`);
 
   // Add width class (default is 'default')
-  if (config.width && config.width !== "default") {
-    componentClasses.push(`${PREFIX}-icon-button--${config.width}`);
+  const width = normalizeWidth(config.width);
+  if (width !== ICON_BUTTON_WIDTHS.DEFAULT) {
+    componentClasses.push(`${PREFIX}-icon-button--${width}`);
   }
 
   // Add toggle class if in toggle mode

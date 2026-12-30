@@ -2223,6 +2223,13 @@
       "string"
     ]
   },
+  "SelectOptionInput": {
+    "kind": "union",
+    "members": [
+      "Omit<SelectOption, \"submenu\"> & { submenu?: SelectOptionInput[] | undefined; }",
+      "SelectDivider"
+    ]
+  },
   "SelectVariant": {
     "kind": "union",
     "members": [
@@ -3059,6 +3066,17 @@
     "kind": "extends",
     "bases": [
       "ElementComponent"
+    ]
+  },
+  "TopAppBarConfig.headingLevel": {
+    "kind": "union",
+    "members": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6"
     ]
   },
   "TopAppBarConfig.insetLayout": {

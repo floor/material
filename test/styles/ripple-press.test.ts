@@ -44,7 +44,7 @@ describe('the ripple is the press', () => {
 
   test('a chip keeps the layer for a press on its remove or trailing button, which have no ripple', () => {
     const css = compile("@use 'components/chips';");
-    expect(css).toMatch(/\.mtrl-chip:active:not\(\.mtrl-chip--disabled\):not\(:has\(> \.mtrl-chip__action:active > \.mtrl-ripple\)\)::after\s*\{\s*opacity:\s*0\.1/);
+    expect(css).toMatch(/\.mtrl-chip:is\(:active, \.mtrl-chip--keyboard-pressed\):not\(\.mtrl-chip--disabled\):not\(:has\(> \.mtrl-chip__action:active > \.mtrl-ripple\)\)::after\s*\{\s*opacity:\s*0\.1/);
   });
 
   test('the state-layer mixin keeps the pressed layer without a ripple, and leaves hover and focus alone', () => {

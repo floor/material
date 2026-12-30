@@ -45,7 +45,7 @@
  * @module elements
  */
 
-import createDatePicker from "../components/datepicker";
+import createDatePicker, { openDatePickerOnMount } from "../components/datepicker/datepicker";
 import type { DatePickerComponent, DatePickerConfig, DatePickerValue } from "../components/datepicker/types";
 import { toIsoValue } from "../components/datepicker/utils";
 import { defineElement, type DefineOptions, type ElementHost, type ElementInstance, type ElementSpec } from "./define";
@@ -179,7 +179,10 @@ const datepickerSpec = {
     c.on("open", reflect);
     c.on("close", reflect);
     c.on("change", onChange);
-    if (host.hasAttribute("open")) setOpen(c, true, host);
+    if (host.hasAttribute("open")) {
+      openDatePickerOnMount(c);
+      reflect();
+    }
     return () => {
       c.off("open", reflect);
       c.off("close", reflect);

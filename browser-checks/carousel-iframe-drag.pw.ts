@@ -104,6 +104,37 @@ test.afterAll(() => {
 type Surface = "carousel" | "timepicker";
 const stripOf = (surface: Surface) => surface === "carousel" ? ".mtrl-carousel__scroller" : ".mtrl-scroll-field__container";
 
+/**
+ * The surface laid out and observed at its real size: under load a freshly
+ * mounted carousel can be laid out at zero width before its resize observer
+ * rebuilds it, so a drag started then moves nothing. Wait for the strip and a
+ * slide to have boxes, then for two frames of the surface's own window.
+ */
+const waitSurface = async (page: Page, surface: Surface) => {
+  await page.waitForFunction(({ selector, surface }) => {
+    const frame = (window as unknown as { frame?: HTMLIFrameElement }).frame;
+    const element = (window as unknown as { surface?: HTMLElement }).surface;
+    if (!frame || !element) return false;
+    const root = element.shadowRoot ?? element;
+    const strip = element.querySelector(selector) as HTMLElement | null;
+    const slide = (surface === "carousel"
+      ? root.querySelector(".mtrl-carousel__item")
+      : root.querySelector("[data-selected]")) as HTMLElement | null;
+    if (!strip || !slide) return false;
+    const outer = frame.getBoundingClientRect();
+    const stripBox = strip.getBoundingClientRect();
+    const slideBox = slide.getBoundingClientRect();
+    return outer.width > 0 && outer.height > 0
+      && stripBox.width > 0 && stripBox.height > 0
+      && slideBox.width > 0 && slideBox.height > 0;
+  }, { selector: stripOf(surface), surface });
+  await page.evaluate(() => new Promise<void>((done) => {
+    const element = (window as unknown as { surface?: HTMLElement }).surface;
+    const win = element?.ownerDocument.defaultView ?? window;
+    win.requestAnimationFrame(() => win.requestAnimationFrame(() => done()));
+  }));
+};
+
 const boxOf = async (page: Page, surface: Surface) => {
   const value = await page.evaluate((selector) => {
     const frame = (window as unknown as { frame?: HTMLIFrameElement }).frame;
@@ -224,7 +255,7 @@ test("carousel iframe drag", async ({ page, browserName }) => {
       } else {
         await page.evaluate(async (kind) => (window as unknown as { mountOutside: (kind: Surface) => Promise<void> }).mountOutside(kind), surface);
       }
-      await page.waitForTimeout(120);
+      await waitSurface(page, surface);
       const box = await boxOf(page, surface);
       assert.ok(box, "the surface is in the iframe");
       const before = await readSurface(page, surface);
@@ -264,7 +295,7 @@ test("carousel iframe drag", async ({ page, browserName }) => {
       (created.contentWindow as unknown as { mountInside: (kind: Surface) => void }).mountInside("timepicker");
       (window as unknown as { surface?: HTMLElement }).surface = (created.contentWindow as unknown as { surface?: HTMLElement }).surface;
     });
-    await page.waitForTimeout(120);
+    await waitSurface(page, "timepicker");
     const box = await boxOf(page, "timepicker");
     assert.ok(box, "the picker is in the iframe");
     const x = box.x + box.width / 2;

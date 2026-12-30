@@ -133,8 +133,8 @@ export const withAPI = ({ disabled, lifecycle, className }: ApiOptions) =>
         component.element.classList.remove(`${className}--${pos}`);
       });
       
-      // Add new position class
-      component.element.classList.add(`${className}--${position}`);
+      // An empty position only clears the previous class.
+      if (position) component.element.classList.add(`${className}--${position}`);
       return this;
     },
     

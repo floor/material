@@ -170,7 +170,8 @@ export const withAPI = (component: ComponentWithElements): ButtonComponent => {
     },
     isSelected: () => component.toggle?.isSelected() ?? false,
     setAriaLabel(label: string) {
-      element.setAttribute("aria-label", label);
+      if (label) element.setAttribute("aria-label", label);
+      else element.removeAttribute("aria-label");
       return buttonComponent;
     },
     destroy() {

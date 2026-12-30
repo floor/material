@@ -2,17 +2,22 @@
 
 import type { IconButtonComponent, IconButtonEvents } from "./types";
 import type { EventCallback } from "../../core/state/emitter";
-import type {
+import {
+  ICON_BUTTON_VARIANTS,
+  ICON_BUTTON_SIZES,
+  ICON_BUTTON_SHAPES,
+  ICON_BUTTON_WIDTHS,
   IconButtonVariant,
   IconButtonSize,
   IconButtonShape,
   IconButtonWidth,
 } from "./constants";
-
-const VARIANTS = ["filled", "tonal", "outlined", "standard"] as const;
-const SIZES = ["xs", "s", "m", "l", "xl"] as const;
-const SHAPES = ["round", "square"] as const;
-const WIDTHS = ["narrow", "default", "wide"] as const;
+import {
+  normalizeVariant,
+  normalizeSize,
+  normalizeShape,
+  normalizeWidth,
+} from "./config";
 
 /**
  * API configuration options for the IconButton component
@@ -70,6 +75,8 @@ interface ComponentWithElements {
   icon: {
     /** Sets icon HTML content */
     setIcon: (html: string) => unknown;
+    /** Removes icon HTML content */
+    removeIcon: () => void;
     /** Gets icon HTML content */
     getIcon: () => string;
     /** Gets icon DOM element */
@@ -109,10 +116,19 @@ export const withAPI =
     const compName = component.componentName || "icon-button";
     const baseClass = component.getClass(compName);
 
+    const setIconContent = (html: string) => {
+      if (toggleState?.isToggle()) {
+        toggleState.setIcon(html);
+        return;
+      }
+      if (html) component.icon.setIcon(html);
+      else component.icon.removeIcon();
+    };
+
     // Create the icon API wrapper
     const iconAPI = {
       setIcon: (html: string) => {
-        component.icon.setIcon(html);
+        setIconContent(html);
         return iconAPI;
       },
       getIcon: () => component.icon.getIcon(),
@@ -144,7 +160,13 @@ export const withAPI =
       },
 
       getVariant() {
-        for (const variant of VARIANTS) {
+        const variants: IconButtonVariant[] = [
+          "filled",
+          "tonal",
+          "outlined",
+          "standard",
+        ];
+        for (const variant of variants) {
           if (
             component.element.classList.contains(`${baseClass}--${variant}`)
           ) {
@@ -155,15 +177,17 @@ export const withAPI =
       },
 
       setVariant(variant: IconButtonVariant | string) {
-        VARIANTS.forEach((v) => {
+        const next = normalizeVariant(variant);
+        Object.values(ICON_BUTTON_VARIANTS).forEach((v) => {
           component.element.classList.remove(`${baseClass}--${v}`);
         });
-        component.element.classList.add(`${baseClass}--${variant}`);
+        component.element.classList.add(`${baseClass}--${next}`);
         return iconButtonComponent;
       },
 
       getSize() {
-        for (const size of SIZES) {
+        const sizes: IconButtonSize[] = ["xs", "s", "m", "l", "xl"];
+        for (const size of sizes) {
           if (component.element.classList.contains(`${baseClass}--${size}`)) {
             return size;
           }
@@ -172,17 +196,19 @@ export const withAPI =
       },
 
       setSize(size: IconButtonSize | string) {
-        SIZES.forEach((s) => {
+        const next = normalizeSize(size);
+        Object.values(ICON_BUTTON_SIZES).forEach((s) => {
           component.element.classList.remove(`${baseClass}--${s}`);
         });
-        if (size !== "s") {
-          component.element.classList.add(`${baseClass}--${size}`);
+        if (next !== ICON_BUTTON_SIZES.S) {
+          component.element.classList.add(`${baseClass}--${next}`);
         }
         return iconButtonComponent;
       },
 
       getShape() {
-        for (const shape of SHAPES) {
+        const shapes: IconButtonShape[] = ["round", "square"];
+        for (const shape of shapes) {
           if (component.element.classList.contains(`${baseClass}--${shape}`)) {
             return shape;
           }
@@ -191,17 +217,19 @@ export const withAPI =
       },
 
       setShape(shape: IconButtonShape | string) {
-        SHAPES.forEach((s) => {
+        const next = normalizeShape(shape);
+        Object.values(ICON_BUTTON_SHAPES).forEach((s) => {
           component.element.classList.remove(`${baseClass}--${s}`);
         });
         // The round class is always added: the per-size radii and the
         // selected/pressed morph are keyed on it (see config.ts).
-        component.element.classList.add(`${baseClass}--${shape}`);
+        component.element.classList.add(`${baseClass}--${next}`);
         return iconButtonComponent;
       },
 
       getWidth() {
-        for (const width of WIDTHS) {
+        const widths: IconButtonWidth[] = ["narrow", "default", "wide"];
+        for (const width of widths) {
           if (component.element.classList.contains(`${baseClass}--${width}`)) {
             return width;
           }
@@ -210,11 +238,12 @@ export const withAPI =
       },
 
       setWidth(width: IconButtonWidth | string) {
-        WIDTHS.forEach((w) => {
+        const next = normalizeWidth(width);
+        Object.values(ICON_BUTTON_WIDTHS).forEach((w) => {
           component.element.classList.remove(`${baseClass}--${w}`);
         });
-        if (width !== "default") {
-          component.element.classList.add(`${baseClass}--${width}`);
+        if (next !== ICON_BUTTON_WIDTHS.DEFAULT) {
+          component.element.classList.add(`${baseClass}--${next}`);
         }
         return iconButtonComponent;
       },
@@ -237,11 +266,7 @@ export const withAPI =
       },
 
       setIcon(icon: string) {
-        // If in toggle mode and not selected, update the unselected icon
-        if (toggleState?.isToggle() && !toggleState.isSelected()) {
-          toggleState.setIcon(icon);
-        }
-        component.icon.setIcon(icon);
+        setIconContent(icon);
         return iconButtonComponent;
       },
 
@@ -290,7 +315,8 @@ export const withAPI =
       },
 
       setAriaLabel(label: string) {
-        component.element.setAttribute("aria-label", label);
+        if (label) component.element.setAttribute("aria-label", label);
+        else component.element.removeAttribute("aria-label");
         updateTooltip?.(label);
         return iconButtonComponent;
       },
