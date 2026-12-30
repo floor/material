@@ -174,14 +174,15 @@ const create = ({ modal, ...config }: NavigationDrawerConfig & { modal?: boolean
 };
 
 // The factory's headline setter only knows the label supplied at creation.
-const syncLabel = (component: NavigationDrawerComponent, host: HTMLElement): void => {
-  const label = host.getAttribute("aria-label") || component.getHeadline() || "Navigation";
+const syncLabel = (component: NavigationDrawerComponent, host: HTMLElement, name: unknown = host.getAttribute("aria-label")): void => {
+  const label = String(name || "") || component.getHeadline() || "Navigation";
   if (component.element.getAttribute("aria-label") !== label) component.element.setAttribute("aria-label", label);
 };
 
 /** The navigation drawer's one spec, under the tag name Material gives it. */
 export const createDrawerSpec = (name: string) => ({
   name,
+  configName: "drawer",
   create: (config) => create(config as NavigationDrawerConfig),
   styles: ["drawer"],
   hostStyles: ":host{display:block;flex-shrink:0}",
@@ -204,7 +205,7 @@ export const createDrawerSpec = (name: string) => ({
     // Read as the user asks to close (see `setup`): nothing to update
     "no-close-on-scrim-click": { type: "boolean", update: () => undefined },
     "no-close-on-escape": { type: "boolean", update: () => undefined },
-    "aria-label": { type: "string", config: "ariaLabel", update: (c, _v, host) => syncLabel(c, host) },
+    "aria-label": { type: "string", config: "ariaLabel", update: (c, v, host) => syncLabel(c, host, v) },
   },
   properties: {
     value: { get: (c) => c.getActive(), set: (c, v) => select(c, v) },
