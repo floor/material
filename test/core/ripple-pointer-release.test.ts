@@ -112,4 +112,28 @@ describe("ripple release follows the pointer that pressed (#1445)", () => {
     document.dispatchEvent(new dom.window.Event("pointerup"));
     expect(waveState(element)).toEqual(["fading"]);
   });
+
+  test.each([
+    ["a real mouse pointerup", () => new StandInPointerEvent("pointerup", { pointerType: "mouse", pointerId: 1 })],
+    ["mouseleave", () => new dom.window.MouseEvent("mouseleave")],
+    ["a plain pointerup event", () => new dom.window.Event("pointerup")],
+  ] as const)("%s ends a default PointerEvent press", (_label, release) => {
+    element.dispatchEvent(new StandInPointerEvent("pointerdown"));
+    expect(waveState(element)).toEqual(["active"]);
+    document.dispatchEvent(release());
+    expect(waveState(element)).toEqual(["fading"]);
+  });
+
+  test.each(["pointerup", "pointercancel"])("a default %s ends a real mouse press", (type) => {
+    press("mouse", 1);
+    document.dispatchEvent(new StandInPointerEvent(type));
+    expect(waveState(element)).toEqual(["fading"]);
+  });
+
+  test.each(["touch", "pen"])("identity-less releases leave a %s press active", (type) => {
+    press(type, 1);
+    document.dispatchEvent(new StandInPointerEvent("pointerup"));
+    document.dispatchEvent(new dom.window.MouseEvent("mouseleave"));
+    expect(waveState(element)).toEqual(["active"]);
+  });
 });

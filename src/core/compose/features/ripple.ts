@@ -200,12 +200,13 @@ export const createRipple = (config: RippleConfig = {}): RippleController => {
         };
         const release = (event?: Event): void => {
           if (released) return;
-          if (event) {
+          if (event && pointerType) {
             const type = (event as PointerEvent).pointerType;
-            if (type !== undefined) {
+            // A synthetic PointerEvent defaults to an empty type and id 0.
+            if (type) {
               // A pointer release ends only the wave that pointer pressed
               if (type !== pointerType || (event as PointerEvent).pointerId !== pointerId) return;
-            } else if (pointerType !== undefined && pointerType !== "mouse") {
+            } else if (pointerType !== "mouse") {
               // A release with no pointer identity of its own (mouseleave, or
               // a synthetic event without pointer data) can only end a press
               // of the mouse, or one that carried no identity either
