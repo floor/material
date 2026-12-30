@@ -91,7 +91,7 @@ const pr1584 = {
 };
 
 async function replay(
-  eventFile: string, pulls: Record<number, unknown>, eventName = "workflow_run", unreadableClaim?: number, outsideComments: string | null = "on",
+  eventFile: string, pulls: Record<number, unknown>, eventName = "workflow_run", unreadableClaim?: number, outsideComments: string | null = "on", statuses404 = false,
 ) {
   const comments: Record<number, { id: number; user: { login: string; type: string }; body: string; created_at: string }[]> = {};
   const writes: { method: string; path: string; body?: string }[] = [];
@@ -176,6 +176,10 @@ async function replay(
       }
       if (path === "/graphql") {
         return Response.json({ data: { repository: { pinnedIssues: { nodes: [{ issue: queue }] } } } });
+      }
+      if (/^\/repos\/floor\/material\/commits\/[0-9a-f]{40}\/statuses$/.test(path)) {
+        if (statuses404) return Response.json({ message: "Not Found" }, { status: 404 });
+        return Response.json([]);
       }
       return Response.json({ message: "Not Found" }, { status: 404 });
     },
@@ -292,6 +296,22 @@ test("the network guard rejects every origin other than the stand-in server", ()
   );
   expect(blocked.exitCode).not.toBe(0);
   expect(blocked.stderr.toString()).toContain("Blocked external network request from outside-events test");
+});
+
+test("a 404 reading a merged pull request mark still thanks the author and ends the run red", async () => {
+  const replayRun = await replay("workflow-run-pr-1583-merged.json", { 1583: pr1583 }, "workflow_run", undefined, "on", true);
+  try {
+    const result = await replayRun.run();
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toMatch(/commits\/75a14546ac38223f5d1a62da8409945a6d7b71df\/statuses.*returned 404/);
+    const commentPosts = replayRun.writes.filter(write => write.method === "POST" && write.path === "/repos/floor/material/issues/1583/comments");
+    expect(commentPosts).toHaveLength(1);
+    expect(commentPosts[0]!.body).toBe(
+      `${landedMarker(1583)}\n\n${landedMessage("jay23606", "next")}`,
+    );
+  } finally {
+    replayRun.cleanup();
+  }
 });
 
 test("a 404 reading a claim comment reports the error and keeps the label", async () => {

@@ -59,7 +59,7 @@ const expected = {
 } as const;
 const icon = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/></svg>';
 
-engines("chromium", "webkit");
+engines("chromium", "firefox", "webkit");
 
 test.use({ plainChromium: true });
 
@@ -418,4 +418,136 @@ test("app bar centred subtitle", async ({ launch, browserName }) => {
   }
   assert.deepEqual(failures, [], `${failures.length} centred app bar failures:\n${failures.slice(0, 40).join("\n")}`);
   console.log(`Centred app bars passed: ${measured} layouts in ${browserName}.`);
+});
+
+test("long app bar headlines paint an ellipsis", async ({ page, browserName }) => {
+  await page.setContent('<!doctype html><html lang="en" data-theme="baseline"><body style="margin:0"></body></html>');
+  await page.addStyleTag({ content: compile("main") });
+  await page.addScriptTag({ content: script });
+  const failures: string[] = [];
+
+  for (const type of ["small", "medium", "large"] as const) {
+    for (const dir of ["ltr", "rtl"] as const) {
+      for (const subtitle of ["", "Supporting text"]) {
+        for (const form of ["factory", "element attribute", "element text"] as const) {
+          const label = `${type}/${dir}/${subtitle ? "subtitle" : "no subtitle"}/${form}`;
+          await page.evaluate(async ({ type, dir, subtitle, form, icon }) => {
+            const api = (window as unknown as {
+              appBarSubtitle: Pick<typeof Material, "createAppBar" | "createIconButton">;
+            }).appBarSubtitle;
+            document.documentElement.dir = dir;
+            const title = (dir === "ltr" ? "A long heading with text continuing past the edge " : "عنوان طويل يستمر بعد حافة شريط التطبيق ").repeat(12).trim();
+            document.body.replaceChildren();
+            if (form === "factory") {
+              const bar = api.createAppBar({ type, title, subtitle, scrollable: false });
+              bar.addLeadingElement(api.createIconButton({ ariaLabel: "Back", icon }).element);
+              bar.addTrailingElement(api.createIconButton({ ariaLabel: "More", icon }).element);
+              document.body.append(bar.element);
+            } else {
+              const bar = document.createElement("m-app-bar");
+              bar.setAttribute("type", type);
+              if (form === "element attribute") bar.setAttribute("headline", title);
+              else bar.append(document.createTextNode(title));
+              bar.setAttribute("subtitle", subtitle);
+              bar.setAttribute("no-scroll", "");
+              for (const slot of ["leading", "trailing"]) {
+                const button = document.createElement("m-icon-button");
+                button.slot = slot;
+                button.setAttribute("aria-label", slot === "leading" ? "Back" : "More");
+                button.setAttribute("icon", icon);
+                bar.append(button);
+              }
+              document.body.append(bar);
+            }
+            await document.fonts.ready;
+          }, { type, dir, subtitle, form, icon });
+
+          const headline = page.locator(".mtrl-top-app-bar__headline");
+          const overflows = await headline.evaluate(el => el.scrollWidth > el.clientWidth);
+          if (!overflows) {
+            failures.push(`${label}: fixture title did not overflow`);
+            continue;
+          }
+
+          // Compare the paint with same-engine references. Flex can report
+          // text-overflow: ellipsis while painting the anonymously wrapped text as a clip.
+          const actual = await headline.screenshot({ animations: "disabled" });
+          await headline.evaluate(el => { el.style.display = "block"; });
+          const ellipsis = await headline.screenshot({ animations: "disabled" });
+          await headline.evaluate(el => { el.style.textOverflow = "clip"; });
+          const clip = await headline.screenshot({ animations: "disabled" });
+          if (ellipsis.equals(clip)) failures.push(`${label}: reference ellipsis and clip are indistinguishable`);
+          else if (!actual.equals(ellipsis)) failures.push(`${label}: ${actual.equals(clip) ? "clipped text" : "paint differs from the ellipsis reference"}`);
+        }
+      }
+    }
+  }
+
+  console.log(`${browserName}: ${36 - failures.length}/36 headline cases passed`);
+  assert.deepEqual(failures, [], failures.join("\n"));
+});
+
+test("custom headline content stays in a row and flexible headlines wrap", async ({ page }) => {
+  await page.setContent('<!doctype html><html lang="en" data-theme="baseline"><body style="margin:0"></body></html>');
+  await page.addStyleTag({ content: compile("main") });
+  await page.addScriptTag({ content: script });
+
+  for (const type of ["small", "medium", "large"] as const) {
+    for (const dir of ["ltr", "rtl"] as const) {
+      for (const form of ["factory", "element"] as const) {
+        const reading = await page.evaluate(async ({ type, dir, form, icon }) => {
+          const { createAppBar } = (window as unknown as {
+            appBarSubtitle: Pick<typeof Material, "createAppBar">;
+          }).appBarSubtitle;
+          document.documentElement.dir = dir;
+          const content = document.createElement("template");
+          content.innerHTML = `${icon}<a href="#inbox">Inbox</a><input type="search" aria-label="Search">`;
+          const children = [...content.content.children];
+          let heading: HTMLElement;
+          if (form === "factory") {
+            const bar = createAppBar({ type, scrollable: false });
+            heading = bar.getHeadlineElement()!;
+            heading.append(...children);
+            document.body.replaceChildren(bar.element);
+          } else {
+            const bar = document.createElement("m-app-bar");
+            bar.setAttribute("type", type);
+            bar.setAttribute("no-scroll", "");
+            document.body.replaceChildren(bar);
+            bar.append(...children);
+            heading = bar.shadowRoot!.querySelector<HTMLElement>(".mtrl-top-app-bar__headline")!;
+          }
+          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+          const boxes = children.map(child => child.getBoundingClientRect());
+          const centers = boxes.map(box => box.top + box.height / 2);
+          return {
+            display: getComputedStyle(heading).display,
+            aligned: Math.max(...centers) - Math.min(...centers) < 1,
+            ordered: boxes.slice(1).every((box, i) => dir === "ltr"
+              ? boxes[i]!.right - box.left < 1
+              : box.right - boxes[i]!.left < 1),
+          };
+        }, { type, dir, form, icon });
+        assert.deepEqual(reading, { display: "flex", aligned: true, ordered: true }, `${type}/${dir}/${form}`);
+      }
+    }
+  }
+
+  for (const type of ["medium-flexible", "large-flexible"] as const) {
+    const reading = await page.evaluate(type => {
+      const { createAppBar } = (window as unknown as {
+        appBarSubtitle: Pick<typeof Material, "createAppBar">;
+      }).appBarSubtitle;
+      document.documentElement.dir = "ltr";
+      const bar = createAppBar({ type, title: "More space for a headline ".repeat(20).trim(), scrollable: false });
+      document.body.replaceChildren(bar.element);
+      const heading = bar.getHeadlineElement()!;
+      const style = getComputedStyle(heading);
+      return {
+        clamp: style.webkitLineClamp,
+        lines: Math.round(heading.clientHeight / parseFloat(style.lineHeight)),
+      };
+    }, type);
+    assert.deepEqual(reading, { clamp: "2", lines: 2 }, type);
+  }
 });
