@@ -14,6 +14,7 @@ import {
   MAX_ENTRY_LENGTH,
   parseFragment,
   parseNameStatus,
+  pullRequestNoteReport,
   renderSection,
   type Change,
   type Fragment,
@@ -993,6 +994,85 @@ describe("release assembly derives notes from first-parent pull requests", () =>
       expect(changelog).toContain("- **Button**: focus stays on the button after label update (#902)");
       expect(changelog).not.toContain("#712");
       expect(changelog.match(/#902/g)?.length).toBe(1);
+    });
+  });
+
+  test("a verified main-into-next merge recorded with 'Merge pull request #N: title' skips imported src/ and retains unrelated src/", async () => {
+    await repo(async ({ cwd, git }) => {
+      // Branch next from main at v3.23.18.
+      git("checkout", "-b", "next", "main");
+      writeFileSync(join(cwd, "package.json"), JSON.stringify({ name: "material", version: "3.24.0" }, null, 2) + "\n");
+      git("add", "package.json"); git("commit", "-m", "chore: bump next to 3.24.0");
+
+      // Release a Solid fix on main as 3.23.19.
+      git("checkout", "main");
+      mkdirSync(join(cwd, "src/solid"), { recursive: true });
+      writeFileSync(join(cwd, "src/solid/create.ts"), "export const solidFix = 1;\n");
+      writeFileSync(join(cwd, "package.json"), JSON.stringify({ name: "material", version: "3.23.19" }, null, 2) + "\n");
+      const baseChangelog = await Bun.file(join(cwd, "CHANGELOG.md")).text();
+      const releasedSection = "## [3.23.19] - 2026-12-29\n\n### Fixed\n\n- **Components**: Solid keeps labels (#610)\n\n";
+      const mainChangelog = baseChangelog
+        .replace("## [3.23.18]", `${releasedSection}## [3.23.18]`)
+        .replace("[3.23.18]:", "[3.23.19]: https://github.com/floor/material/compare/v3.23.18...v3.23.19\n[3.23.18]:");
+      writeFileSync(join(cwd, "CHANGELOG.md"), mainChangelog);
+      git("add", "--all"); git("commit", "-m", "chore(release): 3.23.19");
+
+      // Forward-merge main into next with colon-style merge subject (no 'from forward-merge/...').
+      git("checkout", "next");
+      git("merge", "--no-ff", "--no-commit", "-X", "ours", "main");
+      writeFileSync(join(cwd, "package.json"), JSON.stringify({ name: "material", version: "3.24.0" }, null, 2) + "\n");
+      writeFileSync(join(cwd, "CHANGELOG.md"), mainChangelog);
+      git("add", "--all");
+      git("commit", "-m", "Merge pull request #2486: chore(release): forward-merge v3.23.19 into next");
+
+      const report = await pullRequestNoteReport(cwd, await Bun.file(join(cwd, "CHANGELOG.md")).text());
+      expect(report.find(r => r.number === 2486)?.outcome).toBe("skipped");
+
+      // Now a second colon-style main sync that ALSO sneaks in an unrelated src/ change retains it.
+      git("checkout", "main");
+      writeFileSync(join(cwd, "src/solid/create.ts"), "export const solidFix = 2;\n");
+      writeFileSync(join(cwd, "package.json"), JSON.stringify({ name: "material", version: "3.23.20" }, null, 2) + "\n");
+      const sec20 = "## [3.23.20] - 2026-12-30\n\n### Fixed\n\n- **Components**: Solid second fix (#611)\n\n";
+      const mainChangelog20 = mainChangelog
+        .replace("## [3.23.19]", `${sec20}## [3.23.19]`)
+        .replace("[3.23.19]:", "[3.23.20]: https://github.com/floor/material/compare/v3.23.19...v3.23.20\n[3.23.19]:");
+      writeFileSync(join(cwd, "CHANGELOG.md"), mainChangelog20);
+      git("add", "--all"); git("commit", "-m", "chore(release): 3.23.20");
+
+      git("checkout", "next");
+      git("merge", "--no-ff", "--no-commit", "-X", "ours", "main");
+      writeFileSync(join(cwd, "package.json"), JSON.stringify({ name: "material", version: "3.24.0" }, null, 2) + "\n");
+      writeFileSync(join(cwd, "CHANGELOG.md"), mainChangelog20);
+      writeFileSync(join(cwd, "src/components/button/button.ts"), "export const unrelated = true;\n");
+      git("add", "--all");
+      git("commit", "-m", "Merge pull request #2487: feat(button): add extra unrelated tweak");
+
+      const report2 = await pullRequestNoteReport(cwd, await Bun.file(join(cwd, "CHANGELOG.md")).text());
+      expect(report2.find(r => r.number === 2486)?.outcome).toBe("skipped");
+      const r2487 = report2.find(r => r.number === 2487);
+      expect(r2487?.outcome).toBe("derived");
+      expect(r2487?.fragment?.text).toContain("**Button**: add extra unrelated tweak (#2487)");
+    });
+  });
+
+  test("editing an unrelated existing note does not count as coverage for another pull request", async () => {
+    await repo(async ({ cwd, git }) => {
+      mkdirSync(join(cwd, ".changes"), { recursive: true });
+      writeFileSync(join(cwd, ".changes/412.md"), "Section: Fixed\n\n**Menu**: original wording (#412)\n");
+      git("add", "--all"); git("commit", "-m", "seed note for #412");
+
+      git("checkout", "-b", "feat-414", "main");
+      writeFileSync(join(cwd, "src/components/button/button.ts"), "export const icon = true;\n");
+      writeFileSync(join(cwd, ".changes/412.md"), "Section: Fixed\n\n**Menu**: corrected wording (#412)\n");
+      git("add", "--all"); git("commit", "-m", "feat(button): add an icon");
+      git("checkout", "main");
+      git("merge", "--no-ff", "feat-414", "-m", "Merge pull request #414: feat(button): add an icon");
+
+      const result = runIn(cwd, [process.execPath, script, "assemble", "3.23.19", "2026-12-29"]);
+      expect(result.code, result.stderr).toBe(0);
+      const changelog = await Bun.file(join(cwd, "CHANGELOG.md")).text();
+      expect(changelog).toContain("- **Menu**: corrected wording (#412)");
+      expect(changelog).toContain("- **Button**: add an icon (#414)");
     });
   });
 

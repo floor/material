@@ -2838,6 +2838,180 @@ describe("derived changelog notes on patch backport and weekly minor routes", ()
     }
   });
 
+  test("backport honors a later matching note on next for an unconventional pull request title", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "next");
+      await git(work, "checkout", "-b", "unconventional-417");
+      await mkdir(join(work, "src/components/button"), { recursive: true });
+      await writeFile(join(work, "src/components/button/api.ts"), "export const fixed = 417;\n");
+      await git(work, "add", "src/components/button/api.ts");
+      await git(work, "commit", "-m", "Update button");
+      await git(work, "checkout", "next");
+      await git(work, "merge", "--no-ff", "unconventional-417", "-m", "Merge pull request #417: Update button");
+      const mergeSha = await git(work, "rev-parse", "HEAD");
+      // Later commit on next adds the note file for #417.
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(join(work, ".changes/417.md"), "Section: Fixed\n\n**Button**: keep focus when updating label (#417)\n");
+      await git(work, "add", ".changes/417.md");
+      await git(work, "commit", "-m", "docs(changelog): add note for #417");
+      await git(work, "push", "origin", "next");
+
+      let fragmentSeen = "";
+      const prepare = async (cwd: string, version: string) => {
+        fragmentSeen = await readFile(join(cwd, ".changes/417.md"), "utf8");
+        const pkg = JSON.parse(await readFile(join(cwd, "package.json"), "utf8"));
+        pkg.version = version;
+        await writeFile(join(cwd, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
+        const parsed = parseFragment(".changes/417.md", fragmentSeen);
+        const assembled = assemble(await readFile(join(cwd, "CHANGELOG.md"), "utf8"), [parsed], version, "2026-12-30");
+        await writeFile(join(cwd, "CHANGELOG.md"), assembled.changelog);
+        await rm(join(cwd, ".changes/417.md"));
+        await commitPreparedRelease(cwd, ["package.json", "CHANGELOG.md", ".changes/417.md"], version, "Agent: GitHub Actions · backport");
+        return { sizeLine: "Size: 1,234 B packed (+0 B since v3.20.0)." };
+      };
+
+      const res = await runBackportInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: mergeSha,
+        prNumber: 417,
+        prTitle: "Update button",
+        openReleaseBranches: [],
+        push: true,
+        prepare,
+      });
+      expect(res.status, "detail" in res ? res.detail : "").toBe("ok");
+      expect(fragmentSeen).toContain("**Button**: keep focus when updating label (#417)");
+
+      await git(work, "fetch", "origin", "release/3.20.1:refs/remotes/origin/release/3.20.1");
+      const verified = await verifyBackportInReleaseBranch({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: mergeSha,
+        prNumber: 417,
+        prTitle: "Update button",
+        openReleaseBranches: ["release/3.20.1"],
+      });
+      expect(verified.ok, verified.detail).toBe(true);
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("backport refuses to overwrite an unrelated existing .changes/<n>.md on the receiving branch", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+      // Seed an open release branch that already has .changes/412.md belonging to #411.
+      await git(work, "checkout", "-b", "release/3.20.1", "main");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      const existing411 = "Section: Fixed\n\n**Menu**: unrelated note for #411 (#411)\n";
+      await writeFile(join(work, ".changes/412.md"), existing411);
+      await git(work, "add", ".changes/412.md");
+      await git(work, "commit", "-m", "chore: seed unrelated note in .changes/412.md");
+      await git(work, "push", "origin", "release/3.20.1");
+
+      await git(work, "checkout", "next");
+      await git(work, "checkout", "-b", "fix-412-collide");
+      await mkdir(join(work, "src/components/button"), { recursive: true });
+      await writeFile(join(work, "src/components/button/api.ts"), "export const fixed = 412;\n");
+      await git(work, "add", "src/components/button/api.ts");
+      await git(work, "commit", "-m", "fix(button): keep focus");
+      await git(work, "checkout", "next");
+      await git(work, "merge", "--no-ff", "fix-412-collide", "-m", "Merge pull request #412: fix(button): keep focus");
+      const mergeSha = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "next");
+
+      const res = await runBackportInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: mergeSha,
+        prNumber: 412,
+        prTitle: "fix(button): keep focus",
+        openReleaseBranches: ["release/3.20.1"],
+        push: true,
+        prepare: async () => ({ sizeLine: "Size: 1,234 B packed (+0 B since v3.20.0)." }),
+      });
+      expect(res.ok).toBe(false);
+      expect(res.status).toBe("prepare-failed");
+      expect(res.pushed).toBe(false);
+      if (!("detail" in res)) throw new Error("expected failure");
+      expect(res.detail).toContain(".changes/412.md");
+      expect(await readFile(join(work, ".changes/412.md"), "utf8")).toBe(existing411);
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("backport retains the old src/ path of a rename when deriving and verifying the note", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "main");
+      await mkdir(join(work, "src/components/button"), { recursive: true });
+      await writeFile(join(work, "src/components/button/api.ts"), "export const moved = 1;\n");
+      await git(work, "add", "src/components/button/api.ts");
+      await git(work, "commit", "-m", "seed button api");
+      await git(work, "push", "origin", "main");
+      await git(work, "checkout", "next");
+      await git(work, "merge", "--ff-only", "main");
+      await git(work, "checkout", "-b", "rename-418");
+      await git(work, "mv", "src/components/button/api.ts", "moved.ts");
+      await git(work, "commit", "-m", "refactor(button): move api helper");
+      await git(work, "checkout", "next");
+      await git(work, "merge", "--no-ff", "rename-418", "-m", "Merge pull request #418: refactor(button): move api helper");
+      const mergeSha = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "next");
+
+      let fragmentSeen = "";
+      const prepare = async (cwd: string, version: string) => {
+        fragmentSeen = await readFile(join(cwd, ".changes/418.md"), "utf8");
+        const pkg = JSON.parse(await readFile(join(cwd, "package.json"), "utf8"));
+        pkg.version = version;
+        await writeFile(join(cwd, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
+        const parsed = parseFragment(".changes/418.md", fragmentSeen);
+        const assembled = assemble(await readFile(join(cwd, "CHANGELOG.md"), "utf8"), [parsed], version, "2026-12-30");
+        await writeFile(join(cwd, "CHANGELOG.md"), assembled.changelog);
+        await rm(join(cwd, ".changes/418.md"));
+        await commitPreparedRelease(cwd, ["package.json", "CHANGELOG.md", ".changes/418.md"], version, "Agent: GitHub Actions · backport");
+        return { sizeLine: "Size: 1,234 B packed (+0 B since v3.20.0)." };
+      };
+
+      const res = await runBackportInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: mergeSha,
+        prNumber: 418,
+        prTitle: "refactor(button): move api helper",
+        openReleaseBranches: [],
+        push: true,
+        prepare,
+      });
+      expect(res.status, "detail" in res ? res.detail : "").toBe("ok");
+      expect(fragmentSeen).toContain("**Button**: move api helper (#418)");
+
+      await git(work, "fetch", "origin", "release/3.20.1:refs/remotes/origin/release/3.20.1");
+      const verified = await verifyBackportInReleaseBranch({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: mergeSha,
+        prNumber: 418,
+        prTitle: "refactor(button): move api helper",
+        openReleaseBranches: ["release/3.20.1"],
+      });
+      expect(verified.ok, verified.detail).toBe(true);
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
   test("weekly minor cut cuts when only derivable feat notes exist, and skips when nothing or only fix exists", async () => {
     const fixture = await createFixtureRepo();
     try {
