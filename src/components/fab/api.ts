@@ -1,5 +1,6 @@
 // src/components/fab/api.ts
 import { FabComponent, FabConfig, FabEvents } from './types';
+import { normalizeClasses } from '../../core/dom/classes';
 import type { EventCallback } from '../../core/state/emitter';
 import type { IconManager } from '../../core/compose/features/icon';
 
@@ -129,7 +130,7 @@ export const withAPI = ({ disabled, lifecycle, className }: ApiOptions, config: 
     
     setPosition(position: string) {
       if (previousPosition && previousPosition !== placement) {
-        component.element.classList.remove(`${className}--${previousPosition}`);
+        component.element.classList.remove(...normalizeClasses(`${className}--${previousPosition}`));
       }
       // Also clear the four physical classes for callers that set them directly.
       const positions = ['top-right', 'top-left', 'bottom-right', 'bottom-left'];

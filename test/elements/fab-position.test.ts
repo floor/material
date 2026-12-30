@@ -68,6 +68,41 @@ for (const tag of ["test-fab", "test-extended-fab"]) {
     });
   }
 
+  test(`${tag} corrects a position containing a space`, async () => {
+    const host = document.createElement(tag);
+    host.setAttribute("aria-label", "Save");
+    host.setAttribute("position", "bottom right");
+    document.body.append(host);
+    await Promise.resolve();
+    const button = host.shadowRoot!.querySelector("button")!;
+    const bottom = Array.from(button.classList).find(name => name.endsWith("--bottom"))!;
+    expect(button.classList.contains(bottom)).toBe(true);
+    expect(button.classList.contains("right")).toBe(true);
+    host.setAttribute("position", "bottom-right");
+    await Promise.resolve();
+    expect(host.shadowRoot!.querySelector("button")).toBe(button);
+    expect(button.classList.contains(bottom + "-right")).toBe(true);
+    expect(button.classList.contains(bottom)).toBe(false);
+    expect(button.classList.contains("right")).toBe(false);
+  });
+
+  test(`${component} setPosition clears both tokens of a malformed initial position`, () => {
+    const create = tag === "test-fab" ? createFab : createExtendedFab;
+    const fab = create({ ariaLabel: "Save", position: "bottom right" });
+    try {
+      const { classList } = fab.element;
+      const bottom = Array.from(classList).find(name => name.endsWith("--bottom"))!;
+      expect(classList.contains(bottom)).toBe(true);
+      expect(classList.contains("right")).toBe(true);
+      expect(() => fab.setPosition("bottom-right")).not.toThrow();
+      expect(classList.contains(bottom + "-right")).toBe(true);
+      expect(classList.contains(bottom)).toBe(false);
+      expect(classList.contains("right")).toBe(false);
+    } finally {
+      fab.destroy();
+    }
+  });
+
   test(`${tag} replaces a logical position and restores the configured default`, async () => {
     setDefaults(component, { position: "bottom-end" });
     const host = document.createElement(tag);
