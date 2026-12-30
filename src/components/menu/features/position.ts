@@ -145,11 +145,9 @@ export const createPositioner = (
     // This ensures we measure with the correct width on first open
     if (config.width === "100%" && !isSubmenu) {
       // The clone is measured in the zoomed subtree: its width is the opener's
-      // rect width divided back to local pixels, or the menu is zoom-times too
-      // wide at 0.7 and 0.5.
-      // The clone's width must be in the space the final width is written in:
-      // the container's zoom, else the positioned host's, else the document's.
-      tempMenu.style.width = `${elementRect.width / (hasContainer ? containerZoom : contextZoom)}px`;
+      // rect width divided back to the menu's own local pixels, or the menu is
+      // zoom-times too wide (or too narrow when the menu carries its own zoom).
+      tempMenu.style.width = `${elementRect.width / menuZoom}px`;
     }
 
     // Add it to the DOM temporarily (use container if available for accurate measurement).
@@ -285,9 +283,9 @@ export const createPositioner = (
       }
     }
     // The fitted height, else the configured one; none left over from a
-    // previous placement where it no longer applies. A container's cap is in
-    // its own pixels.
-    const capLocal = fitted !== null && hasContainer ? fitted / containerZoom : fitted;
+    // previous placement where it no longer applies. Fitted height is in
+    // viewport pixels and converted to the menu's own local pixels.
+    const capLocal = fitted !== null ? fitted / menuZoom : null;
     menuElement.style.maxHeight = capLocal !== null ? `${capLocal}px` : (config.maxHeight ?? "");
 
     // A menu wider than its opener, placed at the start, keeps the opener's
@@ -353,9 +351,9 @@ export const createPositioner = (
     const contextPortTop = contextRect ? contextRect.top + contextElement!.clientTop * contextZoom : 0;
     const contextPortLeft = contextRect ? contextRect.left + contextElement!.clientLeft * contextZoom : 0;
     const contextLocalTop = (viewport: number): number =>
-      contextRect ? (viewport - contextPortTop) / contextZoom + contextElement!.scrollTop : viewport + scrollY;
+      contextRect ? ((viewport - contextPortTop) + contextElement!.scrollTop * contextZoom) / menuZoom : (viewport + scrollY) / menuZoom;
     const contextLocalLeft = (viewport: number): number =>
-      contextRect ? (viewport - contextPortLeft) / contextZoom + contextElement!.scrollLeft : viewport + scrollX;
+      contextRect ? ((viewport - contextPortLeft) + contextElement!.scrollLeft * contextZoom) / menuZoom : (viewport + scrollX) / menuZoom;
     // Viewport <-> write space, for the clamps that live in viewport pixels.
     const toViewportTop = (value: number): number => (contextRect ? value : value - scrollY);
     const fromViewportTop = (value: number): number => (contextRect ? value : value + scrollY);
@@ -448,18 +446,19 @@ export const createPositioner = (
     // Ensure the menu has proper spacing from viewport edges
     // Skip viewport edge checks when inside a container
     if (hasContainer) {
-      // The switch computed the position in the viewport's pixels; the menu is
-      // written in the container's scrollport local space: inside its border,
-      // divided by the container's zoom, and moved by the container's own
-      // scroll. One conversion, in one space.
-      const toLocalY = (value: number) => (value - portTop) / containerZoom + (config.container?.scrollTop ?? 0);
-      const toLocalX = (value: number) => (value - portLeft) / containerZoom + (config.container?.scrollLeft ?? 0);
+      // The switch computed the position in the viewport's pixels; the
+      // container's border and scroll live at containerZoom while lengths
+      // written to the menu live at menuZoom.
+      const toLocalY = (value: number) =>
+        ((value - portTop) + (config.container?.scrollTop ?? 0) * containerZoom) / menuZoom;
+      const toLocalX = (value: number) =>
+        ((value - portLeft) + (config.container?.scrollLeft ?? 0) * containerZoom) / menuZoom;
       menuElement.style.top = `${toLocalY(top)}px`;
       menuElement.style.left = `${toLocalX(left)}px`;
 
       // For 'width: 100%' configuration, match the opener width
       if (config.width === "100%" && !isSubmenu) {
-        menuElement.style.width = `${elementRect.width / containerZoom}px`;
+        menuElement.style.width = `${elementRect.width / menuZoom}px`;
       }
 
       return; // Exit early for container-based menus
@@ -476,14 +475,14 @@ export const createPositioner = (
     const bottomEdge = toViewportTop(top) + height;
     if (fitted === null && bottomEdge > viewportHeight - VIEWPORT_MARGIN) {
       const available = viewportHeight - toViewportTop(top) - VIEWPORT_MARGIN;
-      const shrunk = Math.max(available, Math.min(height, MIN_MENU_HEIGHT));
+      const shrunk = Math.max(available, Math.min(height, MIN_MENU_HEIGHT)) / menuZoom;
       const configured = config.maxHeight ? parseInt(config.maxHeight, 10) : NaN;
       menuElement.style.maxHeight = `${Number.isNaN(configured) ? shrunk : Math.min(shrunk, configured)}px`;
     }
 
     // For 'width: 100%' configuration, match the opener width
     if (config.width === "100%" && !isSubmenu) {
-      menuElement.style.width = `${elementRect.width / contextZoom}px`;
+      menuElement.style.width = `${elementRect.width / menuZoom}px`;
     }
 
     // Apply final positions, ensuring menu stays within viewport
@@ -493,12 +492,19 @@ export const createPositioner = (
 
     menuElement.style.top = contextRect ? `${contextLocalTop(finalTop)}px` : `${finalTop / menuZoom}px`;
     menuElement.style.left = contextRect ? `${contextLocalLeft(finalLeft)}px` : `${finalLeft / menuZoom}px`;
+    menuElement.style.right = "";
 
     // Make sure menu doesn't extend past right edge
     if (toViewportLeft(finalLeft) + menuRect.width > viewportWidth - 16) {
-      // If we're going past the right edge, set right with fixed distance from edge
-      menuElement.style.left = "auto";
-      menuElement.style.right = "16px";
+      if (contextRect) {
+        // CSS `right` is relative to the positioned host, not the viewport.
+        const clampedLeft = Math.max(16, viewportWidth - 16 - menuRect.width);
+        menuElement.style.left = `${contextLocalLeft(clampedLeft)}px`;
+      } else {
+        // If we're going past the right edge, set right with fixed distance from edge
+        menuElement.style.left = "auto";
+        menuElement.style.right = `${16 / menuZoom}px`;
+      }
     }
   };
 
