@@ -57,6 +57,11 @@ export const App = defineComponent(() => {
   const deferred = ref("old");
   let deferredValue = deferred.value;
   const deferredStatus = ref("idle");
+  const deferredSearch = ref("init");
+  const deferredSearchStatus = ref("idle");
+  const deferredSlider = ref(40);
+  const deferredSliderStatus = ref("idle");
+  const resetSlider = ref(40);
   const showTransient = ref(true);
   const transientChecked = ref(false);
   let detached: (HTMLElement & { checked: boolean }) | undefined;
@@ -171,6 +176,38 @@ export const App = defineComponent(() => {
       }),
       h("output", { id: "deferred-model" }, deferred.value),
       h("output", { id: "deferred-status" }, deferredStatus.value),
+      h(MSearch, {
+        id: "deferred-search",
+        ariaLabel: "Deferred search",
+        modelValue: deferredSearch.value,
+        "onUpdate:modelValue": () => {},
+        onInput: () => { deferredSearchStatus.value = "loading"; },
+      }),
+      h("output", { id: "deferred-search-model" }, deferredSearch.value),
+      h("output", { id: "deferred-search-status" }, deferredSearchStatus.value),
+      h(MSlider, {
+        id: "deferred-slider",
+        min: 0,
+        max: 100,
+        step: 10,
+        ariaLabel: "Deferred slider",
+        modelValue: deferredSlider.value,
+        "onUpdate:modelValue": () => {},
+        onInput: () => { deferredSliderStatus.value = "loading"; },
+      }),
+      h("output", { id: "deferred-slider-model" }, String(deferredSlider.value)),
+      h("output", { id: "deferred-slider-status" }, deferredSliderStatus.value),
+      h(MSlider, {
+        id: "reset-slider",
+        min: 0,
+        max: 100,
+        step: 10,
+        ariaLabel: "Reset slider",
+        modelValue: resetSlider.value,
+        "onUpdate:modelValue": (value: number) => { resetSlider.value = value; },
+        onChange: () => { resetSlider.value = 40; },
+      }),
+      h("output", { id: "reset-slider-model" }, String(resetSlider.value)),
       h(MCheckbox, { modelValue: false }, () => "One-way checkbox"),
       showTransient.value ? h(MCheckbox, {
         modelValue: transientChecked.value,
