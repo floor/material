@@ -126,12 +126,15 @@ export const withPlacement =
      * outline, whose notch segment is the full ring and is never sized or
      * opened.
      */
+    const has = (modifier: string): boolean =>
+      component.element.classList.contains(`${PREFIX}-${COMPONENT}--${modifier}`);
+
     const usesOutlinedLegacy = (element: HTMLElement): boolean => {
       const name = `--${PREFIX}-${COMPONENT}-outlined-legacy`;
-      const inline = element.style.getPropertyValue(name).trim();
-      if (inline) return inline === "1";
-      const computed = globalThis.getComputedStyle?.(element)?.getPropertyValue?.(name).trim();
-      return computed === "1";
+      return (
+        element.style.getPropertyValue(name).trim() ||
+        globalThis.getComputedStyle?.(element)?.getPropertyValue?.(name).trim()
+      ) === "1";
     };
 
     /**
@@ -159,8 +162,8 @@ export const withPlacement =
         const segment = document.createElement("div");
         segment.className = `${outlineClass}-${part}`;
         outline.appendChild(segment);
-        if (part === "notch") notch = segment;
       }
+      notch = outline.children[1] as HTMLElement;
       syncNotchLabel(component.element.querySelector<HTMLElement>(`.${PREFIX}-${COMPONENT}__label`));
       // Keep the outline beside the input's sizing wrapper, in the field.
       const input = component.input;
@@ -170,10 +173,7 @@ export const withPlacement =
       else component.element.appendChild(outline);
     };
 
-    if (
-      component.element.classList.contains(`${PREFIX}-${COMPONENT}--outlined`)
-    )
-      ensureOutline();
+    if (has("outlined")) ensureOutline();
 
     /**
      * Reads what placing the notch and padding the input beside a prefix or
@@ -181,12 +181,11 @@ export const withPlacement =
      * field's read before any field's write.
      */
     const measure = (): (() => void) => {
-      if (destroyed || !component.element || !component.element.isConnected) return () => {};
+      if (destroyed || !component.element?.isConnected) return () => {};
       const element = component.element;
       const labelEl = element.querySelector<HTMLElement>(`.${PREFIX}-${COMPONENT}__label`);
       const prefixEl = element.querySelector(`.${PREFIX}-${COMPONENT}__prefix`);
       const suffixEl = element.querySelector(`.${PREFIX}-${COMPONENT}__suffix`);
-      const has = (modifier: string): boolean => element.classList.contains(`${PREFIX}-${COMPONENT}--${modifier}`);
       const isOutlined = has("outlined");
       const legacyOutlined = isOutlined && usesOutlinedLegacy(element);
       const isFocused = has("focused");
@@ -215,9 +214,8 @@ export const withPlacement =
         // the upgrade keeps it for the paint it protects and the settled DOM
         // does not carry it.
         if (element.hasAttribute("data-mtrl-floated-label-preview")) {
-          const frame = globalThis.requestAnimationFrame;
-          if (frame) frame(() => element.removeAttribute("data-mtrl-floated-label-preview"));
-          else element.removeAttribute("data-mtrl-floated-label-preview");
+          const release = () => element.removeAttribute("data-mtrl-floated-label-preview");
+          (globalThis.requestAnimationFrame ?? ((run: () => void) => run()))(release);
         }
         if (outline && notch) {
           syncNotchLabel(labelEl);
@@ -251,27 +249,17 @@ export const withPlacement =
     };
 
     /** Places the elements now: this field's read, then its write. */
-    const updateElementPositions = () => {
+    const updateElementPositions = (): C & PlacementComponent => {
       ensureListening();
       measure()();
-      return component;
+      return component as unknown as C & PlacementComponent;
     };
 
     // Set up event listeners for dynamic positioning
     const setupEventListeners = () => {
       // Watch for class changes on the component element
       // This ensures we update positions when state changes (empty, focused, etc.)
-      const classObserver = new MutationObserver((mutations) => {
-        mutations.forEach((mutation) => {
-          if (
-            mutation.type === "attributes" &&
-            mutation.attributeName === "class"
-          ) {
-            // Debounce the update to avoid excessive recalculations
-            schedulePositionUpdate();
-          }
-        });
-      });
+      const classObserver = new MutationObserver(schedulePositionUpdate);
 
       // Observe class changes on the component element
       classObserver.observe(component.element, {
@@ -302,11 +290,10 @@ export const withPlacement =
     // A filled field with only a leading icon is a no-op too, but stays on the
     // measuring side. The rest: the first placement in the next batch with the
     // other fields created in this task.
-    const has = (modifier: string): boolean => component.element.classList.contains(`${PREFIX}-${COMPONENT}--${modifier}`);
     const needsPlacement =
       has("outlined") ||
       has("with-leading-icon") ||
-      component.element.querySelector(`.${PREFIX}-${COMPONENT}__prefix, .${PREFIX}-${COMPONENT}__suffix`) !== null;
+      component.element.querySelector(`.${PREFIX}-${COMPONENT}__prefix, .${PREFIX}-${COMPONENT}__suffix`);
     // Unless it is in a shadow root, where an ancestor's `dir` does not reach
     // the stylesheet: there one measure sets --rtl and data-mtrl-dir so the
     // float transition stays transform-only in CSS-inherited RTL as well.
@@ -345,9 +332,6 @@ export const withPlacement =
     return {
       ...component,
       schedulePositionUpdate,
-      updateElementPositions: () => {
-        updateElementPositions();
-        return component as unknown as C & PlacementComponent;
-      },
+      updateElementPositions,
     };
   };
