@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Scroll field**: A `change` handler can reset the value while a keyboard step is still animating. (#2575)
+**Scroll field**: Setting the `value` property while a keyboard step is still animating now applies it instead of being ignored. (#2575)

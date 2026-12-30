@@ -266,6 +266,10 @@ test("vue adapter SSR and hydration", async ({ page }) => {
     await page.waitForFunction(() => document.getElementById("deferred-search-status")?.textContent === "loading");
     assert.equal(await deferredSearch.inputValue(), "xyz");
     assert.equal(await page.locator("#deferred-search-model").textContent(), "init");
+    // Escape clears a nonempty query. Go back closes the view without clearing it.
+    await page.locator("#deferred-search").getByRole("button", { name: "Go back" }).press("Enter");
+    await page.waitForFunction(() => document.getElementById("deferred-search")?.getAttribute("open") === null);
+    assert.equal(await deferredSearch.inputValue(), "xyz");
     const deferredSlider = page.locator("#deferred-slider").getByRole("slider");
     await deferredSlider.focus();
     await page.keyboard.press("ArrowRight");
@@ -273,12 +277,13 @@ test("vue adapter SSR and hydration", async ({ page }) => {
     assert.equal(await deferredSlider.getAttribute("aria-valuenow"), "40");
     assert.equal(await page.locator("#deferred-slider-model").textContent(), "40");
     const track = page.locator("#deferred-slider .mtrl-slider__track");
-    await deferredSlider.scrollIntoViewIfNeeded();
+    await deferredSlider.hover();
     const box = await track.boundingBox();
     assert.ok(box);
     const y = box.y + box.height / 2;
-    await deferredSlider.hover();
     await page.mouse.down();
+    assert.ok(await deferredSlider.evaluate(handle => handle.classList.contains("mtrl-slider__handle--pressed")),
+      "The deferred slider handle should be pressed before the drag");
     await page.mouse.move(box.x + box.width * 0.6, y);
     await page.waitForFunction(() => document.getElementById("deferred-slider-status")?.textContent === "moving");
     assert.equal(await deferredSlider.getAttribute("aria-label"), "Deferred slider 1");
