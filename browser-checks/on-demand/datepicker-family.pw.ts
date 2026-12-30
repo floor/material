@@ -23,6 +23,8 @@ test.beforeAll(async () => {
   css = [
     compile("base/reset"),
     compile("themes/baseline"),
+    // Ripple waves must stay out of hit testing when the mode toggle is pressed again.
+    compile("utilities/ripple"),
     compile("components/button"),
     compile("components/datepicker"),
   ].join("\n");

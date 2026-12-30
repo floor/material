@@ -52,11 +52,11 @@ export const createPositioner = (
     const menuOwnZoom = Number.isFinite(ownZoom) && ownZoom > 0 ? ownZoom : 1;
     const hasOwnZoom = menuOwnZoom !== 1;
 
-    // Check if menu is inside a container (not document.body). A menu with its
-    // own zoom follows its real mount: a submenu mounted under body is not in
-    // the parent menu's container.
+    // Only the main menu uses its configured container; a non-top submenu
+    // mounts on document.body and uses document coordinates. A menu with its
+    // own zoom follows its real mount.
     const configuredContainer =
-      !topLayer && config.container && config.container !== document.body
+      !topLayer && !isSubmenu && config.container && config.container !== document.body
         ? config.container
         : undefined;
     const container =
@@ -174,7 +174,10 @@ export const createPositioner = (
       ? menuElement.parentElement
       : null;
     const measureContainer =
-      (topLayer && menuElement.parentNode) || container || parentHost || document.body;
+      (topLayer && menuElement.parentNode)
+      || (hasContainer ? (menuElement.parentNode ?? container) : null)
+      || parentHost
+      || document.body;
     measureContainer.appendChild(tempMenu);
 
     // Get measurements
