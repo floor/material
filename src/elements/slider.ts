@@ -177,18 +177,13 @@ const sliderSpec = {
     state: (c) => [c.getValue(), c.getSecondValue()].filter((v) => v !== null).join(" "),
     restore: (c, state) => {
       const parts = state.split(" ");
-      const low = Number(parts[0]);
-      if (c.getSecondValue() !== null) {
-        const high = Number(parts[1]);
-        if (parts.length !== 2 || !parts[0] || !parts[1] || !Number.isFinite(low) || !Number.isFinite(high)) return false;
-        setRange(c, low, high);
-        return true;
-      }
-      if (Number.isFinite(low)) {
-        c.setValue(low, false);
-        return true;
-      }
-      return false;
+      const range = c.getSecondValue() !== null;
+      if (parts.length !== (range ? 2 : 1)) return false;
+      const ends = parts.map((part) => (part !== "" && part.trim() === part ? Number(part) : NaN));
+      if (ends.some((end) => !Number.isFinite(end))) return false;
+      if (range) setRange(c, ends[0], ends[1]);
+      else c.setValue(ends[0], false);
+      return true;
     },
     disable: (c, disabled) => void (disabled ? c.disable() : c.enable()),
   },
