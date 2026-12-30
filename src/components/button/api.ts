@@ -179,50 +179,35 @@ export const withAPI = (component: ComponentWithElements): ButtonComponent => {
     },
   };
 
-  // withProgress installs all five async methods or none; the public ten names
-  // are added here in order, and their Sync wrappers call the async methods.
+  // withProgress installs all five async methods or none. The public ten names
+  // stay, in this order. Each Sync wrapper calls the same method and does not
+  // wait, which is what the ten wrappers did one by one.
   if (component.showProgress) {
     component.progressView = buttonComponent;
-    buttonComponent.showProgress = async () => {
-      await component.showProgress!();
-      return buttonComponent;
+    const installed = buttonComponent as unknown as Record<
+      string,
+      (...args: unknown[]) => ButtonComponent | Promise<ButtonComponent>
+    >;
+    const bind = (
+      name: "showProgress" | "hideProgress" | "setProgress" | "setIndeterminate" | "setLoading",
+      sync: "showProgressSync" | "hideProgressSync" | "setProgressSync" | "setIndeterminateSync" | "setLoadingSync",
+    ): void => {
+      const run = (...args: unknown[]) =>
+        (component[name] as (...inner: unknown[]) => Promise<ComponentWithElements>).apply(component, args);
+      installed[name] = async (...args: unknown[]) => {
+        await run(...args);
+        return buttonComponent;
+      };
+      installed[sync] = (...args: unknown[]) => {
+        void run(...args);
+        return buttonComponent;
+      };
     };
-    buttonComponent.showProgressSync = () => {
-      component.showProgress!();
-      return buttonComponent;
-    };
-    buttonComponent.hideProgress = async () => {
-      await component.hideProgress!();
-      return buttonComponent;
-    };
-    buttonComponent.hideProgressSync = () => {
-      component.hideProgress!();
-      return buttonComponent;
-    };
-    buttonComponent.setProgress = async (value: number) => {
-      await component.setProgress!(value);
-      return buttonComponent;
-    };
-    buttonComponent.setProgressSync = (value: number) => {
-      component.setProgress!(value);
-      return buttonComponent;
-    };
-    buttonComponent.setIndeterminate = async (indeterminate: boolean) => {
-      await component.setIndeterminate!(indeterminate);
-      return buttonComponent;
-    };
-    buttonComponent.setIndeterminateSync = (indeterminate: boolean) => {
-      component.setIndeterminate!(indeterminate);
-      return buttonComponent;
-    };
-    buttonComponent.setLoading = async (loading: boolean, text?: string) => {
-      await component.setLoading!(loading, text);
-      return buttonComponent;
-    };
-    buttonComponent.setLoadingSync = (loading: boolean, text?: string) => {
-      component.setLoading!(loading, text);
-      return buttonComponent;
-    };
+    bind("showProgress", "showProgressSync");
+    bind("hideProgress", "hideProgressSync");
+    bind("setProgress", "setProgressSync");
+    bind("setIndeterminate", "setIndeterminateSync");
+    bind("setLoading", "setLoadingSync");
   }
 
   return buttonComponent;

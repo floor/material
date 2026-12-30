@@ -5,12 +5,7 @@
  */
 
 import { getCleanup, type CleanupScope } from "./cleanup";
-import {
-  createElement,
-  CreateElementOptions,
-  EventCondition,
-  removeEventHandlers,
-} from "../dom/create";
+import { applyElementOptions, removeEventHandlers, setupEventForwarding, type EventCondition } from "../dom/create";
 import { trackFactoryDirection } from "../dom/direction";
 import { markPrefixUsed, PREFIX } from "../config";
 import {
@@ -273,41 +268,21 @@ export const withElement =
       parent = document.querySelector(parent) as HTMLElement | null;
     }
 
-    // Create element options from component options
-    const touchInteractive = !!options.interactive && hasTouchSupport();
-    const elementOptions: CreateElementOptions = {
-      tag: options.tag || "div",
-      className: [
-        base.getClass(
-          options.componentName || base.componentName || "component",
-        ),
-        touchInteractive ? base.getClass("interactive") : null,
-        ...(Array.isArray(options.className)
-          ? options.className
-          : [options.className]),
-      ].filter((name): name is string => Boolean(name)),
-      attributes: options.attributes || {},
-      // Common HTML attributes
-      id: options.id,
-      name: options.name,
-      title: options.title,
-      tabIndex: options.tabIndex,
-      style: options.style,
-      // Data attributes
-      data: options.data,
-      // ARIA attributes
-      role: options.role,
-      ariaLabel: options.ariaLabel,
-      ariaDescribedBy: options.ariaDescribedBy,
-      ariaLabelledBy: options.ariaLabelledBy,
-      ariaHidden: options.ariaHidden,
-      forwardEvents: options.forwardEvents || {},
-      context: component, // Pass component as context for events
-      container: parent, // Pass to createElement's container option (internal use)
-    };
-
     // Create the element with appropriate classes
-    const element = createElement(elementOptions);
+    const touchInteractive = !!options.interactive && hasTouchSupport();
+    const className = options.className;
+    const classNames = [
+      base.getClass(
+        options.componentName || base.componentName || "component",
+      ),
+      touchInteractive ? base.getClass("interactive") : null,
+      ...(Array.isArray(className) ? className : [className]),
+    ].filter((name): name is string => Boolean(name));
+    const forwardEvents = options.forwardEvents || {};
+    const element = document.createElement(options.tag || "div");
+    applyElementOptions(element, options, classNames);
+    setupEventForwarding(element, forwardEvents, component);
+    if (parent) parent.appendChild(element);
     // A factory's markup is light DOM: no host class crosses a shadow boundary
     // for the sheets to read, and an ancestor `[dir]` would be the page root's.
     // The root carries the direction it resolved instead (core/dom/direction).

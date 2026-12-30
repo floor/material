@@ -4,6 +4,8 @@ import type { EventCallback } from '../../core/state/emitter';
 import type { IconManager } from '../../core/compose/features/icon';
 import type { TextManager } from '../../core/compose/features/text';
 
+const POSITIONS = ['top-right', 'top-left', 'bottom-right', 'bottom-left'];
+
 /**
  * API configuration options for the Extended FAB component
  * 
@@ -156,8 +158,7 @@ export const withAPI = ({ disabled, lifecycle, text, className }: ApiOptions) =>
     
     setPosition(position: string) {
       // First remove any existing position classes
-      const positions = ['top-right', 'top-left', 'bottom-right', 'bottom-left'];
-      positions.forEach(pos => {
+      POSITIONS.forEach(pos => {
         component.element.classList.remove(`${className}--${pos}`);
       });
       
@@ -167,8 +168,7 @@ export const withAPI = ({ disabled, lifecycle, text, className }: ApiOptions) =>
     },
     
     getPosition() {
-      const positions = ['top-right', 'top-left', 'bottom-right', 'bottom-left'];
-      for (const pos of positions) {
+      for (const pos of POSITIONS) {
         if (component.element.classList.contains(`${className}--${pos}`)) {
           return pos;
         }
