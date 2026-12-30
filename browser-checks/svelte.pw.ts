@@ -39,6 +39,7 @@ type Win = Window & {
   hydrated?: boolean;
   api: {
     bindingEvents: unknown[];
+    releaseBindings: () => void;
     log: Array<{ id: string; detail: unknown }>;
     submits: number;
     setBound: (v: boolean) => void;
@@ -251,6 +252,21 @@ test("svelte", async ({ page }) => {
       assert.equal(await normalized.inputValue(), "A");
       assert.deepEqual(await page.evaluate(() => (window as unknown as Win).api.bindingEvents), ["action", "direct", true, "a"]);
       check("handlers read fresh bindings and can override them through Svelte or the host");
+      await page.evaluate(() => (window as unknown as Win).api.releaseBindings());
+      await action.click();
+      assert.equal(await page.locator("#transient-value").textContent(), "undefined");
+      assert.equal(await action.getAttribute("aria-pressed"), "true");
+      await resetCheckbox.click();
+      assert.equal(await page.locator("#reset-checked").textContent(), "undefined");
+      assert.equal(await resetCheckbox.isChecked(), true);
+      await normalized.fill("b");
+      assert.equal(await page.locator("#normalized").textContent(), "undefined");
+      await normalized.blur();
+      assert.equal(await page.locator("#normalized").textContent(), "undefined");
+      assert.equal(await normalized.inputValue(), "b");
+      await normalized.fill("c");
+      assert.equal(await page.locator("#normalized").textContent(), "c");
+      check("undefined assignments release bindings without blocking new edits");
       // ------------------------------------------------------------- select
       const pet = page.getByRole("combobox", { name: "Pet", exact: true });
       assert.equal(await pet.inputValue(), "Cat");
