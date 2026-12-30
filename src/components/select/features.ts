@@ -2,6 +2,7 @@
 import { compat } from "../../compat/hooks";
 import { processClassNames, type BaseComponentConfig } from "../../core/config/component";
 import createTextField from "../text-field";
+import type { TextFieldConfig, TextFieldSuggestion } from "../text-field/types";
 import { createOnDemandMenu, type OnDemandMenu } from "../menu/on-demand";
 import { MenuItem, MenuContent, MenuDivider, MenuPosition, MenuVariant } from "../menu/types";
 import { MENU } from "../menu/inner";
@@ -143,7 +144,14 @@ export const withTextField =
       error: config.error,
       trailingIcon: dropdownIcon,
       readonly: true, // Make readonly since selection happens via menu
-    });
+      // A select's field is always one line without suggestions: its own
+      // values override app-wide text-field defaults for these keys.
+      multiline: false,
+      type: "text",
+      rows: null as unknown as number,
+      maxRows: null as unknown as number,
+      suggestions: null as unknown as readonly TextFieldSuggestion[],
+    } as TextFieldConfig & { multiline?: boolean });
 
     // Add select-specific class
     textField.element.classList.add(`${config.prefix || DEFAULT_PREFIX}-select`);
