@@ -38,7 +38,7 @@ describe("pull request stylesheet pins", () => {
   });
 });
 
-type Step = { run?: string; if?: string; "continue-on-error"?: boolean };
+type Step = { name?: string; run?: string; if?: string; "continue-on-error"?: boolean };
 type Job = {
   if?: string;
   needs?: string | string[];
