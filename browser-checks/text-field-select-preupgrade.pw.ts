@@ -625,3 +625,75 @@ test("text field and select pre-upgrade", async ({ launch, browserName: engine }
   assert.equal(failures.length, 0, failures.join("\n"));
   console.log(`Text field and select pre-upgrade check passed in ${engine}, with the filed first-paint rows known (#1066).`);
 });
+
+test("raised SSR labels do not animate on upgrade", async ({ page }) => {
+  const fixtures = [
+    ["text-field filled", renderElement("m-text-field", { label: "Email address", value: "ada@example.com" })],
+    ["text-field outlined", renderElement("m-text-field", { variant: "outlined", label: "Email address", value: "ada@example.com" })],
+    ["select filled", renderElement("m-select", { label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>')],
+    ["select outlined", renderElement("m-select", { variant: "outlined", label: "Favorite country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>')],
+  ] as const;
+  const failures: string[] = [];
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    await page.emulateMedia({ reducedMotion });
+    // Custom elements cannot be undefined, so each motion mode needs its own
+    // document. A navigation resets the registry even when using the same page.
+    await page.goto("about:blank");
+    const markup = ["ltr", "dir-rtl", "css-rtl"].flatMap(direction => fixtures.map(([name, html]) =>
+      `<div data-case="${direction} ${name}" ${direction === "dir-rtl" ? 'dir="rtl"' : direction === "css-rtl" ? 'style="direction:rtl"' : ""}>${html}</div>`,
+    )).join("");
+    await page.setContent(paintShell(markup, "#subject{display:grid;grid-template-columns:repeat(3,240px);gap:8px}"));
+    await page.evaluate(() => document.fonts.ready);
+    await page.addScriptTag({ content: js });
+    const results = await page.evaluate(async () => {
+      const rows = [...document.querySelectorAll<HTMLElement>("[data-case]")];
+      const read = () => rows.map(row => {
+        const label = row.firstElementChild!.shadowRoot!.querySelector<HTMLElement>(".mtrl-text-field__label")!;
+        const box = label.getBoundingClientRect();
+        const style = getComputedStyle(label);
+        return {
+          box: [box.x, box.y, box.width, box.height],
+          transform: style.transform,
+          transitions: label.getAnimations().map(anim => (anim as CSSTransition).transitionProperty).filter(Boolean),
+          raised: style.transform !== "none" && Math.abs(new DOMMatrixReadOnly(style.transform).a - 0.75) <= 0.001,
+        };
+      });
+      const nextFrame = () => new Promise<number>(resolve => requestAnimationFrame(resolve));
+      await nextFrame();
+      const before = read();
+      await nextFrame();
+      window.upgradeFields();
+      const frames = [read()];
+      const start = performance.now();
+      do {
+        await nextFrame();
+        frames.push(read());
+      } while (performance.now() - start < 350);
+      const settled = frames.at(-1)!;
+      return rows.map((row, index) => {
+        const observations = frames.map(frame => frame[index]!);
+        const initial = before[index]!;
+        const final = settled[index]!;
+        const delta = (a: number[], b: number[]) => a.map((value, i) => Math.abs(value - b[i]!));
+        return {
+          name: row.dataset.case!,
+          frames: frames.length,
+          initial: initial.box,
+          settled: final.box,
+          beforeToSettled: delta(initial.box, final.box),
+          drift: final.box.map((_, axis) => Math.max(...observations.map(frame => delta(frame.box, final.box)[axis]!))),
+          transitions: [...new Set(observations.flatMap(frame => frame.transitions))],
+          initialTransform: initial.transform,
+          settledTransform: final.transform,
+          raised: initial.raised && observations.every(frame => frame.raised),
+        };
+      });
+    });
+    for (const row of results) {
+      const info = `${reducedMotion} ${row.name}: ${row.frames} frames, SSR → settled [${row.beforeToSettled.map(n => n.toFixed(2))}], peak [${row.drift.map(n => n.toFixed(2))}] px, transitions [${row.transitions}], raised=${row.raised}, transform ${row.initialTransform} → ${row.settledTransform}`;
+      console.log(info);
+      if (!row.raised || row.transitions.length || row.drift.some(n => n > LIMIT)) failures.push(info);
+    }
+  }
+  assert.equal(failures.length, 0, failures.join("\n"));
+});
