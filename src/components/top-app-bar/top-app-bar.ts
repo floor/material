@@ -146,7 +146,8 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
 
   const barElement = withLifecycleComponent.element;
   const syncTitleAlign = (): void => {
-    barElement.toggleAttribute("data-title-center", isFlexibleAppBar(componentConfig.type) && componentConfig.titleAlign === "center");
+    const { type, titleAlign } = componentConfig;
+    barElement.toggleAttribute("data-title-center", type === "center" || (titleAlign === "center" && !usesBaselineRows(type)));
   };
   const setupDomStructure = (): void => {
     if (isFlexibleAppBar(componentConfig.type)) {
@@ -159,10 +160,7 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
       bottomRow.append(headlineElement, subtitleElement);
       barElement.append(topRow, bottomRow);
     } else {
-      barElement.append(leadingContainer, headlineElement);
-      // The center-aligned bar keeps its headline alone, as the M3 anatomy does.
-      if (componentConfig.type !== "center") barElement.append(subtitleElement);
-      barElement.append(trailingContainer);
+      barElement.append(leadingContainer, headlineElement, subtitleElement, trailingContainer);
     }
     syncTitleAlign();
   };
