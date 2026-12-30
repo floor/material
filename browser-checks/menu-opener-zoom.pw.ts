@@ -497,3 +497,86 @@ test("placing the same auto-width menu twice at the right edge preserves its wid
     `second placement measured stretched width: first=${JSON.stringify(first)}, second=${JSON.stringify(second)}`,
   );
 });
+
+test("clipping positioned host clamps left limit for wide menus and respects host zoom and border (#2307)", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 400 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(server.url.toString());
+  await page.waitForFunction(() => (window as unknown as Fixture).ready);
+
+  // Narrow clipping host (x=400..560, client box 400..560), 200px menu must clamp left at 416.
+  await page.evaluate(() => {
+    const w = window as unknown as Fixture;
+    w.menu?.destroy();
+    document.documentElement.dir = "ltr";
+    window.scrollTo(0, 0);
+    const anchor = document.querySelector<HTMLElement>("#anchor")!;
+    const destination = document.querySelector<HTMLElement>("#destination")!;
+    anchor.replaceChildren();
+    destination.style.cssText = "position:absolute;left:400px;top:40px;width:160px;height:300px;overflow:hidden;";
+    const button = document.createElement("button");
+    button.id = "opener";
+    button.textContent = "Open";
+    button.style.cssText = "position:absolute;left:90px;top:80px;width:60px;height:32px;";
+    destination.replaceChildren(button);
+
+    const menu = w.mtrl.createMenu({
+      opener: button,
+      position: "right-start",
+      offset: 8,
+      autoFlip: false,
+      items: [{ id: "a", text: "Alpha" }, { id: "b", text: "Beta" }],
+    });
+    w.menu = menu;
+    menu.element.id = "probe-menu";
+    menu.element.style.width = "200px";
+    destination.append(menu.element);
+    menu.open();
+  });
+
+  await page.locator("#probe-menu.mtrl-menu--visible").waitFor();
+  const narrow = await page.evaluate(() => {
+    const mr = document.querySelector<HTMLElement>("#probe-menu")!.getBoundingClientRect();
+    return { left: mr.left };
+  });
+  assert.ok(Math.abs(narrow.left - 416) <= 1, `narrow host left limit: ${JSON.stringify(narrow)} (expected 416)`);
+
+  // Zoomed + bordered clipping host: left=400, border=5px, width=320px, zoom=0.8 -> client box = [400*0.8 + 5*0.8, 400*0.8 + 325*0.8] = [324, 580] (box-sizing content-box).
+  await page.evaluate(() => {
+    const w = window as unknown as Fixture;
+    w.menu?.destroy();
+    const destination = document.querySelector<HTMLElement>("#destination")!;
+    destination.style.cssText = "position:absolute;left:400px;top:40px;width:320px;height:300px;border:5px solid;box-sizing:content-box;zoom:0.8;overflow:hidden;";
+    const button = document.createElement("button");
+    button.id = "opener";
+    button.textContent = "Open";
+    button.style.cssText = "position:absolute;left:240px;top:80px;width:60px;height:32px;";
+    destination.replaceChildren(button);
+
+    const menu = w.mtrl.createMenu({
+      opener: button,
+      position: "right-start",
+      offset: 8,
+      autoFlip: false,
+      items: [{ id: "a", text: "Alpha" }, { id: "b", text: "Beta" }],
+    });
+    w.menu = menu;
+    menu.element.id = "probe-menu";
+    menu.element.style.width = "160px";
+    destination.append(menu.element);
+    menu.open();
+  });
+
+  await page.locator("#probe-menu.mtrl-menu--visible").waitFor();
+  const zoomed = await page.evaluate(() => {
+    const dest = document.querySelector<HTMLElement>("#destination")!;
+    const dr = dest.getBoundingClientRect();
+    const mr = document.querySelector<HTMLElement>("#probe-menu")!.getBoundingClientRect();
+    const expectedRight = dr.left + (dest.clientLeft + dest.clientWidth) * 0.8 - 16;
+    return { right: mr.right, expectedRight };
+  });
+  assert.ok(
+    Math.abs(zoomed.right - zoomed.expectedRight) <= 1,
+    `zoomed bordered host right limit: ${JSON.stringify(zoomed)}`,
+  );
+});

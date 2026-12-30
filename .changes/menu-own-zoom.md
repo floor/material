@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Menu**: A menu with its own `zoom` converts position, width and height with it; in a positioned host, the 16 px right inset now uses the window. (#2307)
+**Menu**: Menus with own `zoom` use it for position, width and height; non-clipping positioned hosts now take the 16 px right inset from the window. (#2307)

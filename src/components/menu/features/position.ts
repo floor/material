@@ -107,10 +107,13 @@ export const createPositioner = (
     let limitTop = 0;
     let limitBottom = viewportHeight;
     let containerClips = false;
-    if (hasContainer && config.container) {
-      const overflow = getComputedStyle(config.container);
-      containerClips = [overflow.overflow, overflow.overflowX, overflow.overflowY]
+    const clipsOverflow = (element: HTMLElement): boolean => {
+      const overflow = getComputedStyle(element);
+      return [overflow.overflow, overflow.overflowX, overflow.overflowY]
         .some((value) => value !== "visible");
+    };
+    if (hasContainer && config.container) {
+      containerClips = clipsOverflow(config.container);
       const port = config.container.getBoundingClientRect();
       containerZoom = effectiveZoom(config.container);
       portTop = port.top + config.container.clientTop * containerZoom;
@@ -130,6 +133,7 @@ export const createPositioner = (
     tempMenu.style.position = position;
     tempMenu.style.top = "0";
     tempMenu.style.left = "0";
+    tempMenu.style.right = "";
     tempMenu.style.transform = "none";
     tempMenu.style.opacity = "0";
     tempMenu.style.pointerEvents = "none";
@@ -495,10 +499,17 @@ export const createPositioner = (
     menuElement.style.right = "";
 
     // Make sure menu doesn't extend past right edge
-    if (toViewportLeft(finalLeft) + menuRect.width > viewportWidth - 16) {
+    const contextClips = Boolean(contextRect && contextElement && clipsOverflow(contextElement));
+    const rightLimit = contextClips
+      ? Math.min(viewportWidth - 16, contextPortLeft + contextElement!.clientWidth * contextZoom - 16)
+      : viewportWidth - 16;
+    if (toViewportLeft(finalLeft) + menuRect.width > rightLimit) {
       if (contextRect) {
         // CSS `right` is relative to the positioned host, not the viewport.
-        const clampedLeft = Math.max(16, viewportWidth - 16 - menuRect.width);
+        const leftLimit = contextClips
+          ? Math.max(16, contextPortLeft + 16)
+          : 16;
+        const clampedLeft = Math.max(leftLimit, rightLimit - menuRect.width);
         menuElement.style.left = `${contextLocalLeft(clampedLeft)}px`;
       } else {
         // If we're going past the right edge, set right with fixed distance from edge
