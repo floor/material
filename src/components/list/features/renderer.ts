@@ -56,10 +56,11 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
       if (item.disabled) element.setAttribute("aria-disabled", "true");
       else if (existing) element.removeAttribute("aria-disabled");
       let action: HTMLButtonElement | undefined;
-      if (config.trackSelection) {
+      const actionOnly = config.selection === "action";
+      if (config.trackSelection || actionOnly) {
         action = existing?.action ?? document.createElement("button"); action.type = "button";
         action.className = getClass("list__action"); action.disabled = !!item.disabled;
-        if (!existing?.action) action.setAttribute("aria-pressed", "false");
+        if (!actionOnly && !existing?.action) action.setAttribute("aria-pressed", "false");
         const headline = element.querySelector<HTMLElement>(`.${getClass("list__headline")}`);
         const supporting = element.querySelector<HTMLElement>(`.${getClass("list__supporting")}`);
         if (headline?.id && headline.textContent) {
@@ -104,6 +105,11 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
       place(pivot + 1, elements.length, null);
     }
     rows = nextRows;
+    if (config.selection === "action") {
+      const enabled = rows.filter(row => row.action && !row.item.disabled);
+      const tabTarget = (active !== undefined ? enabled.find(row => row.id === active) : undefined) ?? enabled[0];
+      for (const row of rows) if (row.action) row.action.tabIndex = row === tabTarget ? 0 : -1;
+    }
     alignTallRows();
     watchDeferredControls();
     listeners.forEach(listener => listener());

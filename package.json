@@ -894,6 +894,7 @@
     "list-trailing-gap:check": "bunx --bun playwright test browser-checks/list-trailing-gap.pw.ts",
     "list-row-refresh-focus:check": "bunx --bun playwright test browser-checks/list-row-refresh-focus.pw.ts",
     "list-row-targets:check": "bunx --bun playwright test browser-checks/list-row-targets.pw.ts",
+    "list-action-rows:check": "bunx --bun playwright test browser-checks/list-action-rows.pw.ts",
     "list-element-controls:check": "bunx --bun playwright test browser-checks/list-element-controls.pw.ts",
     "select:check": "bunx --bun playwright test browser-checks/select-on-demand.pw.ts && bunx --bun playwright test browser-checks/icon-registry-expand-more.pw.ts && bunx --bun playwright test browser-checks/select-popup-surface.pw.ts && bunx --bun playwright test browser-checks/select-conformance.pw.ts && bunx --bun playwright test browser-checks/select-outlined-hover-layer.pw.ts",
     "select-popup:check": "bunx --bun playwright test browser-checks/select-popup.pw.ts",
