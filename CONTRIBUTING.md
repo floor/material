@@ -251,7 +251,7 @@ Builds fail on TypeScript or Sass errors. The published ESM is readable and incl
 ## Pull Request Process
 
 1. Branch from `next`; one topic per pull request. A documentation-only change may target `main` and reaches `next` by a forward-merge.
-2. Include the tests, one `.changes/<slug>.md` fragment (see "Changelog fragments") and, for a new option or behaviour, the md3.io docs change.
+2. Include the tests and, for a new option or behaviour, the md3.io docs change. A `.changes/<slug>.md` fragment is optional for contributors; if omitted, a maintainer drafts `.changes/pr-<N>.md` before merge (see "Changelog fragments").
 3. A change that breaks the public API or the rendered DOM goes in the fragment's **Changed** section with a `Migration:` line.
 4. Maintainer pull requests merge after the selected checks run at the exact head, 0 behind the base, with a posted gate log and cross-lab approvals: one approval from a lab other than the author's for fast-lane pull requests, two approvals from labs other than the author's for core-lane pull requests (shared or core paths, build, workflows, manifests). The checks cover types, lint, tests, build, adapter checks and the browser checks the change reaches; a change over a size threshold carries a `Size:` line in the pull request. Full CI runs on every release pull request and nightly on `next`; outside contributors' pull requests require green GitHub CI at the exact head and approvals from three labs other than the author's at the exact commit. Merge commits only, never squash, from a head up to date with its base.
 5. Reference the issue the change closes.
@@ -291,8 +291,7 @@ For Deprecated and Removed, end the summary with “Use X instead.” Leave inte
 checks and implementation details in the pull request. Files sort by section and
 then by filename. Name the file `<slug>.md`.
 
-`bun run changelog:check` requires a fragment when a pull request touches `src/`, including
-renames. It parses every fragment the change adds or edits. A `release/*` branch may edit
+`bun run changelog:check` prints a notice without failing when a pull request touches `src/` (including renames) without a new fragment, so checks run for every author while a maintainer drafts `.changes/pr-<N>.md` with `bun run changelog:draft` before merge. Malformed fragments, forbidden deletions, and direct `CHANGELOG.md` edits still fail. A `release/*` branch may edit
 `CHANGELOG.md` and consume fragments. A verified two-parent merge of main into next may
 import stable release sections and links verbatim in descending version order. In that
 merge, a source path can use the imported release notes when it matches main or the clean
