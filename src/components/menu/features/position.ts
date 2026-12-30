@@ -53,15 +53,12 @@ export const createPositioner = (
     const hasOwnZoom = menuOwnZoom !== 1;
 
     // Only the main menu uses its configured container; a non-top submenu
-    // mounts on document.body and uses document coordinates. A menu with its
-    // own zoom follows its real mount.
-    const configuredContainer =
+    // mounts on document.body and uses document coordinates. Do not gate on
+    // container.contains(menuElement): a main menu mounted inside an open or
+    // closed shadow root of its container is still constrained by it.
+    const container =
       !topLayer && !isSubmenu && config.container && config.container !== document.body
         ? config.container
-        : undefined;
-    const container =
-      configuredContainer && (!hasOwnZoom || configuredContainer.contains(menuElement))
-        ? configuredContainer
         : undefined;
     const hasContainer = Boolean(container);
 
