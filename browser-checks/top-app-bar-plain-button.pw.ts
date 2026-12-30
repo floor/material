@@ -38,11 +38,11 @@ let bundleBuild: Awaited<ReturnType<typeof Bun.build>>;
 
 test.beforeAll(async () => {
   entrySource = `
-import { createTopAppBar } from ${JSON.stringify(resolve(repoRoot, "src/index.ts"))};
+import { createButton, createTopAppBar } from ${JSON.stringify(resolve(repoRoot, "src/index.ts"))};
 import { defineAll, registerStyles } from ${JSON.stringify(resolve(repoRoot, "src/elements/index.ts"))};
 registerStyles({ "top-app-bar": ${JSON.stringify(compile("components/top-app-bar"))} });
 defineAll();
-window.api = { createTopAppBar };
+window.api = { createButton, createTopAppBar };
 `;
   bundleBuild = await Bun.build({
     entrypoints: ["top-app-bar-plain-button-entry.ts"],
@@ -607,4 +607,82 @@ test("top app bar plain button", async ({ launch }) => {
   assert.deepEqual(errors, []);
   assert.deepEqual(failures, [], `top app bar plain button:\n  ${failures.join("\n  ")}`);
   console.log(`Passed top app bar plain buttons: ${rows.length} buttons in Chromium.`);
+});
+
+test("top app bar library buttons keep their variant label colour", async ({ launch }) => {
+  const browser = (await launch()) as BrowserContext;
+  const context = await browser.browser()!.newContext({ viewport: { width: 800, height: 600 }, reducedMotion: "reduce" });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.setContent(`<!DOCTYPE html><html lang="en" data-theme="baseline"><head><meta charset="utf-8"></head><body></body></html>`);
+  await page.addStyleTag({ content: compile("main") });
+  await page.addScriptTag({ content: await bundleBuild.outputs[0]!.text() });
+
+  const rows = await page.evaluate(async () => {
+    type LibraryButton = { element: HTMLButtonElement };
+    type Bar = {
+      element: HTMLElement;
+      addLeadingElement: (element: HTMLElement) => void;
+      addTrailingElement: (element: HTMLElement) => void;
+    };
+    const api = (window as unknown as {
+      api: {
+        createTopAppBar: (config: { title: string; insetLayout: "wide" }) => Bar;
+        createButton: (config: { text: string; variant: string }) => LibraryButton;
+      };
+    }).api;
+    const variants = ["filled", "tonal", "elevated", "outlined", "text"] as const;
+    const colour = (button: HTMLButtonElement): string => getComputedStyle(button).color;
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 60));
+
+    const reference: Record<string, string> = {};
+    for (const variant of variants) {
+      const button = api.createButton({ text: variant, variant }).element;
+      document.body.append(button);
+      reference[variant] = colour(button);
+    }
+    document.body.replaceChildren();
+
+    const factory = api.createTopAppBar({ title: "Title", insetLayout: "wide" });
+    document.body.append(factory.element);
+    const host = document.createElement("m-top-app-bar");
+    host.setAttribute("inset-layout", "wide");
+    host.setAttribute("headline", "Title");
+    document.body.append(host);
+    await settle();
+
+    for (const variant of variants) {
+      for (const slot of ["leading", "trailing"] as const) {
+        const inFactory = api.createButton({ text: variant, variant }).element;
+        inFactory.dataset.probe = `factory-${slot}-${variant}`;
+        if (slot === "leading") factory.addLeadingElement(inFactory);
+        else factory.addTrailingElement(inFactory);
+        const inElement = api.createButton({ text: variant, variant }).element;
+        inElement.dataset.probe = `element-${slot}-${variant}`;
+        inElement.slot = slot;
+        host.append(inElement);
+      }
+    }
+    await settle();
+
+    const sample: Array<{ kind: "factory" | "element"; slot: "leading" | "trailing"; variant: string; color: string; expected: string }> = [];
+    for (const kind of ["factory", "element"] as const) {
+      for (const slot of ["leading", "trailing"] as const) {
+        for (const variant of variants) {
+          const button = document.querySelector<HTMLButtonElement>(`[data-probe="${kind}-${slot}-${variant}"]`)!;
+          sample.push({ kind, slot, variant, color: colour(button), expected: reference[variant]! });
+        }
+      }
+    }
+    return sample;
+  });
+
+  console.log(`LIBRARY ${JSON.stringify(rows)}`);
+  for (const row of rows) {
+    assert.equal(row.color, row.expected, `${row.kind} ${row.slot} ${row.variant}: ${row.color} !== ${row.expected}`);
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
+  console.log(`Passed top app bar library button colours: ${rows.length} buttons in Chromium.`);
 });
