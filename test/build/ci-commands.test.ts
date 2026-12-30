@@ -702,6 +702,13 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(COMMANDS).toContain("keyboard-focus:check");
   });
 
+  test("runs the search IME browser check in Chromium, Firefox, and WebKit", () => {
+    expect(scripts["search-ime:check"]).toBe("bunx --bun playwright test browser-checks/search-ime-composition.pw.ts");
+    const groups = GROUPS.filter(group => group.checks.includes("search-ime:check"));
+    expect(groups).toHaveLength(1);
+    expect(groups[0]!.browsers.split(" ")).toEqual(expect.arrayContaining(["chromium", "firefox", "webkit"]));
+  });
+
   // Browser groups and comparators can skip on a docs-only or tooling-only diff.
   // The changes job gates entry into CI and can prove that main is covered.
   const fullCi = `\${{ !cancelled() && needs.changes.result != 'skipped' && (!${nightly} || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}`;

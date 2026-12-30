@@ -28,6 +28,7 @@
  * @module elements
  */
 
+import { isImeComposing } from "../core/dom/ime";
 import { bindSuggestions } from "../components/text-field/features/suggestions";
 import { applyTextFieldRows } from "../components/text-field/features/rows";
 import createTextField from "../components/text-field";
@@ -341,7 +342,7 @@ const textFieldSpec = {
     const input = c.input;
     const onEnter: EventListener = (key): void => {
       const event = key as KeyboardEvent;
-      if (event.key !== "Enter" || !event.isTrusted || event.isComposing || event.keyCode === 229 ||
+      if (event.key !== "Enter" || !event.isTrusted || isImeComposing(event) ||
           event.ctrlKey || event.altKey || event.metaKey || !blockingType.test(input.type)) return;
       const form = host.internals?.form;
       if (!form) return;

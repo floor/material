@@ -4,6 +4,7 @@ import { withEvents } from "../../core/compose/features/events";
 import { withDisabled } from "../../core/compose/features/disabled";
 import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { addIdRef, removeIdRef } from "../../core/dom/attributes";
+import { isImeComposing } from "../../core/dom/ime";
 import { createElement } from "../../core/dom/create";
 import { createLiveRegion, type LiveRegion } from "../../core/dom/live";
 import { setHTML } from "../../core/dom/html";
@@ -424,7 +425,7 @@ const createDatePicker = <M extends string = "single">(
     dialog.removeAttribute("data-pointer");
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); if (!event.repeat && !escapeHeld) escapeOrClose(); return; }
     if (event.key === "Tab" && modal) return;
-    if (!state.inputMode && state.variant !== "fullscreen" && !event.isComposing && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && (event.composedPath?.()[0] as Element | undefined)?.localName !== "input") {
+    if (!state.inputMode && state.variant !== "fullscreen" && !isImeComposing(event) && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && (event.composedPath?.()[0] as Element | undefined)?.localName !== "input") {
       const k = event.key.toLowerCase();
       if (k === "y" || (!modal && k === "m")) {
         event.preventDefault();
