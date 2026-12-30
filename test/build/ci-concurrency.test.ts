@@ -39,7 +39,7 @@ interface PullRequestEvent {
 }
 
 const IGNORED_EDIT =
-  "github.event.action == 'edited' && !github.event.changes.base.ref.from && !startsWith(github.head_ref, 'release/') && !(github.base_ref == 'main' && github.head_ref == 'next') && !contains(github.event.changes.body.from, 'Size:') && !contains(github.event.pull_request.body, 'Size:') && !contains(github.event.changes.body.from, 'Merge-resolution:') && !contains(github.event.pull_request.body, 'Merge-resolution:') && !startsWith(github.event.changes.title.from, 'release') && !startsWith(github.event.pull_request.title, 'release')";
+  "github.event.action == 'edited' && !github.event.changes.base.ref.from && github.base_ref != 'main' && !contains(github.event.changes.body.from, 'Size:') && !contains(github.event.pull_request.body, 'Size:') && !contains(github.event.changes.body.from, 'Merge-resolution:') && !contains(github.event.pull_request.body, 'Merge-resolution:') && !startsWith(github.event.changes.title.from, 'release') && !startsWith(github.event.pull_request.title, 'release')";
 
 const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
 const workflow = YAML.parse(await Bun.file(".github/workflows/ci.yml").text()) as {
@@ -330,12 +330,10 @@ describe("CI text edit starts no jobs and publishes no ci-ok", () => {
     runsAsToday(ignoredEdit({ base_from: "next" }));
   });
 
-  test("a release head is not an ignored edit", () => {
-    runsAsToday(ignoredEdit({ head_ref: "release/3.24.0", base_ref: "main", head_repo: "floor/material" }));
-  });
-
-  test("next into main is not an ignored edit", () => {
-    runsAsToday(ignoredEdit({ head_ref: "next", base_ref: "main", head_repo: "floor/material" }));
+  test("an edit of any pull request into main runs as today", () => {
+    runsAsToday(ignoredEdit({ base_ref: "main", head_ref: "docs/example", head_repo: "contributor/material" }));
+    runsAsToday(ignoredEdit({ base_ref: "main", head_ref: "release/3.24.0", head_repo: "floor/material" }));
+    runsAsToday(ignoredEdit({ base_ref: "main", head_ref: "next", head_repo: "floor/material" }));
   });
 
   test("a Size line in the old or new body is not an ignored edit, removal included", () => {
