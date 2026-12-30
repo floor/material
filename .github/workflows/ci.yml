@@ -69,67 +69,20 @@ permissions:
   contents: read
   actions: read
 
-# A new commit supersedes the earlier run. Opening and a later push share the
-# pull request group; the push cancels that group. Every other pull request
-# event uses its own run group: a text edit and an unrelated label start no
-# jobs, and a full-ci label, a reopen, or a base change must not cancel a
-# waiting run of the same head. The push then cancels older-head runs that
-# sit outside the pull request group. A text edit keeps the ignored-label
-# title so readers on main do not take that run as the head's CI.
+# A new commit supersedes the earlier run. Opening and the full-ci label share
+# the pull request group and wait. Editing, reopening, unrelated labels and
+# non-PR runs use their own groups, so a run of the same commit is neither
+# cancelled nor thrown away. A title or body edit starts no jobs, so the
+# older full run of that head is the one the push cancels.
 # https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
 concurrency:
   group: >-
-    ${{ github.event_name == 'pull_request' &&
-      (github.event.action == 'opened' || github.event.action == 'synchronize') &&
+    ${{ github.event_name == 'pull_request' && github.event.action != 'edited' && github.event.action != 'reopened' &&
+      (github.event.action != 'labeled' || github.event.label.name == 'full-ci') &&
       format('ci-pr-{0}', github.event.pull_request.number) || format('ci-run-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
 
 jobs:
-  # A push stops every older head of this pull request, including a full-ci
-  # run and a reopen that sit outside the pull request group. A run of the
-  # same head stays. Push, nightly, and merge-queue runs are not listed.
-  stop-superseded:
-    if: github.event_name == 'pull_request' && github.event.action == 'synchronize'
-    runs-on: ubuntu-24.04
-    permissions:
-      actions: write
-      contents: read
-    steps:
-      - name: Cancel older-head CI of this pull request
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_NUMBER: ${{ github.event.number }}
-          HEAD_REF: ${{ github.head_ref }}
-          HEAD_REPO_ID: ${{ github.event.pull_request.head.repo.id }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=pull_request&per_page=100" \
-            --jq '.workflow_runs[] | [.id, .status, .head_sha, .head_branch, (.head_repository.id // 0), ([.pull_requests[].number] | join(","))] | @tsv' |
-          while IFS=$'\t' read -r id status sha branch repo prs; do
-            [ "$id" = "$GITHUB_RUN_ID" ] && continue
-            [ "$sha" = "$PR_HEAD_SHA" ] && continue
-            case "$status" in
-              queued|in_progress|waiting|pending|requested) ;;
-              *) continue ;;
-            esac
-            belongs=false
-            if [ -n "$prs" ]; then
-              case ",$prs," in
-                *",$PR_NUMBER,"*) belongs=true ;;
-              esac
-            elif [ "$branch" = "$HEAD_REF" ] && [ "$repo" = "$HEAD_REPO_ID" ]; then
-              belongs=true
-            fi
-            [ "$belongs" = true ] || continue
-            echo "Cancelling superseded CI run $id at $sha"
-            if ! gh api --method POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/cancel"; then
-              state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" --jq .status)
-              [ "$state" = completed ] || exit 1
-            fi
-          done
-
   # First. A pull request is classified from its diff against the base, with a
   # shallow fetch of that commit and no third-party action. Push and schedule
   # runs set run_all: the filter does not apply on main. A release is a change
@@ -1632,7 +1585,7 @@ jobs:
       always() &&
       (github.event.action != 'labeled' || github.event.label.name == 'full-ci') &&
       (github.event.action != 'edited' || github.event.changes.base.ref.from)
-    needs: [stop-superseded, changes, static, tests, build, package, size-comment, browser, identity, comparators, ssr-worker, release-rehearsal]
+    needs: [changes, static, tests, build, package, size-comment, browser, identity, comparators, ssr-worker, release-rehearsal]
     runs-on: ubuntu-24.04
     steps:
       - name: ${{ needs.changes.outputs.previous_ci_run != '' && format('Reuse full CI run {0}', needs.changes.outputs.previous_ci_run) || 'Every job passed or was skipped' }}
@@ -1712,14 +1665,13 @@ jobs:
             echo 'Same-repository pull request uses local gates'
             exit 0
           fi
-          echo 'stop-superseded=${{ needs.stop-superseded.result }} changes=${{ needs.changes.result }} static=${{ needs.static.result }} tests=${{ needs.tests.result }} build=${{ needs.build.result }} package=${{ needs.package.result }} size-comment=${{ needs.size-comment.result }} browser=${{ needs.browser.result }} identity=${{ needs.identity.result }} comparators=${{ needs.comparators.result }} ssr-worker=${{ needs.ssr-worker.result }} release-rehearsal=${{ needs.release-rehearsal.result }}'
+          echo 'changes=${{ needs.changes.result }} static=${{ needs.static.result }} tests=${{ needs.tests.result }} build=${{ needs.build.result }} package=${{ needs.package.result }} size-comment=${{ needs.size-comment.result }} browser=${{ needs.browser.result }} identity=${{ needs.identity.result }} comparators=${{ needs.comparators.result }} ssr-worker=${{ needs.ssr-worker.result }} release-rehearsal=${{ needs.release-rehearsal.result }}'
           accept() {
             case "$1" in
               success|skipped) ;;
               *) echo "::error::$2 is $1"; exit 1 ;;
             esac
           }
-          accept "${{ needs.stop-superseded.result }}" stop-superseded
           accept "${{ needs.changes.result }}" changes
           accept "${{ needs.static.result }}" static
           accept "${{ needs.tests.result }}" tests
