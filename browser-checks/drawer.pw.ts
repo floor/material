@@ -602,19 +602,23 @@ test("drawer", async ({ launch, browserName }) => {
       const inner = panel.querySelector('.mtrl-drawer__group-items-inner') as HTMLElement;
       const row = inner.querySelector('.mtrl-drawer__item') as HTMLElement;
       const full = row.offsetHeight;
-      const start = performance.now();
+      const reveal = panel.getAnimations().find(animation =>
+        animation instanceof CSSTransition && animation.transitionProperty === "grid-template-rows");
+      if (!reveal) throw new Error("Missing drawer height transition");
+      // The transition clock starts when the browser applies the style change.
+      const deadline = performance.now() + 450;
       await new Promise<void>((done) => {
         const tick = () => {
-          const t = performance.now() - start;
+          const t = Number(reveal.currentTime);
           const panelH = panel.getBoundingClientRect().height;
           const probeY = panel.getBoundingClientRect().top + panelH - 2;
           const probeX = panel.getBoundingClientRect().left + panel.getBoundingClientRect().width / 2;
           const hit = document.elementFromPoint(probeX, probeY);
           const paintedRow = !!hit?.closest(".mtrl-drawer__item");
           rows.push({ t, panel: panelH, paintedRow, fraction: +(panelH / 112).toFixed(3), op: parseFloat(getComputedStyle(inner).opacity), rowH: +row.getBoundingClientRect().height.toFixed(1) });
-          if (t < 450) requestAnimationFrame(tick); else done();
+          if (performance.now() < deadline) requestAnimationFrame(tick); else done();
         };
-        requestAnimationFrame(tick);
+        tick();
       });
       return { rows, full: +full.toFixed(1) };
     });
@@ -685,9 +689,8 @@ test("drawer", async ({ launch, browserName }) => {
     // the focus transfer landed inside that window, mid-reveal.
     assert.ok(midReveal.elapsed < 250, `the focus lands within the reveal's 250ms (elapsed ${midReveal.elapsed}ms)`);
 
-    // The visible fraction follows the menu's curve: a menu opens beside the
-    // drawer and both fractions are sampled per frame — the panel's height
-    // fraction and the rows' scale both match the menu's scale fraction.
+    // Compare the panel's height and the rows' scale with the menu's reveal
+    // at equal elapsed times, even when the transitions start on different frames.
     const paired = await motionPage.evaluate(async () => {
       const menuImport = "./menu-bundle.js";
       const mod = await import(/* @vite-ignore */ menuImport) as { createMenu: (config: object) => { open: () => void; close: () => void; element: HTMLElement } };
@@ -699,46 +702,53 @@ test("drawer", async ({ launch, browserName }) => {
       const labelsHeader = document.querySelector('.mtrl-drawer__item-toggle[data-id="labels"]') as HTMLElement;
       if (labelsHeader.getAttribute("aria-expanded") === "true") labelsHeader.dispatchEvent(new MouseEvent("click", { bubbles: true }));
       await new Promise((r) => setTimeout(r, 350));
-      const rows: Array<{ t: number; menuFraction: number; panelFraction: number; rowHeight: number; full: number }> = [];
-      // Both motions start from closed in the same tick: the menu opens and
-      // the section expands together.
       labelsHeader.dispatchEvent(new MouseEvent("click", { bubbles: true }));
       menu.open();
       const panel = document.querySelector(".mtrl-drawer__group--expanded .mtrl-drawer__group-items") as HTMLElement;
       const inner = panel.querySelector(".mtrl-drawer__group-items-inner") as HTMLElement;
       const row = inner.querySelector(".mtrl-drawer__item") as HTMLElement;
       const full = row.offsetHeight;
-      const start = performance.now();
-      await new Promise<void>((done) => {
-        const tick = () => {
-          const t = performance.now() - start;
-          const menuEl = document.querySelector(".mtrl-menu") as HTMLElement | null;
-          const matrix = menuEl ? new DOMMatrixReadOnly(getComputedStyle(menuEl).transform) : null;
-          const menuFraction = matrix ? +matrix.d.toFixed(3) : -1;
-          const panelFraction = panel.getBoundingClientRect().height ? +(panel.getBoundingClientRect().height / 112).toFixed(3) : 0;
-          rows.push({ t: +t.toFixed(0), menuFraction, panelFraction, rowHeight: +row.getBoundingClientRect().height.toFixed(1), full: +full.toFixed(1) });
-          if (t < 450) requestAnimationFrame(tick); else done();
-        };
-        requestAnimationFrame(tick);
-      });
-      // The menu's class flip lands a frame or two after the drawer's click,
-      // so each curve is compared from its own start: the assertion is about
-      // the curve's shape (the same tokens), not the dispatch phase.
-      const menuStart = rows.findIndex(r => r.menuFraction > 0.02);
-      const panelStart = rows.findIndex(r => r.panelFraction > 0.02);
-      const pairedFrames = [];
-      for (let k = 0; menuStart + k < rows.length && panelStart + k < rows.length; k++) {
-        const m = rows[menuStart + k]!;
-        const p = rows[panelStart + k]!;
-        if (m.menuFraction > 0.02 && m.menuFraction < 0.98) pairedFrames.push(Math.abs(m.menuFraction - p.panelFraction));
+      const transition = (element: HTMLElement, property: string): CSSTransition | undefined =>
+        element.getAnimations().find((animation): animation is CSSTransition =>
+          animation instanceof CSSTransition && animation.transitionProperty === property);
+      const panelReveal = transition(panel, "grid-template-rows");
+      const rowReveal = transition(inner, "transform");
+      if (!panelReveal || !rowReveal) throw new Error("Missing drawer reveal transitions");
+      panelReveal.pause();
+      rowReveal.pause();
+
+      // The menu applies its visible class asynchronously. Capture its opening
+      // transition before seeking each transition's own clock.
+      const deadline = performance.now() + 1000;
+      let menuReveal = transition(menu.element, "transform");
+      while (!menuReveal && performance.now() < deadline) {
+        await new Promise(requestAnimationFrame);
+        menuReveal = transition(menu.element, "transform");
       }
-      const drift = pairedFrames.length ? Math.max(...pairedFrames) : -1;
-      const rowScale = rows.every(r => Math.abs(r.rowHeight / r.full - r.panelFraction) <= 0.03);
-      return { sampled: pairedFrames.length, drift: +drift.toFixed(3), rowScale };
+      if (!menuReveal) throw new Error("Missing menu reveal transition");
+      menuReveal.pause();
+
+      const duration = Number(menuReveal.effect!.getTiming().duration);
+      const differences: number[] = [];
+      let rowScale = true;
+      for (let elapsed = 0; elapsed <= duration; elapsed += 10) {
+        panelReveal.currentTime = elapsed;
+        rowReveal.currentTime = elapsed;
+        menuReveal.currentTime = elapsed;
+        const menuFraction = +new DOMMatrixReadOnly(getComputedStyle(menu.element).transform).d.toFixed(3);
+        const panelFraction = +(panel.getBoundingClientRect().height / 112).toFixed(3);
+        const rowHeight = +row.getBoundingClientRect().height.toFixed(1);
+        if (menuFraction > 0.02 && menuFraction < 0.98) {
+          differences.push(Math.abs(menuFraction - panelFraction));
+        }
+        rowScale &&= Math.abs(rowHeight / full - panelFraction) <= 0.03;
+      }
+      const drift = differences.length ? Math.max(...differences) : -1;
+      return { sampled: differences.length, drift: +drift.toFixed(3), rowScale };
     });
-    assert.ok(paired.sampled >= 4, `both curves sampled mid-motion (${paired.sampled} frames)`);
-    assert.ok(paired.drift <= 0.03, `the panel fraction matches the menu's per frame (worst drift ${paired.drift})`);
-    assert.equal(paired.rowScale, true, "the painted rows scale with the panel on every frame");
+    assert.ok(paired.sampled >= 4, `both curves sampled mid-motion (${paired.sampled} samples)`);
+    assert.ok(paired.drift <= 0.03, `the panel fraction matches the menu's at equal elapsed times (worst drift ${paired.drift})`);
+    assert.equal(paired.rowScale, true, "the painted rows scale with the panel at every sample");
     assert.deepEqual(motionErrors, [], 'no page errors on the motion page');
     await motionPage.close();
 
