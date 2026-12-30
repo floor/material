@@ -57,6 +57,8 @@ describe("chip set as a grid", () => {
     a!.focus();
     expect(document.activeElement).toBe(a!.element);
     press(a!.element, " ");
+    expect(a!.element.getAttribute("aria-selected")).toBe("false");
+    a!.element.dispatchEvent(new dom.window.KeyboardEvent("keyup", { key: " ", bubbles: true }));
     expect(a!.element.getAttribute("aria-selected")).toBe("true");
     expect(chips.getSelectedValues()).toEqual(["a"]);
   });

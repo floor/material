@@ -286,6 +286,8 @@ describe('card behaviour', () => {
     card.element.addEventListener('click', () => { clicks += 1; });
     card.element.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     card.element.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    expect(clicks).toBe(1);
+    card.element.dispatchEvent(new dom.window.KeyboardEvent('keyup', { key: ' ', bubbles: true }));
     expect(clicks).toBe(2);
   });
 

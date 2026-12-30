@@ -184,12 +184,6 @@ $default-radius: calc(#{$default-size} / 2);
         z-index: 1;
     }
 
-    @include m.high-contrast {
-        &:is(.#{$component}--filled, .#{$component}--tonal):not(:focus-visible, :disabled, [aria-disabled="true"], .#{$component}--disabled) {
-            @include m.high-contrast-edge;
-        }
-    }
-
     // State layer
     &::before {
         content: "";
@@ -219,6 +213,34 @@ $default-radius: calc(#{$default-size} / 2);
     // Pressed state layer (10%), left to the ripple when there is one
     &:active:not(:has(> .#{base.$prefix}-ripple))::before {
         opacity: 0.1;
+    }
+
+    @include m.high-contrast {
+        &:not(:disabled, [aria-disabled="true"], .#{$component}--disabled) {
+            &:is(.#{$component}--filled, .#{$component}--tonal):not(:focus-visible) {
+                @include m.high-contrast-edge;
+            }
+
+            &::before {
+                box-sizing: border-box;
+                background-color: transparent;
+                opacity: 0;
+                transition: none;
+            }
+
+            @media (hover: hover) and (pointer: fine) {
+                &:hover::before {
+                    opacity: 1;
+                    border: 2px solid Highlight;
+                }
+            }
+
+            &:active::before,
+            &.#{$component}--active::before {
+                opacity: 1;
+                border: 3px solid Highlight;
+            }
+        }
     }
 
     // ---------------------------------------------------------------------------
