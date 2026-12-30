@@ -871,6 +871,38 @@ describe("<m-text-field-group> second round review cases: CSP nonce and late-fit
     expect(rowsStyle.textContent).toContain("@supports selector(:nth-child(1 of *))");
   });
 
+  test.each(["", "app-nonce"])("keeps an authored inner corner on upgrade of valid server rows (nonce %j)", async (nonce) => {
+    const prefix = nonce ? "rows-with-nonce" : "rows-without-nonce";
+    const group = document.createElement(`${prefix}-text-field-group`);
+    group.setAttribute("data-mtrl-ssr", "");
+    group.setAttribute("rows", "1,2");
+    const fields = ["A", "B", "C"].map(label => {
+      const field = document.createElement(`${prefix}-text-field`);
+      field.setAttribute("label", label);
+      return field;
+    });
+    const corner = "--mtrl-text-field-corner-es";
+    const inner = "var(--mtrl-sys-shape-corner-extra-small, 4px)";
+    fields[0]!.style.setProperty(corner, inner);
+    group.append(...fields);
+    document.body.appendChild(group);
+
+    const root = group.attachShadow({ mode: "open" });
+    const serverStyle = document.createElement("style");
+    serverStyle.setAttribute("data-mtrl-rows", "");
+    if (nonce) serverStyle.nonce = nonce;
+    root.append(serverStyle, document.createElement("slot"));
+    Object.defineProperty(group, "attachShadow", {
+      configurable: true,
+      value: () => { root.replaceChildren(); return root; },
+    });
+
+    defineTextFieldGroup({ prefix });
+    await tick();
+    expect(rowsCss(group)).toContain("@supports selector(:nth-child(1 of *))");
+    expect(fields[0]!.style.getPropertyValue(corner)).toBe(inner);
+  });
+
   test("adopts the server's vertical corners even when the group fits rows before upgrade", async () => {
     const innerToken = "var(--mtrl-sys-shape-corner-extra-small, 4px)";
     const group = document.createElement("latefit-text-field-group");

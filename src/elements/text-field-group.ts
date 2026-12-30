@@ -240,8 +240,7 @@ const textFieldGroupSpec = {
     capture(root) {
       const host = shadowHost(root);
       const style = root.querySelector<HTMLStyleElement>(`style[${ROWS_STYLE_ATTRIBUTE}]`);
-      const nonce = style ? style.nonce || style.getAttribute("nonce") || "" : "";
-      if (host && nonce) rowsStyleNonces.set(host as HTMLElement, nonce);
+      if (host && style) rowsStyleNonces.set(host as HTMLElement, style.nonce || style.getAttribute("nonce") || "");
       return null;
     },
   },
@@ -253,7 +252,8 @@ const textFieldGroupSpec = {
     let rowsStyle: HTMLStyleElement | null = null;
     const owned = new Map<HTMLElement, Map<Corner, OwnedCorner>>();
     const adoptServerCorners = (): void => {
-      if (!host.hasAttribute(RENDERED_HOST_ATTRIBUTE)) return;
+      // A server rows sheet supplies joins without owning any inline corners.
+      if (rowsStyleNonces.has(host) || !host.hasAttribute(RENDERED_HOST_ATTRIBUTE)) return;
       const fieldTag = fieldTagForHost(host);
       const inner = INNER_CORNER();
       for (const child of directElementChildren(host)) {
