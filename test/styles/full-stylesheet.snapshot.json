@@ -2717,6 +2717,7 @@
     ".mtrl-top-app-bar[data-title-center]:has(>.mtrl-top-app-bar__subtitle:not([hidden]))",
     ".mtrl-top-app-bar[data-title-center]:has(>.mtrl-top-app-bar__subtitle:not([hidden])) .mtrl-top-app-bar__leading,.mtrl-top-app-bar[data-title-center]:has(>.mtrl-top-app-bar__subtitle:not([hidden])) .mtrl-top-app-bar__trailing",
     ".mtrl-top-app-bar__headline",
+    ".mtrl-top-app-bar__headline:where(:not(:has(>*)),:has(>slot:not([name],[data-has-elements])))",
     ".mtrl-top-app-bar__leading",
     ".mtrl-top-app-bar__leading button:not([class*=mtrl-])",
     ".mtrl-top-app-bar__leading:not(:empty):not([data-empty])",
