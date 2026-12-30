@@ -115,7 +115,7 @@ export interface FormSpec<C> {
   state?: (component: C, host: HTMLElement) => string | null;
   /** Whether a restoration state may be applied to this host. */
   acceptsState?: (host: HTMLElement, component: C | null) => boolean;
-  restore?: (component: C, state: string) => void;
+  restore?: (component: C, state: string) => boolean | void;
   disable?: (component: C, disabled: boolean) => void;
   /**
    * Puts the host back to its reset state before the rebuild from attributes:
@@ -756,8 +756,12 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         this.#restoreState = decoded; // applied once the component is built
         return;
       }
+      let accepted = false;
+      this.#quietly(() => {
+        accepted = form.restore?.(this.component as C, decoded) !== false;
+      });
+      if (!accepted) return;
       this.#dirty = true; // a restored state is the user's, as natively
-      this.#quietly(() => form.restore?.(this.component as C, decoded));
       this.#keepHydrationEdit();
       this.#syncForm();
     }
@@ -944,9 +948,14 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         const state = this.#restoreState;
         this.#restoreState = null;
         if (spec.form?.acceptsState?.(this, component) !== false) {
-          this.#dirty = true;
-          this.#quietly(() => spec.form?.restore?.(component, state));
-          this.#keepHydrationEdit();
+          let accepted = false;
+          this.#quietly(() => {
+            accepted = spec.form?.restore?.(component, state) !== false;
+          });
+          if (accepted) {
+            this.#dirty = true;
+            this.#keepHydrationEdit();
+          }
         }
       }
 

@@ -146,10 +146,15 @@ const mount = (tag: string, seed = "seed", extra: Record<string, string> = {}): 
 const writesFor = (host: HTMLElement): unknown[][] => writes.filter((write) => write.host === host).map((write) => write.args);
 const lastWrite = (host: HTMLElement): unknown[] | undefined => writesFor(host).at(-1);
 
-const slider = (attrs: Record<string, string>): SliderElement & ProbeElement => {
+const sliderHost = (attrs: Record<string, string>): SliderElement & ProbeElement => {
   const host = document.createElement("fs-slider") as SliderElement & ProbeElement;
   host.setAttribute("aria-label", "Volume");
   for (const [name, value] of Object.entries(attrs)) host.setAttribute(name, value);
+  return host;
+};
+
+const slider = (attrs: Record<string, string>): SliderElement & ProbeElement => {
+  const host = sliderHost(attrs);
   document.body.append(host);
   return host;
 };
@@ -298,4 +303,25 @@ describe("form state envelope", () => {
     raw.formStateRestoreCallback("30 70");
     expect([raw.value, raw.secondValue]).toEqual([30, 70]);
   });
+  test("a refused restoration does not dirty a slider before or after mount and later attributes still apply", () => {
+    const mounted = slider({ range: "", value: "20", "second-value": "80" });
+    const writesBefore = writesFor(mounted).length;
+    mounted.formStateRestoreCallback(tagState("fs-slider", "50"));
+    expect([mounted.value, mounted.secondValue]).toEqual([20, 80]);
+    expect(mounted.dirty).toBe(false);
+    expect(writesFor(mounted).length).toBe(writesBefore);
+    mounted.setAttribute("value", "25");
+    mounted.setAttribute("second-value", "75");
+    expect([mounted.value, mounted.secondValue]).toEqual([25, 75]);
+
+    const beforeMount = sliderHost({ range: "", value: "20", "second-value": "80" });
+    beforeMount.formStateRestoreCallback(tagState("fs-slider", "50"));
+    document.body.append(beforeMount);
+    expect([beforeMount.value, beforeMount.secondValue]).toEqual([20, 80]);
+    expect(beforeMount.dirty).toBe(false);
+    beforeMount.setAttribute("value", "25");
+    beforeMount.setAttribute("second-value", "75");
+    expect([beforeMount.value, beforeMount.secondValue]).toEqual([25, 75]);
+  });
+
 });
