@@ -48,6 +48,8 @@ const lookup = (path: string, event: PullRequestEvent): unknown => {
   if (path === "github.event.pull_request.number") return event.number;
   if (path === "github.run_id") return event.run_id;
   if (path === "github.event.changes.base.ref.from") return event.base_from ?? "";
+  if (path === "true") return true;
+  if (path === "false") return false;
   throw new Error(`unhandled context ${path}`);
 };
 
@@ -164,7 +166,7 @@ const jobName = (job: string, run: PullRequestEvent): string => {
 const jobIf = (job: string, run: PullRequestEvent): boolean => {
   const value = workflow.jobs[job]?.if;
   if (!value) return true;
-  return Boolean(evaluate(value.replace(/^always\(\) &&\s*/, "true && "), run));
+  return Boolean(evaluate(value.replace(/^always\(\) &&\s*/, ""), run));
 };
 
 const displayTitle = (run: PullRequestEvent, labels: string[] = []): string => {
