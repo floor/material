@@ -1561,7 +1561,7 @@ describe("outside PR delivery", () => {
     expect(source.on.pull_request_review.types).toContain("submitted");
     const raw = await read("");
     const writer = YAML.parse(raw) as { permissions: object; on: { schedule: { cron: string }[]; push?: { branches: string[] } } };
-    expect(writer.permissions).toEqual({ actions: "read", contents: "read", issues: "write", "pull-requests": "write", statuses: "write" });
+    expect(writer.permissions).toEqual({ actions: "read", checks: "read", contents: "read", issues: "write", "pull-requests": "write", statuses: "write" });
     expect(writer.on.schedule).toEqual([{ cron: "*/10 * * * *" }]);
     expect(writer.on.push).toEqual({ branches: ["next"] });
     expect(raw).toContain("$GITHUB_WORKFLOW_SHA");
