@@ -102,6 +102,7 @@ const createChip = (config: ChipOptions = {}): ChipComponent => {
   // with two actions (select + remove, or a trailing action) keeps both buttons as
   // the focus targets inside its cell, "button or checkbox" as the site gives them.
   const oneActionCell = !!options.cell && !remove && !trailingAction;
+  const keyboardPressClass = base.getClass("chip--keyboard-pressed");
   if (options.cell) {
     root.setAttribute("role", "gridcell");
     root.removeAttribute("aria-label");
@@ -119,6 +120,7 @@ const createChip = (config: ChipOptions = {}): ChipComponent => {
     root.classList.toggle(base.getClass("chip--avatar"), !!avatar);
     action.disabled = disabled;
     if (oneActionCell) {
+      if (disabled) root.classList.remove(keyboardPressClass);
       root.setAttribute("aria-label", label.textContent ?? "");
       if (selectable) root.setAttribute("aria-selected", String(selected));
       root.setAttribute("aria-disabled", String(disabled));
@@ -285,8 +287,18 @@ const createChip = (config: ChipOptions = {}): ChipComponent => {
     listen(root, "keydown", event => {
       if (event.target !== root || (event.key !== "Enter" && event.key !== " ")) return;
       event.preventDefault();
+      if (disabled) return;
+      if (event.key === "Enter") action.click();
+      // Match a native button: Space shows the press while held and clicks once
+      // on release. A repeat cannot start a press after focus moves to this cell.
+      else if (!event.repeat) root.classList.add(keyboardPressClass);
+    });
+    listen(root, "keyup", event => {
+      if (event.target !== root || event.key !== " " || !root.classList.contains(keyboardPressClass)) return;
+      root.classList.remove(keyboardPressClass);
       if (!disabled) action.click();
     });
+    resources.add(() => root.classList.remove(keyboardPressClass));
     // Focus moved by script matches :focus-visible, so a click drew the keyboard
     // ring. focusVisible: false marks it as pointer focus where the browser supports
     // it (HTML FocusOptions, not yet in TypeScript's DOM types; Chromium 130 ignores
@@ -301,7 +313,7 @@ const createChip = (config: ChipOptions = {}): ChipComponent => {
       root.focus(pointerFocus);
     });
     listen(root, "keydown", () => root.classList.remove(pointerClass));
-    listen(root, "blur", () => root.classList.remove(pointerClass));
+    listen(root, "blur", () => root.classList.remove(pointerClass, keyboardPressClass));
   }
   // The dragged state (Compose DraggedContainerElevation, DraggedStateLayerOpacity) for
   // a chip the app makes draggable; mtrl does no dragging itself.

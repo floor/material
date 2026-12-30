@@ -61,7 +61,7 @@ describe("ci-ok", () => {
     expect(gate.steps[0]?.env?.RELEASE_PR).toBe(
       "${{ github.event_name == 'pull_request' && (startsWith(github.head_ref, 'release/') || (github.base_ref == 'main' && github.head_ref == 'next')) }}",
     );
-    expect(gate.if).toBe("always() && (github.event.action != 'labeled' || github.event.label.name == 'full-ci')");
+    expect(gate.if).toContain("always() && (github.event.action != 'labeled' || github.event.label.name == 'full-ci') && !(github.event.action == 'edited'");
     expect(workflow.jobs.check.if).toBe(gate.if);
     expect(workflow.jobs.check.needs).toEqual(["ci-ok", "changes"]);
     const releaseScope = workflow.jobs.changes.steps.find((step) => step.run === "bun scripts/release-scope.ts");
@@ -78,11 +78,12 @@ describe("ci-ok", () => {
       labels?: string[];
       action?: string;
       eventLabel?: string;
+      baseFrom?: string;
     }
     const evalExpr = (raw: string, ctx: Context): boolean => {
       const expr = raw.replace(/^\$\{\{\s*|\s*\}\}$/g, "");
-      const startsWith = (value: string, prefix: string) => value.startsWith(prefix);
-      const contains = (list: string[], item: string) => list.includes(item);
+      const startsWith = (value: string, prefix: string) => (value ?? "").startsWith(prefix);
+      const contains = (value: string | string[], item: string) => (value ?? "").includes(item);
       const github = {
         event_name: ctx.eventName,
         repository: ctx.repo,
@@ -91,7 +92,10 @@ describe("ci-ok", () => {
         event: {
           action: ctx.action ?? "opened",
           label: { name: ctx.eventLabel ?? "" },
+          changes: { base: { ref: { from: ctx.baseFrom ?? "" } }, body: { from: "" }, title: { from: "" } },
           pull_request: {
+            body: "",
+            title: "",
             head: { repo: { full_name: ctx.headRepo ?? "" } },
             labels: ctx.labels ?? [],
           },
@@ -113,6 +117,8 @@ describe("ci-ok", () => {
       ["another label on a fork PR", { eventName: "pull_request", action: "labeled", eventLabel: "documentation", repo: "floor/material", headRepo: "contributor/material", baseRef: "next", headRef: "fix/example", labels: ["documentation"] }, { changes: false, localGates: false, releasePr: false }],
       ["ordinary same-repo PR", { eventName: "pull_request", repo: "floor/material", headRepo: "floor/material", baseRef: "next", headRef: "fix/example", labels: [] }, { changes: false, localGates: true, releasePr: false }],
       ["fork PR", { eventName: "pull_request", repo: "floor/material", headRepo: "contributor/material", baseRef: "next", headRef: "fix/example", labels: [] }, { changes: true, localGates: false, releasePr: false }],
+      ["text edit of a fork PR", { eventName: "pull_request", action: "edited", repo: "floor/material", headRepo: "contributor/material", baseRef: "next", headRef: "fix/example", labels: [] }, { changes: false, localGates: false, releasePr: false }],
+      ["base change of a fork PR", { eventName: "pull_request", action: "edited", baseFrom: "main", repo: "floor/material", headRepo: "contributor/material", baseRef: "next", headRef: "fix/example", labels: [] }, { changes: true, localGates: false, releasePr: false }],
       ["push to main", { eventName: "push", repo: "floor/material" }, { changes: true, localGates: false, releasePr: false }],
     ];
     for (const [label, ctx, expected] of cases) {
