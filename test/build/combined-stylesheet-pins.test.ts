@@ -115,7 +115,7 @@ describe("combined stylesheet pin workflows", () => {
     const workflow = await readWorkflow("ci");
     const detect = workflow.jobs.package!.steps.find(step => step.name === "Stylesheet sources changed");
     expect(detect?.shell).toBe("bash");
-    expect(detect?.env?.PR_BASE_SHA).toBe("${{ github.event.pull_request.base.sha }}");
+    expect(detect?.env?.PR_BASE_SHA).toBe("${{ steps.release.outputs.sha }}");
     expect(detect?.run).toContain("set -euo pipefail");
     expect(detect?.run).toContain('git diff --name-only "$PR_BASE_SHA" HEAD | bun scripts/check-combined-stylesheet-pins.ts --style-change');
     expect(detect?.run).not.toContain("github.event.pull_request.base.sha");

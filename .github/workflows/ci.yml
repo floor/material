@@ -911,7 +911,7 @@ jobs:
         if: github.event_name == 'pull_request' && steps.release.outputs.candidate != 'true'
         shell: bash
         env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_BASE_SHA: ${{ steps.release.outputs.sha }}
         run: |
           set -euo pipefail
           git diff --name-only "$PR_BASE_SHA" HEAD | bun scripts/check-combined-stylesheet-pins.ts --style-change
