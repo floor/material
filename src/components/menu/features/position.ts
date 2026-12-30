@@ -1,6 +1,5 @@
 // src/components/menu/features/position.ts
 
-import { holdContains } from "../../../core/dom/hold";
 import { fitVertically } from "../../../core/dom/placement";
 import { effectiveZoom } from "../../../core/dom/zoom";
 import { MenuConfig, MenuFeatureHost } from "../types";
@@ -49,11 +48,10 @@ export const createPositioner = (
     const topLayer = config.layer === "top";
     const position = topLayer ? "fixed" : "absolute";
 
-    // Check if menu is inside a container (not document.body). A non-top
-    // submenu is mounted on document.body even when its parent menu uses a
-    // container, so it must be measured and positioned in document space.
+    // Only the main menu uses its configured container. A non-top submenu
+    // mounts on document.body and uses document coordinates.
     const hasContainer =
-      !topLayer && config.container && config.container !== document.body && holdContains(config.container, menuElement);
+      !topLayer && !isSubmenu && config.container && config.container !== document.body;
 
     // Ensure menu is positioned absolutely for proper scroll behavior
     menuElement.style.position = position;

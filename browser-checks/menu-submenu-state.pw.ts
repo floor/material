@@ -694,72 +694,84 @@ test("submenu of a menu in a scrolled, bordered, zoomed container opens beside i
       }
     }
 
-    // Main menu mounted inside the shadow root of its container host before open():
-    // host y=40..280 with overflow:hidden, opener y=200..232 -> menu must still see
-    // the container via holdContains and flip above the opener (not clipped below).
-    await page.evaluate(async () => {
-      const w = window as unknown as {
-        createMenu: (cfg: Record<string, unknown>) => { element: HTMLElement; open: () => void; destroy: () => void };
-        __subMenu?: { destroy: () => void };
-      };
-      w.__subMenu?.destroy();
-      document.querySelectorAll(".mtrl-menu--submenu").forEach((n) => n.remove());
-      document.documentElement.dir = "ltr";
-      const holder = document.querySelector("main")!;
-      holder.replaceChildren();
-      const host = document.createElement("div");
-      host.id = "shadow-host";
-      host.style.cssText = "position:absolute;top:40px;left:40px;width:320px;height:240px;overflow:hidden;";
-      const shadow = host.attachShadow({ mode: "open" });
-      const link = document.createElement("link");
-      link.rel = "stylesheet";
-      link.href = "/dist/styles.css";
-      const loaded = new Promise<void>((resolve) => {
-        link.addEventListener("load", () => resolve(), { once: true });
-        link.addEventListener("error", () => resolve(), { once: true });
-      });
-      const opener = document.createElement("button");
-      opener.id = "shadow-opener";
-      opener.textContent = "Open";
-      opener.style.cssText = "position:absolute;top:160px;left:24px;width:120px;height:32px;";
-      shadow.append(link, opener);
-      holder.append(host);
-      await loaded;
+    // A configured container still constrains a main menu across a shadow
+    // boundary. A light-DOM menu assigned to a closed root's slot does not
+    // expose that slot through assignedSlot.
+    for (const mode of ["open", "closed"] as const) {
+      const reading = await page.evaluate(async (mode) => {
+        const w = window as unknown as {
+          createMenu: (cfg: Record<string, unknown>) => {
+            element: HTMLElement;
+            open: () => void;
+            destroy: () => void;
+            on: (event: string, handler: () => void) => void;
+          };
+          __subMenu?: { destroy: () => void };
+        };
+        w.__subMenu?.destroy();
+        document.querySelectorAll(".mtrl-menu--submenu").forEach((n) => n.remove());
+        document.documentElement.dir = "ltr";
+        const holder = document.querySelector("main")!;
+        holder.replaceChildren();
+        const host = document.createElement("div");
+        host.style.cssText = "position:absolute;top:40px;left:40px;width:320px;height:240px;overflow:hidden;";
+        const shadow = host.attachShadow({ mode });
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = "/dist/styles.css";
+        const loaded = new Promise<void>((resolve, reject) => {
+          link.addEventListener("load", () => resolve(), { once: true });
+          link.addEventListener("error", () => reject(new Error("Missing shadow-root menu stylesheet")), { once: true });
+        });
+        const opener = document.createElement("button");
+        opener.textContent = "Open";
+        opener.style.cssText = "position:absolute;top:160px;left:24px;width:120px;height:32px;";
+        const slot = document.createElement("slot");
+        let container = host;
+        if (mode === "closed") {
+          container = document.createElement("div");
+          container.style.cssText = "position:relative;width:100%;height:100%;overflow:hidden;";
+          container.append(opener, slot);
+          shadow.append(link, container);
+        } else {
+          shadow.append(link, opener);
+        }
+        holder.append(host);
+        await loaded;
 
-      const menu = w.createMenu({
-        opener,
-        container: host,
-        position: "bottom-start",
-        offset: 0,
-        items: [{ id: "a", text: "One" }, { id: "b", text: "Two" }, { id: "c", text: "Three" }],
-      });
-      w.__subMenu = menu;
-      shadow.append(menu.element);
-      menu.open();
-    });
+        const menu = w.createMenu({
+          opener,
+          container,
+          position: "bottom-start",
+          offset: 0,
+          items: [{ id: "a", text: "One" }, { id: "b", text: "Two" }, { id: "c", text: "Three" }],
+        });
+        w.__subMenu = menu;
+        (mode === "closed" ? host : shadow).append(menu.element);
+        const positioned = new Promise<void>(resolve => menu.on("positioned", resolve));
+        menu.open();
+        await positioned;
 
-    await page.waitForFunction(() => {
-      const host = document.getElementById("shadow-host");
-      return Boolean(host?.shadowRoot?.querySelector(".mtrl-menu--visible"));
-    });
-    const sh = await page.evaluate(() => {
-      const host = document.getElementById("shadow-host")!;
-      const sr = host.shadowRoot!;
-      const opener = sr.getElementById("shadow-opener")!;
-      const menu = sr.querySelector<HTMLElement>(".mtrl-menu--visible")!;
-      const hr = host.getBoundingClientRect();
-      const or = opener.getBoundingClientRect();
-      const mr = menu.getBoundingClientRect();
-      return {
-        hostTop: hr.top,
-        hostBottom: hr.bottom,
-        openerTop: or.top,
-        menuTop: mr.top,
-        menuBottom: mr.bottom,
-      };
-    });
-    if (sh.menuBottom > sh.openerTop + 1 || sh.menuTop < sh.hostTop - 1 || sh.menuBottom > sh.hostBottom + 1) {
-      failures.push(`${name} shadow-root container host: ${JSON.stringify(sh)}`);
+        const hostBox = container.getBoundingClientRect();
+        const openerBox = opener.getBoundingClientRect();
+        const menuBox = menu.element.getBoundingClientRect();
+        return {
+          hostTop: hostBox.top,
+          hostBottom: hostBox.bottom,
+          openerTop: openerBox.top,
+          menuTop: menuBox.top,
+          menuBottom: menuBox.bottom,
+          visible: menu.element.classList.contains("mtrl-menu--visible"),
+          slottedInClosedRoot: host.shadowRoot === null && menu.element.assignedSlot === null
+            && slot.assignedElements().includes(menu.element),
+        };
+      }, mode);
+      console.log(`${name} ${mode} shadow-root main menu: ${JSON.stringify(reading)}`);
+      if (!reading.visible || (mode === "closed" && !reading.slottedInClosedRoot)
+        || Math.abs(reading.menuBottom - reading.openerTop) > 1
+        || reading.menuTop < reading.hostTop - 1 || reading.menuBottom > reading.hostBottom + 1) {
+        failures.push(`${name} ${mode} shadow-root container host: ${JSON.stringify(reading)}`);
+      }
     }
 
     await page.close();
