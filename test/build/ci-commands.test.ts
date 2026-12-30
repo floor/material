@@ -996,7 +996,7 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
     const raw = workflow as unknown as { on: Record<string, unknown> };
     expect(Object.keys(raw.on).sort()).toEqual(["merge_group", "pull_request", "push", "schedule", "workflow_dispatch"]);
     // No job is limited to an event that leaves the merge queue out of the gate.
-    for (const name of ["ci-ok", "check"]) expect(workflow.jobs[name].if).toBe("always() && (github.event.action != 'labeled' || github.event.label.name == 'full-ci') && (github.event.action != 'edited' || github.event.changes.base.ref.from)");
+    for (const name of ["ci-ok", "check"]) expect(workflow.jobs[name].if).toContain("always() && (github.event.action != 'labeled' || github.event.label.name == 'full-ci') && !(github.event.action == 'edited'");
     const classify = workflow.jobs.changes.steps.map(step => step.run ?? "").join("\n");
     expect(classify).toContain('if [ "$EVENT_NAME" != "pull_request" ]; then');
     // A merge queue run compares sizes and prototypes with the commit it is queued on.
@@ -1065,15 +1065,24 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
     const displayTitle = (action: string, label: string | null, labelNames: string[] = []): string => {
       const github = {
         event_name: "pull_request",
-        event: { action, number: 7, label: { name: label }, pull_request: { base: { sha: base } } },
+        head_ref: "fix/example",
+        base_ref: "next",
+        event: {
+          action,
+          number: 7,
+          label: { name: label },
+          changes: { base: { ref: { from: "" } }, body: { from: "" }, title: { from: "" } },
+          pull_request: { base: { sha: base }, body: "", title: "" },
+        },
         run_id: "16",
       };
-      // The title uses ordinary logical operators and two Actions helpers.
+      // The title uses ordinary logical operators and Actions helpers.
       // Project the label names as Actions does before evaluating the expression.
       return runInNewContext(expression.replaceAll("github.event.pull_request.labels.*.name", "labelNames"), {
         github,
         labelNames,
-        contains: (items: string[], name: string) => items.includes(name),
+        startsWith: (value: string, prefix: string) => (value ?? "").startsWith(prefix),
+        contains: (value: string | string[], name: string) => (value ?? "").includes(name),
         format: (template: string, ...args: unknown[]) =>
           template.replace(/\{(\d+)\}/g, (_, index: string) => String(args[Number(index)])),
       }, { timeout: 1000, contextCodeGeneration: { strings: false, wasm: false } }) as string;

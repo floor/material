@@ -18,6 +18,7 @@ interface Concurrency {
 interface Job {
   name?: string;
   if?: string;
+  needs?: string | string[];
 }
 
 interface PullRequestEvent {
@@ -27,7 +28,18 @@ interface PullRequestEvent {
   number: number;
   run_id: number;
   base_from?: string;
+  body_from?: string;
+  body?: string;
+  title_from?: string;
+  title?: string;
+  head_ref?: string;
+  base_ref?: string;
+  head_repo?: string;
+  labels?: string[];
 }
+
+const IGNORED_EDIT =
+  "github.event.action == 'edited' && !github.event.changes.base.ref.from && !startsWith(github.head_ref, 'release/') && !(github.base_ref == 'main' && github.head_ref == 'next') && !contains(github.event.changes.body.from, 'Size:') && !contains(github.event.pull_request.body, 'Size:') && !contains(github.event.changes.body.from, 'Merge-resolution:') && !contains(github.event.pull_request.body, 'Merge-resolution:') && !startsWith(github.event.changes.title.from, 'release') && !startsWith(github.event.pull_request.title, 'release')";
 
 const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
 const workflow = YAML.parse(await Bun.file(".github/workflows/ci.yml").text()) as {
@@ -157,39 +169,61 @@ const groupOf = (run: PullRequestEvent): string => {
   return String(evaluate(value, run));
 };
 
+const githubOf = (run: PullRequestEvent) => ({
+  event_name: run.event_name,
+  run_id: String(run.run_id),
+  head_ref: run.head_ref ?? "fix/example",
+  base_ref: run.base_ref ?? "next",
+  event: {
+    action: run.action,
+    number: run.number,
+    label: { name: run.label ?? "" },
+    changes: {
+      base: { ref: { from: run.base_from ?? "" } },
+      body: { from: run.body_from ?? "" },
+      title: { from: run.title_from ?? "" },
+    },
+    pull_request: {
+      body: run.body ?? "",
+      title: run.title ?? "",
+      base: { sha: "c".repeat(40) },
+      head: { repo: { full_name: run.head_repo ?? "contributor/material" } },
+      labels: run.labels ?? [],
+    },
+  },
+});
+
+const evalGithub = (source: string, run: PullRequestEvent): unknown => {
+  const expression = unwrap(source).replaceAll("github.event.pull_request.labels.*.name", "github.event.pull_request.labels");
+  return runInNewContext(expression, {
+    github: githubOf(run),
+    startsWith: (value: string, prefix: string) => (value ?? "").startsWith(prefix),
+    contains: (value: string | string[], item: string) => (value ?? "").includes(item),
+    format: (template: string, ...args: unknown[]) =>
+      template.replace(/\{(\d+)\}/g, (_, index: string) => String(args[Number(index)])),
+  }, { timeout: 1000, contextCodeGeneration: { strings: false, wasm: false } });
+};
+
 const jobName = (job: string, run: PullRequestEvent): string => {
   const value = workflow.jobs[job]?.name;
   if (!value) return job;
-  return String(evaluate(value, run));
+  return String(evalGithub(value, run));
 };
 
 const jobIf = (job: string, run: PullRequestEvent): boolean => {
   const value = workflow.jobs[job]?.if;
   if (!value) return true;
-  return Boolean(evaluate(value.replace(/^always\(\) &&\s*/, ""), run));
+  return Boolean(evalGithub(value.replace(/^always\(\) &&\s*/, ""), run));
 };
 
 const displayTitle = (run: PullRequestEvent, labels: string[] = []): string => {
   const expression = /^\$\{\{([\s\S]+)\}\}$/.exec(workflow["run-name"] ?? "")?.[1];
   if (!expression) throw new Error("CI must define its run-name expression");
-  return runInNewContext(expression.replaceAll("github.event.pull_request.labels.*.name", "labelNames"), {
-    github: {
-      event_name: "pull_request",
-      run_id: String(run.run_id),
-      event: {
-        action: run.action,
-        number: run.number,
-        label: { name: run.label ?? "" },
-        changes: { base: { ref: { from: run.base_from ?? "" } } },
-        pull_request: { base: { sha: "c".repeat(40) }, labels },
-      },
-    },
-    labelNames: labels,
-    contains: (items: string[], name: string) => items.includes(name),
-    format: (template: string, ...args: unknown[]) =>
-      template.replace(/\{(\d+)\}/g, (_, index: string) => String(args[Number(index)])),
-  }, { timeout: 1000, contextCodeGeneration: { strings: false, wasm: false } }) as string;
+  return String(evalGithub(expression, { ...run, labels }));
 };
+
+const ignoredEdit = (extras: Partial<PullRequestEvent> = {}): PullRequestEvent =>
+  event("edited", extras);
 
 describe("CI concurrency for pull request events", () => {
   test("opened waits and does not cancel the run of the same commit", () => {
@@ -241,20 +275,85 @@ describe("CI concurrency for pull request events", () => {
 });
 
 describe("CI text edit starts no jobs and publishes no ci-ok", () => {
-  test("a text edit creates no check named ci-ok or check", () => {
-    const text = event("edited");
+  test("the ignore condition is written the same in every job that can run without changes", () => {
+    const sites = [
+      workflow["run-name"] ?? "",
+      workflow.jobs.changes?.if ?? "",
+      workflow.jobs["release-rehearsal"]?.if ?? "",
+      workflow.jobs["ci-ok"]?.if ?? "",
+      workflow.jobs["ci-ok"]?.name ?? "",
+      workflow.jobs.check?.if ?? "",
+      workflow.jobs.check?.name ?? "",
+    ];
+    for (const site of sites) expect(site).toContain(IGNORED_EDIT);
+  });
+
+  test("an ignored edit starts no job in the file", () => {
+    const text = ignoredEdit();
+    expect(Boolean(evalGithub(IGNORED_EDIT, text))).toBe(true);
+    for (const [name, job] of Object.entries(workflow.jobs)) {
+      if (name === "changes" || name === "release-rehearsal" || name === "ci-ok" || name === "check") {
+        expect(job.if, name).toContain(IGNORED_EDIT);
+        if (name !== "changes") expect(jobIf(name, text), name).toBe(false);
+        else expect(Boolean(evalGithub(job.if ?? "", text)), name).toBe(false);
+        continue;
+      }
+      if (name === "nightly-issue") {
+        expect(job.if).toContain("github.event_name == 'schedule'");
+        expect(job.if).toContain("github.event_name == 'workflow_dispatch'");
+        continue;
+      }
+      const needs = [job.needs ?? []].flat();
+      const condition = job.if ?? "";
+      expect(
+        needs.includes("changes") || needs.includes("build") || needs.includes("package") ||
+          condition.includes("needs.changes") || condition.includes("needs.build") || condition.includes("needs.package"),
+        name,
+      ).toBe(true);
+    }
     expect(jobName("ci-ok", text)).toBe("ci-ok (text ignored)");
     expect(jobName("check", text)).toBe("check (text ignored)");
-    expect(jobName("ci-ok", text)).not.toBe("ci-ok");
-    expect(jobName("check", text)).not.toBe("check");
-    expect(jobIf("ci-ok", text)).toBe(false);
-    expect(jobIf("check", text)).toBe(false);
-    expect(workflow.jobs.changes?.if).toContain("github.event.action != 'edited' || github.event.changes.base.ref.from");
+    expect(displayTitle(text)).toBe("CI ignored label on PR #17 · run 90");
+  });
 
-    const base = event("edited", { base_from: "next" });
-    expect(jobName("ci-ok", base)).toBe("ci-ok");
-    expect(jobName("check", base)).toBe("check");
-    expect(jobIf("ci-ok", base)).toBe(true);
+  const runsAsToday = (run: PullRequestEvent): void => {
+    expect(Boolean(evalGithub(IGNORED_EDIT, run))).toBe(false);
+    expect(jobName("ci-ok", run)).toBe("ci-ok");
+    expect(jobName("check", run)).toBe("check");
+    expect(jobIf("ci-ok", run)).toBe(true);
+    expect(jobIf("check", run)).toBe(true);
+    expect(Boolean(evalGithub(workflow.jobs.changes?.if ?? "", run))).toBe(true);
+    expect(displayTitle(run)).toBe(`CI PR #17 against ${"c".repeat(40)}`);
+  };
+
+  test("a base change is not an ignored edit", () => {
+    runsAsToday(ignoredEdit({ base_from: "next" }));
+  });
+
+  test("a release head is not an ignored edit", () => {
+    runsAsToday(ignoredEdit({ head_ref: "release/3.24.0", base_ref: "main", head_repo: "floor/material" }));
+  });
+
+  test("next into main is not an ignored edit", () => {
+    runsAsToday(ignoredEdit({ head_ref: "next", base_ref: "main", head_repo: "floor/material" }));
+  });
+
+  test("a Size line in the old or new body is not an ignored edit, removal included", () => {
+    for (const run of [ignoredEdit({ body_from: "Size: grew" }), ignoredEdit({ body: "Size: grew" }), ignoredEdit({ body_from: "Size: grew", body: "plain" })]) {
+      runsAsToday(run);
+    }
+  });
+
+  test("a Merge-resolution line in the old or new body is not an ignored edit, removal included", () => {
+    for (const run of [ignoredEdit({ body_from: "Merge-resolution: a.ts" }), ignoredEdit({ body: "Merge-resolution: a.ts" }), ignoredEdit({ body_from: "Merge-resolution: a.ts", body: "plain" })]) {
+      runsAsToday(run);
+    }
+  });
+
+  test("a title that starts with release, old or new, is not an ignored edit, removal included", () => {
+    for (const run of [ignoredEdit({ title_from: "release: 3.24.0" }), ignoredEdit({ title: "release: 3.24.0" }), ignoredEdit({ title_from: "release: 3.24.0", title: "fix: example" })]) {
+      runsAsToday(run);
+    }
   });
 
   test("a text edit and an unrelated label stay out of the pull request group", () => {
@@ -271,7 +370,7 @@ describe("CI text edit starts no jobs and publishes no ci-ok", () => {
     expect(title).toBe("CI ignored label on PR #17 · run 90");
     expect(isIgnoredCiLabelRun({ id: 90, display_title: title, conclusion: "success" })).toBe(true);
     expect(isIgnoredCiLabelRun({ id: 90, display_title: title, conclusion: "skipped" })).toBe(true);
-    expect(displayTitle(event("edited", { base_from: "next" }))).toBe(`CI PR #17 against ${"c".repeat(40)}`);
+    expect(displayTitle(ignoredEdit({ base_from: "next" }))).toBe(`CI PR #17 against ${"c".repeat(40)}`);
 
     const evidence = await Bun.file("scripts/merge-evidence.ts").text();
     const state = await Bun.file("scripts/outside-pr-state.ts").text();
