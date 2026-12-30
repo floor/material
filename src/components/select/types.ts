@@ -72,7 +72,8 @@ export interface SelectDivider {
    */
   type: "divider";
 
-  id?: never;
+  /** Optional ID of the separator element */
+  id?: string;
   text?: never;
   value?: never;
 }
