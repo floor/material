@@ -72,6 +72,8 @@ export const createPositioner = (
     // The opener supplies viewport geometry. Only the destination determines
     // the zoom to undo when writing local lengths.
     const menuZoom = effectiveZoom(menuElement);
+    const ownZoom = parseFloat(getComputedStyle(menuElement).zoom);
+    const menuOwnZoom = Number.isFinite(ownZoom) && ownZoom > 0 ? ownZoom : 1;
     // A submenu aligns vertically with the item that opened it and horizontally
     // with the menu surface that item sits in, so the vertical menu's 4dp
     // inline container padding does not pull the submenu 4dp inside the parent.
@@ -107,13 +109,10 @@ export const createPositioner = (
     let limitTop = 0;
     let limitBottom = viewportHeight;
     let containerClips = false;
-    const clipsOverflow = (element: HTMLElement): boolean => {
-      const overflow = getComputedStyle(element);
-      return [overflow.overflow, overflow.overflowX, overflow.overflowY]
-        .some((value) => value !== "visible");
-    };
     if (hasContainer && config.container) {
-      containerClips = clipsOverflow(config.container);
+      const overflow = getComputedStyle(config.container);
+      containerClips = [overflow.overflow, overflow.overflowX, overflow.overflowY]
+        .some((value) => value !== "visible");
       const port = config.container.getBoundingClientRect();
       containerZoom = effectiveZoom(config.container);
       portTop = port.top + config.container.clientTop * containerZoom;
@@ -287,9 +286,14 @@ export const createPositioner = (
       }
     }
     // The fitted height, else the configured one; none left over from a
-    // previous placement where it no longer applies. Fitted height is in
+    // previous placement where it no longer applies. A menu without its own
+    // zoom keeps next's value; with its own zoom the fitted height is in
     // viewport pixels and converted to the menu's own local pixels.
-    const capLocal = fitted !== null ? fitted / menuZoom : null;
+    const capLocal = fitted !== null
+      ? menuOwnZoom === 1
+        ? (hasContainer ? fitted / containerZoom : fitted)
+        : fitted / menuZoom
+      : null;
     menuElement.style.maxHeight = capLocal !== null ? `${capLocal}px` : (config.maxHeight ?? "");
 
     // A menu wider than its opener, placed at the start, keeps the opener's
@@ -499,23 +503,10 @@ export const createPositioner = (
     menuElement.style.right = "";
 
     // Make sure menu doesn't extend past right edge
-    const contextClips = Boolean(contextRect && contextElement && clipsOverflow(contextElement));
-    const rightLimit = contextClips
-      ? Math.min(viewportWidth - 16, contextPortLeft + contextElement!.clientWidth * contextZoom - 16)
-      : viewportWidth - 16;
-    if (toViewportLeft(finalLeft) + menuRect.width > rightLimit) {
-      if (contextRect) {
-        // CSS `right` is relative to the positioned host, not the viewport.
-        const leftLimit = contextClips
-          ? Math.max(16, contextPortLeft + 16)
-          : 16;
-        const clampedLeft = Math.max(leftLimit, rightLimit - menuRect.width);
-        menuElement.style.left = `${contextLocalLeft(clampedLeft)}px`;
-      } else {
-        // If we're going past the right edge, set right with fixed distance from edge
-        menuElement.style.left = "auto";
-        menuElement.style.right = `${16 / menuZoom}px`;
-      }
+    if (toViewportLeft(finalLeft) + menuRect.width > viewportWidth - 16) {
+      // If we're going past the right edge, set right with fixed distance from edge
+      menuElement.style.left = "auto";
+      menuElement.style.right = `${16 / menuOwnZoom}px`;
     }
   };
 
