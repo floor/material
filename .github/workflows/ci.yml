@@ -909,7 +909,12 @@ jobs:
       - name: Stylesheet sources changed
         id: stylesheet_sources
         if: github.event_name == 'pull_request' && steps.release.outputs.candidate != 'true'
-        run: git diff --name-only "${{ github.event.pull_request.base.sha }}" HEAD | bun scripts/check-combined-stylesheet-pins.ts --style-change
+        shell: bash
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          git diff --name-only "$PR_BASE_SHA" HEAD | bun scripts/check-combined-stylesheet-pins.ts --style-change
       - name: Combined stylesheet pins notice
         if: github.event_name == 'pull_request' && steps.release.outputs.candidate != 'true' && steps.stylesheet_sources.outputs.run == 'true'
         run: bun run combined-stylesheet-pins:check --notice
