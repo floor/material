@@ -15,6 +15,7 @@
 // (commit, close, move the displayed date).
 
 import { addIdRef, removeIdRef } from "../../core/dom/attributes";
+import { isImeComposing } from "../../core/dom/ime";
 import { activeElementOf } from "../../core/dom/focus";
 import { createLiveRegion } from "../../core/dom/live";
 import { renderCalendar, updateCalendar } from "./render";
@@ -236,7 +237,7 @@ export function createCalendarSurface(state: DatePickerState, dialog: HTMLDialog
       event.preventDefault(); if (validateEntries()) { commitDraft(); close(); } return;
     }
     if (!isOpen()) return;
-    if (!state.inputMode && state.variant !== "fullscreen" && !event.isComposing && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && (event.composedPath?.()[0] as Element | undefined)?.localName !== "input") {
+    if (!state.inputMode && state.variant !== "fullscreen" && !isImeComposing(event) && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && (event.composedPath?.()[0] as Element | undefined)?.localName !== "input") {
       const k = event.key.toLowerCase();
       if (k === "y" || (!modal && k === "m")) {
         event.preventDefault();

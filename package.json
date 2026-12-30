@@ -1036,6 +1036,7 @@
     "search-fullscreen-jump:check": "bunx --bun playwright test browser-checks/search-fullscreen-jump.pw.ts",
     "search-pressed-state:check": "bunx --bun playwright test browser-checks/search-pressed-state.pw.ts && bunx --bun playwright test browser-checks/search-pressed-state.pw.ts --project=webkit",
     "search-zoom:check": "bunx --bun playwright test browser-checks/search-zoom.pw.ts",
+    "search-ime:check": "bunx --bun playwright test browser-checks/search-ime-composition.pw.ts",
     "native-modal-scrims:check": "bunx --bun playwright test browser-checks/native-modal-scrims.pw.ts",
     "lines-fractional-zoom:check": "bunx --bun playwright test browser-checks/lines-fractional-zoom.pw.ts",
     "shadow-host:check": "bunx --bun playwright test browser-checks/shadow-host.pw.ts",

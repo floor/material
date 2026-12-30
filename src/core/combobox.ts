@@ -1,4 +1,5 @@
 import { PREFIX } from "./config";
+import { isImeComposing } from "./dom/ime";
 /** Editable, single-selection listbox. The host owns the input value and popup layout. */
 export interface ComboboxOptions<T> {
   input: HTMLInputElement;
@@ -120,7 +121,7 @@ export function connectCombobox<T>(options: ComboboxOptions<T>) {
   }
 
   function key(event: KeyboardEvent) {
-    if (composing || event.isComposing || event.keyCode === 229 || event.defaultPrevented ||
+    if (composing || isImeComposing(event) || event.defaultPrevented ||
         event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || input.readOnly || input.disabled) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
@@ -140,7 +141,7 @@ export function connectCombobox<T>(options: ComboboxOptions<T>) {
   input.addEventListener("keydown", key, { signal });
   input.addEventListener("focus", update, { signal });
   input.addEventListener("click", () => { if (!open) update(); }, { signal });
-  input.addEventListener("input", event => { if (!(event as InputEvent).isComposing) update(); }, { signal });
+  input.addEventListener("input", event => { if (!isImeComposing(event as InputEvent)) update(); }, { signal });
   input.addEventListener("blur", close, { signal });
   input.addEventListener("compositionstart", () => { composing = true; close(); }, { signal });
   input.addEventListener("compositionend", () => { composing = false; update(); }, { signal });

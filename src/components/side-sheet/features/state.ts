@@ -1,5 +1,6 @@
 // src/components/side-sheet/features/state.ts
 
+import { isImeComposing } from "../../../core/dom/ime";
 import { SideSheetConfig } from "../types";
 import {
   SIDE_SHEET_CLASSES,
@@ -118,6 +119,7 @@ export const withState =
     const handleKeydown = (event: KeyboardEvent): void => {
       if (
         event.defaultPrevented ||
+        isImeComposing(event) ||
         event.key !== "Escape" ||
         !open ||
         !config.closeOnEscape ||
