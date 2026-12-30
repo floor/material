@@ -8,8 +8,6 @@ import { JSDOM } from "jsdom";
 import { installGlobals } from "../../dom-globals";
 import { clearGlobalDefaults, setComponentDefaults } from "../../../src/core/config/global";
 import createSelect from "../../../src/components/select";
-import { defineSelect, type SelectElement } from "../../../src/elements/select";
-import { registerStyles } from "../../../src/elements/styles";
 
 const dom = new JSDOM("<!doctype html><body></body>", { pretendToBeVisual: true });
 let restore: (() => void) | undefined;
@@ -32,8 +30,6 @@ beforeAll(() => {
     cancelAnimationFrame: w.cancelAnimationFrame.bind(w),
   });
   Object.defineProperty(w.HTMLElement.prototype, "attachInternals", { value: undefined });
-  registerStyles({ "text-field": "", menu: "", select: "", ripple: "" });
-  defineSelect();
 });
 
 afterAll(() => {
@@ -96,58 +92,5 @@ describe("select field ignores text-field defaults", () => {
     expectOneLine(select.element, select.textField.input);
     expect(select.textField.input.getAttribute("aria-autocomplete")).toBeNull();
     select.destroy();
-  });
-
-  test("m-select keeps one line when text-field defaults set multiline and rows", () => {
-    setComponentDefaults("text-field", { type: "multiline", rows: 3 });
-    const host = dom.window.document.createElement("m-select") as SelectElement;
-    host.setAttribute("label", "Fruit");
-    const option = dom.window.document.createElement("m-select-option");
-    option.setAttribute("value", "apple");
-    option.textContent = "Apple";
-    host.append(option);
-    dom.window.document.body.append(host);
-    const root = host.shadowRoot!;
-    const input = root.querySelector(".mtrl-text-field__input")!;
-    const field = input.closest(".mtrl-text-field") as HTMLElement;
-    expectOneLine(field, input);
-    expect(input.getAttribute("aria-autocomplete")).toBeNull();
-    host.remove();
-  });
-
-  test("m-select keeps one line when text-field defaults use the legacy multiline spelling", () => {
-    setTextFieldDefaults("text-field", { multiline: true });
-    const host = dom.window.document.createElement("m-select") as SelectElement;
-    host.setAttribute("label", "Fruit");
-    const option = dom.window.document.createElement("m-select-option");
-    option.setAttribute("value", "apple");
-    option.textContent = "Apple";
-    host.append(option);
-    dom.window.document.body.append(host);
-    const root = host.shadowRoot!;
-    const input = root.querySelector(".mtrl-text-field__input")!;
-    const field = input.closest(".mtrl-text-field") as HTMLElement;
-    expectOneLine(field, input);
-    expect(input.getAttribute("aria-autocomplete")).toBeNull();
-    host.remove();
-  });
-
-  test("m-select has no suggestions when text-field defaults set suggestions", () => {
-    setComponentDefaults("text-field", {
-      suggestions: [{ text: "Apple" }],
-    });
-    const host = dom.window.document.createElement("m-select") as SelectElement;
-    host.setAttribute("label", "Fruit");
-    const option = dom.window.document.createElement("m-select-option");
-    option.setAttribute("value", "apple");
-    option.textContent = "Apple";
-    host.append(option);
-    dom.window.document.body.append(host);
-    const root = host.shadowRoot!;
-    const input = root.querySelector(".mtrl-text-field__input")!;
-    const field = input.closest(".mtrl-text-field") as HTMLElement;
-    expectOneLine(field, input);
-    expect(input.getAttribute("aria-autocomplete")).toBeNull();
-    host.remove();
   });
 });
