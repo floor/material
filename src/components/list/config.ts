@@ -6,6 +6,7 @@ import {
   createComponentConfig,
   createElementConfig as coreCreateElementConfig,
 } from "../../core/config/component";
+import { getComponentDefaults } from "../../core/config/global";
 import { LIST_VARIANTS } from "./constants";
 import { LIST_TONES } from "./tone";
 import type {
@@ -32,6 +33,33 @@ export const defaultConfig: Partial<ListConfig<ListItem>> = {
   trackSelection: true,
   multiSelect: false,
   animate: false,
+};
+
+const isSelectionMode = (value: unknown): value is ListSelectionMode =>
+  value === "none" || value === "single" || value === "multiple" || value === "action";
+
+/**
+ * Resolves the effective list selection mode with precedence:
+ * 1. instance `config.selection`
+ * 2. instance `config.trackSelection` / `config.multiSelect`
+ * 3. app default `selection` from `setComponentDefaults("list", ...)`
+ * 4. default booleans (`trackSelection` / `multiSelect`, defaulting to `"single"`)
+ */
+export const resolveListSelectionMode = (
+  config: Partial<ListConfig<ListItem>> = {},
+  defaults: Partial<ListConfig<ListItem>> = (getComponentDefaults("list") ?? {}) as Partial<ListConfig<ListItem>>,
+): ListSelectionMode => {
+  if (isSelectionMode(config.selection)) return config.selection;
+  if (config.trackSelection !== undefined || config.multiSelect !== undefined) {
+    if (config.trackSelection === false) return "none";
+    if (config.multiSelect === true) return "multiple";
+    if (config.multiSelect === false) return "single";
+    return defaults.multiSelect ? "multiple" : "single";
+  }
+  if (isSelectionMode(defaults.selection)) return defaults.selection;
+  if (defaults.trackSelection === false) return "none";
+  if (defaults.multiSelect) return "multiple";
+  return "single";
 };
 
 /**
@@ -61,18 +89,7 @@ export const createBaseConfig = (
   const tone = Object.values(LIST_TONES).includes(merged.tone as ListTone)
     ? (merged.tone as ListTone)
     : undefined;
-  // When `selection` is given, it wins over `trackSelection` and `multiSelect`.
-  const selection: ListSelectionMode =
-    config.selection === "none" ||
-    config.selection === "single" ||
-    config.selection === "multiple" ||
-    config.selection === "action"
-      ? config.selection
-      : merged.trackSelection === false
-        ? "none"
-        : merged.multiSelect
-          ? "multiple"
-          : "single";
+  const selection = resolveListSelectionMode(config);
   const trackSelection = selection === "single" || selection === "multiple";
   const multiSelect = selection === "multiple";
   return { ...merged, variant, rowSpacing, tone, selection, trackSelection, multiSelect, items: merged.items ?? [] };

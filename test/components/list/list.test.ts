@@ -2,7 +2,10 @@ import { installGlobals } from "../../dom-globals";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import createList, { renderListRow, withSingleSelectListbox } from "../../../src/components/list";
+import { resolveListSelectionMode } from "../../../src/components/list/config";
 import createSwitch from "../../../src/components/switch";
+import { clearGlobalDefaults, setComponentDefaults } from "../../../src/core/config/global";
+import { defineList, type ListElement } from "../../../src/elements/list";
 import type { ListComponent, ListConfig, ListItem } from "../../../src/components/list/types";
 
 let dom: JSDOM;
@@ -1035,5 +1038,98 @@ describe("list action rows and selection option precedence", () => {
     b2.click();
     expect(multiList.getSelectedItemIds()).toEqual(["a", "b"]);
     multiList.destroy();
+  });
+
+  test("selection precedence respects instance selection > instance booleans > default selection > default booleans", () => {
+    const items = [{ id: "a", headline: "A" }, { id: "b", headline: "B" }];
+    try {
+      // 4. Default booleans when no default selection and no instance options
+      setComponentDefaults("list", { trackSelection: false });
+      expect(resolveListSelectionMode({})).toBe("none");
+      clearGlobalDefaults();
+      setComponentDefaults("list", { multiSelect: true });
+      expect(resolveListSelectionMode({})).toBe("multiple");
+
+      // 3. App default selection wins over default booleans
+      clearGlobalDefaults();
+      setComponentDefaults("list", { selection: "action", trackSelection: true, multiSelect: true });
+      expect(resolveListSelectionMode({})).toBe("action");
+      const fromDefault = createList({ items });
+      const [da, db] = Array.from(fromDefault.element.querySelectorAll<HTMLButtonElement>(".mtrl-list__action"));
+      expect(da.hasAttribute("aria-pressed")).toBe(false);
+      da.click();
+      expect(fromDefault.getSelectedItemIds()).toEqual([]);
+      expect(db.tabIndex).toBe(-1);
+      fromDefault.destroy();
+
+      // 2. Instance booleans win over app default selection
+      expect(resolveListSelectionMode({ trackSelection: false })).toBe("none");
+      expect(resolveListSelectionMode({ multiSelect: true })).toBe("multiple");
+      expect(resolveListSelectionMode({ trackSelection: true, multiSelect: false })).toBe("single");
+      const instBool = createList({ trackSelection: true, multiSelect: false, items });
+      const [ba] = Array.from(instBool.element.querySelectorAll<HTMLButtonElement>(".mtrl-list__action"));
+      expect(ba.getAttribute("aria-pressed")).toBe("false");
+      ba.click();
+      expect(instBool.getSelectedItemIds()).toEqual(["a"]);
+      instBool.destroy();
+
+      // 1. Instance selection wins over instance booleans and app defaults
+      expect(resolveListSelectionMode({ selection: "single", trackSelection: false, multiSelect: true })).toBe("single");
+      expect(resolveListSelectionMode({ selection: "none", trackSelection: true, multiSelect: true })).toBe("none");
+    } finally {
+      clearGlobalDefaults();
+    }
+  });
+
+  test("<m-list> without selection attribute follows setComponentDefaults('list', { selection: 'action' }) and explicit attribute overrides it", () => {
+    const restoreCE = installGlobals({ customElements: dom.window.customElements });
+    try {
+      defineList();
+      setComponentDefaults("list", { selection: "action" });
+
+      const host = document.createElement("m-list") as ListElement;
+      const itemA = document.createElement("m-list-item");
+      itemA.setAttribute("value", "a");
+      itemA.textContent = "Alpha";
+      const itemB = document.createElement("m-list-item");
+      itemB.setAttribute("value", "b");
+      itemB.textContent = "Beta";
+      host.append(itemA, itemB);
+      document.body.append(host);
+
+      const buttons = Array.from(host.shadowRoot!.querySelectorAll<HTMLButtonElement>(".mtrl-list__action"));
+      expect(buttons.length).toBe(2);
+      expect(buttons[0].hasAttribute("aria-pressed")).toBe(false);
+      expect(buttons[0].tabIndex).toBe(0);
+      expect(buttons[1].tabIndex).toBe(-1);
+
+      const activates: string[] = [];
+      let changes = 0;
+      host.addEventListener("activate", (e) => activates.push((e as CustomEvent<{ value: string }>).detail.value));
+      host.addEventListener("change", () => { changes++; });
+      buttons[0].click();
+      expect(activates).toEqual(["a"]);
+      expect(changes).toBe(0);
+      expect(host.value).toBeNull();
+      expect(host.values).toEqual([]);
+      host.remove();
+
+      // Explicit attribute overrides the app default
+      const explicit = document.createElement("m-list") as ListElement;
+      explicit.setAttribute("selection", "single");
+      const itemC = document.createElement("m-list-item");
+      itemC.setAttribute("value", "c");
+      itemC.textContent = "Gamma";
+      explicit.append(itemC);
+      document.body.append(explicit);
+      const btnC = explicit.shadowRoot!.querySelector<HTMLButtonElement>(".mtrl-list__action")!;
+      expect(btnC.getAttribute("aria-pressed")).toBe("false");
+      btnC.click();
+      expect(explicit.value).toBe("c");
+      explicit.remove();
+    } finally {
+      clearGlobalDefaults();
+      restoreCE();
+    }
   });
 });

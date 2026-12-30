@@ -34,6 +34,7 @@
 
 import { keepingDeclaredControl } from "./keep-declarations";
 import createList from "../components/list";
+import { resolveListSelectionMode } from "../components/list/config";
 import { checkableElementHost, controlIn } from "../components/list/features/anatomy";
 import type { ListComponent, ListConfig, ListItem, ListSelectionMode, ListSlot, SelectEvent } from "../components/list/types";
 import { isServerDocument } from "../core/dom/server-document";
@@ -174,9 +175,12 @@ const readList = (host: HTMLElement): Config => ({ items: declaredItems(host) })
 const create = (config: ListElementConfig): ListComponent<ListItem> => {
   const { selection, selectedValue, selectedValues, ...rest } = config;
   const items = rest.items ?? [];
-  const mode: SelectionMode = selection === "none" || selection === "multiple" || selection === "action" ? selection : "single";
+  const mode: SelectionMode =
+    selection === "none" || selection === "single" || selection === "multiple" || selection === "action"
+      ? selection
+      : resolveListSelectionMode(rest);
   let initial: string[];
-  if (mode === "action" || mode === "none") initial = [];
+  if (mode === "action") initial = [];
   else if (selectedValues) initial = selectedValues;
   else {
     initial = items.filter((item) => item.selected).map((item) => String(item.id));
@@ -202,7 +206,7 @@ const selectedValues = (component: ListComponent<ListItem>): string[] =>
 /** Selects exactly these values; a single-selection list keeps the first. */
 const select = (component: ListComponent<ListItem>, values: string[]): void => {
   const mode = modes.get(component);
-  if (mode === "action" || mode === "none") return;
+  if (mode === "action") return;
   component.setSelection(mode === "multiple" ? values : values.slice(0, 1));
 };
 

@@ -554,3 +554,14 @@ export interface ListEvents<T = unknown> {
   scroll: (event: ForwardedEventPayload<Event, HTMLElement>) => void;
   keydown: (event: ForwardedEventPayload<KeyboardEvent, HTMLElement>) => void;
 }
+
+/**
+ * Registers ListConfig with the global defaults map, so
+ * `setComponentDefaults("list", ...)` is typed without core
+ * importing anything from this component.
+ */
+declare module "../../core/config/global" {
+  interface ComponentConfigMap {
+    list?: Partial<ListConfig<ListItem>>;
+  }
+}
