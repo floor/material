@@ -29,6 +29,15 @@ type ComponentWithDensity = BaseComponent & {
   isRequired?: () => boolean;
 };
 
+// Keep the opt-in slots off the idle API object's own property table.
+const clearButtonApi = {
+  clearButton: null,
+  setClearButton(this: TextFieldComponent, enabled: boolean): TextFieldComponent {
+    if (enabled) withClearButton({ clearButton: true, disabled: Boolean(this.input.disabled) })(this);
+    return this;
+  },
+};
+
 /**
  * Enhances text field component with API methods
  * @param {ApiOptions} options - API configuration
@@ -51,17 +60,9 @@ export const withAPI =
       const icon = component.trailingIcon;
       if (icon?.tagName === "BUTTON") (icon as HTMLButtonElement).disabled = off;
     };
-    return {
+    const api = {
+      __proto__: clearButtonApi,
       element: element,
-      // Cancel (clear) icon attaches lazily on first setClearButton(true) so
-      // idle fields without clearButton pay zero listeners or wrappers.
-      clearButton: null,
-      setClearButton(this: TextFieldComponent, enabled: boolean): TextFieldComponent {
-        if (!enabled) return this;
-        const prefix = fieldClass.endsWith("-text-field") ? fieldClass.slice(0, -11) : undefined;
-        withClearButton({ clearButton: true, prefix, disabled: Boolean(this.input?.disabled) })(this);
-        return this;
-      },
       // The container under the root: what a menu or popover anchors to, so the
       // supporting text row never pushes it down
       field: component.field ?? element,
@@ -367,7 +368,11 @@ export const withAPI =
       destroy(): void {
         lifecycle.destroy();
       },
-    };
+    } satisfies Omit<TextFieldComponent, keyof typeof clearButtonApi>
+      & { __proto__: typeof clearButtonApi }
+      & ThisType<TextFieldComponent>;
+    // TypeScript does not include literal prototype members in the object type.
+    return api as unknown as TextFieldComponent;
   };
 
 const warned = /*#__PURE__*/ new WeakSet<HTMLElement>();
