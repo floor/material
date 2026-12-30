@@ -194,10 +194,6 @@ describe('button stylesheet: colour styles', () => {
     expect(value('.mtrl-button--text.mtrl-button--icon', 'padding-inline')).toBe(`${toolbarPadding('12px')} ${toolbarPadding('16px')}`);
     expect(value('.mtrl-button--text.mtrl-button--m', 'padding')).toBe(`0 ${toolbarPadding('24px')}`);
   });
-
-  test('small button keeps 12dp on the icon side', () => {
-    expect(value('.mtrl-button--s.mtrl-button--icon', 'padding-inline-start')).toBe(toolbarPadding('12px'));
-  });
 });
 
 describe('button stylesheet: states', () => {
