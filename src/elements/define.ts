@@ -114,8 +114,8 @@ export interface FormSpec<C> {
    */
   state?: (component: C, host: HTMLElement) => string | null;
   /** Whether a restoration state may be applied to this host. */
-  acceptsState?: (host: HTMLElement, component: C | null) => boolean;
-  restore?: (component: C, state: string) => boolean | void;
+  acceptsState?: (host: HTMLElement, component: C | null, state?: string) => boolean;
+  restore?: (component: C, state: string) => void;
   disable?: (component: C, disabled: boolean) => void;
   /**
    * Puts the host back to its reset state before the rebuild from attributes:
@@ -751,16 +751,12 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       const form = spec.form;
       if (typeof state !== "string" || !form?.restore) return;
       const decoded = decodeState(state, this.localName);
-      if (decoded === null || form.acceptsState?.(this, this.component) === false) return;
+      if (decoded === null || form.acceptsState?.(this, this.component, decoded) === false) return;
       if (!this.component) {
         this.#restoreState = decoded; // applied once the component is built
         return;
       }
-      let accepted = false;
-      this.#quietly(() => {
-        accepted = form.restore?.(this.component as C, decoded) !== false;
-      });
-      if (!accepted) return;
+      this.#quietly(() => form.restore?.(this.component as C, decoded));
       this.#dirty = true; // a restored state is the user's, as natively
       this.#keepHydrationEdit();
       this.#syncForm();
@@ -947,15 +943,10 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       if (this.#restoreState !== null) {
         const state = this.#restoreState;
         this.#restoreState = null;
-        if (spec.form?.acceptsState?.(this, component) !== false) {
-          let accepted = false;
-          this.#quietly(() => {
-            accepted = spec.form?.restore?.(component, state) !== false;
-          });
-          if (accepted) {
-            this.#dirty = true;
-            this.#keepHydrationEdit();
-          }
+        if (spec.form?.acceptsState?.(this, component, state) !== false) {
+          this.#quietly(() => spec.form?.restore?.(component, state));
+          this.#dirty = true;
+          this.#keepHydrationEdit();
         }
       }
 

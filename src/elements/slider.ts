@@ -175,15 +175,23 @@ const sliderSpec = {
     },
     events: ["input", "change"],
     state: (c) => [c.getValue(), c.getSecondValue()].filter((v) => v !== null).join(" "),
-    restore: (c, state) => {
+    acceptsState: (_host, c, state) => {
+      if (!c) return true;
+      if (typeof state !== "string") return false;
       const parts = state.split(" ");
       const range = c.getSecondValue() !== null;
       if (parts.length !== (range ? 2 : 1)) return false;
       const ends = parts.map((part) => (part !== "" && part.trim() === part ? Number(part) : NaN));
-      if (ends.some((end) => !Number.isFinite(end))) return false;
+      return !ends.some((end) => !Number.isFinite(end));
+    },
+    restore: (c, state) => {
+      const parts = state.split(" ");
+      const range = c.getSecondValue() !== null;
+      if (parts.length !== (range ? 2 : 1)) return;
+      const ends = parts.map((part) => (part !== "" && part.trim() === part ? Number(part) : NaN));
+      if (ends.some((end) => !Number.isFinite(end))) return;
       if (range) setRange(c, ends[0], ends[1]);
       else c.setValue(ends[0], false);
-      return true;
     },
     disable: (c, disabled) => void (disabled ? c.disable() : c.enable()),
   },

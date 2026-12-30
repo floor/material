@@ -94,7 +94,7 @@ type ProbeOptions = {
   value?: (value: string) => string | FormData | null;
   state?: (value: string) => string | null;
   omitState?: boolean;
-  acceptsState?: (host: HTMLElement, component: ProbeComponent | null) => boolean;
+  acceptsState?: (host: HTMLElement, component: ProbeComponent | null, state?: string) => boolean;
 };
 
 function defineProbe(options: ProbeOptions = {}): string {
@@ -264,11 +264,11 @@ describe("form state envelope", () => {
   });
 
   test("acceptsState is checked again at build time with the component", () => {
-    const calls: Array<ProbeComponent | null> = [];
+    const calls: Array<{ component: ProbeComponent | null; state: string | undefined }> = [];
     const tag = defineProbe({
       state: (value) => value,
-      acceptsState: (host, component) => {
-        calls.push(component);
+      acceptsState: (host, component, state) => {
+        calls.push({ component, state });
         return host.hasAttribute("accept");
       },
     });
@@ -277,8 +277,8 @@ describe("form state envelope", () => {
     expect(host.dirty).toBe(false);
     host.removeAttribute("accept");
     document.body.append(host);
-    expect(calls.some((component) => component === null)).toBe(true);
-    expect(calls.some((component) => component !== null)).toBe(true);
+    expect(calls.some((call) => call.component === null && call.state === "queued")).toBe(true);
+    expect(calls.some((call) => call.component !== null && call.state === "queued")).toBe(true);
     expect(host.component?.restored).toEqual([]);
     expect(host.value).toBe("seed");
     expect(host.dirty).toBe(false);
@@ -336,6 +336,45 @@ describe("form state envelope", () => {
     beforeMount.setAttribute("value", "25");
     beforeMount.setAttribute("second-value", "75");
     expect([beforeMount.value, beforeMount.secondValue]).toEqual([25, 75]);
+  });
+
+  test("restore return value is ignored: a custom checkbox returning false for unchecked still restores and dirties before and after mount", () => {
+    type CheckComponent = ElementComponent & { checked: boolean };
+    type CheckElement = HTMLElement & {
+      component: CheckComponent | null;
+      dirty: boolean;
+      formStateRestoreCallback(state: unknown): void;
+    };
+    const tag = `fs-check-${++tagSeq}`;
+    const spec: ElementSpec<CheckComponent> = {
+      name: "check",
+      create: () => ({ element: document.createElement("div"), destroy: () => {}, checked: true }),
+      styles: [],
+      form: {
+        value: (c) => (c.checked ? "yes" : null),
+        state: (c) => (c.checked ? "checked" : "unchecked"),
+        restore: (c, s) => (c.checked = s === "checked"),
+      },
+    };
+    customElements.define(tag, createElementClass(spec));
+
+    // After mount: starts checked ("yes"), restores "unchecked" -> submits null and dirties
+    const mounted = document.createElement(tag) as CheckElement;
+    document.body.append(mounted);
+    expect(lastWrite(mounted)).toEqual(["yes", tagState(tag, "checked")]);
+    mounted.formStateRestoreCallback(tagState(tag, "unchecked"));
+    expect(mounted.component?.checked).toBe(false);
+    expect(mounted.dirty).toBe(true);
+    expect(lastWrite(mounted)).toEqual([null, tagState(tag, "unchecked")]);
+
+    // Before mount: restores "unchecked" before append -> submits null and dirties on build
+    const beforeMount = document.createElement(tag) as CheckElement;
+    beforeMount.formStateRestoreCallback(tagState(tag, "unchecked"));
+    expect(beforeMount.dirty).toBe(false);
+    document.body.append(beforeMount);
+    expect(beforeMount.component?.checked).toBe(false);
+    expect(beforeMount.dirty).toBe(true);
+    expect(lastWrite(beforeMount)).toEqual([null, tagState(tag, "unchecked")]);
   });
 
 });
