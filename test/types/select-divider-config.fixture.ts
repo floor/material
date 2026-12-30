@@ -51,7 +51,7 @@ const withDividers = createSelect({
 });
 withDividers.setOptions([
   { id: "a", text: "A" },
-  { type: "divider" },
+  { type: "divider", id: "size-group-separator" },
   { id: "b", text: "B" },
 ]);
 

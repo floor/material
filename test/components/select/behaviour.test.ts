@@ -152,12 +152,9 @@ describe('select', () => {
 
     // @ts-expect-error a divider carries no value
     const dividerWithValue: SelectOption | SelectDivider = { type: 'divider', value: 'x' };
-    // @ts-expect-error a divider carries no id
-    const dividerWithId: SelectOption | SelectDivider = { type: 'divider', id: 'sep' };
     // @ts-expect-error a divider carries no text
     const dividerWithText: SelectOption | SelectDivider = { type: 'divider', text: 'Sep' };
     void dividerWithValue;
-    void dividerWithId;
     void dividerWithText;
 
     const select = await mount({ options });
@@ -165,11 +162,11 @@ describe('select', () => {
     select.setValue('l');
     expect(select.getValue()).toBe('l');
 
-    const withStrayId = [
+    const withDividerId: SelectOptionInput[] = [
       { id: 's', text: 'Small' },
-      { type: 'divider', id: 'sep', text: 'Sep' } as unknown as SelectDivider,
+      { type: 'divider', id: 'sep' },
     ];
-    select.setOptions(withStrayId);
+    select.setOptions(withDividerId);
     expect(select.getOptions().map((option) => option.id)).toEqual(['s']);
     select.setValue('sep');
     expect(select.getValue()).toBeNull();
@@ -179,7 +176,7 @@ describe('select', () => {
     const select = await mount({
       options: [
         { id: 's', text: 'Small' },
-        { type: 'divider', id: 'init-sep' } as unknown as SelectDivider,
+        { type: 'divider', id: 'init-sep' },
         { id: 'l', text: 'Large' },
       ],
     });
@@ -193,7 +190,7 @@ describe('select', () => {
 
     select.setOptions([
       { id: 'a', text: 'Alpha' },
-      { type: 'divider', id: 'updated-sep' } as unknown as SelectDivider,
+      { type: 'divider', id: 'updated-sep' },
       { id: 'b', text: 'Beta' },
     ]);
     select.open();
