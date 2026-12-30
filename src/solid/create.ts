@@ -142,7 +142,7 @@ const spreadSource = (others: Props, own: ReadonlySet<string>): Props | (() => P
  */
 const toHost = (type: AttributeType, value: unknown): unknown => {
   const attribute = toAttribute(type, value);
-  return type === "boolean" && attribute !== undefined ? true : attribute;
+  return isServer && type === "boolean" && attribute !== undefined ? true : attribute;
 };
 
 /**
@@ -177,9 +177,10 @@ export const createComponent = <S, E extends HTMLElement>(
     // Every host attribute is a getter, so Solid keeps it reactive.
     const host: Props = {};
     for (const [key, attribute] of attributes) {
-      // The client applies these through writeDefaults, including explicit false.
+      // Shadowed and configured boolean defaults use the client bridge, which
+      // can record explicit false. Other browser values are host attributes.
       if ((attribute.shadowed || attribute.configuredBoolean) && !isServer) continue;
-      Object.defineProperty(host, attribute.name, {
+      Object.defineProperty(host, isServer ? attribute.name : `attr:${attribute.name}`, {
         enumerable: true,
         get: () => {
           const value = slotted.get(key)?.() ?? props[key];

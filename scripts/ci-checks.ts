@@ -242,7 +242,7 @@ export const GROUPS: readonly Group[] = [
   { group: "timepicker-dial-targets", browsers: "chromium webkit", checks: ["timepicker-dial-targets:check"] },
   { group: "timepicker-toggle-ripple", browsers: "chromium firefox webkit", checks: ["timepicker-toggle-ripple:check"] },
   { group: "upgrade-focus", browsers: "chromium firefox webkit", checks: ["upgrade-focus:check", "upgrade-focus-rest:check", "upgrade-checked-state:check", "upgrade-text-state:check", "upgrade-control-focus:check", "adapter-hydration-edits:check"] },
-  { group: "form-control-state", browsers: "chromium firefox webkit", checks: ["form-control-state:check", "solid-forms:check"] },
+  { group: "form-control-state", browsers: "chromium firefox webkit", checks: ["form-control-state:check", "form-coverage:check", "solid-forms:check"] },
   { group: "boolean-value-default", browsers: "chromium firefox webkit", checks: ["boolean-value-default:check"] },
   { group: "form-reconnect", browsers: "chromium firefox webkit", checks: ["form-reconnect:check"] },
   { group: "card-state-layers", browsers: "chromium webkit", checks: ["card-state-layers:check", "card-names:check", "card-actions-gap:check", "card-link:check"] },
@@ -295,8 +295,8 @@ export interface NonGroupCheck {
 export const RELEASE_ONLY: Readonly<Record<string, NonGroupCheck>> = {
   "check:dist-tags": { event: "release:prepare", reason: "Verifies npm next/latest dist-tags during publish.yml release verification." },
   "scripts/check-dist-tags.ts": { event: "release:prepare", reason: "Verifies npm next/latest dist-tags during publish.yml release verification." },
-  "combined-stylesheet-pins:check": { event: "release:prepare", reason: "Runs on release candidates in ci.yml package job, publish.yml, and combined-stylesheet-pins.yml." },
-  "scripts/check-combined-stylesheet-pins.ts": { event: "release:prepare", reason: "Runs on release candidates in ci.yml package job, publish.yml, and combined-stylesheet-pins.yml." },
+  "combined-stylesheet-pins:check": { event: "release:prepare", reason: "Strict on release candidates in ci.yml, publish.yml, and combined-stylesheet-pins.yml; a style pull request runs the same check in notice mode." },
+  "scripts/check-combined-stylesheet-pins.ts": { event: "release:prepare", reason: "Strict on release candidates in ci.yml, publish.yml, and combined-stylesheet-pins.yml; a style pull request runs the same check in notice mode." },
 };
 
 /**
