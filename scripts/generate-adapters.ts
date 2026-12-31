@@ -66,26 +66,25 @@ ${body}
 `;
 
 // Keep the range writer and text edit adoption out of ordinary Vue imports.
-const vueOptions = (framework: Framework, name: string, dependent: boolean) => {
-  if (framework.dir === "vue" && dependent) {
-    return { args: ", false, writeLive", imports: ['import { writeLive } from "../elements/adapter";'] };
-  }
-  if (framework.dir === "vue" && name === "textField") {
-    return { args: ", false, undefined, adoptTextEdit", imports: ['import { adoptTextEdit } from "./create";'] };
-  }
-  return { args: "", imports: [] };
+const componentOptions = (framework: Framework, name: string, dependent: boolean, declarations = false) => {
+  const range = framework.dir === "vue" && dependent;
+  const text = framework.dir === "vue" && name === "textField";
+  const imports = [
+    `import { createComponent${text ? ", adoptTextEdit" : ""}${declarations ? ", createDeclaration" : ""}, type MComponent${declarations ? ", type MDeclaration" : ""} } from "./create";`,
+  ];
+  if (range) imports.push('import { writeLive } from "../elements/adapter";');
+  return { args: range ? ", false, writeLive" : text ? ", false, undefined, adoptTextEdit" : "", imports };
 };
 
 const elementModule = (framework: Framework, { name, module: from, styles }: (typeof elementModules)[number]): string => {
   const P = pascal(name);
   const C = framework.component(name);
   const note = elementDeprecations[name]?.(framework.component);
-  const options = vueOptions(framework, name, dependentLive(elements[name as keyof typeof elements].spec));
+  const options = componentOptions(framework, name, dependentLive(elements[name as keyof typeof elements].spec));
   const body = `${note ? `/** @deprecated ${note} */\n` : ""}export const ${C}: MComponent<${P}Spec, ${P}Element> = /*#__PURE__*/ createComponent(${camel(name)}Element.spec, define${P}, "${C}"${options.args});`;
   return module(framework, name, body, [
     ...styles.map((style) => `import "${pkg.name}/elements/css/${style}";`),
     `import { ${camel(name)}Element, define${P}, type ${P}Spec, type ${P}Element } from "../elements/${from}";`,
-    `import { createComponent, type MComponent } from "./create";`,
     ...options.imports,
   ]);
 };
@@ -107,7 +106,7 @@ const optInModule = (framework: Framework, { name, declarations, styles, depende
   const P = pascal(name);
   const C = framework.component(name);
   const key = camel(name);
-  const options = vueOptions(framework, key, dependent);
+  const options = componentOptions(framework, key, dependent, declarations.length > 0);
   const note = elementDeprecations[key]?.(framework.component);
   const children = declarations.map((child) => {
     const childNote = declarationDeprecations[child]?.(framework.component);
@@ -124,7 +123,6 @@ const optInModule = (framework: Framework, { name, declarations, styles, depende
 ${framework.directive ? `${framework.directive}\n` : ""}${[
     ...styles.map((style) => `import "${pkg.name}/elements/css/${style}";`),
     `import { ${names.join(", ")} } from "../components/${name}/element";`,
-    `import { createComponent${declarations.length ? ", createDeclaration" : ""}, type MComponent${declarations.length ? ", type MDeclaration" : ""} } from "./create";`,
     ...options.imports,
   ].join("\n")}
 
