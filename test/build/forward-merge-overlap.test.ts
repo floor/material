@@ -145,6 +145,74 @@ test("the bot removes complete released entries only, including older duplicates
   }
 });
 
+const recordPath = "scripts/release/forward-merge-resolutions.json";
+const conflictPath = "src/control.ts";
+const checkPath = "test/control.test.ts";
+const check = `import { expect, test } from "bun:test";
+import { values } from "../src/control";
+test("both release changes survive", () => expect(values).toEqual(["next", "fixed"]));\n`;
+
+async function reviewedFixture(kind: string) {
+  const source = (first: string, last: string) =>
+    `export const values = [\n  "${first}",\n  // untouched\n  // untouched\n  // untouched\n  // untouched\n  "${last}",\n];\n`;
+  const base = source("base", "old");
+  const next = source("next", kind === "partial revert" ? "old" : "fixed");
+  const release = source("release", "fixed") + (kind === "release only" ? "export const extra = true;\n" : "");
+  const scripts = { "control:check": "bun test test/control.test.ts" };
+  const { dir, mainSha, nextSha } = await fixture(
+    { [conflictPath]: next, ...(kind === "unknown" ? { "shared.txt": "next\n" } : {}), "package.json": packageJson("3.22.0", scripts) },
+    { [conflictPath]: release, [checkPath]: kind === "release only" ? check + 'test("release-only line", async () => expect((await import("../src/control")).extra).toBe(true));\n' : check,
+      ...(kind === "unknown" ? { "shared.txt": "main\n" } : {}), "package.json": packageJson("3.21.1", scripts) },
+    { ...(kind === "added" ? {} : { [conflictPath]: base }), "package.json": packageJson("3.21.0", scripts) },
+  );
+  const common = await git(dir, ["merge-base", nextSha, mainSha]);
+  const blob = (ref: string) => git(dir, ["rev-parse", ref + ":" + conflictPath]);
+  const record = {
+    version: kind === "wrong version" ? "3.21.0" : "3.21.1",
+    resolutions: [{
+      path: kind === "outside" ? "../control.ts" : conflictPath,
+      mode: kind === "wrong mode" ? "100755" : "100644",
+      base: kind === "added" ? "0".repeat(40) : await blob(common), next: await blob(nextSha),
+      release: await blob(kind === "stale" ? common : mainSha),
+      tests: kind === "no test" ? [] : [kind === "missing test" ? "test/missing.test.ts" :
+        kind === "named check" ? "control:check" : kind === "unknown check" ? "missing:check" : checkPath],
+    }],
+  };
+  if (kind === "deleted") await git(dir, ["rm", "--", conflictPath]);
+  if (kind === "renamed") await git(dir, ["mv", conflictPath, "src/other.ts"]);
+  if (kind === "no conflict") await writeFiles(dir, { [conflictPath]: next });
+  if (kind !== "no record") await writeFiles(dir, { [recordPath]: JSON.stringify(record) + "\n" });
+  await git(dir, ["add", "."]);
+  if (kind !== "no record") await git(dir, ["commit", "-m", "record"]);
+  return { dir, nextSha, mainSha: await git(dir, ["rev-parse", "HEAD"]) };
+}
+
+test.each(["valid", "named check"])("a reviewed rewrite keeps the exact next blob, runs the test and drops the record: %s", async kind => {
+  const { dir, mainSha, nextSha } = await reviewedFixture(kind);
+  try {
+    const result = await merge(dir, mainSha, nextSha);
+    expect(result.status).toBe("merged");
+    expect(await git(dir, ["rev-parse", "HEAD:" + conflictPath])).toBe(await git(dir, ["rev-parse", nextSha + ":" + conflictPath]));
+    expect(await git(dir, ["ls-files", recordPath])).toBe("");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test.each(["partial revert", "release only", "stale", "no record", "unknown", "wrong version", "wrong mode", "outside",
+  "added", "deleted", "renamed", "no conflict", "no test", "missing test", "unknown check"])("refuses a reviewed merge with %s", async kind => {
+  const { dir, mainSha, nextSha } = await reviewedFixture(kind);
+  try {
+    const result = await merge(dir, mainSha, nextSha);
+    expect(result.status).toBe("conflict");
+    if ((kind === "partial revert" || kind === "release only") && result.status === "conflict") expect(result.detail).toContain(checkPath);
+    expect(await git(dir, ["rev-parse", "HEAD"])).toBe(nextSha);
+    expect(await git(dir, ["status", "--porcelain"])).toBe("");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("package overlap accepts only changes next already holds", () => {
   expect(changesIncludedInNext(
     { scripts: { a: "1", b: "base" } },
