@@ -395,10 +395,8 @@ const scrollFieldSpec = {
       config: "mode",
     },
     disabled: {
-      reflect: true,
-      get: (c) => hostOf(c)?.hasAttribute("disabled") ?? c.isDisabled(),
+      get: (c) => hostOf(c)?.hasAttribute("disabled") ?? false,
       set: (c, v) => void c.setDisabled(Boolean(v)),
-      config: "disabled",
     },
     labelPosition: {
       get: (c) => labelPositionOf(hostOf(c)?.getAttribute("label-position")),

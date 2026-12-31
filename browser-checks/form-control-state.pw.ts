@@ -349,6 +349,21 @@ test("form control state", async ({ launchBrowser, browserName: name }) => {
       });
       assert.deepEqual(state, { own: false, effective: true, inner: true });
     });
+    await check("writing back scroll field disabled does not copy the fieldset state", async page => {
+      await setup(page, '<fieldset disabled><m-scroll-field values="1,2"></m-scroll-field></fieldset>');
+      const state = await page.locator("m-scroll-field").evaluate(host => {
+        const read = () => ({ attribute: host.hasAttribute("disabled"), effective: host.isDisabled() });
+        const own = host.disabled;
+        host.disabled = own;
+        const during = read();
+        host.closest("fieldset")!.disabled = false;
+        return { during, released: read() };
+      });
+      assert.deepEqual(state, {
+        during: { attribute: false, effective: true },
+        released: { attribute: false, effective: false },
+      });
+    });
     for (const control of ["text-field", "scroll-field"] as const) {
       await check(`rebuild ${control} in a disabled fieldset`, page => checkRebuild(page, control));
     }

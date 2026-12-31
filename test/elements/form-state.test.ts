@@ -181,12 +181,12 @@ test("the scroll field keeps its adapter names and live disabled property", () =
 });
 
 describe("scroll field disabled before connection", () => {
-  test("setting disabled reflects immediately and survives a size rebuild", () => {
+  test("disabled set before connection reflects on connection and survives a size rebuild", () => {
     const host = document.createElement("fs-scroll-field") as ScrollFieldElement;
     host.disabled = true;
-    expect(host.hasAttribute("disabled")).toBe(true);
     expect(host.disabled).toBe(true);
     document.body.append(host);
+    expect(host.hasAttribute("disabled")).toBe(true);
     expect(host.disabled).toBe(true);
     expect(host.isDisabled()).toBe(true);
     const previous = host.component;
@@ -195,13 +195,13 @@ describe("scroll field disabled before connection", () => {
     expect(host.isDisabled()).toBe(true);
   });
 
-  test("clearing disabled removes the attribute before connection", () => {
+  test("clearing disabled before connection removes the attribute on connection", () => {
     const host = document.createElement("fs-scroll-field") as ScrollFieldElement;
     host.setAttribute("disabled", "");
     host.disabled = false;
-    expect(host.hasAttribute("disabled")).toBe(false);
     expect(host.disabled).toBe(false);
     document.body.append(host);
+    expect(host.hasAttribute("disabled")).toBe(false);
     expect(host.disabled).toBe(false);
     expect(host.isDisabled()).toBe(false);
   });
@@ -312,26 +312,19 @@ describe("disabled fieldsets", () => {
     expect(host.component!.isDisabled()).toBe(true);
     expect(host.disabled).toBe(removed === "fieldset");
   });
-});
 
-test("writing back the scroll field's own disabled state does not carry the fieldset's state", () => {
-  const fieldset = document.createElement("fieldset");
-  const host = document.createElement("fs-scroll-field") as ScrollFieldElement;
-  fieldset.append(host);
-  document.body.append(fieldset);
-  // JSDOM does not deliver form-associated callbacks.
-  const notify = (host as typeof host & Pick<ProbeElement, "formDisabledCallback">).formDisabledCallback.bind(host);
-  fieldset.disabled = true;
-  notify(true);
-  expect(host.isDisabled()).toBe(true);
-  host.disabled = host.disabled;
-  expect(host.disabled).toBe(false);
-  expect(host.isDisabled()).toBe(true);
-  fieldset.disabled = false;
-  if (!host.hasAttribute("disabled")) notify(false);
-  expect(host.isDisabled()).toBe(false);
-  expect(host.hasAttribute("disabled")).toBe(false);
-  expect(host.disabled).toBe(false);
+  test("writing back the scroll field's own disabled state does not carry the fieldset's state", () => {
+    const host = document.createElement("fs-scroll-field") as ScrollFieldElement;
+    const fieldset = inFieldset(host);
+    expect(host.isDisabled()).toBe(true);
+    host.disabled = host.disabled;
+    expect(host.disabled).toBe(false);
+    expect(host.isDisabled()).toBe(true);
+    release(fieldset, host);
+    expect(host.isDisabled()).toBe(false);
+    expect(host.hasAttribute("disabled")).toBe(false);
+    expect(host.disabled).toBe(false);
+  });
 });
 
 describe("form state envelope", () => {
