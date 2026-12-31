@@ -111,7 +111,7 @@ defineScrollField();
 
 ### Properties and methods
 
-The live properties `value`, `values`, `mode`, `disabled`, `labelPosition` and `labelAlign` read the component and write their attributes; attribute changes move the live state. Setting `value` or `values` before upgrade queues the state for the first build. The element methods are the component's: `getValue`, `setValue`, `update`, `getIndex`, `setIndex`, `getValues`, `setValues`, `getMode`, `setMode`, `toggleMode`, `isDisabled`, `setDisabled`, `setError`, `setLabelPosition`, `setLabelAlign`, `isMoving`, `stop`, `syncBounds` and `focus`.
+The live properties `value`, `values`, `mode`, `labelPosition` and `labelAlign` read the component and write their attributes; attribute changes move the live state. The `disabled` property reads and writes the element’s own `disabled` attribute. Use `isDisabled()` to include a disabled fieldset. Setting `value` or `values` before upgrade queues the state for the first build. The element methods are the component's: `getValue`, `setValue`, `update`, `getIndex`, `setIndex`, `getValues`, `setValues`, `getMode`, `setMode`, `toggleMode`, `isDisabled`, `setDisabled`, `setError`, `setLabelPosition`, `setLabelAlign`, `isMoving`, `stop`, `syncBounds` and `focus`.
 
 ### Label placement
 
