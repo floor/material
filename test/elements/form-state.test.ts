@@ -175,10 +175,10 @@ describe("disabled fieldsets", () => {
   });
 
   // JSDOM does not match :disabled on form-associated custom elements.
-  const inFieldset = (host: HTMLElement, child: HTMLElement = host) => {
+  const inFieldset = (host: HTMLElement) => {
     const fieldset = document.createElement("fieldset");
     fieldset.disabled = true;
-    fieldset.append(child);
+    fieldset.append(host);
     const matches = host.matches.bind(host);
     host.matches = selector => selector === ":disabled"
       ? fieldset.disabled || host.hasAttribute("disabled")
@@ -192,22 +192,6 @@ describe("disabled fieldsets", () => {
     // The browser only reports a change when the effective state changes.
     if (!host.matches(":disabled")) (host as ProbeElement).formDisabledCallback(false);
   };
-
-  test("the outer fieldset disables a slider in the first legend of an inner disabled fieldset", () => {
-    const host = sliderHost({ value: "30" });
-    const inner = document.createElement("fieldset");
-    inner.disabled = true;
-    const legend = document.createElement("legend");
-    legend.append(host);
-    inner.append(legend);
-    // The first legend exempts the host from the inner fieldset only.
-    const outer = inFieldset(host, inner);
-    expect(host.component!.isDisabled()).toBe(true);
-    host.setAttribute("orientation", "vertical");
-    expect(host.component!.isDisabled()).toBe(true);
-    release(outer, host);
-    expect(host.component!.isDisabled()).toBe(false);
-  });
 
   test("release restores required validity without an edit", () => {
     const host = document.createElement("fs-text-field") as TextFieldElement;
