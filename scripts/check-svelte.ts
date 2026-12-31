@@ -92,7 +92,8 @@ const run = async (): Promise<void> => {
     await Bun.file(serverPath).delete();
   }
   assert.match(html, /<m-switch id="u" name="u" checked="">/);
-  assert.match(html, /<m-switch id="d" disabled="" supporting-text="Unavailable">/);
+  const disabledSwitch = html.match(/<m-switch ([^>]*\bid="d"[^>]*)>/)?.[1];
+  assert.deepEqual(disabledSwitch?.split(" ").sort(), ['disabled=""', 'id="d"', 'supporting-text="Unavailable"']);
   assert.match(html, /<m-tabs id="t" value="t2">/);
   // `{#if shadow}` leaves an empty branch marker before children when no
   // renderer is registered. Comments are not elements.
