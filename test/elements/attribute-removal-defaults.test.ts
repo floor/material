@@ -304,7 +304,7 @@ describe("opt-out attributes", () => {
         }
         return !component.isOpen();
       };
-      if (name === "search") setGlobalDefaults({ search: { collapseDelay: 0 } });
+      if (name === "search") setGlobalDefaults({ search: { collapseDelay: 0 } } as Parameters<typeof setGlobalDefaults>[0]);
       expect(await read()).toBe(true);
       expect(await read(true)).toBe(false);
       setGlobalDefaults({ [name]: { [key]: false, ...(name === "search" ? { collapseDelay: 0 } : {}) } });
