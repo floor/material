@@ -995,13 +995,8 @@ export const withController =
     }
   };
 
-  const hideAllBubbles = () => {
-    clearBubbleHideTimer();
-    if (valueBubble) showValueBubble(valueBubble, false);
-    if (secondValueBubble) showValueBubble(secondValueBubble, false);
-  };
-
-  const showActiveBubble = (bubble: HTMLElement | null) => {
+  const setActiveBubble = (bubble: HTMLElement | null) => {
+    state.activeBubble = bubble;
     clearBubbleHideTimer();
     if (valueBubble !== bubble) showValueBubble(valueBubble, false);
     if (secondValueBubble !== bubble) showValueBubble(secondValueBubble, false);
@@ -1012,19 +1007,15 @@ export const withController =
     return entering;
   };
 
-  const hideActiveBubble = (bubble: HTMLElement | null, delay = 0) => {
+  const hideActiveBubble = (bubble: HTMLElement | null, delay: number) => {
     clearBubbleHideTimer();
     if (!bubble || !config.showValue) return;
 
     // A timer by design: the value label lingers after a release or a blur so
     // it can still be read. Cleared on the next show and on destroy.
-    if (delay > 0) {
-      state.valueHideTimer = setTimeout(() => {
-        showValueBubble(bubble, false);
-      }, delay);
-    } else {
+    state.valueHideTimer = setTimeout(() => {
       showValueBubble(bubble, false);
-    }
+    }, delay);
   };
 
   // Focus management
@@ -1115,10 +1106,9 @@ export const withController =
     state.pressed = true; // Set pressed state immediately
     hasActualDragStarted = false;
     state.activeHandle = isSecondHandle ? "second" : "first"; // Track which handle
-    state.activeBubble = bubbleFor(isSecondHandle);
 
     // Show bubble immediately
-    const entering = showActiveBubble(state.activeBubble);
+    const entering = setActiveBubble(bubbleFor(isSecondHandle));
 
     // Add global event listeners
     followPointer();
@@ -1171,7 +1161,6 @@ export const withController =
       // Establish the press before input: a listener can disable the slider
       // immediately. Keep following the pointer for the matching release.
       state.activeHandle = isSecondHandle ? "second" : "first";
-      state.activeBubble = bubbleFor(isSecondHandle);
       initialX = position;
       state.dragging = false;
       state.pressed = true;
@@ -1179,7 +1168,7 @@ export const withController =
       followPointer();
 
       // Keep a newly revealed indicator and its handle at the destination.
-      render(showActiveBubble(state.activeBubble));
+      render(setActiveBubble(bubbleFor(isSecondHandle)));
       emitEvent(SLIDER_EVENTS.INPUT, e);
       // Flush the track pieces with the handle so WebKit starts both transitions together.
       render();
@@ -1313,12 +1302,8 @@ export const withController =
     const [low, high] = rangeBounds(isSecondHandle);
     newValue = Math.min(high, Math.max(low, target));
 
-
-    // Update active bubble reference
-    state.activeBubble = bubbleFor(isSecondHandle);
-
     // Show value bubble during keyboard interaction
-    const entering = showActiveBubble(state.activeBubble);
+    const entering = setActiveBubble(bubbleFor(isSecondHandle));
 
     // Update the value
     if (isSecondHandle) {
@@ -1344,7 +1329,7 @@ export const withController =
 
     // Hide previous bubble if switching between handles
     if (lastFocusedHandle && lastFocusedHandle !== currentHandle) {
-      hideAllBubbles();
+      setActiveBubble(null);
     }
 
     if (!currentHandle) return;
@@ -1354,9 +1339,8 @@ export const withController =
     currentHandle.classList.add(
       `${component.getClass("slider__handle")}--focused`,
     );
-    state.activeBubble = bubbleFor(isSecondHandle);
     // A focused handle narrows to 2dp and the track's gap follows it.
-    render(showActiveBubble(state.activeBubble));
+    render(setActiveBubble(bubbleFor(isSecondHandle)));
 
     emitEvent(SLIDER_EVENTS.FOCUS, e);
   };
@@ -1665,8 +1649,7 @@ export const withController =
       // Stop movement now, but keep the pending release for change and end.
       resetPress();
       clearKeyboardFocus();
-      hideAllBubbles();
-      state.activeBubble = null;
+      setActiveBubble(null);
       render();
       return this;
     },
