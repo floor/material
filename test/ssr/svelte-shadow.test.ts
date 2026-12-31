@@ -14,7 +14,7 @@ test("every generated Svelte element emits the server shadow branch, and declara
     const spec = elements[name as keyof typeof elements].spec;
     const live = Object.keys(spec.properties ?? {});
     const source = componentSource(name, live, module, styles, configuredProps(spec), spec.slots, dependentLive(spec));
-    const writer = name === "slider" || name === "scrollField" ? "writeLive" : "writeOrdinaryLive";
+    const writer = name === "slider" ? "writeLive" : "writeOrdinaryLive";
     expect(source, name).toContain(`import { ${writer} } from "../elements/adapter.js"`);
     expect(source.includes('from "./slots.js"'), name).toBe(!!spec.slots?.length);
     if (!spec.slots?.length) expect(source, name).toContain("{#each [] as []}{/each}");
@@ -57,7 +57,7 @@ test("the Svelte writers preserve dependent values and ordinary list order", () 
   writeLive(host, describe(elements.slider.spec), key => live[key]);
   expect(writes.splice(0)).toEqual(["secondValue", "value"]);
   live.value = 80;
-  writeLive(host, describe(elements.scrollField.spec), key => live[key]);
+  writeOrdinaryLive(host, describe(elements.scrollField.spec), key => live[key]);
   expect(writes.splice(0)).toEqual(["values", "value"]);
   live.value = "a";
   live.values = ["a", "b"];
