@@ -1,24 +1,48 @@
 {
-  "version": "3.23.24",
+  "version": "3.23.25",
   "date": "2026-12-31",
   "entries": [
     {
       "type": "Fixed",
-      "component": "FAB",
-      "summary": "`setPosition()` now clears the previous position class on both FABs, including logical corners, while preserving `placement`.",
-      "pr": 2388
+      "component": "Radios",
+      "summary": "An option added after `enable()` or `disable()` follows the group as it is now, not as it was created.",
+      "pr": 2524
     },
     {
       "type": "Fixed",
-      "component": "FAB",
-      "summary": "Changing or removing `position` on both FABs now updates in place without dropping focus. Removal still restores the configured default.",
-      "pr": 2388
+      "component": "Radios",
+      "summary": "`aria-disabled` follows `enable()` and `disable()`, so assistive technology hears the group as it is now.",
+      "pr": 2600
     },
     {
       "type": "Fixed",
-      "component": "Components",
-      "summary": "Test repairs stabilize drawer, Solid streaming and datepicker checks (#2581, #2572). These repairs do not change the package.",
-      "pr": 2047
+      "component": "Slider",
+      "summary": "Disabling a slider now hides its value bubble, clears focus from the handle and stops any drag.",
+      "pr": 2608
+    },
+    {
+      "type": "Fixed",
+      "component": "Slider",
+      "summary": "An empty `aria-label` on `<m-slider>` counts as none, so the handles take their name from the label again.",
+      "pr": 2414
+    },
+    {
+      "type": "Fixed",
+      "component": "Slider",
+      "summary": "A slider without a value, or with one outside `min` and `max`, starts at the nearer bound.",
+      "pr": 2522
+    },
+    {
+      "type": "Fixed",
+      "component": "Tabs",
+      "summary": "The indicator of a scrollable row stays on its tab while the row scrolls, and a scroll no longer cuts its slide short.",
+      "pr": 2597
+    },
+    {
+      "type": "Fixed",
+      "component": "Tabs",
+      "summary": "The indicator also stays on its tab when a tab is added or removed, and finds a tab that is selected right after it was added.",
+      "pr": 2597
     }
   ]
 }
