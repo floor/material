@@ -50,7 +50,7 @@ const { createComponent: solid } = await import("../../src/solid/create");
 const { createComponent: vue } = await import("../../src/vue/create");
 const { adapter } = await import("../../src/svelte/runtime");
 const { describe, writeDefaults } = await import("../../src/elements/adapter");
-const { createElement, act, StrictMode } = await import("react");
+const { Activity, createElement, act, StrictMode } = await import("react");
 const { createRoot, hydrateRoot } = await import("react-dom/client");
 const { createSignal, createComponent, sharedConfig } = await import("solid-js");
 const { render, hydrate } = await import("solid-js/web");
@@ -325,6 +325,43 @@ for (const [spec, define, key, layout] of [
   [navigationRailElement.spec, defineNavigationRail, "expanded", { layout: "modal" }],
   [navigationDrawerElement.spec, defineNavigationDrawer, "open", { modal: true }],
 ] as const) {
+  for (const [label, value] of [["a false prop", false], ["a released prop", undefined], ["user dismissal", true]] as const) {
+    test(`React Activity restores ${spec.name} after ${label}`, async () => {
+      const container = w.document.body.appendChild(w.document.createElement("div"));
+      const Component = react(spec, define, "Navigation");
+      const root = createRoot(container);
+      const draw = (mode: "visible" | "hidden", prop: boolean | undefined) => act(() => {
+        const children = createElement(Component, { ...layout, [key]: prop } as never);
+        root.render(createElement(Activity, { mode, children }));
+      });
+      try {
+        await draw("visible", true);
+        const host = container.firstElementChild as HTMLElement;
+        const dialog = host.shadowRoot!.querySelector("dialog")!;
+        const check = (open: boolean) => {
+          expect(container.firstElementChild).toBe(host);
+          expect(dialog.open).toBe(open);
+          expect(host.hasAttribute(key)).toBe(open);
+        };
+        if (key === "open") {
+          await new Promise<void>(resolve => w.requestAnimationFrame(() => resolve()));
+          await new Promise<void>(resolve => setTimeout(resolve, 0));
+        }
+        check(true);
+        if (value === true) {
+          dialog.dispatchEvent(new w.Event("cancel", { cancelable: true }));
+        } else await draw("visible", value);
+        check(false);
+        await draw("hidden", value);
+        expect(host.style.display).toBe("none");
+        await draw("visible", true);
+        expect(host.style.display).not.toBe("none");
+        if (key === "open" && value !== true) await new Promise<void>(resolve => w.requestAnimationFrame(() => resolve()));
+        check(value !== true);
+      } finally { await act(() => root.unmount()); }
+    });
+  }
+
   for (const framework of ["React", "Solid"]) {
     test(`${framework} preserves a ${spec.name} closed before hydration until the prop changes`, async () => {
       const container = w.document.body.appendChild(w.document.createElement("div"));
