@@ -7,10 +7,14 @@
 // queued, then re-checked by acceptsState at build time.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
+import { elements } from "../../src/elements";
 import {
   createElementClass, type ElementComponent, type ElementSpec, type FormSpec,
 } from "../../src/elements/define";
 import { sliderElement, type SliderElement } from "../../src/elements/slider";
+import { scrollFieldElement, type ScrollFieldElement } from "../../src/elements/scroll-field";
+import { textFieldElement, type TextFieldElement } from "../../src/elements/text-field";
+import { clearGlobalDefaults, setComponentDefaults } from "../../src/core/config/global";
 import { registerStyles } from "../../src/elements/styles";
 import { installGlobals } from "../dom-globals";
 
@@ -32,6 +36,7 @@ type ProbeElement = HTMLElement & {
 let dom: JSDOM;
 let restore: () => void;
 let writes: Write[] = [];
+const validity = new WeakMap<HTMLElement, ValidityStateFlags>();
 let tagSeq = 0;
 
 beforeAll(() => {
@@ -59,12 +64,14 @@ beforeAll(() => {
       const host = this;
       return {
         setFormValue(...args: unknown[]) { writes.push({ host, args }); },
-        setValidity() {},
+        setValidity(flags: ValidityStateFlags) { validity.set(host, flags); },
         validity: { valid: true, customError: false },
       };
     },
   });
-  registerStyles({ ripple: "", slider: "" });
+  registerStyles({ ripple: "", slider: "", "scroll-field": "", "text-field": "" });
+  w.customElements.define("fs-scroll-field", createElementClass(scrollFieldElement.spec));
+  w.customElements.define("fs-text-field", createElementClass(textFieldElement.spec));
   const SliderClass = createElementClass(sliderElement.spec);
   w.customElements.define("fs-slider", SliderClass);
 });
@@ -80,6 +87,7 @@ afterAll(() => {
 });
 
 afterEach(async () => {
+  clearGlobalDefaults();
   document.body.replaceChildren();
   await flush();
 });
@@ -158,6 +166,113 @@ const slider = (attrs: Record<string, string>): SliderElement & ProbeElement => 
   document.body.append(host);
   return host;
 };
+
+describe("disabled fieldsets", () => {
+  test("every form-associated element has a disable hook", () => {
+    for (const { spec } of Object.values(elements)) {
+      if ("form" in spec && spec.form) expect(typeof spec.form.disable).toBe("function");
+    }
+  });
+
+  // JSDOM does not match :disabled on form-associated custom elements.
+  const inFieldset = (host: HTMLElement) => {
+    const fieldset = document.createElement("fieldset");
+    fieldset.disabled = true;
+    fieldset.append(host);
+    const matches = host.matches.bind(host);
+    host.matches = selector => selector === ":disabled"
+      ? fieldset.disabled || host.hasAttribute("disabled")
+      : matches(selector);
+    document.body.append(fieldset);
+    return fieldset;
+  };
+
+  const release = (fieldset: HTMLFieldSetElement, host: HTMLElement): void => {
+    fieldset.disabled = false;
+    // The browser only reports a change when the effective state changes.
+    if (!host.matches(":disabled")) (host as ProbeElement).formDisabledCallback(false);
+  };
+
+  test("release restores required validity without an edit", () => {
+    const host = document.createElement("fs-text-field") as TextFieldElement;
+    host.setAttribute("required", "");
+    const fieldset = inFieldset(host);
+    expect(host.component!.input.disabled).toBe(true);
+    release(fieldset, host);
+    expect(host.component!.input.disabled).toBe(false);
+    expect(validity.get(host)?.valueMissing).toBe(true);
+  });
+
+  test("release restores the scroll field's entry without an edit", () => {
+    const host = document.createElement("fs-scroll-field") as ScrollFieldElement;
+    host.setAttribute("values", "1,2");
+    host.setAttribute("value", "1");
+    const fieldset = inFieldset(host);
+    expect(lastWrite(host)?.[0]).toBeNull();
+    const events: string[] = [];
+    for (const type of ["input", "change"]) host.addEventListener(type, event => events.push(event.type));
+    const count = writesFor(host).length;
+    release(fieldset, host);
+    expect(lastWrite(host)?.[0]).toBe("1");
+    expect(writesFor(host)).toHaveLength(count + 1);
+    expect(events).toEqual([]);
+    expect(host.dirty).toBe(false);
+  });
+
+  test.each([false, true])("clearing scroll field disabled under a fieldset, own attribute %p", own => {
+    const host = document.createElement("fs-scroll-field") as ScrollFieldElement;
+    host.toggleAttribute("disabled", own);
+    const fieldset = inFieldset(host);
+    host.disabled = false;
+    expect(host.hasAttribute("disabled")).toBe(false);
+    expect(host.component!.isDisabled()).toBe(true);
+    release(fieldset, host);
+    expect(host.disabled).toBe(false);
+  });
+
+  test.each([false, true])("setting scroll field disabled through the component to %p", disabled => {
+    const host = document.createElement("fs-scroll-field") as ScrollFieldElement;
+    host.setAttribute("values", "1,2");
+    host.setAttribute("value", "1");
+    const fieldset = inFieldset(host);
+    host.component!.setDisabled(disabled);
+    expect(host.component!.isDisabled()).toBe(true);
+    expect(host.hasAttribute("disabled")).toBe(disabled);
+    release(fieldset, host);
+    expect(host.component!.isDisabled()).toBe(disabled);
+    expect(lastWrite(host)?.[0]).toBe(disabled ? null : "1");
+  });
+
+  test.each([false, true])("a rebuilt slider follows fieldset release with default %p", disabled => {
+    if (disabled) setComponentDefaults("slider", { disabled: true });
+    const host = sliderHost({ value: "30" });
+    const fieldset = inFieldset(host);
+    const events: string[] = [];
+    for (const type of ["input", "change"]) host.addEventListener(type, event => events.push(event.type));
+    const previous = host.component;
+    host.setAttribute("orientation", "vertical");
+    expect(host.component).not.toBe(previous);
+    expect(host.component!.isDisabled()).toBe(true);
+    expect(host.disabled).toBe(disabled);
+    host.formDisabledCallback(true);
+    expect(host.component!.isDisabled()).toBe(true);
+    release(fieldset, host);
+    expect(host.component!.isDisabled()).toBe(disabled);
+    expect(host.disabled).toBe(disabled);
+    expect(events).toEqual([]);
+  });
+
+  test.each(["attribute", "fieldset"])("removing only the %s keeps the slider disabled", removed => {
+    const host = sliderHost({ disabled: "" });
+    const fieldset = inFieldset(host);
+    host.formDisabledCallback(true);
+    if (removed === "attribute") host.removeAttribute("disabled");
+    else fieldset.disabled = false;
+    expect(host.matches(":disabled")).toBe(true);
+    expect(host.component!.isDisabled()).toBe(true);
+    expect(host.disabled).toBe(removed === "fieldset");
+  });
+});
 
 describe("form state envelope", () => {
   test("sync wraps only a non-null state, including empty, and keeps value/null/1-arg calls", () => {
