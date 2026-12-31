@@ -172,6 +172,7 @@ export const writeDefaults = (element: HTMLElement, described: Described, props:
       if (value === last) continue;
       if (value === undefined) written.delete(element);
       else written.set(element, value);
+      if (value === true && element.hasAttribute(attribute.name)) continue;
       if (value !== undefined || last !== null) target[key] = value;
       continue;
     }

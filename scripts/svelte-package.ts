@@ -30,8 +30,8 @@ const component = (name: string, live: string[], from: string, styles: string[],
   if (live.includes("next")) throw new Error(`${name}: a live property named "next" clashes with the generated setters`);
   const bindable = live.map((p) => `    ${p} = $bindable(),\n`).join("");
   const liveObject = `{ ${live.join(", ")} }`;
-  // The rest-props proxy itself is stable. Read just the configured booleans
-  // omitted from the client spread, so unrelated props do not replay live values.
+  // The rest-props proxy itself is stable. Track configured booleans for the
+  // action so explicit false and release reach writeDefaults.
   const actionProps = configured.length ? `(${configured.map(key => `props.${key}`).join(", ")}, props)` : "props";
   const setters = `{ ${live.map((p) => `${p}: (next: unknown) => (${p} = next)`).join(", ")} }`;
   // A spec with no named slots has an empty slot map, so runtime.snippets()
