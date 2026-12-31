@@ -31,6 +31,26 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.26] - 2026-12-31
+
+#### Thanks to our contributors
+
+- **@33GRIM33** — keeps the focus on `<m-button>` when its icon changes (#2387)
+- **@lechu776** — gives a button group its default for an empty or invalid `variant` and `density` (#2397)
+- **@bydxy** — clears the icon of `<m-icon-button>` when `icon` is removed or emptied (#2451)
+- **@volkan-creator** — keeps `selected-icon` when `icon` changes on a toggle, and leaves no stray classes after an unknown value (#2452, #2453)
+- **@shanatheundead1127-cloud** — wrote the first unit tests for `<m-icon-button>` (#2450)
+
+### Fixed
+
+- **Button group**: Empty or invalid `variant` and `density` values now normalize to the configured default on creation and updates. (#2397)
+- **Button**: Changing or removing the `icon` attribute on `<m-button>` now updates the icon in place without dropping focus. (#2387)
+- **Button**: The icon side of a small filled, outlined, tonal, or elevated button has 16 px of padding, not 12 px, unless its parent sets its own. (#2585)
+- **Icon button**: Removing or emptying `icon` on `<m-icon-button>` now clears the icon while preserving a selected toggle icon (by @bydxy). (#2451)
+- **Icon button**: Empty or unknown `variant`, `size`, `shape`, and `width` values normalize to their defaults without leaving stray classes. (#2453)
+- **Icon button**: Updating or clearing `icon` while `toggle` and `selected` now updates toggle state without overwriting `selected-icon`. (#2452)
+- **Button**: Medium, large, and extra-large text buttons keep their size padding before and after upgrade, including with a trailing icon. (#2587)
+
 ## [3.23.25] - 2026-12-31
 
 #### Thanks to our contributors
@@ -944,7 +964,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.25...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.26...HEAD
+[3.23.26]: https://github.com/floor/material/compare/v3.23.25...v3.23.26
 [3.23.25]: https://github.com/floor/material/compare/v3.23.24...v3.23.25
 [3.23.24]: https://github.com/floor/material/compare/v3.23.23...v3.23.24
 [3.23.23]: https://github.com/floor/material/compare/v3.23.22...v3.23.23
