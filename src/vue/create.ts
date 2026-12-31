@@ -45,6 +45,7 @@ import {
 import type { DefineOptions, ElementEvents, ElementProperties, ElementProps, ElementSlots } from "../elements";
 import { sameModelValue } from "../elements/define";
 import {
+  booleanSeed,
   describe,
   describeDeclaration,
   editedProperties,
@@ -185,6 +186,7 @@ export const createComponent = <S, E extends HTMLElement>(
     (props: Record<string, unknown>, { emit, slots, expose }) => {
       const instance = getCurrentInstance()!;
       const element = ref<E | null>(null);
+      const seed = isBrowser ? booleanSeed(attributes, props) : undefined;
       expose({ get element() { return element.value; } });
 
       /** The bound prop key for the model property (`modelValue` when set, else `model`). */
@@ -194,13 +196,10 @@ export const createComponent = <S, E extends HTMLElement>(
       const live = (property: string): unknown => props[property === model ? modelKey() : property];
 
       const host = (): Record<string, unknown> => {
-        const result: Record<string, unknown> = { ref: element };
+        const result: Record<string, unknown> = { ref: element, ...seed };
         for (const [key, attribute] of attributes) {
-          if (attribute.shadowed && isBrowser) continue;
+          if (isBrowser && (attribute.shadowed || attribute.written)) continue;
           const value = toAttribute(attribute.type, props[key]);
-          // Vue coerces an undefined boolean property to false, even on the
-          // first render. Leave an omitted prop and its server markup alone.
-          if (isBrowser && attribute.written && value === undefined) continue;
           // Force boolean-value attributes so undefined removes them. Match
           // serverDefaults' raw property lookup, including hyphenated names.
           result[isBrowser && attribute.type === "boolean-value" ? `^${attribute.name}` : attribute.name] =

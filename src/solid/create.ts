@@ -24,6 +24,7 @@ import { $PROXY, createEffect, createMemo, mergeProps, onCleanup, onMount, split
 import { Dynamic, isServer } from "solid-js/web";
 import type { AttributeType, DefineOptions, ElementEvents, ElementProps, ElementSlotProp } from "../elements";
 import {
+  booleanSeed,
   camel,
   describe,
   describeDeclaration,
@@ -175,11 +176,9 @@ export const createComponent = <S, E extends HTMLElement>(
     const slotted = new Map(slots.map(([key]) => [key, createMemo(() => props[key])]));
 
     // Every host attribute is a getter, so Solid keeps it reactive.
-    const host: Props = {};
+    const host: Props = isServer ? {} : booleanSeed(attributes, props, "attr:");
     for (const [key, attribute] of attributes) {
-      // Only shadowed defaults stay off the client host. A true boolean must
-      // be present at connection, before writeDefaults handles explicit false.
-      if (attribute.shadowed && !isServer) continue;
+      if (!isServer && (attribute.shadowed || attribute.written)) continue;
       Object.defineProperty(host, isServer ? attribute.name : `attr:${attribute.name}`, {
         enumerable: true,
         get: () => {

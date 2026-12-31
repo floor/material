@@ -152,6 +152,15 @@ export const describe = (spec: ComponentSpec): Described => {
   };
 };
 
+/** Keep the initial presence attributes stable while writeDefaults owns later changes. */
+export const booleanSeed = (attributes: Described["attributes"], props: Record<string, unknown>, prefix = "") => {
+  const seed: Record<string, string> = {};
+  for (const [key, attribute] of attributes) {
+    if (attribute.written && toAttribute(attribute.type, props[key]) === "") seed[prefix + attribute.name] = "";
+  }
+  return seed;
+};
+
 /**
  * Applies defaults on the host. A shadowed attribute (such as defaultChecked)
  * is written as markup. A configured presence boolean is written as a property

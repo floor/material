@@ -68,17 +68,17 @@ const mounts = [
 
 const frameworks = ["React", "Vue", "Solid", "Svelte"];
 type Mount = (typeof mounts)[number];
-const mountControl = async (framework: string, [spec, define, key]: Mount, container: HTMLElement, hydrating = false) => {
+const mountControl = async (framework: string, [spec, define, key]: Mount, container: HTMLElement, initial: boolean | undefined, hydrating = false) => {
   const props = (value: boolean | undefined) => value === undefined ? {} : { [key]: value };
   if (framework === "React") {
     const Component = react(spec, define, "Control");
     const draw = (value: boolean | undefined) => createElement(Component, props(value) as never);
     let root: ReturnType<typeof createRoot>;
     await act(() => {
-      if (hydrating) root = hydrateRoot(container, draw(true));
+      if (hydrating) root = hydrateRoot(container, draw(initial));
       else {
         root = createRoot(container);
-        root.render(draw(true));
+        root.render(draw(initial));
       }
     });
     return {
@@ -88,7 +88,7 @@ const mountControl = async (framework: string, [spec, define, key]: Mount, conta
   }
   if (framework === "Vue") {
     const Component = vue(spec, define, "Control");
-    const value = ref<boolean | undefined>(true);
+    const value = ref<boolean | undefined>(initial);
     const app = (hydrating ? createSSRApp : createApp)({ render: () => h(Component, props(value.value)) });
     app.mount(container);
     await nextTick();
@@ -99,7 +99,7 @@ const mountControl = async (framework: string, [spec, define, key]: Mount, conta
   }
   if (framework === "Solid") {
     const Component = solid(spec, define);
-    const [value, update] = createSignal<boolean | undefined>(true);
+    const [value, update] = createSignal<boolean | undefined>(initial);
     if (hydrating) {
       sharedConfig.done = false;
       Object.assign(globalThis, { _$HY: { completed: new WeakSet(), events: [], r: {} } });
@@ -112,15 +112,17 @@ const mountControl = async (framework: string, [spec, define, key]: Mount, conta
   const runtime = adapter(spec, define);
   const host = container.firstElementChild ?? w.document.createElement(runtime.tag);
   const binding = (value: boolean | undefined) => ({ props: props(value), live: {}, set: {} });
+  let previous: Record<string, unknown> = {};
   const spread = (value: boolean | undefined) => {
     const attributes = runtime.attributes(props(value), {});
-    // A defined custom element receives the spread through its property setter.
-    if (key in attributes) Reflect.set(host, key, attributes[key]);
-    else if (value === undefined) Reflect.set(host, key, null);
+    // Svelte assigns changed keys as properties and clears dropped keys with null.
+    if (key in previous && !(key in attributes)) Reflect.set(host, key, null);
+    else if (attributes[key] !== previous[key]) Reflect.set(host, key, attributes[key]);
+    previous = attributes;
   };
-  spread(true);
+  spread(initial);
   if (!hydrating) container.append(host);
-  const action = runtime.action(host as HTMLElement, binding(true));
+  const action = runtime.action(host as HTMLElement, binding(initial));
   if (!action) throw new Error("Expected a control action");
   return {
     update: (value: boolean | undefined) => { spread(value); action.update?.(binding(value)); },
@@ -155,7 +157,7 @@ for (const control of mounts) {
         }
         let dispose: (() => void | Promise<void>) | undefined;
         try {
-          ({ dispose } = await mountControl(framework, control, container));
+          ({ dispose } = await mountControl(framework, control, container, true));
           await Promise.resolve();
           const host = container.firstElementChild!;
           expect(Reflect.get(host, key)).toBe(true);
@@ -175,24 +177,51 @@ for (const control of mounts) {
 }
 
 for (const framework of frameworks) {
-  for (const next of [false, undefined]) {
-    test(`${framework} toggle true to ${next} with a true default`, async () => {
+  for (const configured of [true, undefined]) {
+    for (const next of [false, undefined]) {
+      test(`${framework} toggle true to ${next} default=${configured}`, async () => {
+        if (configured) setComponentDefaults("button", { toggle: true });
+        const container = w.document.body.appendChild(w.document.createElement("div"));
+        const builds = spyOn(buttonElement.spec, "create");
+        const { update, dispose } = await mountControl(framework, mounts[0], container, true);
+        try {
+          const host = container.querySelector("m-button")!;
+          expect(host.hasAttribute("toggle")).toBe(true);
+          expect(builds.mock.calls.length).toBe(1);
+          builds.mockClear();
+          await update(next);
+          expect(host.hasAttribute("toggle")).toBe(false);
+          expect(Reflect.get(host, "toggle")).toBe(next ?? !!configured);
+          expect(host.shadowRoot!.querySelector("button")!.hasAttribute("aria-pressed")).toBe(next ?? !!configured);
+          expect(builds.mock.calls.length).toBe(1);
+          if (next === false) {
+            builds.mockClear();
+            await update(true);
+            expect(host.hasAttribute("toggle")).toBe(true);
+            expect(host.shadowRoot!.querySelector("button")!.hasAttribute("aria-pressed")).toBe(true);
+            expect(builds.mock.calls.length).toBe(1);
+          }
+        } finally {
+          builds.mockRestore();
+          await dispose();
+        }
+      });
+    }
+  }
+
+  for (const initial of [undefined, false]) {
+    test(`${framework} toggle ${initial} on a defined button with a true default`, async () => {
       setComponentDefaults("button", { toggle: true });
       const container = w.document.body.appendChild(w.document.createElement("div"));
       const builds = spyOn(buttonElement.spec, "create");
-      const { update, dispose } = await mountControl(framework, mounts[0], container);
+      const { dispose } = await mountControl(framework, mounts[0], container, initial);
       try {
         const host = container.querySelector("m-button")!;
-        expect(host.hasAttribute("toggle")).toBe(true);
-        builds.mockClear();
-        await update(next);
         expect(host.hasAttribute("toggle")).toBe(false);
-        expect(Reflect.get(host, "toggle")).toBe(next ?? true);
-        expect(host.shadowRoot!.querySelector("button")!.hasAttribute("aria-pressed")).toBe(next ?? true);
-        // A property clear restores the default first. An attribute removal
-        // turns the control off first. Only the other transition needs a rebuild.
-        const property = framework === "React" || framework === "Svelte";
-        expect(builds.mock.calls.length).toBe(property === (next === false) ? 2 : 1);
+        expect(Reflect.get(host, "toggle")).toBe(initial ?? true);
+        expect(host.shadowRoot!.querySelector("button")!.hasAttribute("aria-pressed")).toBe(initial ?? true);
+        // Markup cannot express explicit false against a true default.
+        expect(builds.mock.calls.length).toBe(initial === false ? 2 : 1);
       } finally {
         builds.mockRestore();
         await dispose();
@@ -208,7 +237,7 @@ for (const framework of frameworks) {
     const mutations: MutationRecord[] = [];
     const changes = new w.MutationObserver(records => { mutations.push(...records); });
     changes.observe(host, { attributes: true, attributeFilter: ["toggle"] });
-    const { dispose } = await mountControl(framework, mounts[0], container, true);
+    const { dispose } = await mountControl(framework, mounts[0], container, true, true);
     try {
       expect(container.firstElementChild).toBe(host);
       expect(host.component).toBe(initial);
@@ -262,7 +291,7 @@ test("a true attribute already on the host needs no second write but can still b
   expect(writes).toEqual([undefined]);
 });
 
-for (const [rail, initial] of [[true, true], [false, true], [true, null]] as const) {
+for (const [rail, initial] of [[true, true], [false, true], [true, null], [true, undefined]] as const) {
   const { spec, define, key, name, layout } = rail
     ? { spec: navigationRailElement.spec, define: defineNavigationRail, key: "expanded", name: "navigation-rail", layout: { layout: "modal" } }
     : { spec: navigationDrawerElement.spec, define: defineNavigationDrawer, key: "open", name: "drawer", layout: { modal: true } };
@@ -275,7 +304,7 @@ for (const [rail, initial] of [[true, true], [false, true], [true, null]] as con
           else (setComponentDefaults as (name: string, config: Record<string, unknown>) => void)("drawer", { open: true });
         }
         const container = w.document.body.appendChild(w.document.createElement("div"));
-        const props = { ...layout, [key]: initial };
+        const props = initial === undefined ? layout : { ...layout, [key]: initial };
         let update: () => void | Promise<void>;
         let dispose: () => void | Promise<void>;
         if (framework === "React") {
@@ -318,7 +347,7 @@ for (const [rail, initial] of [[true, true], [false, true], [true, null]] as con
             await new Promise<void>(resolve => setTimeout(resolve, 0));
           }
           const dialog = host.shadowRoot!.querySelector("dialog")!;
-          const openedByUser = initial === null && !configured;
+          const openedByUser = initial == null && !configured;
           if (openedByUser) {
             expect(dialog.open).toBe(false);
             (host as HTMLElementTagNameMap["m-navigation-rail"]).expand();

@@ -14,6 +14,7 @@ import { checkboxElement } from "../../src/elements/checkbox";
 import { extendedFabElement } from "../../src/elements/extended-fab";
 import { switchElement } from "../../src/elements/switch";
 import { scrollFieldElement } from "../../src/elements/scroll-field";
+import { navigationRailElement } from "../../src/elements/navigation-rail";
 import { componentSource } from "../../scripts/svelte-package";
 import { configuredProps } from "../../scripts/element-modules";
 
@@ -87,8 +88,9 @@ const components = [
 
 const renderComponent = async (
   name: string,
-  spec: (typeof components)[number][1] | typeof scrollFieldElement.spec,
+  spec: (typeof components)[number][1] | typeof scrollFieldElement.spec | typeof navigationRailElement.spec,
   props: Record<string, unknown> = { label: "Accept terms" },
+  exercise?: (host: HTMLElement, update: () => void) => void,
 ): Promise<HTMLElement> => {
   const live = Object.keys(spec.properties ?? {});
   let source = componentSource(name, live, name, [...(spec.styles ?? [])], configuredProps(spec), spec.slots);
@@ -102,14 +104,18 @@ const renderComponent = async (
   const Pascal = name.split("-").map((part) => part[0]!.toUpperCase() + part.slice(1)).join("");
   const entry = `
 import Component from "virtual:${Pascal}.svelte";
-import { mount, unmount } from ${JSON.stringify(join(root, "node_modules/svelte/src/index-client.js"))};
+import { mount, unmount, flushSync } from ${JSON.stringify(join(root, "node_modules/svelte/src/index-client.js"))};
+import { get, set, state } from "svelte/internal/client";
+${exercise ? `import { defineNavigationRail } from ${JSON.stringify(join(root, "src/elements/navigation-rail.ts"))};` : ""}
 import { registerStyles } from ${JSON.stringify(join(root, "src/elements/styles.ts"))};
 export function render(target, props) {
   registerStyles({
-    ripple: "", checkbox: "", switch: "", button: "", "extended-fab": "", progress: "", "text-field": "", "scroll-field": "",
+    ripple: "", checkbox: "", switch: "", button: "", "extended-fab": "", progress: "", "text-field": "", "scroll-field": "", "navigation-rail": "",
   });
-  const app = mount(Component, { target, props });
-  return () => unmount(app);
+  ${exercise ? "defineNavigationRail();" : ""}
+  const id = state("before");
+  const app = mount(Component, { target, props: ${exercise ? "{ ...props, get id() { return get(id); } }" : "props"} });
+  return { update: () => flushSync(() => set(id, "after")), dispose: () => unmount(app) };
 }
 `;
   const built = await Bun.build({
@@ -137,13 +143,33 @@ export function render(target, props) {
     const mod = await import(file);
     const target = w.document.createElement("div");
     w.document.body.append(target);
-    mod.render(target, props);
+    const app = mod.render(target, props);
     await new Promise((resolve) => setTimeout(resolve, 20));
-    return target.querySelector<HTMLElement>(`m-${name}`)!;
+    const host = target.querySelector<HTMLElement>(`m-${name}`)!;
+    if (exercise) {
+      try { exercise(host, app.update); }
+      finally { await app.dispose(); }
+    }
+    return host;
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
 };
+
+test.each([null, undefined, true])("a generated rail keeps the user's choice on an unrelated update (expanded=%p)", async initial => {
+  const props = initial === undefined ? {} : { expanded: initial };
+  await renderComponent("navigation-rail", navigationRailElement.spec, props, (host, update) => {
+    const rail = host as HTMLElementTagNameMap["m-navigation-rail"];
+    expect(rail.hasAttribute("expanded")).toBe(initial === true);
+    if (initial) rail.collapse();
+    else rail.expand();
+    expect(rail.hasAttribute("expanded")).toBe(!initial);
+    update();
+    expect(rail.id).toBe("after");
+    expect(rail.hasAttribute("expanded")).toBe(!initial);
+    expect(rail.component!.isExpanded()).toBe(!initial);
+  });
+});
 
 test("the generated ScrollField writes the choices before selecting a value", async () => {
   const host = await renderComponent("scroll-field", scrollFieldElement.spec, {
