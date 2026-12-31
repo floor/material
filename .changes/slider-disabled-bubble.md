@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Slider**: Disabling a focused slider or one being dragged now hides its value bubble and stops the drag. (#2555)
+**Slider**: Disabling a slider now hides its value bubble, clears focus from the handle and stops any drag. (#2555)

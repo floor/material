@@ -1168,44 +1168,24 @@ export const withController =
         state.value = newValue;
       }
 
+      // Establish the press before input: a listener can disable the slider
+      // immediately. Keep following the pointer for the matching release.
+      state.activeHandle = isSecondHandle ? "second" : "first";
+      state.activeBubble = bubbleFor(isSecondHandle);
+      initialX = position;
+      state.dragging = false;
+      state.pressed = true;
+      hasActualDragStarted = false;
+      followPointer();
+
       // Keep a newly revealed indicator and its handle at the destination.
-      render(showActiveBubble(bubbleFor(isSecondHandle)));
+      render(showActiveBubble(state.activeBubble));
       emitEvent(SLIDER_EVENTS.INPUT, e);
     } catch (error) {
       console.warn("Error handling track click:", error);
     }
 
-    // Set active elements
-    state.activeHandle = isSecondHandle ? "second" : "first";
-    state.activeBubble = bubbleFor(isSecondHandle);
-
-    // Store the initial position
-    initialX = pointerOf(e);
-
-    // For centered sliders, delay starting drag to allow animation
-    if (config.centered && !config.range) {
-      // Add event listeners but don't start dragging yet
-      followPointer();
-
-      // A press that starts an interaction shows the pressed handle: the
-      // handle narrows until the release, as it does when pressed directly.
-      state.pressed = true;
-      render();
-
-      emitEvent(SLIDER_EVENTS.START, e);
-    } else {
-      // For non-centered sliders the drag starts here; the press shows the
-      // pressed handle until the release, track press or not.
-      state.dragging = false;
-      state.pressed = true;
-      hasActualDragStarted = false;
-
-      // Add event listeners
-      followPointer();
-
-      render();
-      emitEvent(SLIDER_EVENTS.START, e);
-    }
+    if (state.activeHandle) emitEvent(SLIDER_EVENTS.START, e);
   };
 
   /**
