@@ -180,13 +180,17 @@ describe("disabled fieldsets", () => {
     return fieldset;
   };
 
+  const release = (fieldset: HTMLFieldSetElement, host: HTMLElement): void => {
+    fieldset.disabled = false;
+    (host as ProbeElement).formDisabledCallback(false);
+  };
+
   test("release restores required validity without an edit", () => {
     const host = document.createElement("m-text-field");
     host.setAttribute("required", "");
     const fieldset = inFieldset(host);
     expect(host.component!.input.disabled).toBe(true);
-    fieldset.disabled = false;
-    host.formDisabledCallback(false);
+    release(fieldset, host);
     expect(host.component!.input.disabled).toBe(false);
     expect(validity.get(host)?.valueMissing).toBe(true);
   });
@@ -200,8 +204,7 @@ describe("disabled fieldsets", () => {
     const events: string[] = [];
     for (const type of ["input", "change"]) host.addEventListener(type, event => events.push(event.type));
     const count = writesFor(host).length;
-    fieldset.disabled = false;
-    host.formDisabledCallback(false);
+    release(fieldset, host);
     expect(lastWrite(host)?.[0]).toBe("1");
     expect(writesFor(host)).toHaveLength(count + 1);
     expect(events).toEqual([]);
@@ -215,8 +218,7 @@ describe("disabled fieldsets", () => {
     host.disabled = false;
     expect(host.hasAttribute("disabled")).toBe(false);
     expect(host.disabled).toBe(true);
-    fieldset.disabled = false;
-    host.formDisabledCallback(false);
+    release(fieldset, host);
     expect(host.disabled).toBe(false);
   });
 
@@ -233,8 +235,7 @@ describe("disabled fieldsets", () => {
     expect(host.disabled).toBe(disabled);
     host.formDisabledCallback(true);
     expect(host.component!.isDisabled()).toBe(true);
-    fieldset.disabled = false;
-    host.formDisabledCallback(false);
+    release(fieldset, host);
     expect(host.component!.isDisabled()).toBe(disabled);
     expect(host.disabled).toBe(disabled);
     expect(events).toEqual([]);
