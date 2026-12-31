@@ -83,9 +83,10 @@ function anchorSupport(doc: Document): boolean | null {
   const a = doc.createElement("div");
   const b = doc.createElement("div");
   const indicator = doc.createElement("div");
-  a.style.cssText = "flex:none;width:40px;anchor-name:--tabs-probe";
+  const name = `--${PREFIX}-tabs-probe`;
+  a.style.cssText = `flex:none;width:40px;anchor-name:${name}`;
   b.style.cssText = "flex:none;width:80px";
-  indicator.style.cssText = "position:absolute;top:0;height:3px;position-anchor:--tabs-probe;" +
+  indicator.style.cssText = `position:absolute;top:0;height:3px;position-anchor:${name};` +
     "width:max(24px,calc(anchor-size(width) - 4px));left:calc(anchor(center) - 0.5 * max(24px,anchor-size(width) - 4px));" +
     "transition:left 100s linear -50s,width 100s linear -50s";
   row.append(a, b, indicator);
@@ -95,7 +96,7 @@ function anchorSupport(doc: Document): boolean | null {
     const initial = row.getBoundingClientRect();
     if (!initial.width) return null;
     a.style.removeProperty("anchor-name");
-    b.style.setProperty("anchor-name", "--tabs-probe");
+    b.style.setProperty("anchor-name", name);
     const middle = indicator.getBoundingClientRect();
     // The target centres are 80 and 20, and their inset widths are 36 and 76.
     const scale = initial.width / 100;
