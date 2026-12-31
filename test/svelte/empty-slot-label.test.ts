@@ -13,6 +13,7 @@ import { buttonElement } from "../../src/elements/button";
 import { checkboxElement } from "../../src/elements/checkbox";
 import { extendedFabElement } from "../../src/elements/extended-fab";
 import { switchElement } from "../../src/elements/switch";
+import { scrollFieldElement } from "../../src/elements/scroll-field";
 import { componentSource } from "../../scripts/svelte-package";
 import { configuredProps } from "../../scripts/element-modules";
 
@@ -84,7 +85,11 @@ const components = [
   ["extended-fab", extendedFabElement.spec],
 ] as const;
 
-const renderComponent = async (name: string, spec: (typeof components)[number][1]): Promise<HTMLElement> => {
+const renderComponent = async (
+  name: string,
+  spec: (typeof components)[number][1] | typeof scrollFieldElement.spec,
+  props: Record<string, unknown> = { label: "Accept terms" },
+): Promise<HTMLElement> => {
   const live = Object.keys(spec.properties ?? {});
   let source = componentSource(name, live, name, [...(spec.styles ?? [])], configuredProps(spec), spec.slots);
   source = source
@@ -101,7 +106,7 @@ import { mount, unmount } from ${JSON.stringify(join(root, "node_modules/svelte/
 import { registerStyles } from ${JSON.stringify(join(root, "src/elements/styles.ts"))};
 export function render(target, props) {
   registerStyles({
-    ripple: "", checkbox: "", switch: "", button: "", "extended-fab": "", progress: "", "text-field": "",
+    ripple: "", checkbox: "", switch: "", button: "", "extended-fab": "", progress: "", "text-field": "", "scroll-field": "",
   });
   const app = mount(Component, { target, props });
   return () => unmount(app);
@@ -132,13 +137,20 @@ export function render(target, props) {
     const mod = await import(file);
     const target = w.document.createElement("div");
     w.document.body.append(target);
-    mod.render(target, { label: "Accept terms" });
+    mod.render(target, props);
     await new Promise((resolve) => setTimeout(resolve, 20));
     return target.querySelector<HTMLElement>(`m-${name}`)!;
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
 };
+
+test("the generated ScrollField writes the choices before selecting a value", async () => {
+  const host = await renderComponent("scroll-field", scrollFieldElement.spec, {
+    value: 2, values: [{ value: 1, label: "One" }, { value: 2, label: "Two" }],
+  });
+  expect(Reflect.get(host, "value")).toBe(2);
+});
 
 describe("Svelte label-slot elements with an empty text node anchor", () => {
   for (const [name, spec] of components) {

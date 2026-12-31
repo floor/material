@@ -84,7 +84,7 @@ export const pascal = (name: string): string => camel(name).replace(/^./, (c) =>
  * as a property.
  */
 export const toAttribute = (type: AttributeType, value: unknown): string | undefined => {
-  if (value === undefined || value === null) return undefined;
+  if (value == null) return undefined;
   if (type === "boolean" || type === "boolean-value") {
     if (value !== false && value !== "false") return "";
     return type === "boolean" ? undefined : "false";
@@ -211,7 +211,7 @@ export const writeLive = (element: HTMLElement, described: Described, read: (pro
   const target = element as unknown as Record<string, unknown>;
   // Each slider handle stops at the other. When the new range lies wholly
   // above the old one, move the upper handle out of the way first.
-  if (described.shadowedBy.has("second-value") && typeof target.secondValue === "number") {
+  if (typeof target.secondValue === "number") {
     const low = read("value");
     const high = read("secondValue");
     if (typeof low === "number" && typeof high === "number" && low > target.secondValue && low <= high) {

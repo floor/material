@@ -101,7 +101,7 @@ export const configuredProps = (spec: ComponentSpec): string[] =>
 
 export const dependentLive = (spec: ComponentSpec): boolean => {
   const { shadowedBy } = describe(spec);
-  return shadowedBy.has("second-value") || shadowedBy.has("values");
+  return shadowedBy.has("second-value");
 };
 
 export const optInElements: OptInElement[] = await Promise.all(

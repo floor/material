@@ -38,7 +38,7 @@ const component = (name: string, live: string[], from: string, styles: string[],
   // is always empty: the loop would render nothing. Its server anchors are
   // kept literally so the SSR bytes stay identical without shipping the loop.
   const hasSlots = !!slots?.length;
-  const slotArgument = hasSlots ? `, namedSlots(${camel(name)}Element.spec.slots ?? [])` : slider ? ", undefined" : "";
+  const slotArgument = hasSlots ? `, namedSlots(${camel(name)}Element.spec.slots)` : slider ? ", undefined" : "";
   const snippets = hasSlots
     ? '{#each runtime.snippets(props) as [slot, snippet] (slot)}<span style="display: contents" {...{ slot }}>{@render snippet()}</span>{/each}'
     : '{#each [] as []}{/each}';
