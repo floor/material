@@ -865,7 +865,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       this.#quietly(() => form.disable?.(this.component as C, effective));
       // Releasing a fieldset can restore a value or validity without an edit.
       // A disabled build already syncs after applying the fieldset state.
-      if (!disabled) this.#syncForm();
+      if (!disabled) this.#syncForm(true);
     }
 
     getProperty(name: string): unknown {
@@ -1177,7 +1177,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       if (this.isConnected) this.#build();
     }
 
-    #syncForm(): void {
+    #syncForm(releasing = false): void {
       const form = spec.form;
       const internals = this.internals;
       if (!form || !internals || !this.component) return;
@@ -1193,10 +1193,11 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       const control = form.control?.(this.component);
       if (control) {
         // A barred control can retain invalid flags with no validation message.
-        // Leave an explicit custom error set on the host in place while barred.
+        // A release is not an edit. Keep a host custom error when the control
+        // has no error of its own to report, as while the control is barred.
         const validity = control.willValidate ? control.validity : null;
         if (validity && !validity.valid) internals.setValidity(validity, control.validationMessage, control);
-        else if (!internals.validity.valid && (validity || !internals.validity.customError)) internals.setValidity({});
+        else if (!internals.validity.valid && ((validity && !releasing) || !internals.validity.customError)) internals.setValidity({});
       }
     }
   }
