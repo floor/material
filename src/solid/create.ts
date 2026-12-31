@@ -176,9 +176,9 @@ export const createComponent = <S, E extends HTMLElement>(
     const slotted = new Map(slots.map(([key]) => [key, createMemo(() => props[key])]));
 
     // Every host attribute is a getter, so Solid keeps it reactive.
-    const host: Props = isServer ? {} : booleanSeed(attributes, props, "attr:");
+    const host: Props = booleanSeed(attributes, props, isServer ? "" : "attr:", isServer ? true : "");
     for (const [key, attribute] of attributes) {
-      if (!isServer && (attribute.shadowed || attribute.written)) continue;
+      if (attribute.written || (!isServer && attribute.shadowed)) continue;
       Object.defineProperty(host, isServer ? attribute.name : `attr:${attribute.name}`, {
         enumerable: true,
         get: () => {

@@ -125,8 +125,8 @@ export const createComponent = <S, E extends HTMLElement>(
 
   const Component = React.forwardRef<E, ComponentProps<S>>((props, forwardedRef) => {
     const element = React.useRef<E | null>(null);
-    const seed = React.useRef<Record<string, string> | undefined>(undefined);
-    if (isBrowser) seed.current ??= booleanSeed(attributes, props as Record<string, unknown>);
+    const seed = React.useRef<ReturnType<typeof booleanSeed> | undefined>(undefined);
+    seed.current ??= booleanSeed(attributes, props as Record<string, unknown>);
     const host: Record<string, unknown> = { ...seed.current };
     const live: Record<string, unknown> = {};
     const handlers: Record<string, (event: Event) => void> = {};
@@ -146,10 +146,8 @@ export const createComponent = <S, E extends HTMLElement>(
         if (typeof value === "function") handlers[event] = value as (event: Event) => void;
       } else if (properties.has(key)) {
         live[key] = value;
-      } else if (attribute?.shadowed || attribute?.written) {
-        if (!isBrowser) host[attribute.name] = toAttribute(attribute.type, value);
       } else if (attribute) {
-        host[attribute.name] = toAttribute(attribute.type, value);
+        if (!attribute.written && !(isBrowser && attribute.shadowed)) host[attribute.name] = toAttribute(attribute.type, value);
       } else if (key === "className") {
         // React 18 renders className on a custom element as a literal
         // `className` attribute; React 19 as `class`. Pass `class` to both.

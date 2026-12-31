@@ -150,17 +150,17 @@ export const createAdapter = (
   const described = describe(spec);
   const { attributes, properties, events, form } = described;
   // Generated components create a runtime per instance, not per module.
-  let seed: Record<string, string> | undefined;
+  let seed: ReturnType<typeof booleanSeed> | undefined;
 
   const hostAttributes = (props: Record<string, unknown>, live: Record<string, unknown>, shadow = ""): Record<string, unknown> => {
-    if (isBrowser) seed ??= booleanSeed(attributes, props);
+    seed ??= booleanSeed(attributes, props);
     const result: Record<string, unknown> = { ...seed };
     for (const [key, value] of Object.entries(props)) {
       const attribute = attributes.get(key);
       if (key.startsWith("on") && events.includes(key.slice(2))) continue; // the action listens
       if (slots?.isSnippet(key, value)) continue; // rendered into its slot
       if (attribute) {
-        if (isBrowser && (attribute.shadowed || attribute.written)) continue;
+        if (attribute.written || (isBrowser && attribute.shadowed)) continue;
         result[attribute.name] = toAttribute(attribute.type, value);
       } else if (key !== "name" || form) {
         result[key] = value;
