@@ -199,6 +199,77 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
     }
   };
 
+  await runRow("served-rail-indicator", async () => {
+    const readings: {
+      direction: Direction;
+      variant: string;
+      phase: string;
+      rail: number;
+      pill: number;
+      label: number;
+      text: number;
+      pillStart: number;
+      labelStart: number;
+      labelTop: number;
+      overflow: string;
+    }[] = [];
+    for (const direction of DIRECTIONS) {
+      for (const [variant, label] of [
+        ["short", "Inbox"],
+        ["long", "An inbox with a label that is much too long to fit the expanded navigation rail"],
+        ["full-width", "Inbox"],
+      ] as const) {
+        const items = declaredNavItems("m-navigation-rail-item", true).replaceAll("Inbox", label);
+        const html = renderElement("m-navigation-rail", {
+          expanded: true,
+          value: "inbox",
+          "indicator-width": variant === "full-width" ? "full-width" : "content-width",
+        }, items);
+        const fonts = "<style>#host{--mtrl-ref-typeface-plain:monospace;--mtrl-ref-typeface-brand:monospace}</style>";
+        await loadPage(page, wrapHtml(direction, fonts + html), 1200);
+        await settle(page);
+        const states = await page.evaluate(async () => {
+          const host = document.querySelector("m-navigation-rail")!;
+          const measure = (phase: string) => {
+            const item = host.shadowRoot!.querySelector(".mtrl-navigation-rail__item--active")!;
+            const box = item.getBoundingClientRect();
+            const pill = item.querySelector(".mtrl-navigation-rail__indicator")!.getBoundingClientRect();
+            const label = item.querySelector(".mtrl-navigation-rail__label")!;
+            const bounds = label.getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(label);
+            const start = (part: DOMRect) => getComputedStyle(item).direction === "rtl"
+              ? box.right - part.right : part.left - box.left;
+            return {
+              phase, rail: box.width, pill: pill.width, label: bounds.width, text: range.getBoundingClientRect().width,
+              pillStart: start(pill), labelStart: start(bounds), labelTop: bounds.top - box.top,
+              overflow: getComputedStyle(label).textOverflow,
+            };
+          };
+          const served = measure("served");
+          const api = (window as unknown as {
+            __navSwapTest: { registerStyles: (s: Record<string, string>) => void; defineNavigationRail: () => void };
+          }).__navSwapTest;
+          api.registerStyles({ "navigation-rail": document.getElementById("nr-css")!.textContent! });
+          api.defineNavigationRail();
+          const first = await new Promise<ReturnType<typeof measure>>((resolve) =>
+            requestAnimationFrame(() => resolve(measure("first"))));
+          await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+          return [served, first, measure("settled")];
+        });
+        readings.push(...states.map((state) => ({ direction, variant, ...state })));
+      }
+    }
+    console.log(JSON.stringify({ engineName, readings }));
+    for (const row of readings) {
+      const expected = row.variant === "short" ? row.text + 64 : row.rail - 40;
+      assert(Math.abs(row.rail - 280) <= TOL && Math.abs(row.pill - expected) <= 1 &&
+        Math.abs(row.label - (expected - 64)) <= 1 && Math.abs(row.pillStart - 20) <= TOL &&
+        Math.abs(row.labelStart - 68) <= TOL && Math.abs(row.labelTop - 18) <= TOL &&
+        (row.variant !== "long" || (row.text > row.label && row.overflow === "ellipsis")), JSON.stringify(row));
+    }
+  });
+
   // Row 1: Factory helper forward & back sweep across 500, 700, 900, 1200, 1600 px (list-detail)
   await runRow("factory-breakpoints", async () => {
     await loadPage(page, wrapHtml("ltr", ""), 500);
