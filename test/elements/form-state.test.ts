@@ -11,6 +11,7 @@ import {
   createElementClass, type ElementComponent, type ElementSpec, type FormSpec,
 } from "../../src/elements/define";
 import { sliderElement, type SliderElement } from "../../src/elements/slider";
+import { defineScrollField } from "../../src/elements/scroll-field";
 import { registerStyles } from "../../src/elements/styles";
 import { installGlobals } from "../dom-globals";
 
@@ -64,7 +65,8 @@ beforeAll(() => {
       };
     },
   });
-  registerStyles({ ripple: "", slider: "" });
+  registerStyles({ ripple: "", slider: "", "scroll-field": "" });
+  defineScrollField();
   const SliderClass = createElementClass(sliderElement.spec);
   w.customElements.define("fs-slider", SliderClass);
 });
@@ -158,6 +160,26 @@ const slider = (attrs: Record<string, string>): SliderElement & ProbeElement => 
   document.body.append(host);
   return host;
 };
+
+test("writing back the scroll field's own disabled state does not carry the fieldset's state", () => {
+  const fieldset = document.createElement("fieldset");
+  const host = document.createElement("m-scroll-field");
+  fieldset.append(host);
+  document.body.append(fieldset);
+  // JSDOM does not deliver form-associated callbacks.
+  const notify = (host as typeof host & Pick<ProbeElement, "formDisabledCallback">).formDisabledCallback.bind(host);
+  fieldset.disabled = true;
+  notify(true);
+  expect(host.isDisabled()).toBe(true);
+  host.disabled = host.disabled;
+  expect(host.disabled).toBe(false);
+  expect(host.isDisabled()).toBe(true);
+  fieldset.disabled = false;
+  if (!host.hasAttribute("disabled")) notify(false);
+  expect(host.isDisabled()).toBe(false);
+  expect(host.hasAttribute("disabled")).toBe(false);
+  expect(host.disabled).toBe(false);
+});
 
 describe("form state envelope", () => {
   test("sync wraps only a non-null state, including empty, and keeps value/null/1-arg calls", () => {

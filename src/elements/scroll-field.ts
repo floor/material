@@ -397,8 +397,14 @@ const scrollFieldSpec = {
       config: "mode",
     },
     disabled: {
-      get: (c) => c.isDisabled(),
-      set: (c, v) => void c.setDisabled(Boolean(v)),
+      // Like a native input, the property reflects only the host's own
+      // attribute. The component also follows a disabled fieldset.
+      get: (c) => hostOf(c)?.hasAttribute("disabled") ?? c.isDisabled(),
+      set: (c, v) => {
+        const host = hostOf(c);
+        if (host) host.toggleAttribute("disabled", Boolean(v));
+        else c.setDisabled(Boolean(v));
+      },
       config: "disabled",
     },
     labelPosition: {
