@@ -4,7 +4,7 @@ import { expect, test } from "bun:test";
 import { PassThrough } from "node:stream";
 import { createSSRApp, defineComponent, h, Suspense, type App } from "vue";
 import { pipeToNodeWritable, renderToString, renderToWebStream } from "@vue/server-renderer";
-import { buttonElement, cardElement, carouselElement, sliderElement, tabsElement } from "../../src/elements";
+import { buttonElement, cardElement, carouselElement, scrollFieldElement, sliderElement, tabsElement } from "../../src/elements";
 import { createComponent } from "../../src/vue/create";
 import type { ComponentSpec } from "../../src/elements/adapter";
 import { assertGlobalHost, GLOBAL_ATTRS_WITH_IS } from "../../scripts/fixtures/ssr-global-host";
@@ -47,6 +47,12 @@ const render = (spec: ComponentSpec, props: Record<string, unknown>, children?: 
   const Component = createComponent(spec, () => "m-host", "MHost");
   return renderToString(createSSRApp({ render: () => h(Component, props, children) }));
 };
+
+test("Vue defaultDisabled writes the scroll field's disabled attribute", async () => {
+  const html = await render(scrollFieldElement.spec, { defaultDisabled: true });
+  expect(html).toMatch(/^<m-scroll-field\b[^>]*\sdisabled(?:=""|(?=\s|>))/);
+  expect(html).not.toContain("defaultDisabled");
+});
 
 test("an unregistered server returns no template; registration renders one and opt-outs render none", async () => {
   const buttonProps = { variant: "filled", disabled: true, onclick: () => undefined };

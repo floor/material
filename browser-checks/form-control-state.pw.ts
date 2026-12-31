@@ -338,6 +338,17 @@ test("form control state", async ({ launchBrowser, browserName: name }) => {
     for (const disabled of [false, true]) {
       await check(`scroll field setDisabled(${disabled}) in a disabled fieldset`, page => checkScrollDisabled(page, disabled));
     }
+    await check("removing scroll field disabled keeps the inner control disabled by the fieldset", async page => {
+      await setup(page, '<fieldset disabled><m-scroll-field disabled values="1,2"></m-scroll-field></fieldset>');
+      const state = await page.locator("m-scroll-field").evaluate(host => {
+        host.removeAttribute("disabled");
+        return {
+          own: host.disabled, effective: host.isDisabled(),
+          inner: host.shadowRoot!.querySelector("input")!.disabled,
+        };
+      });
+      assert.deepEqual(state, { own: false, effective: true, inner: true });
+    });
     for (const control of ["text-field", "scroll-field"] as const) {
       await check(`rebuild ${control} in a disabled fieldset`, page => checkRebuild(page, control));
     }
