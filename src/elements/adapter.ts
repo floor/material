@@ -100,7 +100,7 @@ export interface AttributeProp {
   /** A live property of the same name exists; this prop is its `default*`. */
   shadowed: boolean;
   /** Last supplied value, independent of changes reflected by the host. */
-  written?: WeakMap<HTMLElement, boolean | null | undefined>;
+  written?: WeakMap<HTMLElement, boolean | undefined>;
 }
 
 /** A spec, read once into the maps an adapter needs. */
@@ -177,11 +177,10 @@ export const writeDefaults = (element: HTMLElement, described: Described, props:
     if (written) {
       // A user can dismiss a reflected panel between renders. Only a changed
       // prop should override that state, even if the host now reads differently.
-      const value = raw == null ? raw as null | undefined : markup !== undefined;
-      const last = written.get(element);
-      if (value === last) continue;
+      const value = raw == null ? undefined : markup !== undefined;
+      if (value === written.get(element)) continue;
       written.set(element, value);
-      if (value !== undefined || last !== null) target[key] = value;
+      target[key] = value;
       continue;
     }
     if (raw === undefined) continue;

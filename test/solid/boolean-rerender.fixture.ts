@@ -269,7 +269,7 @@ test("Solid releases an explicit false back to the configured true default", () 
   }
 });
 
-test("configured boolean writes distinguish null, omission and changes", () => {
+test("configured boolean writes treat null and omission alike and release changed values", () => {
   const described = describe(navigationRailElement.spec);
   const host = document.createElement("m-navigation-rail");
   const writes: unknown[] = [];
@@ -277,7 +277,20 @@ test("configured boolean writes distinguish null, omission and changes", () => {
   for (const value of [undefined, null, null, undefined, true, true, null, false, false, null, undefined, true, undefined, false, undefined]) {
     writeDefaults(host, described, { expanded: value });
   }
-  expect(writes).toEqual([null, true, null, false, null, true, undefined, false, undefined]);
+  expect(writes).toEqual([true, undefined, false, undefined, true, undefined, false, undefined]);
+});
+
+test("switching between null and omission preserves the user's rail state", () => {
+  defineNavigationRail();
+  const described = describe(navigationRailElement.spec);
+  const host = w.document.body.appendChild(document.createElement("m-navigation-rail"));
+  writeDefaults(host, described, {});
+  host.expand();
+  writeDefaults(host, described, { expanded: null });
+  expect(host.component!.isExpanded()).toBe(true);
+  host.collapse();
+  writeDefaults(host, described, {});
+  expect(host.component!.isExpanded()).toBe(false);
 });
 
 test("a true attribute already on the host needs no second build but can still be released", () => {
