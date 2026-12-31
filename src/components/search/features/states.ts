@@ -70,10 +70,12 @@ export const withStates =
     // even in a different shadow root, wins over the planned input focus.
     const doc = input.ownerDocument;
     const focused = deepActiveElement(doc);
+    const localFocus = activeElementOf(input);
     focusFrame = requestAnimationFrame(() => {
       focusFrame = null;
       const active = deepActiveElement(doc);
-      if (active && active !== doc.body && active !== focused) return;
+      // A closed outer root can hide a move within the search from the document.
+      if (active && active !== doc.body && (active !== focused || activeElementOf(input) !== localFocus)) return;
       input.focus();
     });
   };
