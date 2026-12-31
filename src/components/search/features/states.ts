@@ -66,8 +66,13 @@ export const withStates =
     const input = component.structure?.input;
     if (!input) return;
     cancelPendingFocus();
+    // The top layer may have focused Go back. Only a later move inside
+    // the view takes precedence over the planned input focus.
+    const focused = activeElementOf(input);
     focusFrame = requestAnimationFrame(() => {
       focusFrame = null;
+      const active = activeElementOf(input);
+      if (active !== focused && component.structure?.surface?.contains(active)) return;
       input.focus();
     });
   };

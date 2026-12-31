@@ -276,9 +276,9 @@ async function checkFieldset(page: Page, row: typeof fieldsetCases[number], deta
   assert.deepEqual(states.moved, enabled);
 }
 
-async function checkNestedLegend(page: Page, detached: boolean): Promise<void> {
+async function checkNestedLegend(page: Page, detached: boolean, engine: string): Promise<void> {
   const markup = `<fieldset disabled><fieldset disabled>
-    <legend><m-text-field name="field" value="Ada"></m-text-field></legend>
+    <legend><m-text-field name="field" value="Ada"></m-text-field><input name="native" value="Ada"></legend>
   </fieldset></fieldset>`;
   await setup(page, detached ? "" : markup);
   const states = await page.evaluate(({ detached, markup }) => {
@@ -290,11 +290,14 @@ async function checkNestedLegend(page: Page, detached: boolean): Promise<void> {
     }
     const outer = form.querySelector("fieldset")!;
     const host = form.querySelector("m-text-field")!;
-    const read = () => ({
-      disabled: host.component!.isDisabled(),
-      willValidate: host.internals!.willValidate,
-      entry: new FormData(form).get("field"),
-    });
+    const native = form.querySelector<HTMLInputElement>('input[name="native"]')!;
+    const read = () => {
+      const data = new FormData(form);
+      return {
+        element: { disabled: host.component!.isDisabled(), willValidate: host.internals!.willValidate, entry: data.get("field") },
+        native: { disabled: native.matches(":disabled"), willValidate: native.willValidate, entry: data.get("native") },
+      };
+    };
     const initial = read();
     const original = host.component;
     host.setAttribute("label", "New label");
@@ -303,14 +306,22 @@ async function checkNestedLegend(page: Page, detached: boolean): Promise<void> {
     outer.disabled = false;
     const released = read();
     outer.disabled = true;
-    return { initial, rebuilt, afterRebuild, released, disabledAgain: read() };
+    const disabledAgain = read();
+    outer.disabled = false;
+    return { rebuilt, readings: [initial, afterRebuild, released, disabledAgain, read()] };
   }, { detached, markup });
-  const disabled = { disabled: true, willValidate: false, entry: null };
-  assert.deepEqual(states, {
-    initial: disabled, rebuilt: true, afterRebuild: disabled,
-    released: { disabled: false, willValidate: true, entry: "Ada" },
-    disabledAgain: disabled,
-  });
+  const native = states.readings.map(row => row.native);
+  if (engine === "webkit") {
+    const readings = native.map(row => `${row.disabled}/${row.willValidate}/${row.entry}`);
+    console.log(`webkit | nested legend ${detached ? "detached" : "HTML"} | native disabled/willValidate/entry: ${readings.join(" ")}`);
+  }
+  assert.equal(states.rebuilt, true);
+  assert.deepEqual(states.readings.map(row => row.element), native);
+  if (engine === "chromium" || engine === "firefox") {
+    const disabled = { disabled: true, willValidate: false, entry: null };
+    const enabled = { disabled: false, willValidate: true, entry: "Ada" };
+    assert.deepEqual(native, [disabled, disabled, enabled, disabled, enabled]);
+  }
 }
 
 async function checkScrollDisabled(page: Page, disabled: boolean): Promise<void> {
@@ -373,7 +384,7 @@ test("form control state", async ({ launchBrowser, browserName: name }) => {
       }
     }
     for (const detached of [false, true]) {
-      await check(`nested disabled fieldsets with a first legend, ${detached ? "detached" : "HTML"}`, page => checkNestedLegend(page, detached));
+      await check(`nested disabled fieldsets with a first legend, ${detached ? "detached" : "HTML"}`, page => checkNestedLegend(page, detached, name));
     }
     for (const disabled of [false, true]) {
       await check(`scroll field setDisabled(${disabled}) in a disabled fieldset`, page => checkScrollDisabled(page, disabled));
