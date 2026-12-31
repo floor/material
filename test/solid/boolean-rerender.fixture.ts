@@ -67,6 +67,7 @@ const mounts = [
 ] as const;
 
 const frameworks = ["React", "Vue", "Solid", "Svelte"];
+const testPath = (framework: string) => framework === "Svelte" ? "Svelte action" : framework;
 const prepareSolidHydration = () => {
   sharedConfig.done = false;
   Object.assign(globalThis, { _$HY: { completed: new WeakSet(), events: [], r: {} } });
@@ -136,7 +137,7 @@ for (const control of mounts) {
   define();
   for (const configured of [undefined, true, false]) {
     for (const framework of frameworks) {
-      test(`first mount ${framework} ${key} default=${configured}`, async () => {
+      test(`${testPath(framework)} first mount ${key} default=${configured}`, async () => {
         if (configured !== undefined) {
           (setComponentDefaults as (name: string, config: Record<string, unknown>) => void)(
             spec.configName ?? spec.name, { [key]: configured },
@@ -180,7 +181,7 @@ for (const control of mounts) {
 for (const framework of frameworks) {
   for (const configured of [true, undefined]) {
     for (const next of [false, undefined]) {
-      test(`${framework} toggle true to ${next} default=${configured}`, async () => {
+      test(`${testPath(framework)} toggle true to ${next} default=${configured}`, async () => {
         if (configured) setComponentDefaults("button", { toggle: true });
         const container = w.document.body.appendChild(w.document.createElement("div"));
         const builds = spyOn(buttonElement.spec, "create");
@@ -211,7 +212,7 @@ for (const framework of frameworks) {
   }
 
   for (const initial of [undefined, false]) {
-    test(`${framework} toggle ${initial} on a defined button with a true default`, async () => {
+    test(`${testPath(framework)} toggle ${initial} on a defined button with a true default`, async () => {
       setComponentDefaults("button", { toggle: true });
       const container = w.document.body.appendChild(w.document.createElement("div"));
       const builds = spyOn(buttonElement.spec, "create");
