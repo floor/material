@@ -49,9 +49,10 @@ const markup = (tag: string, type: string, titleKind: Title, leading: boolean, t
   return `<${tag}${typeAttr}>${leading ? button("leading", "Menu") : ""}${title}${actions}</${tag}>`;
 };
 
-const pageHtml = (body: string, dir: string, css: string, width: number): string => `<!doctype html>
+const pageHtml = (body: string, dir: string, css: string, width: number, iconStyles = false): string => `<!doctype html>
 <html data-theme="baseline"${dir ? ` dir="${dir}"` : ""}><head>
 <link rel="stylesheet" href="/base.css">
+${iconStyles ? '<link rel="stylesheet" href="/icon-button.css">' : ""}
 <link rel="stylesheet" href="/preupgrade.css">
 <style>html, body { margin: 0 } body { width: ${width}px } ${css}</style>
 </head><body>${body}<div id="following">Following content</div></body></html>`;
@@ -168,7 +169,8 @@ const checkActions = async (page: Page, engine: string) => {
         if (title === "headline" && bar.type !== "medium" && bar.type !== "large") continue;
         await page.setViewportSize({ width: title === "wrapped" ? 280 : 400, height: 800 });
         const url = `${server.url.href}?bar=${barIndex}&dir=${dirIndex}&title=${title}&leading=${Number(leading)}&trailing=${trailing}&xs=${xs}&plain=${plain}`;
-        await page.goto(url, { waitUntil: "load" });
+        const iconStyles = plain === "library-s" || (plain === "library" && trailing === 0);
+        await page.goto(iconStyles ? `${url}&iconStyles` : url, { waitUntil: "load" });
         const before = await measure(page);
         await page.addScriptTag({ url: "/elements.js", type: "module" });
         await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
@@ -270,6 +272,7 @@ test.beforeAll(async () => {
     fetch(request) {
       const url = new URL(request.url);
       if (url.pathname === "/base.css") return new Response(Bun.file("dist/styles/base.css"));
+      if (url.pathname === "/icon-button.css") return new Response(Bun.file("dist/styles/icon-button.css"));
       if (url.pathname === "/preupgrade.css") return new Response(Bun.file("dist/elements/preupgrade.css"));
       if (url.pathname === "/elements.js") return new Response(elementsJs, { headers: { "Content-Type": "text/javascript" } });
       if (url.searchParams.get("bottom") !== null) {
@@ -293,7 +296,8 @@ test.beforeAll(async () => {
       const title = url.searchParams.get("title") as Title;
       const leading = url.searchParams.get("leading") === "1";
       const trailing = Number(url.searchParams.get("trailing"));
-      return new Response(pageHtml(markup(bar.tag, bar.type, title, leading, trailing, Number(url.searchParams.get("xs")), url.searchParams.get("plain") as Plain), direction.dir, direction.css, title === "wrapped" ? 280 : 400), {
+      const body = markup(bar.tag, bar.type, title, leading, trailing, Number(url.searchParams.get("xs")), url.searchParams.get("plain") as Plain);
+      return new Response(pageHtml(body, direction.dir, direction.css, title === "wrapped" ? 280 : 400, url.searchParams.has("iconStyles")), {
         headers: { "Content-Type": "text/html" },
       });
     },
