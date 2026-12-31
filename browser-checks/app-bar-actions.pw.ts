@@ -26,17 +26,18 @@ const directions = [
 
 // `plain` is a short title given as plain text, which no selector can place.
 // `headline` is the attribute, with a subtitle.
-type Title = "single" | "wrapped" | "text" | "plain" | "headline" | "subtitle";
+type Title = "single" | "wrapped" | "text" | "plain" | "headline" | "subtitle" | "two-line";
 // A plain button after the actions: a text one, 24px high, or one that holds an
 // svg, which the upgrade makes 48px high unless it has the library's classes.
 // `hidden` is an icon button nobody sees; `link` and `count` are no buttons.
 type Plain = "" | "text" | "svg" | "library" | "library-s" | "hidden" | "link" | "count";
 const markup = (tag: string, type: string, titleKind: Title, leading: boolean, trailing: number, xs = 0, plain: Plain = ""): string => {
   const typeAttr = (type ? ` type="${type}"` : "") + (titleKind === "headline" ? ' headline="Inbox"' : "")
-    + (titleKind === "headline" || titleKind === "subtitle" ? ' subtitle="Latest"' : "");
+    + (titleKind === "headline" || titleKind === "subtitle" || titleKind === "two-line" ? ' subtitle="Latest"' : "");
   const button = (slot: string, label: string, size = "") =>
     `<m-icon-button slot="${slot}"${size} aria-label="${label}" icon="${ICON}"></m-icon-button>`;
   const title = titleKind === "wrapped" ? `<span id="title" style="white-space:normal">${TITLE}</span>`
+    : titleKind === "two-line" ? '<span id="title">Inbox<br>Archive</span>'
     : titleKind === "single" || titleKind === "subtitle" ? '<span id="title">Inbox</span>' : titleKind === "plain" ? "Inbox" : titleKind === "headline" ? "" : TITLE;
   const classes = plain === "library" ? ' class="mtrl-icon-button mtrl-icon-button--xs"'
     : plain === "library-s" ? ' class="mtrl-icon-button"' : "";
@@ -159,6 +160,10 @@ const checkActions = async (page: Page, engine: string) => {
     { title: "subtitle", leading: true, trailing: 0, only: "large" },
     { title: "subtitle", leading: false, trailing: 1, only: "large" },
     { title: "subtitle", leading: false, trailing: 0, plain: "hidden", only: "medium" },
+    { title: "two-line", leading: false, trailing: 1, only: "medium" },
+    { title: "two-line", leading: false, trailing: 1, xs: 1, only: "medium" },
+    { title: "two-line", leading: false, trailing: 1, only: "large" },
+    { title: "two-line", leading: false, trailing: 0, only: "large" },
     { title: "headline", leading: false, trailing: 0, plain: "library", only: "medium" },
     { title: "headline", leading: false, trailing: 1, xs: 1, plain: "library-s", only: "medium" },
     { title: "headline", leading: false, trailing: 0, plain: "hidden", only: "medium" },
@@ -186,6 +191,12 @@ const checkActions = async (page: Page, engine: string) => {
         }));
         const row = `${bar.name} ${title}, ${leading ? "with" : "no"} leading, ${trailing} trailing${xs ? `, ${xs} of them xs` : ""}${plain ? `, beside: ${plain}` : ""}`;
         const after = await measure(page);
+        if (title === "two-line") {
+          // The second line can grow the upgraded bar. Only the title's start must hold.
+          assert(before.title && after.title, `${row} title`);
+          compare(engine, direction.name, row, "title start", { ...after.title, y: before.title.y }, after.title);
+          continue;
+        }
         if (leading) {
           assert(before.leading && after.leading, `${row} leading action`);
           compare(engine, direction.name, row, "leading", before.leading, after.leading);
