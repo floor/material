@@ -43,28 +43,40 @@ export async function checkDisabledFieldsets(page: Page, check: (name: string) =
     console.log(`  FAIL ${message}`);
   };
   for (const control of controls) {
-    for (const way of ["html", "detached", "rebuild", "server"]) {
+    const ways = ["html", "detached", "rebuild", "server"];
+    if (control.tag === "m-text-field") ways.push("server-legend-edit", "server-group-edit");
+    for (const way of ways) {
       const label = `${control.tag} fieldset ${way}`;
       let context: BrowserContext | undefined;
       let probe = page;
       try {
-        if (way === "server") {
+        if (way.startsWith("server")) {
           await import("./fixtures/ssr-css");
           context = await page.context().browser()!.newContext();
           probe = await context.newPage();
           probe.setDefaultTimeout(5_000);
           const html = renderElement(control.tag, { ...control.attributes, "data-probe": "" }, control.children);
+          const legend = way === "server-legend-edit";
+          const markup = legend ? `<legend>${html}</legend>` : html;
           const url = new URL("/fieldset-probe", page.url()).href;
           await probe.route(url, route => route.fulfill({
             contentType: "text/html",
-            body: `<!doctype html><link rel="stylesheet" href="/styles.css"><form><fieldset disabled>${html}</fieldset></form>`,
+            body: `<!doctype html><link rel="stylesheet" href="/styles.css"><form><fieldset disabled>${markup}</fieldset></form>`,
           }));
           await probe.goto(url);
+          if (way !== "server") await probe.locator("[data-probe] input").fill("Before upgrade");
           await probe.addScriptTag({ url: "/elements.js", type: "module" });
           await probe.waitForFunction(() => {
             const host = document.querySelector("[data-probe]");
             return host && !!customElements.get(host.localName);
           });
+          if (way !== "server") {
+            const value = await probe.locator("[data-probe]").evaluate(host => Reflect.get(host, "value"));
+            const expected = legend ? "Before upgrade" : "";
+            if (value === expected) check(label + ": " + (legend ? "edit kept" : "edit dropped"));
+            else fail(`${label}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(value)}`);
+            continue;
+          }
         } else {
           await probe.evaluate(({ control, way }) => {
             const { tag, attributes, children, rebuild, change } = control;
@@ -109,7 +121,7 @@ export async function checkDisabledFieldsets(page: Page, check: (name: string) =
         try {
           // Closing a context also closes its page, even after incomplete setup.
           if (context) await context.close();
-          else if (way !== "server") await page.evaluate(() => document.getElementById("host")!.replaceChildren());
+          else if (!way.startsWith("server")) await page.evaluate(() => document.getElementById("host")!.replaceChildren());
         } catch (error) {
           fail(`${label} cleanup: ${String(error).replace(/\s+/g, " ")}`);
         }

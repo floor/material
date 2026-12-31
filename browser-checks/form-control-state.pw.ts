@@ -383,6 +383,20 @@ test("form control state", async ({ launchBrowser, browserName: name }) => {
       assert.equal((await trace.jsonValue()).count, 3, key);
     }
   });
+  await check("a host custom error survives fieldset release until an edit", async page => {
+    await setup(page, `<fieldset>${field}</fieldset>`);
+    const released = await page.locator("#field").evaluate((host: HTMLElement & { internals: ElementInternals }) => {
+      const { internals } = host;
+      internals.setValidity({ customError: true }, "Set by the app");
+      const fieldset = host.closest("fieldset")!;
+      fieldset.disabled = true;
+      fieldset.disabled = false;
+      return { message: internals.validationMessage, valid: internals.form!.checkValidity() };
+    });
+    assert.deepEqual(released, { message: "Set by the app", valid: false });
+    await edit(page, "field");
+    assert.equal(await page.locator("form").evaluate(form => (form as HTMLFormElement).checkValidity()), true);
+  });
   await check("a host custom error survives entering a barred state", async page => {
     await setup(page, field);
     const result = await page.locator("#field").evaluate((host: HTMLElement & { internals: ElementInternals }) => {
