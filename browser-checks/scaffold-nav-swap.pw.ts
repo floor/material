@@ -201,7 +201,17 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
 
   await runRow("rail-reserve-between-definitions", async () => {
     const props = { layout: "list-detail", navigation: "auto" } as const;
-    const readings = [];
+    const readings: {
+      writer: string;
+      requested: number;
+      width: number;
+      direction: Direction;
+      first: string;
+      phase: string;
+      expected: number;
+      left: number;
+      right: number;
+    }[] = [];
     for (const width of [280, 360]) {
       const markup = navMarkup("list-detail", ' navigation="auto"', true)
         .replace("<m-navigation-rail ", `<m-navigation-rail expanded-width="${width}" `);
@@ -230,7 +240,7 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
                   right: area?.right ?? Math.max(...panes.map((pane) => pane.right)),
                 };
               });
-              readings.push({ writer, width, direction, first, phase, expected, ...state });
+              readings.push({ writer, requested: width, direction, first, phase, expected, ...state });
             };
             await settle(page);
             await measure("served", width);
