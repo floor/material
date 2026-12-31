@@ -8,8 +8,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readmeSizeTable } from "../readme-sizes";
-import { stylesheetBaseline } from "../stylesheet-pins";
-import { resolutionPath, reviewedChecks, reviewedResolutions } from "./forward-merge-resolutions";
+import { needsResolution, resolutionPath, reviewedChecks, reviewedResolutions, staysForForwardMerge } from "./forward-merge-resolutions";
 
 interface GitResult {
   code: number;
@@ -123,15 +122,6 @@ function sizeBlock(text: string): string | undefined {
   return `<!-- sizes -->${table}<!-- /sizes -->`;
 }
 
-const MATRIX_RECORD_FILE = /^conformance\/matrix\/[^/]+\.json$/;
-
-function staysForForwardMerge(file: string): boolean {
-  return file === "package.json" || file === "SIZES.md" ||
-    file === "conformance/matrix/index.json" ||
-    file === stylesheetBaseline ||
-    (MATRIX_RECORD_FILE.test(file) && file !== "conformance/matrix/index.json");
-}
-
 async function readStages(cwd: string, file: string): Promise<[string, string, string] | null> {
   const [base, next, main] = await Promise.all([
     git(cwd, ["show", `:1:${file}`], false),
@@ -178,8 +168,7 @@ export async function mergeWithOverlapResolutions(cwd: string, mainRef: string, 
   if (unmerged.code !== 0) return merge;
   const files = unmerged.stdout.split("\0").filter(Boolean);
   if (merge.code !== 0 && !files.length) return merge;
-  const overlaps = new Set(["README.md", "scripts/ci-checks.ts"]);
-  const unknown = files.filter(file => file !== resolutionPath && !overlaps.has(file) && !staysForForwardMerge(file));
+  const unknown = files.filter(needsResolution);
   const refusal = (error: unknown) => ({ ...merge, code: 1, stderr: String(error) });
   let resolutions;
   try {

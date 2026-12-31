@@ -279,6 +279,34 @@ async function reviewedFixture(kind: string) {
   return { dir, nextSha, mainSha: await git(dir, ["rev-parse", "HEAD"]) };
 }
 
+test.each([true, false])("the verifier rejects a new unrelated conflict with a record: %p", async recorded => {
+  const { dir, mainSha, nextSha } = await reviewedFixture(recorded ? "writer" : "no record");
+  try {
+    const rules = await git(dir, ["merge-base", mainSha, nextSha]);
+    const trusted = join(dir, "trusted");
+    await git(dir, ["worktree", "add", "--detach", trusted, rules]);
+    if (!recorded) {
+      await git(dir, ["checkout", nextSha, "--", conflictPath]);
+      await git(dir, ["commit", "-m", "remove the only conflict"]);
+    }
+    await writeFiles(dir, { "shared.txt": "release\n" });
+    await git(dir, ["commit", "-am", "release change"]);
+    const release = await git(dir, ["rev-parse", "HEAD"]);
+    const verify = (next: string) => Bun.spawnSync([
+      process.execPath, ruleFiles[2]!, "--verify", "--next", next, "--release", release,
+    ], { cwd: trusted });
+    expect(verify(nextSha).exitCode).toBe(0);
+    await git(dir, ["checkout", "next"]);
+    await writeFiles(dir, { "shared.txt": "next\n" });
+    await git(dir, ["commit", "-am", "new conflict"]);
+    const result = verify(await git(dir, ["rev-parse", "HEAD"]));
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr.toString()).toContain("shared.txt");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("the release verifier checks both parents from the pinned rules checkout", async () => {
   const { dir, mainSha, nextSha } = await reviewedFixture("writer");
   const trusted = join(dir, "trusted");
@@ -303,7 +331,7 @@ test("the release verifier checks both parents from the pinned rules checkout", 
     expect(result.exitCode).toBe(1);
     expect(result.stderr.toString()).toContain(checkPath);
     expect(await git(trusted, ["status", "--porcelain"])).toBe("");
-    const empty = verify(nextSha, await git(dir, ["rev-parse", mainSha + "^"]));
+    const empty = verify(nextSha, rules);
     expect(empty.exitCode).toBe(0);
     expect(empty.stdout.toString().trim()).toBe("No resolution record.");
     await git(trusted, ["checkout", "--detach", nextSha]);

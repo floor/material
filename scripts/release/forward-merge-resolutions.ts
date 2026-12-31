@@ -3,6 +3,16 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 export const resolutionPath = "scripts/release/forward-merge-resolutions.json";
+const overlaps = new Set(["README.md", "scripts/ci-checks.ts"]);
+
+export function staysForForwardMerge(file: string): boolean {
+  return file === "package.json" || file === "SIZES.md" ||
+    file === "scripts/fixtures/sass-config-baseline.json" || /^conformance\/matrix\/[^/]+\.json$/.test(file);
+}
+
+export function needsResolution(file: string): boolean {
+  return file !== resolutionPath && !overlaps.has(file) && !staysForForwardMerge(file);
+}
 const ruleFiles = [
   "scripts/release/forward-merge.ts", "scripts/release/forward-merge-overlap.ts",
   "scripts/release/forward-merge-resolutions.ts", "scripts/changelog-fragments.ts",
@@ -146,8 +156,8 @@ export function reviewedChecks(cwd: string, resolutions: readonly Resolution[]):
 }
 
 function previewMerge(cwd: string, next: string, release: string) {
-  const preview = Bun.spawnSync(["git", "merge-tree", "--write-tree", "--name-only", "--no-messages", next, release], { cwd });
-  const [merged, ...conflicts] = preview.stdout.toString().trimEnd().split("\n");
+  const preview = Bun.spawnSync(["git", "merge-tree", "--write-tree", "--name-only", "--no-messages", "-z", next, release], { cwd });
+  const [merged, ...conflicts] = preview.stdout.toString().split("\0").filter(Boolean);
   if (!merged || !oid.test(merged) || ![0, 1].includes(preview.exitCode)) throw new Error("Cannot preview the merge");
   return { merged, conflicts };
 }
@@ -156,13 +166,13 @@ function verifyResolutions(cwd: string, next: string, release: string) {
   if (!oid.test(next) || !oid.test(release)) throw new Error("Expected full next and release SHAs");
   const rules = rulesCheckout();
   if (git(cwd, "rev-parse", "HEAD").trim() !== rules) throw new Error("Run verification from the rules checkout");
-  if (!git(cwd, "ls-tree", release, "--", resolutionPath)) {
-    console.log("No resolution record.");
-    return;
-  }
   const { merged, conflicts } = previewMerge(cwd, next, release);
   const version = JSON.parse(git(cwd, "show", release + ":package.json")).version;
-  const { reviewed } = reviewedResolutions(cwd, release, version, conflicts, { next, merged, rules });
+  const unknown = conflicts.filter(needsResolution);
+  const { reviewed } = reviewedResolutions(cwd, release, version, unknown, { next, merged, rules });
+  const missing = unknown.filter(path => !reviewed.some(item => item.path === path));
+  if (conflicts.includes(resolutionPath) && !reviewed.length) missing.push(resolutionPath);
+  if (missing.length) throw new Error("Unreviewed conflicts: " + missing.join(", "));
   console.log(reviewed.length ? `Verified ${reviewed.length} resolution(s) against ${next}.` : "No resolution record.");
 }
 
@@ -196,7 +206,7 @@ export async function writeResolutions(cwd: string, next: string, files: { path:
 
 if (import.meta.main) {
   const { values, tokens } = parseArgs({ options: {
-    verify: { type: "boolean" }, next: { type: "string" }, release: { type: "string" },
+    verify: { type: "boolean" }, next: { type: "string" }, release: { type: "string" }, rules: { type: "string" },
     file: { type: "string", multiple: true }, test: { type: "string", multiple: true },
   }, tokens: true });
   const files: { path: string; tests: string[] }[] = [];
@@ -210,10 +220,12 @@ if (import.meta.main) {
     }
   }
   if (values.verify) {
-    if (files.length) throw new Error("--verify only accepts --next and --release");
+    if (files.length || values.rules) throw new Error("--verify only accepts --next and --release");
     verifyResolutions(process.cwd(), values.next ?? "", values.release ?? "");
   } else {
     if (values.release) throw new Error("Use --release only with --verify");
-    await writeResolutions(process.cwd(), values.next ?? "", files);
+    const rules = rulesCheckout();
+    if (values.rules && values.rules !== rules) throw new Error("The --rules SHA must match the writer's checkout");
+    await writeResolutions(process.cwd(), values.next ?? "", files, rules);
   }
 }
