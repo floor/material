@@ -320,6 +320,80 @@ async function checkDockedCloseIntent(page: Page, form: string, tab: string, eng
   }
 }
 
+async function checkOpeningFocus(browser: Browser, engine: string) {
+  const page = await browser.newPage({ viewport: { width: 900, height: 650 } });
+  try {
+    await page.goto("http://127.0.0.1:" + server.port);
+    await page.waitForFunction(() => !!customElements.get("m-search"));
+    for (const layout of ["docked", "fullscreen"]) {
+      for (const opening of ["input", "leading icon", "open attribute", "outside button"] as const) {
+        const label = `${engine} ${layout} opening by ${opening}`;
+        try {
+          await mount(page, {
+            form: "element", variant: "contained", layout, mode: "open", theme: "light", pageRule: false,
+            withoutAvatar: true,
+          });
+          const result = await page.evaluate(async opening => {
+            const host = document.querySelector("m-search") as HTMLElement & { show(): void };
+            const root = host.shadowRoot!;
+            const input = root.querySelector<HTMLInputElement>("input")!;
+            const back = root.querySelector<HTMLButtonElement>(".mtrl-search__leading-icon")!;
+            const outside = document.querySelector<HTMLButtonElement>("#before")!;
+            const request = window.requestAnimationFrame;
+            const cancel = window.cancelAnimationFrame;
+            const frames = new Map<number, FrameRequestCallback>();
+            let id = 0;
+            window.requestAnimationFrame = callback => {
+              frames.set(--id, callback);
+              return id;
+            };
+            window.cancelAnimationFrame = token => {
+              if (!frames.delete(token)) cancel.call(window, token);
+            };
+            try {
+              if (opening === "input") input.focus();
+              if (opening === "leading icon") back.click();
+              if (opening === "open attribute") host.setAttribute("open", "");
+              if (opening === "outside button") {
+                outside.focus();
+                outside.addEventListener("click", () => host.show(), { once: true });
+                outside.click();
+              }
+              const opened = host.hasAttribute("open") && back.getAttribute("aria-label") === "Go back";
+              const restored = root.activeElement === input;
+              if (opening === "input") back.focus();
+              const moved = root.activeElement === back;
+              const pending = frames.size;
+              // Release the queued callbacks on a native frame, with later
+              // requests back on the browser's own scheduler.
+              window.requestAnimationFrame = request;
+              window.cancelAnimationFrame = cancel;
+              const time = await new Promise<number>(done => request.call(window, done));
+              for (const callback of frames.values()) callback(time);
+              return { opened, restored, moved, pending, focused: root.activeElement === (opening === "input" ? back : input) };
+            } finally {
+              window.requestAnimationFrame = request;
+              window.cancelAnimationFrame = cancel;
+            }
+          }, opening);
+          assert.ok(result.opened && result.pending > 0, "the open view scheduled a frame");
+          if (opening === "input") assert.ok(result.restored && result.moved, "focus moved from input to Go back");
+          assert.ok(result.focused, "focus after the opening frame");
+          if (opening === "input") {
+            await page.keyboard.press("Enter");
+            assert.equal(await page.locator("m-search").getAttribute("open"), null, "Enter closes the view");
+          }
+          console.log(label + ": pass");
+        } catch (error) {
+          failures.push(label + ": " + String(error));
+        }
+      }
+    }
+  } finally {
+    await page.close();
+  }
+}
+
 async function checkSuggestionScrolling(browser: Browser, engine: string) {
   const page = await browser.newPage({ hasTouch: true, reducedMotion: "reduce" });
   const touch = engine === "chromium" ? await page.context().newCDPSession(page) : undefined;
@@ -431,6 +505,7 @@ test("search input focus", async ({ launch, browserName: engine }) => {
   let supportsForced = false;
   await checkSuggestionScrolling(browser, engine);
   await checkDockedFocusExit(browser, engine);
+  await checkOpeningFocus(browser, engine);
   for (const theme of ["light", "dark", "forced"]) {
     const page = await browser.newPage({ viewport: { width: 900, height: 650 }, hasTouch: true, colorScheme: theme === "dark" ? "dark" : "light" });
     try {
