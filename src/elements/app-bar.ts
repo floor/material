@@ -30,7 +30,7 @@ import type { TopAppBarConfig, TopAppBarType } from "../components/top-app-bar/t
 import { isFlexibleAppBar } from "../components/top-app-bar/config";
 import { TOP_APP_BAR_DEFAULTS } from "../components/top-app-bar/constants";
 import { PREFIX } from "../core/config";
-import { defineElement, type Config, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
+import { defineElement, offWhenPresent, type Config, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 
 const namedSlot = (name: string): HTMLSlotElement => {
   const slot = document.createElement("slot");
@@ -144,8 +144,8 @@ const headlineFallback = (component: TopAppBarComponent): (() => void) => {
 const readBar = (host: HTMLElement): Config =>
   ({
     // A scroll target replaces the window as what the bar follows.
-    ...(host.hasAttribute("no-scroll") || host.hasAttribute("scroll-target") ? { scrollable: false } : {}),
-    ...(host.hasAttribute("no-compress") ? { compressible: false } : {}),
+    ...offWhenPresent(host, "scrollable", "no-scroll", "scroll-target"),
+    ...offWhenPresent(host, "compressible", "no-compress"),
   }) satisfies Partial<TopAppBarConfig>;
 
 const threshold = (host: HTMLElement): number => {

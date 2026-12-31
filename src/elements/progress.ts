@@ -20,7 +20,7 @@ import { getComponentDefaults, type ComponentConfigMap } from "../core/config/gl
 import type {
   ProgressComponent, ProgressConfig, ProgressInternals, ProgressShape, ProgressThickness,
 } from "../components/progress/types";
-import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
+import { defineElement, offWhenPresent, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 
 /** `thin`, `thick` or a number of pixels, as the attribute spells it. */
 const thickness = (value: unknown): ProgressThickness => {
@@ -38,7 +38,7 @@ const progressSpec = {
       ...(config as ProgressConfig),
       ...(config.thickness !== undefined ? { thickness: thickness(config.thickness) } : {}),
     }),
-  config: (host) => host.hasAttribute(HIDE_STOP_INDICATOR) ? { showStopIndicator: false } : {},
+  config: (host) => offWhenPresent(host, "showStopIndicator", HIDE_STOP_INDICATOR),
   styles: ["progress"],
   // Linear fills its line; circular sits in the text like an icon.
   hostStyles: ':host{display:block}:host([variant="circular"]:not([hidden])){display:inline-flex;vertical-align:middle}',

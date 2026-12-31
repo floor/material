@@ -26,7 +26,7 @@ import { keeping } from "./keep";
 import { PREFIX } from "../core/config";
 import type { NavigationBarComponent, NavigationBarConfig, NavigationBarItemConfig } from "../components/navigation-bar/types";
 import {
-  createDeclarationClass, defineElement, DEFAULT_PREFIX, type Config, type DefineOptions, type ElementAttributes,
+  createDeclarationClass, defineElement, DEFAULT_PREFIX, offWhenPresent, type Config, type DefineOptions, type ElementAttributes,
   type ElementHost, type ElementInstance, type ElementSpec,
 } from "./define";
 import { declaredItems } from "./navigation-rail";
@@ -34,7 +34,7 @@ import { declaredItems } from "./navigation-rail";
 const readBar = (host: HTMLElement): Config =>
   ({
     items: declaredItems(host, host.getAttribute("value")),
-    ...(host.hasAttribute("no-ripple") ? { ripple: false } : {}),
+    ...offWhenPresent(host, "ripple", "no-ripple"),
   }) satisfies NavigationBarConfig;
 
 const withoutActive = (items: NavigationBarItemConfig[]): string =>
