@@ -7,6 +7,7 @@
 // queued, then re-checked by acceptsState at build time.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
+import { elements } from "../../src/elements";
 import {
   createElementClass, type ElementComponent, type ElementSpec, type FormSpec,
 } from "../../src/elements/define";
@@ -167,6 +168,12 @@ const slider = (attrs: Record<string, string>): SliderElement & ProbeElement => 
 };
 
 describe("disabled fieldsets", () => {
+  test("every form-associated element has a disable hook", () => {
+    for (const { spec } of Object.values(elements)) {
+      if ("form" in spec && spec.form) expect(typeof spec.form.disable).toBe("function");
+    }
+  });
+
   // JSDOM does not match :disabled on form-associated custom elements.
   const inFieldset = (host: HTMLElement) => {
     const fieldset = document.createElement("fieldset");
