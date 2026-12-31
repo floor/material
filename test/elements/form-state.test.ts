@@ -205,6 +205,24 @@ describe("scroll field disabled before connection", () => {
     expect(host.isDisabled()).toBe(false);
   });
 
+  test("a pre-upgrade disabled property survives later attribute changes while disconnected", () => {
+    const tag = "fs-scroll-detached-upgrade";
+    const host = document.createElement(tag) as ScrollFieldElement;
+    host.setAttribute("disabled", "");
+    host.disabled = false;
+    customElements.define(tag, createElementClass(scrollFieldElement.spec));
+    customElements.upgrade(host);
+    expect(host).toBeInstanceOf(customElements.get(tag)!);
+    expect(Object.hasOwn(host, "disabled")).toBe(true);
+    expect(host.component).toBeNull();
+    host.removeAttribute("disabled");
+    host.setAttribute("disabled", "");
+    document.body.append(host);
+    expect(host.hasAttribute("disabled")).toBe(false);
+    expect(host.disabled).toBe(false);
+    expect(host.isDisabled()).toBe(false);
+  });
+
   test.each([true, false])("a detached rebuild respects a later disabled attribute change to %p", disabled => {
     const form = document.body.appendChild(document.createElement("form"));
     const host = document.createElement("fs-scroll-field") as ScrollFieldElement;
