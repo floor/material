@@ -26,7 +26,7 @@
  */
 
 import createToolbar from "../components/toolbar";
-import { createConfig } from "../components/toolbar/config";
+import { getComponentDefaults, type ComponentConfigMap } from "../core/config/global";
 import type { ToolbarComponent, ToolbarConfig } from "../components/toolbar/types";
 import { defineElement, type Config, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 
@@ -90,7 +90,7 @@ const toolbarSpec = {
         void c.element.classList.toggle(
           `${c.getClass("toolbar")}--elevated`,
           !v && c.element.classList.contains(`${c.getClass("toolbar")}--floating`) &&
-            createConfig({ variant: "floating" }).elevated
+            (getComponentDefaults("toolbar" as keyof ComponentConfigMap) as ToolbarConfig).elevated !== false
         ),
     },
     "fab-position": { type: "string", config: "fabPosition" },

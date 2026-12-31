@@ -16,6 +16,7 @@
  */
 
 import createProgress from "../components/progress";
+import { getComponentDefaults, type ComponentConfigMap } from "../core/config/global";
 import type {
   ProgressComponent, ProgressConfig, ProgressInternals, ProgressShape, ProgressThickness,
 } from "../components/progress/types";
@@ -37,7 +38,7 @@ const progressSpec = {
       ...(config as ProgressConfig),
       ...(config.thickness !== undefined ? { thickness: thickness(config.thickness) } : {}),
     }),
-  config: (host) => ({ showStopIndicator: !host.hasAttribute(HIDE_STOP_INDICATOR) }),
+  config: (host) => host.hasAttribute(HIDE_STOP_INDICATOR) ? { showStopIndicator: false } : {},
   styles: ["progress"],
   // Linear fills its line; circular sits in the text like an icon.
   hostStyles: ':host{display:block}:host([variant="circular"]:not([hidden])){display:inline-flex;vertical-align:middle}',
@@ -56,7 +57,13 @@ const progressSpec = {
     thickness: { type: "string", config: "thickness", update: (c, v) => void c.setThickness(thickness(v)) },
     size: { type: "number", config: "size" },
     "show-label": { type: "boolean", config: "showLabel", update: (c, v) => void (v ? c.showLabel() : c.hideLabel()) },
-    [HIDE_STOP_INDICATOR]: { type: "boolean", update: (c, v) => void c.setStopIndicator(!v) },
+    [HIDE_STOP_INDICATOR]: {
+      type: "boolean",
+      update: (c, v) => {
+        const defaults = getComponentDefaults("progress" as keyof ComponentConfigMap) as ProgressConfig;
+        c.setStopIndicator(!v && defaults.showStopIndicator !== false);
+      },
+    },
     "aria-label": { type: "string", config: "ariaLabel" },
   },
   properties: {
