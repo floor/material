@@ -104,6 +104,19 @@ async function merge(dir: string, mainSha: string, nextSha: string) {
   });
 }
 
+test("the bot leaves an already merged fragment deletion alone", async () => {
+  const path = ".changes/shared.md";
+  const { dir, mainSha, nextSha } = await fixture({}, {}, { [path]: "Section: Fixed\n\nRelease fix.\n" });
+  try {
+    await git(dir, ["rm", path]);
+    await git(dir, ["commit", "--amend", "--no-edit"]);
+    expect((await merge(dir, await git(dir, ["rev-parse", "HEAD"]), nextSha)).status).toBe("merged");
+    expect(await git(dir, ["ls-files", path])).toBe("");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("the bot removes complete released entries only, including older duplicates", async () => {
   const note = "Section: Fixed\n\nBase fix.\n";
   const pending = {

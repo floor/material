@@ -253,7 +253,8 @@ function readJsonVersionField(source: string, key: string): string | null {
 /** Read the merged changelog from the index, before the merge commit exists. */
 async function removeShippedFragments(cwd: string, mainRef: string): Promise<void> {
   const { shippedFragments } = await import("../changelog-fragments");
-  const shipped = await shippedFragments("HEAD", mainRef, "", cwd);
+  const paths = (await mustGit(cwd, ["ls-files", "-z", "--", ".changes"])).split("\0");
+  const shipped = await shippedFragments("HEAD", mainRef, "", cwd, paths);
   for (const path of [...shipped].sort()) await mustGit(cwd, ["rm", "--", path]);
 }
 
