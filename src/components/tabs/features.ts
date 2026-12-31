@@ -407,14 +407,16 @@ export const withIndicator =
 
     resizeObserver?.observe(scrollContainer);
 
-    // A tab added or removed can move the active one within the row, and takes
-    // the indicator along. Otherwise a slide to a newly selected tab goes on.
-    const rowObserver = new MutationObserver(() => {
+    // Let additions retarget a slide. A removal, even alongside an addition,
+    // corrects the position at once.
+    const rowObserver = new MutationObserver((mutations) => {
       const tab = component.tabs.find((tab) => tab.isActive());
       if (!tab) return;
       const { offsetLeft, offsetWidth } = tab.element;
       if (tab !== sent?.tab) sendTo(tab);
-      else if (offsetLeft !== sent.left || offsetWidth !== sent.width) sendTo(tab, true);
+      else if (offsetLeft !== sent.left || offsetWidth !== sent.width) {
+        sendTo(tab, mutations.some(mutation => mutation.removedNodes.length > 0));
+      }
     });
     rowObserver.observe(scrollContainer, { childList: true });
 
