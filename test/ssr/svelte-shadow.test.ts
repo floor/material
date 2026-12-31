@@ -2,7 +2,8 @@
 import { expect, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 import { elements } from "../../src/elements";
-import { configuredProps, declarationModules, elementModules } from "../../scripts/element-modules";
+import { configuredProps, declarationModules, dependentLive, elementModules, optInElements } from "../../scripts/element-modules";
+import { describe, writeLive, writeOrdinaryLive } from "../../src/elements/adapter";
 import { componentSource, declarationSource } from "../../scripts/svelte-package";
 
 const branch = "{#if shadow}{@html shadow}{/if}";
@@ -11,7 +12,9 @@ test("every generated Svelte element emits the server shadow branch, and declara
   for (const { name, module, styles } of elementModules) {
     const spec = elements[name as keyof typeof elements].spec;
     const live = Object.keys(spec.properties ?? {});
-    const source = componentSource(name, live, module, styles, configuredProps(spec), spec.slots);
+    const source = componentSource(name, live, module, styles, configuredProps(spec), spec.slots, dependentLive(spec));
+    const writer = name === "slider" || name === "scrollField" ? "writeLive" : "writeOrdinaryLive";
+    expect(source, name).toContain(`import { ${writer} } from "../elements/adapter.js"`);
     expect(source, name).toContain(branch);
     expect(source, name).toContain("shadowMarkup");
     expect(source, name).toContain(", shadow)}");
@@ -20,6 +23,34 @@ test("every generated Svelte element emits the server shadow branch, and declara
     const source = declarationSource(name, module);
     expect(source, name).not.toContain("shadowMarkup");
     expect(source, name).not.toContain("{@html");
+  }
+});
+
+test("the Svelte writers preserve dependent values and ordinary list order", () => {
+  const writes: string[] = [];
+  const host = new Proxy({ secondValue: 25 }, {
+    set(target, key, value) {
+      writes.push(String(key));
+      return Reflect.set(target, key, value);
+    },
+  }) as unknown as HTMLElement;
+  const live: Record<string, unknown> = { value: 40, secondValue: 80, values: [40, 80] };
+  writeLive(host, describe(elements.slider.spec), key => live[key]);
+  expect(writes.splice(0)).toEqual(["secondValue", "value"]);
+  live.value = 80;
+  writeLive(host, describe(elements.scrollField.spec), key => live[key]);
+  expect(writes.splice(0)).toEqual(["values", "value"]);
+  live.value = "a";
+  live.values = ["a", "b"];
+  writeOrdinaryLive(host, describe(elements.list.spec), key => live[key]);
+  expect(writes).toEqual(["value", "values"]);
+});
+
+test("generated opt-ins use the ordinary writer when no live property depends on another", () => {
+  for (const entry of optInElements.filter(entry => entry.generated)) {
+    const { name, live, styles, configured, slots, dependentLive } = entry;
+    const source = componentSource(name, live, `components/${name}/element`, styles, configured, slots, dependentLive);
+    expect(source, name).toContain('import { writeOrdinaryLive } from "../elements/adapter.js"');
   }
 });
 

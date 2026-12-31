@@ -91,12 +91,18 @@ export interface OptInElement {
   /** The element's live properties, for the Svelte component. */
   live: string[];
   configured: string[];
+  dependentLive: boolean;
   /** The named slots the element declares, for the Svelte component. */
   slots: readonly string[];
 }
 
 export const configuredProps = (spec: ComponentSpec): string[] =>
   [...describe(spec).attributes].filter(([, attribute]) => attribute.written).map(([key]) => key);
+
+export const dependentLive = (spec: ComponentSpec): boolean => {
+  const { shadowedBy } = describe(spec);
+  return shadowedBy.has("second-value") || shadowedBy.has("values");
+};
 
 export const optInElements: OptInElement[] = await Promise.all(
   Object.entries(componentStyles)
@@ -114,6 +120,7 @@ export const optInElements: OptInElement[] = await Promise.all(
         styles: generated ? [...SHADOW_BASE_STYLES, ...element.spec.styles] : [],
         live: generated ? Object.keys(element.spec.properties ?? {}) : [],
         configured: generated ? configuredProps(element.spec) : [],
+        dependentLive: generated && dependentLive(element.spec),
         slots: generated ? element.spec.slots ?? [] : [],
       };
     }),
