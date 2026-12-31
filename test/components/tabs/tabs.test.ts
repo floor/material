@@ -641,6 +641,32 @@ describe('tabs panel linking', () => {
 
 // JSDOM does not lay out the row. Supply the changed geometry and check
 // whether the observer asks the indicator to animate or snap.
+for (const change of ['selection', 'badge']) {
+  test(`an addition before the first frame after a ${change}`, async () => {
+    const tabs = mount({ scrollable: false });
+    const active = byValue(tabs, change === 'selection' ? 'flights' : 'trips');
+    const moves: boolean[] = [];
+    tabs.getIndicator!().moveToTab = (_tab, immediate = false) => { moves.push(immediate); };
+    // Keep the frame pending across the timer task, unlike the suite's timer-based shim.
+    const original = globalThis.requestAnimationFrame;
+    globalThis.requestAnimationFrame = () => 1;
+    try {
+      if (change === 'selection') active.element.click();
+      else active.element.setAttribute('data-has-badge', 'true');
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(moves).toContain(false);
+      moves.length = 0;
+      Object.defineProperty(active.element, 'offsetLeft', { value: 80 });
+      tabs.addTab({ text: 'Cars', value: 'cars' });
+      await Promise.resolve();
+      expect(moves).toEqual([change === 'badge']);
+    } finally {
+      tabs.destroy();
+      globalThis.requestAnimationFrame = original;
+    }
+  });
+}
+
 for (const change of ['add at rest', 'add', 'remove', 'replace', 'add after end', 'add after cancel']) {
   test(`indicator follows a changed tab offset after ${change}`, async () => {
     const tabs = mount({ scrollable: false });
