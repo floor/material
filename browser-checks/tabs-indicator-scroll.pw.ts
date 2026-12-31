@@ -72,14 +72,17 @@ for (const mode of ["anchored", "measured"] as const) {
               return Math.abs(a.left + a.width / 2 - b.left - b.width / 2);
             };
             const add = (value: string) => tabs.addTab({ text: value, value });
+            const measureShift = (change: () => void) => {
+              const { offsetLeft, offsetWidth } = target;
+              change();
+              return Math.abs(target.offsetLeft - offsetLeft) + Math.abs(target.offsetWidth - offsetWidth);
+            };
             // Insert a fresh node: moving a mounted node would also report a removal.
-            const insert = () => {
-              const before = target.offsetLeft;
+            const insert = () => measureShift(() => {
               const inserted = tabs.getTabs()[0]!.element.cloneNode(true) as HTMLElement;
               inserted.removeAttribute("id");
               target.before(inserted);
-              return Math.abs(target.offsetLeft - before);
-            };
+            });
             target.click();
             const start = gap();
             let frames = 0;
@@ -90,7 +93,7 @@ for (const mode of ["anchored", "measured"] as const) {
             } else {
               for (let i = 0; i < 60 && gap() > start - 5; i++) await frame();
             }
-            return { tabs, target, add, insert, gap, start, moving: gap(), frames };
+            return { tabs, measureShift, add, insert, gap, start, moving: gap(), frames };
           };
           const { tabs, add, insert, gap, start, moving } = await row();
           const firstShift = insert();
@@ -120,10 +123,10 @@ for (const mode of ["anchored", "measured"] as const) {
           // that leave the measured indicator behind after a row change.
           const duringSlide = async (replace: boolean) => {
             const slide = await row();
-            const before = slide.target.offsetLeft;
-            slide.tabs.removeTab("s0");
-            if (replace) slide.add("replacement");
-            const shift = Math.abs(slide.target.offsetLeft - before);
+            const shift = slide.measureShift(() => {
+              slide.tabs.removeTab("s0");
+              if (replace) slide.add("replacement");
+            });
             await frame();
             await frame();
             return { start: slide.start, moving: slide.moving, shift, afterTwoFrames: slide.gap() };
