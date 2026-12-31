@@ -91,6 +91,7 @@ const renderComponent = async (
   spec: (typeof components)[number][1] | typeof scrollFieldElement.spec | typeof navigationRailElement.spec,
   props: Record<string, unknown> = { label: "Accept terms" },
   exercise?: (host: HTMLElement, update: () => void) => void,
+  hydrating = false,
 ): Promise<HTMLElement> => {
   const live = Object.keys(spec.properties ?? {});
   let source = componentSource(name, live, name, [...(spec.styles ?? [])], configuredProps(spec), spec.slots);
@@ -101,11 +102,17 @@ const renderComponent = async (
     .replaceAll('from "./slots.js"', `from ${JSON.stringify(join(root, "src/svelte/slots.ts"))}`)
     .replaceAll('from "./runtime.js"', `from ${JSON.stringify(join(root, "src/svelte/runtime.ts"))}`);
   const compiled = compile(source, { filename: `${name}.svelte`, generate: "client", dev: true });
+  const server = hydrating ? compile(source, { filename: `${name}.svelte`, generate: "server" }) : undefined;
   const Pascal = name.split("-").map((part) => part[0]!.toUpperCase() + part.slice(1)).join("");
   const entry = `
 import Component from "virtual:${Pascal}.svelte";
-import { mount, unmount, flushSync } from ${JSON.stringify(join(root, "node_modules/svelte/src/index-client.js"))};
+import { mount, hydrate, unmount, flushSync } from ${JSON.stringify(join(root, "node_modules/svelte/src/index-client.js"))};
 import { get, set, state } from "svelte/internal/client";
+${hydrating ? `
+import ServerComponent from "virtual:server";
+import { render as renderServer } from "svelte/server";
+import { buttonElement, defineButton } from ${JSON.stringify(join(root, "src/elements/button.ts"))};
+` : ""}
 ${exercise ? `import { defineNavigationRail } from ${JSON.stringify(join(root, "src/elements/navigation-rail.ts"))};` : ""}
 import { registerStyles } from ${JSON.stringify(join(root, "src/elements/styles.ts"))};
 export function render(target, props) {
@@ -114,8 +121,21 @@ export function render(target, props) {
   });
   ${exercise ? "defineNavigationRail();" : ""}
   const id = state("before");
+  ${hydrating ? `
+  let builds = 0;
+  const create = buttonElement.spec.create;
+  buttonElement.spec.create = config => { builds++; return create(config); };
+  defineButton();
+  target.innerHTML = renderServer(ServerComponent, { props }).body;
+  const host = target.querySelector("m-button");
+  const initial = host.component;
+  const initialToggle = host.hasAttribute("toggle");
+  const app = hydrate(Component, { target, props, recover: false });
+  return { host, initial, initialToggle, get builds() { return builds; }, dispose: () => unmount(app) };
+  ` : `
   const app = mount(Component, { target, props: ${exercise ? "{ ...props, get id() { return get(id); } }" : "props"} });
   return { update: () => flushSync(() => set(id, "after")), dispose: () => unmount(app) };
+  `}
 }
 `;
   const built = await Bun.build({
@@ -124,11 +144,12 @@ export function render(target, props) {
       name: "svelte-empty-slot",
       setup(build) {
         build.onResolve({ filter: /^virtual:entry$/ }, () => ({ path: "entry", namespace: "v" }));
+        build.onResolve({ filter: /^virtual:server$/ }, () => ({ path: "server", namespace: "v" }));
         build.onResolve({ filter: new RegExp(`^virtual:${Pascal}\\.svelte$`) }, () => ({ path: `${Pascal}.svelte`, namespace: "v" }));
         build.onResolve({ filter: /^svelte\/internal\/client$/ }, () => ({ path: join(root, "node_modules/svelte/src/internal/client/index.js") }));
         build.onResolve({ filter: /^svelte\/internal\/disclose-version$/ }, () => ({ path: join(root, "node_modules/svelte/src/internal/disclose-version.js") }));
         build.onLoad({ filter: /.*/, namespace: "v" }, (args) => ({
-          contents: args.path === "entry" ? entry : compiled.js.code,
+          contents: args.path === "entry" ? entry : args.path === "server" ? server!.js.code : compiled.js.code,
           loader: "js",
           resolveDir: root,
         }));
@@ -146,6 +167,15 @@ export function render(target, props) {
     const app = mod.render(target, props);
     await new Promise((resolve) => setTimeout(resolve, 20));
     const host = target.querySelector<HTMLElement>(`m-${name}`)!;
+    if (hydrating) {
+      try {
+        expect(host).toBe(app.host);
+        expect(app.initialToggle).toBe(true);
+        expect(host.hasAttribute("toggle")).toBe(true);
+        expect(Reflect.get(host, "component")).toBe(app.initial);
+        expect(app.builds).toBe(1);
+      } finally { await app.dispose(); }
+    }
     if (exercise) {
       try { exercise(host, app.update); }
       finally { await app.dispose(); }
@@ -155,6 +185,10 @@ export function render(target, props) {
     await rm(dir, { recursive: true, force: true });
   }
 };
+
+test("the generated button hydrates a true toggle on the server host with one build", async () => {
+  await renderComponent("button", buttonElement.spec, { toggle: true }, undefined, true);
+});
 
 test.each([null, undefined, true])("a generated rail keeps the user's choice on an unrelated update (expanded=%p)", async initial => {
   const props = initial === undefined ? {} : { expanded: initial };
