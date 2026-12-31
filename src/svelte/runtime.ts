@@ -29,7 +29,6 @@ import type { DefineOptions, ElementEvents, ElementProperties, ElementProps, Ele
 import { RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
 import { finishHydration, hydrationEdits, sameModelValue } from "../elements/define";
 import {
-  camel,
   describe,
   describeDeclaration,
   getPrefix,
@@ -44,6 +43,7 @@ import {
   type FormProps,
   type RetiredEvents,
 } from "../elements/adapter";
+import type { namedSlots } from "./slots";
 
 export { configure } from "../elements/adapter";
 export { adapter } from "./adapter";
@@ -142,23 +142,19 @@ export const createAdapter = (
   spec: ComponentSpec,
   define: (options?: DefineOptions) => string,
   writeLive: LiveWriter,
+  slots?: ReturnType<typeof namedSlots>,
   ownEventsOnly = false,
   prepareDefaults?: PrepareDefaults,
 ): Adapter => {
   const described = describe(spec);
   const { attributes, properties, events, form } = described;
-  // A named snippet is a function prop named after a slot the element
-  // declares (`headerAction` for `header-action`); any other function, a
-  // handler or a spread callback, is not rendered.
-  const slots = new Map(described.slots.map((slot) => [camel(slot), slot]));
-  const isSnippet = (key: string, value: unknown): boolean => typeof value === "function" && slots.has(key);
 
   const hostAttributes = (props: Record<string, unknown>, live: Record<string, unknown>, shadow = ""): Record<string, unknown> => {
     const result: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(props)) {
       const attribute = attributes.get(key);
       if (key.startsWith("on") && events.includes(key.slice(2))) continue; // the action listens
-      if (isSnippet(key, value)) continue; // rendered into its slot
+      if (slots?.isSnippet(key, value)) continue; // rendered into its slot
       if (attribute) {
         // The client applies these through writeDefaults, including explicit false.
         if ((attribute.shadowed || attribute.written) && isBrowser) continue;
@@ -181,11 +177,6 @@ export const createAdapter = (
     for (const symbol of Object.getOwnPropertySymbols(props)) result[symbol as unknown as string] = props[symbol as unknown as string];
     return result;
   };
-
-  const snippets = (props: Record<string, unknown>): Array<[string, Snippet]> =>
-    Object.entries(props)
-      .filter(([key, value]) => isSnippet(key, value))
-      .map(([key, value]) => [slots.get(key) as string, value as Snippet]);
 
   const action: Action<HTMLElement, Binding> = (node, binding) => {
     const target = node as unknown as Record<string, unknown>;
@@ -248,7 +239,7 @@ export const createAdapter = (
     };
   };
 
-  return { tag: `${getPrefix()}-${spec.name}`, attributes: hostAttributes, snippets, action };
+  return { tag: `${getPrefix()}-${spec.name}`, attributes: hostAttributes, snippets: slots?.snippets ?? (() => []), action };
 };
 
 /** The runtime of the Svelte component for a declaration child; its parent registers the tag. */

@@ -37,7 +37,9 @@ const component = (name: string, live: string[], from: string, styles: string[],
   // A spec with no named slots has an empty slot map, so runtime.snippets()
   // is always empty: the loop would render nothing. Its server anchors are
   // kept literally so the SSR bytes stay identical without shipping the loop.
-  const snippets = !slots || slots.length > 0
+  const hasSlots = !!slots?.length;
+  const slotArgument = hasSlots ? `, namedSlots(${camel(name)}Element.spec.slots ?? [])` : slider ? ", undefined" : "";
+  const snippets = hasSlots
     ? '{#each runtime.snippets(props) as [slot, snippet] (slot)}<span style="display: contents" {...{ slot }}>{@render snippet()}</span>{/each}'
     : '{#each [] as []}{/each}';
   // Every host can emit a declarative shadow root. The value is ""
@@ -50,8 +52,8 @@ const component = (name: string, live: string[], from: string, styles: string[],
 ${styles.map((style) => `  import "${pkg.name}/elements/css/${style}";\n`).join("")}  import { ${camel(name)}Element, define${P} } from "../${from.includes("/") ? from : `elements/${from}`}.js";
   import { createAdapter, shadowMarkup${slider ? ", prepareSliderDefaults" : ""} } from "./runtime.js";
   import { ${writer} } from "../elements/adapter.js";
-
-  const runtime = createAdapter(${camel(name)}Element.spec, define${P}, ${writer}${slider ? ", false, prepareSliderDefaults" : ""});
+${hasSlots ? '  import { namedSlots } from "./slots.js";\n' : ""}
+  const runtime = createAdapter(${camel(name)}Element.spec, define${P}, ${writer}${slotArgument}${slider ? ", false, prepareSliderDefaults" : ""});
   const action = runtime.action;
   let {
 ${bindable}    children,
