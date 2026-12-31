@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Search**: Focus moved to another control of the view while it opens stays there instead of jumping to the input.
+**Search**: Focus moved elsewhere while the view opens stays there instead of jumping back to the input.

@@ -18,7 +18,7 @@ import {
 import { PREFIX } from "../../../core/config";
 import { paintNamedIcon } from "./structure";
 import { hideFromTopLayer, showInTopLayer, onModalEscape, type ModalEscape } from "../../../core/dom/layer";
-import { activeElementOf } from "../../../core/dom/focus";
+import { activeElementOf, deepActiveElement } from "../../../core/dom/focus";
 import { effectiveZoom } from "../../../core/dom/zoom";
 import { getCleanup, type CleanupScope } from "../../../core/compose/cleanup";
 /**
@@ -66,13 +66,14 @@ export const withStates =
     const input = component.structure?.input;
     if (!input) return;
     cancelPendingFocus();
-    // The top layer may have focused Go back. Only a later move inside
-    // the view takes precedence over the planned input focus.
-    const focused = activeElementOf(input);
+    // Take the baseline after top-layer focus restoration. A later choice,
+    // even in a different shadow root, wins over the planned input focus.
+    const doc = input.ownerDocument;
+    const focused = deepActiveElement(doc);
     focusFrame = requestAnimationFrame(() => {
       focusFrame = null;
-      const active = activeElementOf(input);
-      if (active !== focused && component.structure?.surface?.contains(active)) return;
+      const active = deepActiveElement(doc);
+      if (active && active !== doc.body && active !== focused) return;
       input.focus();
     });
   };
