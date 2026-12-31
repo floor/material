@@ -232,11 +232,23 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
       clearPendingListeners = undefined;
     };
 
+    const cancelFirstFrameCue = () => {
+      for (const motion of firstFrameMotions) motion.cancel();
+      firstFrameMotions = [];
+    };
+
     const cancelPressMotion = () => {
       clearPendingPress();
       pressMotion?.cancel();
-      for (const motion of firstFrameMotions) motion.cancel();
-      firstFrameMotions = [];
+      cancelFirstFrameCue();
+    };
+
+    const finishPressLoad = () => {
+      pressMotionLoading = false;
+      // On failure the cue stays until release. On success a detached group
+      // or a disabled button can leave a cue that the motion never took over.
+      if (pressMotionFactory) cancelFirstFrameCue();
+      if (pressMotionFactory || !pendingPointers.size) clearPendingPress();
     };
 
     // The same width transfer the motion chunk performs, computed from the
@@ -284,7 +296,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
           paddingRight: `${Math.max(0, neutral.right + delta.right)}px`
         };
       };
-      for (const motion of firstFrameMotions) motion.cancel();
+      cancelFirstFrameCue();
       try {
         firstFrameMotions = elements.map((element, i) =>
           element.animate([keyframe(boxes[i], { width: 0, left: 0, right: 0 }), keyframe(boxes[i], deltas[i])],
@@ -311,17 +323,14 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
           if (!pendingPointers.delete(up.pointerId)) return;
           // A fallback cue that outlived the chunk would hold the widths; let
           // CSS restore them once the pointer is gone.
-          for (const motion of firstFrameMotions) motion.cancel();
-          firstFrameMotions = [];
+          cancelFirstFrameCue();
           if (!pendingPointers.size) clearPendingPress();
         };
         owner.addEventListener("pointerup", drop);
         owner.addEventListener("pointercancel", drop);
-        owner.addEventListener("lostpointercapture", drop, true);
         clearPendingListeners = () => {
           owner.removeEventListener("pointerup", drop);
           owner.removeEventListener("pointercancel", drop);
-          owner.removeEventListener("lostpointercapture", drop, true);
         };
       }
       if (pressMotionLoading) return;
@@ -333,18 +342,13 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
         pressMotion ??= factory(component.element, buttons.map(item => item.element), baseConfig.prefix, expandedRatio);
         for (const pending of pendingPointers.values()) {
           if (!buttons[pending.index]?.disabled?.isDisabled()) {
-            for (const motion of firstFrameMotions) motion.cancel();
-            firstFrameMotions = [];
+            cancelFirstFrameCue();
             pressMotion.press(pending.index, pending.event);
           }
         }
       }).catch(() => {
         // The button group continues to work if its optional press-motion chunk cannot load.
-      }).finally(() => {
-        pressMotionLoading = false;
-        // A failed import leaves the cue in charge until the pointer ends.
-        if (pressMotionFactory || !pendingPointers.size) clearPendingPress();
-      });
+      }).finally(finishPressLoad);
     };
 
     // Warm the optional press-motion chunk when the page goes idle, so a first
@@ -359,17 +363,13 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
         pressMotion ??= factory(component.element, buttons.map(item => item.element), baseConfig.prefix, expandedRatio);
         for (const pending of pendingPointers.values()) {
           if (!buttons[pending.index]?.disabled?.isDisabled()) {
-            for (const motion of firstFrameMotions) motion.cancel();
-            firstFrameMotions = [];
+            cancelFirstFrameCue();
             pressMotion.press(pending.index, pending.event);
           }
         }
       }).catch(() => {
         // The button group continues to work if its optional press-motion chunk cannot load.
-      }).finally(() => {
-        pressMotionLoading = false;
-        if (pressMotionFactory || !pendingPointers.size) clearPendingPress();
-      });
+      }).finally(finishPressLoad);
     };
     // Client only: never schedule during SSR or a non-DOM import. WebKit has
     // no requestIdleCallback; the timeout fallback covers it.
