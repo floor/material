@@ -203,7 +203,7 @@ $container: "#{base.$prefix}-tabs";
             min-width: 0;
         }
 
-        // Strategy selectors add a class to the variant rules and come later.
+        // Strategy selectors have higher specificity than the variant rules and come later.
         // A primary tab with no label uses the dynamic half, centred on the tab.
         &--primary:has(.#{base.$prefix}-tab--active:not(:has(.#{base.$prefix}-button__text))) &__indicator:not(#{&}__indicator--fixed):not(#{&}__indicator--content):where(:not([data-measured])),
         &--primary &__indicator:where(:not([data-measured])).#{$container}__indicator--dynamic,
