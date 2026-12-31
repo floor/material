@@ -1,3 +1,3 @@
 Section: Fixed
 
-**List**: Vue activation handlers can read the newly bound value and clear the selection in the same handler. (#2575)
+**Components**: Vue handlers see the new `v-model` value and can reset a choice. (#2575)

@@ -1,18 +1,24 @@
 {
-  "version": "3.23.22",
-  "date": "2026-12-29",
+  "version": "3.23.24",
+  "date": "2026-12-31",
   "entries": [
     {
       "type": "Fixed",
-      "component": "Progress",
-      "summary": "An unknown initial `shape` normalizes to `flat`, and `setShape()` keeps the `mtrl-progress--wavy` class in sync.",
-      "pr": 2406
+      "component": "FAB",
+      "summary": "`setPosition()` now clears the previous position class on both FABs, including logical corners, while preserving `placement`.",
+      "pr": 2388
     },
     {
       "type": "Fixed",
-      "component": "Dialog",
-      "summary": "The browser check of the divider lines waits until the dialog is visible. The published package is unchanged.",
-      "pr": 2484
+      "component": "FAB",
+      "summary": "Changing or removing `position` on both FABs now updates in place without dropping focus. Removal still restores the configured default.",
+      "pr": 2388
+    },
+    {
+      "type": "Fixed",
+      "component": "Components",
+      "summary": "Test repairs stabilize drawer, Solid streaming and datepicker checks (#2581, #2572). These repairs do not change the package.",
+      "pr": 2047
     }
   ]
 }

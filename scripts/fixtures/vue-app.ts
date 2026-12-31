@@ -4,7 +4,7 @@
 import { defineComponent, h, ref, onMounted, type Ref } from "vue";
 import {
   MButton, MCheckbox, MList, MListItem, MNavigationRail, MNavigationRailItem, MProgress, MRadio, MRadios, MSlider, MSwitch,
-  MTab, MTabs, MTextField, type Exposed,
+  MScrollField, MTab, MTabs, MTextField, type Exposed,
 } from "../../dist/vue/index.js";
 import type { SwitchElement } from "../../dist/elements/index.js";
 import { MChip, MChips } from "../../dist/vue/index.js";
@@ -22,7 +22,7 @@ export interface Api {
   log: Log;
   activationModels: Array<string | null | undefined>;
   releaseBindings: () => void;
-  acceptDeferred: () => void;
+  sliderUpdates: number[];
   activationUpdates: unknown[];
   detachedChecked: () => boolean | undefined;
   modelLog: Array<{ id: string; detail: unknown; host: unknown }>;
@@ -52,16 +52,24 @@ export const App = defineComponent(() => {
   const show = ref(true);
   const progress = ref(30);
   let releaseBindings = false;
-  const action = ref<string | null>(null);
+  const action = ref<string | null | undefined>(null);
   const namedAction = ref<string | null>(null);
   const deferred = ref("old");
-  let deferredValue = deferred.value;
   const deferredStatus = ref("idle");
   const deferredSearch = ref("init");
   const deferredSearchStatus = ref("idle");
   const deferredSlider = ref(40);
   const deferredSliderStatus = ref("idle");
+  const sliderReleases = ref(0);
   const resetSlider = ref(40);
+  const resetCount = ref(0);
+  const saving = ref(false);
+  const clicked = ref(false);
+  const switchChanges = ref(0);
+  const selected = ref(["a"]);
+  const row = ref(1);
+  const rowChoice = ref(0);
+  const rowChanges = ref(0);
   const showTransient = ref(true);
   const transientChecked = ref(false);
   let detached: (HTMLElement & { checked: boolean }) | undefined;
@@ -78,7 +86,7 @@ export const App = defineComponent(() => {
   const api: Api = {
     log: [], activationModels: [], modelLog: [], releaseBindings: () => { releaseBindings = true; }, submits: 0, model, extra, order, show, progress, switchRef,
     activationUpdates: [],
-    acceptDeferred: () => { deferred.value = deferredValue; },
+    sliderUpdates: [],
     detachedChecked: () => detached?.checked,
     setDialog: (v: boolean) => void (dialog.value = v),
     setRail: (v: boolean) => void (rail.value = v),
@@ -149,6 +157,14 @@ export const App = defineComponent(() => {
         h(MChip, { value: "gf" }, () => "Gluten free"),
       ]),
       h("output", { id: "diet" }, String(diet.value)),
+      h(MChips, {
+        ariaLabel: selected.value.length === 1 ? "Choices" : "Both choices",
+        modelValue: selected.value,
+      }, () => [
+        h(MChip, { value: "a" }, () => "First choice"),
+        h(MChip, { value: "b" }, () => "Second choice"),
+      ]),
+      h("button", { id: "add-choice", onClick: () => { selected.value.push("b"); } }, "Add choice"),
       h(MList, { id: "li", ariaLabel: "Fruits", modelValue: fruit.value, "onUpdate:modelValue": (v: string) => (fruit.value = v) }, () => [
         h(MListItem, { value: "a" }, () => "Apple"),
         h(MListItem, { value: "b" }, () => "Banana"),
@@ -172,7 +188,7 @@ export const App = defineComponent(() => {
       h(MTextField, {
         label: "Deferred input",
         modelValue: deferred.value,
-        "onUpdate:modelValue": (value: string) => { deferredValue = value; deferredStatus.value = "loading"; },
+        "onUpdate:modelValue": () => { deferredStatus.value = "loading"; },
       }),
       h("output", { id: "deferred-model" }, deferred.value),
       h("output", { id: "deferred-status" }, deferredStatus.value),
@@ -190,10 +206,11 @@ export const App = defineComponent(() => {
         min: 0,
         max: 100,
         step: 10,
-        ariaLabel: "Deferred slider",
+        ariaLabel: `Deferred slider ${sliderReleases.value}`,
         modelValue: deferredSlider.value,
-        "onUpdate:modelValue": () => {},
-        onInput: () => { deferredSliderStatus.value = "loading"; },
+        "onUpdate:modelValue": (value: number) => { api.sliderUpdates.push(value); },
+        onInput: () => { deferredSliderStatus.value = api.sliderUpdates.length === 1 ? "loading" : "moving"; },
+        onChange: () => { sliderReleases.value++; },
       }),
       h("output", { id: "deferred-slider-model" }, String(deferredSlider.value)),
       h("output", { id: "deferred-slider-status" }, deferredSliderStatus.value),
@@ -205,10 +222,37 @@ export const App = defineComponent(() => {
         ariaLabel: "Reset slider",
         modelValue: resetSlider.value,
         "onUpdate:modelValue": (value: number) => { resetSlider.value = value; },
-        onChange: () => { resetSlider.value = 40; },
+        onChange: () => { resetSlider.value = 40; resetCount.value++; },
       }),
       h("output", { id: "reset-slider-model" }, String(resetSlider.value)),
-      h(MCheckbox, { modelValue: false }, () => "One-way checkbox"),
+      h("output", { id: "reset-count" }, String(resetCount.value)),
+      h(MSwitch, {
+        ariaLabel: "Handler reset",
+        modelValue: false,
+        "onUpdate:modelValue": () => {},
+        onChange: () => { switchChanges.value++; },
+      }),
+      h("output", { id: "switch-changes" }, String(switchChanges.value)),
+      h(MScrollField, {
+        id: "reset-row",
+        defaultValues: "1,2,3",
+        modelValue: row.value,
+        "onUpdate:modelValue": (value: string | number) => { row.value = Number(value); },
+        onChange: () => { rowChanges.value++; rowChoice.value = row.value; row.value = 1; },
+      }),
+      h("output", { id: "row-choice" }, String(rowChoice.value)),
+      h("output", { id: "row-model" }, String(row.value)),
+      h("output", { id: "row-changes" }, String(rowChanges.value)),
+      h(MCheckbox, {
+        modelValue: false,
+        disabled: saving.value,
+        "onUpdate:modelValue": () => { saving.value = true; },
+      }, () => "Refused checkbox"),
+      h(MCheckbox, {
+        modelValue: false,
+        error: clicked.value,
+        onChange: () => { clicked.value = true; },
+      }, () => "One-way checkbox"),
       showTransient.value ? h(MCheckbox, {
         modelValue: transientChecked.value,
         "onUpdate:modelValue": (value: boolean) => { transientChecked.value = value; },

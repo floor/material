@@ -222,6 +222,20 @@ describe('radios', () => {
     expect(input(disabled, 'xl').disabled).toBe(false);
   });
 
+  test('aria-disabled follows disable() and enable(), however the group started', () => {
+    const enabled = mount();
+    expect(enabled.element.hasAttribute('aria-disabled')).toBe(false);
+    enabled.disable();
+    expect(enabled.element.getAttribute('aria-disabled')).toBe('true');
+    enabled.enable();
+    expect(enabled.element.hasAttribute('aria-disabled')).toBe(false);
+
+    const disabled = mount({ disabled: true });
+    expect(disabled.element.getAttribute('aria-disabled')).toBe('true');
+    disabled.enable();
+    expect(disabled.element.hasAttribute('aria-disabled')).toBe(false);
+  });
+
   test('enableOption and disableOption act on one radio', () => {
     const radios = mount();
     radios.enableOption('l');
