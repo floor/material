@@ -137,7 +137,11 @@ for (const [rail, initial] of [[true, true], [false, true], [true, null]] as con
         try {
           await Promise.resolve();
           const host = container.firstElementChild as HTMLElement;
-          if (!rail) await new Promise<void>(resolve => w.requestAnimationFrame(() => resolve()));
+          if (!rail) {
+            await new Promise<void>(resolve => w.requestAnimationFrame(() => resolve()));
+            // The drawer ignores cancel until the layer's opening timer has run.
+            await new Promise<void>(resolve => setTimeout(resolve, 0));
+          }
           const dialog = host.shadowRoot!.querySelector("dialog")!;
           const openedByUser = initial === null && !configured;
           if (openedByUser) {

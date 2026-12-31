@@ -798,7 +798,7 @@ try {
       }).scaffoldAdapter;
       const mutations = new MutationObserver(() => {});
       mutations.observe(host, { attributes: true, attributeFilter: ["pane"], attributeOldValue: true });
-      adapter.writeDefaults(host, adapter.described, () => undefined);
+      adapter.writeDefaults(host, adapter.described, {});
       adapter.writeLive(host, adapter.described, (prop) => prop === "pane" ? "list" : undefined);
       host.pane = "list";
       const before = [host.getAttribute("pane"), mutations.takeRecords().length];
@@ -808,7 +808,7 @@ try {
         queueMicrotask(() => { host.pane = current; });
       }, { once: true });
       host.show("detail");
-      adapter.writeDefaults(host, adapter.described, (prop) => prop === "defaultPane" ? "detail" : undefined);
+      adapter.writeDefaults(host, adapter.described, { defaultPane: "detail" });
       const writes = mutations.takeRecords().map(record => record.oldValue);
       await Promise.resolve();
       const after = [host.pane, host.getAttribute("pane"), writes, mutations.takeRecords().length];
