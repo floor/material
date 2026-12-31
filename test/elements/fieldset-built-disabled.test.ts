@@ -91,7 +91,7 @@ test("<m-scroll-field> whose disabled is set to false inside a disabled fieldset
 
   field.disabled = false;
 
-  expect(field.disabled).toBe(true);
+  expect(field.isDisabled()).toBe(true);
 });
 
 test("<m-text-field> in the first legend of an inner disabled fieldset inside a disabled fieldset has a disabled input", () => {

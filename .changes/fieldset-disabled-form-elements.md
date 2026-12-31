@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Text field**: A form element built inside a disabled fieldset stays disabled, and stays disabled when its own `disabled` is removed inside that fieldset. (#2620)
+**Components**: Form elements built or rebuilt inside a disabled fieldset stay disabled, also when their own disabled is removed there. (#2620)
