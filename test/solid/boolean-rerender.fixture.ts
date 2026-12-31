@@ -110,7 +110,7 @@ const mountControl = async (framework: string, [spec, define, key]: Mount, conta
     return { update, dispose };
   }
   const runtime = adapter(spec, define);
-  const host = container.firstElementChild ?? w.document.createElement(runtime.tag);
+  const host = w.document.createElement(runtime.tag);
   const binding = (value: boolean | undefined) => ({ props: props(value), live: {}, set: {} });
   let previous: Record<string, unknown> = {};
   const spread = (value: boolean | undefined) => {
@@ -121,7 +121,7 @@ const mountControl = async (framework: string, [spec, define, key]: Mount, conta
     previous = attributes;
   };
   spread(initial);
-  if (!hydrating) container.append(host);
+  container.append(host);
   const action = runtime.action(host as HTMLElement, binding(initial));
   if (!action) throw new Error("Expected a control action");
   return {
@@ -229,6 +229,8 @@ for (const framework of frameworks) {
     });
   }
 
+  // Svelte hydration runs through the generated component in empty-slot-label.test.ts.
+  if (framework === "Svelte") continue;
   test(`${framework} hydrates a true toggle without changing the server host`, async () => {
     const container = w.document.body.appendChild(w.document.createElement("div"));
     container.innerHTML = `<m-button data-mtrl-ssr toggle${framework === "Solid" ? ' data-hk="0"' : ""}></m-button>`;
@@ -324,7 +326,8 @@ for (const [rail, initial] of [[true, true], [false, true], [true, null], [true,
     : { spec: navigationDrawerElement.spec, define: defineNavigationDrawer, key: "open", name: "drawer", layout: { modal: true } };
   for (const configured of [false, true]) {
     for (const framework of ["React", "Solid", "Vue", "Svelte"]) {
-      test(`${framework} ${name} prop=${initial} default=${configured}`, async () => {
+      const path = framework === "Svelte" ? "Svelte action update" : framework;
+      test(`${path} ${name} prop=${initial} default=${configured}`, async () => {
         if (configured) {
           if (rail) setComponentDefaults("navigation-rail", { expanded: true });
           // The drawer reads this registry key but has no ComponentConfigMap entry.
@@ -337,19 +340,21 @@ for (const [rail, initial] of [[true, true], [false, true], [true, null], [true,
         if (framework === "React") {
           const Component = react(spec, define, "Navigation");
           const root = createRoot(container);
-          const draw = (value: string) => act(() => root.render(createElement(Component, { ...props, value } as never)));
+          const draw = (value: string) => act(() => root.render(createElement(Component, { ...props, value, id: value } as never)));
           await draw("a");
           update = async () => { await draw("b"); };
           dispose = async () => { await act(() => root.unmount()); };
         } else if (framework === "Solid") {
           const Component = solid(spec, define);
           const [value, setValue] = createSignal("a");
-          dispose = render(() => createComponent(Component as never, { ...props, get value() { return value(); } } as never), container);
+          dispose = render(() => createComponent(Component as never, {
+            ...props, get value() { return value(); }, get id() { return value(); },
+          } as never), container);
           update = () => { setValue("b"); };
         } else if (framework === "Vue") {
           const Component = vue(spec, define, "Navigation");
           const value = ref("a");
-          const app = createApp({ render: () => h(Component, { ...props, value: value.value }) });
+          const app = createApp({ render: () => h(Component, { ...props, value: value.value, id: value.value }) });
           app.mount(container);
           update = async () => { value.value = "b"; await nextTick(); };
           dispose = () => app.unmount();
@@ -385,6 +390,7 @@ for (const [rail, initial] of [[true, true], [false, true], [true, null], [true,
           expect(host.hasAttribute(key)).toBe(openedByUser);
           await update();
           await Promise.resolve();
+          if (framework !== "Svelte") expect(host.id).toBe("b");
           expect(dialog.open).toBe(openedByUser);
           expect(host.hasAttribute(key)).toBe(openedByUser);
         } finally { await dispose(); }
