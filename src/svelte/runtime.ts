@@ -134,11 +134,14 @@ export const prepareSliderDefaults: PrepareDefaults = (node, attributes) => {
   };
 };
 
-/**
- * The runtime of the Svelte component for an element.
- * @param spec - The element's spec (`switchElement.spec`)
- * @param define - Registers the element and anything it needs (`defineSwitch`)
- */
+type LiveBinding = {
+  adopt: () => void;
+  sync: (initial: boolean) => void;
+  forward: (event: Event) => void;
+};
+
+type Bind = (node: HTMLElement, described: Described, current: () => Binding) => LiveBinding;
+
 export const createAdapter = (
   spec: ComponentSpec,
   define: (options?: DefineOptions) => string,
@@ -146,9 +149,64 @@ export const createAdapter = (
   slots?: ReturnType<typeof namedSlots>,
   ownEventsOnly = false,
   prepareDefaults?: PrepareDefaults,
+): Adapter => createPlainAdapter(spec, define, slots, ownEventsOnly, (node, described, current) => {
+  const { attributes, properties } = described;
+  const target = node as unknown as Record<string, unknown>;
+
+  const applyPreparedDefaults = prepareDefaults?.(node, attributes);
+  const sync = (live: Binding["live"]): void => {
+    const { props } = current();
+    applyPreparedDefaults?.(props);
+    writeDefaults(node, described, props);
+    writeLive(node, described, (property) => live[property]);
+  };
+
+  const released: Record<string, unknown> = {};
+  const publish = (live: Binding["live"], edited?: readonly string[]): void => {
+    for (const key of edited ?? properties) {
+      const value = target[key];
+      if (value === live[key] || (live[key] === undefined && sameModelValue(released[key], value))) continue;
+      delete released[key];
+      if (edited) live[key] = value;
+      current().set[key]?.(value);
+    }
+  };
+  const forwardLive = (event: Event): void => {
+    publish(current().live);
+    const handler = current().props[`on${event.type}`];
+    if (typeof handler !== "function") return;
+    const before = current().live;
+    handler(event);
+    // A handler can restore the old binding in the same Svelte batch, so
+    // write its override even when the action update would see no change.
+    const after = current().live;
+    writeLive(node, described, (key) => {
+      if (after[key] === before[key]) return;
+      // Undefined leaves the host edit in place. Do not republish that edit
+      // through a following event (such as a text field's change on blur).
+      if (after[key] === undefined) released[key] = target[key];
+      return after[key];
+    });
+    publish(after);
+  };
+  const live = { ...current().live };
+  return {
+    adopt: () => publish(live, hydrationEdits.get(node) ?? []),
+    sync: initial => sync(initial ? live : current().live),
+    forward: forwardLive,
+  };
+});
+
+/** The same host, slots and event path without any live property bindings. */
+export const createPlainAdapter = (
+  spec: ComponentSpec,
+  define: (options?: DefineOptions) => string,
+  slots?: ReturnType<typeof namedSlots>,
+  ownEventsOnly = false,
+  bind?: Bind,
 ): Adapter => {
   const described = describe(spec);
-  const { attributes, properties, events, form } = described;
+  const { attributes, events, form } = described;
   // Generated components create a runtime per instance, not per module.
   let seed: ReturnType<typeof booleanSeed> | undefined;
 
@@ -166,7 +224,7 @@ export const createAdapter = (
         result[key] = value;
       }
     }
-    if (!isBrowser) serverDefaults(described, live, result);
+    if (!isBrowser && bind) serverDefaults(described, live, result);
     // The spread is the opening tag. Svelte does not remove an attribute the
     // client spread omits, so the server-only value stays through hydration.
     // The marker is server HTML of the same kind: styles match the host
@@ -182,62 +240,35 @@ export const createAdapter = (
   };
 
   const action: Action<HTMLElement, Binding> = (node, binding) => {
-    const target = node as unknown as Record<string, unknown>;
-
-    const applyPreparedDefaults = prepareDefaults?.(node, attributes);
-    const sync = (live: Binding["live"]): void => {
-      const { props } = binding;
-      applyPreparedDefaults?.(props);
-      writeDefaults(node, described, props);
-      writeLive(node, described, (property) => live[property]);
+    const bound = bind?.(node, described, () => binding);
+    const sync = (initial: boolean) => {
+      if (bound) bound.sync(initial);
+      else writeDefaults(node, described, binding.props);
     };
-
-    const released: Record<string, unknown> = {};
-    const publish = (live: Binding["live"], edited?: readonly string[]): void => {
-      for (const key of edited ?? properties) {
-        const value = target[key];
-        if (value === live[key] || (live[key] === undefined && sameModelValue(released[key], value))) continue;
-        delete released[key];
-        if (edited) live[key] = value;
-        binding.set[key]?.(value);
+    const listener = (event: Event): void => {
+      if (ownEventsOnly && event.target !== node) return;
+      if (bound) bound.forward(event);
+      else {
+        const handler = binding.props[`on${event.type}`];
+        if (typeof handler === "function") handler(event);
       }
     };
-    const forwardLive = (event: Event): void => {
-      if (ownEventsOnly && event.target !== node) return;
-      publish(binding.live);
-      const handler = binding.props[`on${event.type}`];
-      if (typeof handler !== "function") return;
-      const before = binding.live;
-      handler(event);
-      // A handler can restore the old binding in the same Svelte batch, so
-      // write its override even when the action update would see no change.
-      const after = binding.live;
-      writeLive(node, described, (key) => {
-        if (after[key] === before[key]) return;
-        // Undefined leaves the host edit in place. Do not republish that edit
-        // through a following event (such as a text field's change on blur).
-        if (after[key] === undefined) released[key] = target[key];
-        return after[key];
-      });
-      publish(after);
-    };
-    const live = { ...binding.live };
-    publish(live, hydrationEdits.get(node) ?? []);
-    sync(live);
+    bound?.adopt();
+    sync(true);
     define({ prefix: getPrefix() });
-    publish(live, hydrationEdits.get(node) ?? []);
+    bound?.adopt();
     finishHydration(node);
-    sync(live);
+    sync(true);
 
-    for (const event of events) node.addEventListener(event, forwardLive);
+    for (const event of events) node.addEventListener(event, listener);
 
     return {
       update(next: Binding) {
         binding = next;
-        sync(next.live);
+        sync(false);
       },
       destroy() {
-        for (const event of events) node.removeEventListener(event, forwardLive);
+        for (const event of events) node.removeEventListener(event, listener);
       },
     };
   };
