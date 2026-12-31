@@ -246,7 +246,8 @@ async function reviewedFixture(kind: string) {
     { [conflictPath]: release, [checkPath]: testSource,
       ...(kind === "unknown" ? { "shared.txt": "main\n" } : {}), "package.json": packageJson("3.21.1", scripts) },
     { ...rules, ...(kind === "added" ? {} : { [conflictPath]: base }),
-      ...(kind === "untouched test" ? { [checkPath]: testSource } : kind === "writer" ? { [checkPath]: check + "// old\n" } : {}),
+      ...(kind === "untouched test" ? { [checkPath]: testSource } :
+        kind === "writer" || kind === "changed release test" ? { [checkPath]: check + "// old\n" } : {}),
       "package.json": packageJson("3.21.0", scripts) },
   );
   const common = await git(dir, ["merge-base", nextSha, mainSha]);
@@ -278,7 +279,7 @@ async function reviewedFixture(kind: string) {
   await git(dir, ["add", "."]);
   if (kind !== "no record") await git(dir, ["commit", "-m", "record"]);
   if (kind === "changed release test") {
-    await writeFiles(dir, { [checkPath]: testSource + "// edited after review\n" });
+    await writeFiles(dir, { [checkPath]: "// edited after review\n" + testSource });
     await git(dir, ["commit", "-m", "change the release test after review", "--", checkPath]);
   }
   return { dir, nextSha, mainSha: await git(dir, ["rev-parse", "HEAD"]) };
@@ -350,6 +351,14 @@ test("a failed restore aborts the merge", async () => {
   }
 });
 
+async function expectCleanTestMerge(dir: string, next: string, release: string): Promise<void> {
+  const tree = Bun.spawnSync(["git", "merge-tree", "--write-tree", "--name-only", next, release], { cwd: dir });
+  expect(tree.exitCode).toBe(1);
+  const conflicts = tree.stdout.toString().split("\n\n")[0]!.split("\n").slice(1);
+  expect(conflicts).toContain(conflictPath);
+  expect(conflicts).not.toContain(checkPath);
+}
+
 test("the release verifier checks both parents from the pinned rules checkout", async () => {
   const { dir, mainSha, nextSha } = await reviewedFixture("writer");
   const trusted = join(dir, "trusted");
@@ -366,13 +375,14 @@ test("the release verifier checks both parents from the pinned rules checkout", 
     expect(weakened.exitCode).toBe(1);
     expect(weakened.stderr.toString()).toContain(ruleFiles[2]!);
     await git(dir, ["checkout", "next"]);
-    await writeFiles(dir, { [checkPath]: check + "// changed\n" });
+    await writeFiles(dir, { [checkPath]: "// changed\n" + check });
     await git(dir, ["commit", "-am", "change the test after review"]);
     const moved = await git(dir, ["rev-parse", "HEAD"]);
     await git(dir, ["checkout", "main"]);
+    await expectCleanTestMerge(dir, moved, mainSha);
     const result = verify(moved);
     expect(result.exitCode).toBe(1);
-    expect(result.stderr.toString()).toContain(checkPath);
+    expect(result.stderr.toString()).toContain(`Stale release test: ${checkPath}`);
     expect(await git(trusted, ["status", "--porcelain"])).toBe("");
     const empty = verify(nextSha, rules);
     expect(empty.exitCode).toBe(0);
@@ -400,9 +410,11 @@ test("a return inserted on next after review invalidates the test", async () => 
     await git(dir, ["checkout", "next"]);
     await writeFiles(dir, { [checkPath]: check.replace("  expect", "  return;\n  expect") });
     await git(dir, ["commit", "-am", "bypass the assertion"]);
-    const result = await merge(dir, mainSha, await git(dir, ["rev-parse", "HEAD"]));
+    const moved = await git(dir, ["rev-parse", "HEAD"]);
+    await expectCleanTestMerge(dir, moved, mainSha);
+    const result = await merge(dir, mainSha, moved);
     expect(result.status).toBe("conflict");
-    if (result.status === "conflict") expect(result.detail).toContain(checkPath);
+    if (result.status === "conflict") expect(result.detail).toContain(`Stale release test: ${checkPath}`);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -445,10 +457,12 @@ test.each(["always passes", "partial revert", "release only", "stale", "no recor
   "untouched test", "missing next", "stale result", "changed release test"])("refuses a reviewed merge with %s", async kind => {
   const { dir, mainSha, nextSha } = await reviewedFixture(kind);
   try {
+    if (kind === "changed release test") await expectCleanTestMerge(dir, nextSha, mainSha);
     const result = await merge(dir, mainSha, nextSha);
     expect(result.status).toBe("conflict");
-    if (["partial revert", "release only", "changed release test"].includes(kind) && result.status === "conflict") {
-      expect(result.detail).toContain(checkPath);
+    if (result.status === "conflict") {
+      if (kind === "changed release test") expect(result.detail).toContain(`Stale release test: ${checkPath}`);
+      if (kind === "partial revert" || kind === "release only") expect(result.detail).toContain(checkPath);
     }
     expect(await git(dir, ["rev-parse", "HEAD"])).toBe(nextSha);
     expect(await git(dir, ["status", "--porcelain"])).toBe("");
