@@ -300,7 +300,7 @@ test.each([true, false])("the verifier rejects a new unrelated conflict with a r
     const release = await git(dir, ["rev-parse", "HEAD"]);
     const verify = (next: string) => Bun.spawnSync([
       process.execPath, ruleFiles[2]!, "--verify", "--rules", rules, "--next", next, "--release", release,
-    ], { cwd: trusted });
+    ], { cwd: trusted, stderr: "pipe" });
     expect(verify(nextSha).exitCode).toBe(0);
     await git(dir, ["checkout", "next"]);
     await writeFiles(dir, { "shared.txt": "next\n" });
@@ -365,7 +365,7 @@ test("the release verifier checks both parents from the pinned rules checkout", 
   const rules = await git(dir, ["merge-base", mainSha, nextSha]);
   const verify = (next: string, release = mainSha) => Bun.spawnSync([
     process.execPath, ruleFiles[2]!, "--verify", "--rules", rules, "--next", next, "--release", release,
-  ], { cwd: trusted });
+  ], { cwd: trusted, stderr: "pipe" });
   try {
     await git(dir, ["worktree", "add", "--detach", trusted, rules]);
     expect(verify(nextSha).exitCode).toBe(0);
@@ -542,7 +542,7 @@ test("a release cannot appoint its own rules for verification or merge", async (
     const trusted = join(dir, "trusted");
     await git(dir, ["worktree", "add", "--detach", trusted, rules]);
     const result = Bun.spawnSync([process.execPath, ruleFiles[2]!, "--verify", "--rules", rules,
-      "--next", nextSha, "--release", release], { cwd: trusted });
+      "--next", nextSha, "--release", release], { cwd: trusted, stderr: "pipe" });
     expect(result.exitCode).toBe(1);
     expect(result.stderr.toString()).toContain("stop and ask");
     expect((await merge(dir, release, nextSha)).status).toBe("conflict");
