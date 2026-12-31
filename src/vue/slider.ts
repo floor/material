@@ -3,5 +3,6 @@
 import "material/elements/css/slider";
 import { sliderElement, defineSlider, type SliderSpec, type SliderElement } from "../elements/slider";
 import { createComponent, type MComponent } from "./create";
+import { writeLive } from "../elements/adapter";
 
-export const MSlider: MComponent<SliderSpec, SliderElement> = /*#__PURE__*/ createComponent(sliderElement.spec, defineSlider, "MSlider");
+export const MSlider: MComponent<SliderSpec, SliderElement> = /*#__PURE__*/ createComponent(sliderElement.spec, defineSlider, "MSlider", false, writeLive);
