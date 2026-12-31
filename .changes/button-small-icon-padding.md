@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Button**: Small filled, outlined, tonal, and elevated buttons with an icon now have 16 px of padding on both sides; the icon side had 12 px. (#2585)
+**Button**: The icon side of a small filled, outlined, tonal, or elevated button has 16 px of padding, not 12 px, unless its parent sets its own. (#2585)
