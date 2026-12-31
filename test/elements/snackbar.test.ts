@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
+import { clearGlobalDefaults, setGlobalDefaults } from "../../src/core/config/global";
 import { createElementClass } from "../../src/elements/define";
 import { snackbarElement, type SnackbarElement } from "../../src/elements/snackbar";
 import { registerStyles } from "../../src/elements/styles";
@@ -75,6 +76,21 @@ describe("<m-snackbar> focus shortcut", () => {
 });
 
 describe("<m-snackbar> duration attribute (#2407)", () => {
+  test.each([["long", 10000], ["", 4000]] as const)("removing duration with app default %p", (duration, expected) => {
+    setGlobalDefaults({ snackbar: { duration } } as Parameters<typeof setGlobalDefaults>[0]);
+    try {
+      const attrs = { message: "Archived", action: "Undo" };
+      const fresh = createSnackbarElement(attrs);
+      const live = createSnackbarElement({ ...attrs, duration: "2000" });
+      const component = live.component!;
+      live.removeAttribute("duration");
+      expect(live.component).toBe(component);
+      expect([fresh.component!.getDuration(), component.getDuration()]).toEqual([expected, expected]);
+    } finally {
+      clearGlobalDefaults();
+    }
+  });
+
   test("an actionable snackbar returns to its indefinite default when duration is removed", () => {
     const host = createSnackbarElement({ message: "Archived", action: "Undo" });
     const surface = host.shadowRoot!.querySelector('[role="status"]');
@@ -116,5 +132,31 @@ describe("<m-snackbar> duration attribute (#2407)", () => {
     host.setAttribute("duration", "");
     expect(host.component?.getDuration()).toBe(4000);
     expect(host.shadowRoot!.querySelector('[role="status"]')).toBe(surface);
+  });
+});
+
+describe("<m-snackbar> empty duration (#2634)", () => {
+  test.each([
+    [undefined, true, 0],
+    [undefined, false, 4000],
+    ["long", true, 10000],
+    ["long", false, 10000],
+    ["short", true, 4000],
+    ["", true, 4000],
+    ["1500", false, 4000],
+    [1500, true, 1500],
+  ] as const)("app default %p, action %p", (duration, actionable, expected) => {
+    if (duration !== undefined) setGlobalDefaults({ snackbar: { duration } } as Parameters<typeof setGlobalDefaults>[0]);
+    try {
+      const attrs = { message: "Archived", ...(actionable ? { action: "Undo" } : {}) };
+      const fresh = createSnackbarElement({ ...attrs, duration: "" });
+      const live = createSnackbarElement({ ...attrs, duration: "2000" });
+      const component = live.component!;
+      live.setAttribute("duration", "");
+      expect(live.component).toBe(component);
+      expect([fresh.component!.getDuration(), component.getDuration()]).toEqual([expected, expected]);
+    } finally {
+      clearGlobalDefaults();
+    }
   });
 });
