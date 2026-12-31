@@ -151,9 +151,10 @@ test.beforeAll(async () => {
           import { defineScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/element.ts"))};
           import { defineNavigationBar } from ${JSON.stringify(resolve(root, "src/elements/navigation-bar.ts"))};
           import { defineNavigationRail } from ${JSON.stringify(resolve(root, "src/elements/navigation-rail.ts"))};
+          import { defineExtendedFab } from ${JSON.stringify(resolve(root, "src/elements/extended-fab.ts"))};
           import { registerStyles } from ${JSON.stringify(resolve(root, "src/elements/styles.ts"))};
           ${hasNavHelper ? `import { createAdaptiveNavigation } from ${JSON.stringify(navHelperPath)};` : "const createAdaptiveNavigation = undefined;"}
-          window.__navSwapTest = { createScaffold, defineScaffold, defineNavigationBar, defineNavigationRail, registerStyles, createAdaptiveNavigation };
+          window.__navSwapTest = { createScaffold, defineScaffold, defineNavigationBar, defineNavigationRail, defineExtendedFab, registerStyles, createAdaptiveNavigation };
         `,
             loader: "ts",
           }));
@@ -198,6 +199,70 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
       }
     }
   };
+
+  await runRow("first-rail-decision", async () => {
+    const fab = '<m-extended-fab slot="header" icon="<span>+</span>">Compose</m-extended-fab>';
+    const markup = navMarkup("list-detail").replace("</m-navigation-rail>", fab + "</m-navigation-rail>");
+    const fabCss = compileStyle('@use "components/extended-fab";');
+    for (const initial of ["visible", "hidden", "zero", "compact"] as const) {
+      await loadPage(page, wrapHtml("ltr", markup), initial === "compact" ? 500 : 1200);
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.evaluate(({ initial, fabCss }) => {
+        const api = (window as unknown as { __navSwapTest: Record<string, (styles?: Record<string, string>) => void> }).__navSwapTest;
+        const host = document.querySelector("m-scaffold")!;
+        if (initial === "hidden") host.style.display = "none";
+        if (initial === "zero") host.style.width = "0";
+        api.registerStyles!({
+          scaffold: document.getElementById("sc-css")!.textContent!,
+          "navigation-bar": document.getElementById("nb-css")!.textContent!,
+          "navigation-rail": document.getElementById("nr-css")!.textContent!,
+          "extended-fab": fabCss,
+        });
+        api.defineExtendedFab!();
+        api.defineNavigationBar!();
+        api.defineNavigationRail!();
+      }, { initial, fabCss });
+      await settle(page);
+      await page.evaluate(() => (window as unknown as { __navSwapTest: { defineScaffold(): void } }).__navSwapTest.defineScaffold());
+      await settle(page);
+      if (initial === "hidden" || initial === "zero") {
+        await page.evaluate(() => document.querySelector("m-scaffold")!.removeAttribute("style"));
+        await settle(page);
+      }
+      const read = async (phase: string) => {
+        const state = await page.evaluate(() => {
+          const rail = document.querySelector("m-navigation-rail")!;
+          const nav = rail.shadowRoot!.querySelector<HTMLElement>(".mtrl-navigation-rail")!;
+          const fab = rail.querySelector("m-extended-fab")!.shadowRoot!.querySelector<HTMLElement>(".mtrl-extended-fab")!;
+          const transitions = (element: HTMLElement) => element.getAnimations({ subtree: true })
+            .filter(animation => "transitionProperty" in animation)
+            .map(animation => (animation as CSSTransition).transitionProperty);
+          return {
+            expanded: rail.hasAttribute("expanded"), switching: nav.classList.contains("mtrl-navigation-rail--switching"),
+            rail: transitions(nav), fab: transitions(fab),
+            opacity: getComputedStyle(fab.querySelector(".mtrl-extended-fab__text")!).opacity,
+          };
+        });
+        console.log(JSON.stringify({ engineName, initial, phase, ...state }));
+        return state;
+      };
+      const first = await read("first");
+      if (initial === "compact") {
+        assert.equal(first.expanded, false);
+      } else {
+        assert.deepEqual(first, { expanded: true, switching: false, rail: [], fab: [], opacity: "1" });
+      }
+      await resizeTo(page, 1199);
+      await page.evaluate(async () => {
+        const rail = document.querySelector("m-navigation-rail")!;
+        const fab = rail.querySelector("m-extended-fab")!;
+        await Promise.allSettled([rail, fab].flatMap(host => host.shadowRoot!.getAnimations().map(animation => animation.finished)));
+      });
+      await resizeTo(page, 1200);
+      const later = await read("resize");
+      assert(later.expanded && later.switching && later.rail.length && later.fab.length, "a later expansion must animate");
+    }
+  });
 
   // Row 1: Factory helper forward & back sweep across 500, 700, 900, 1200, 1600 px (list-detail)
   await runRow("factory-breakpoints", async () => {
