@@ -1926,14 +1926,14 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
     ? `${env.GITHUB_SERVER_URL}/${repository}/actions/runs/${env.GITHUB_RUN_ID}`
     : undefined;
 
-  for (const target of targets) {
-    const pr = target.pr;
-    let pull = target.pull;
-    if (!pull) {
-      const pullResponse = await request(`pulls/${pr}`);
-      if (pullResponse.status === 404) throw new Error(`PR #${pr} not found in ${repository}`);
-      pull = await readJson<Pull>(pullResponse, `pull #${pr}`);
-    }
+  const readPull = async (pr: number): Promise<Pull> => {
+    const response = await request(`pulls/${pr}`);
+    if (response.status === 404) throw new Error(`PR #${pr} not found in ${repository}`);
+    return readJson<Pull>(response, `pull #${pr}`);
+  };
+
+  const maxRounds = 3;
+  const checkRound = async (pr: number, pull: Pull, round: number): Promise<"retry" | "done"> => {
     const head = pull.head.sha;
     const baseSha = pull.base.sha;
     const readBaseFile = async (filePath: string): Promise<string | null> => {
@@ -2109,11 +2109,12 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
     }
     if (latestPull && latestPull.head.sha !== head) {
       console.log(`merge-evidence: PR #${pr} head moved from ${head} to ${latestPull.head.sha}; skipping status publish`);
-      continue;
+      return "done";
     }
     if (pull.updated_at && latestPull?.updated_at && latestPull.updated_at !== pull.updated_at) {
-      console.log(`merge-evidence: PR #${pr} updated_at advanced from ${pull.updated_at} to ${latestPull.updated_at}; skipping stale status publish`);
-      continue;
+      const action = round === maxRounds ? "skipping stale status publish" : "reading evidence again";
+      console.log(`merge-evidence: PR #${pr} updated_at advanced from ${pull.updated_at} to ${latestPull.updated_at} (round ${round}/${maxRounds}); ${action}`);
+      return round === maxRounds ? "done" : "retry";
     }
     if (result.ok && result.historySync?.historyOnly) {
       const recheck = await recheckHistorySyncAtPublish({
@@ -2167,7 +2168,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
     });
     if (shouldSkipClosedFailureStatus(pull, status)) {
       console.log(`merge-evidence: PR #${pr} is ${pull.state}; skipping new red status`);
-      continue;
+      return "done";
     }
     const statusResponse = await request(`statuses/${head}`, "POST", {
       state: status.state,
@@ -2178,6 +2179,26 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
     if (!statusResponse.ok) {
       const body = await statusResponse.text();
       throw new Error(`POST statuses/${head} returned ${statusResponse.status}: ${body.slice(0, 200)}${result.pending ? `; ${result.missing.join("; ")}` : ""}`);
+    }
+    return "done";
+  };
+
+  for (const { pr, pull: initial } of targets) {
+    let pull = initial ?? await readPull(pr);
+    const head = pull.head.sha;
+    for (let round = 1; round <= maxRounds; round++) {
+      if (pull.head.sha !== head) {
+        console.log(`merge-evidence: PR #${pr} head moved from ${head} to ${pull.head.sha}; skipping status publish`);
+        break;
+      }
+      if (await checkRound(pr, pull, round) === "done") break;
+      try {
+        pull = await readPull(pr);
+      } catch (error) {
+        if (!(error instanceof TransientEvidenceReadError)) throw error;
+        console.log(`merge-evidence: PR #${pr} could not be reread after updated_at changed (${error.message}); skipping status publish`);
+        break;
+      }
     }
   }
   return 0;
