@@ -13,10 +13,10 @@
 // reports its byte pin. Nothing is written by the ordinary run.
 //
 // `--check` prints the same report and writes nothing.
-import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { measureSassSources, measureSsrModes } from "./measure-stylesheet-pins";
+import { measureBuildInputs, measureSassSources, measureSsrModes } from "./measure-stylesheet-pins";
 import { combinedStylesheetPayloads, hashDistPayloads, stylesheetBaseline as FIXTURE } from "./stylesheet-pins";
 
 const LEGACY_CHECK = "scripts/check-bottom-app-bar-toolbar.ts";
@@ -103,6 +103,9 @@ async function updateStylesheetPins(root: string, scope: "combined" | "release",
   await assertDistFromTree(root);
   const { measureCombinedPins } = await import("./check-combined-stylesheet-pins");
   const { fixture, measured } = await measureCombinedPins(root);
+  const inputs = scope === "release"
+    ? await measureBuildInputs(root, fixture, (await stat(join(root, "dist/source-hash"))).mtimeMs)
+    : {};
   const changes: string[] = [];
   const update = <T extends string | number>(path: string, old: T, value: T): T => {
     if (old !== value) {
@@ -119,6 +122,10 @@ async function updateStylesheetPins(root: string, scope: "combined" | "release",
   fixture.contrastSplit.sha256 = update("contrastSplit.sha256", fixture.contrastSplit.sha256, measured.contrastSplit.sha256);
   fixture.contrastSplit.length = update("contrastSplit.length", fixture.contrastSplit.length, measured.contrastSplit.length);
   if (scope === "release") {
+    for (const [path, value] of Object.entries(inputs)) {
+      const key = path as keyof typeof fixture.buildInputs;
+      fixture.buildInputs[key] = update(`buildInputs.${path}`, fixture.buildInputs[key], value);
+    }
     const sources = await measureSassSources(root, fixture);
     const modes = await measureSsrModes(fixture, join(root, "dist/ssr/index.js"));
     for (const [entry, value] of Object.entries(sources)) {

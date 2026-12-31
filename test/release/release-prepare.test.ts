@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtemp, readFile, rm, writeFile, mkdir } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile, mkdir, utimes } from "node:fs/promises";
+import { updateReleasePins } from "../../scripts/pins-update";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import * as sass from "sass";
@@ -67,6 +68,7 @@ const fixture = async (withStyles = false): Promise<string> => {
   await writeFile(join(root, "analysis/package-size.json"), JSON.stringify({ rows: [], sizes, package: { size: 1000 } }));
   if (withStyles) {
     await mkdir(join(root, "scripts/fixtures"), { recursive: true });
+    await writeFile(join(root, "scripts/build.ts"), "export const build = true;\n");
     await mkdir(join(root, "src/styles"));
     await mkdir(join(root, "dist/elements"), { recursive: true });
     await mkdir(join(root, "dist/ssr"));
@@ -86,6 +88,7 @@ const fixture = async (withStyles = false): Promise<string> => {
     await writeFile(join(root, "dist/elements/styles.js"), "built JS");
     await writeFile(join(root, pins), JSON.stringify({
       bun: Bun.version, sass: sass.info, sourceOptions: { loadPaths: ["src/styles"] },
+      buildInputs: { "scripts/build.ts": "old" }, tested: "original", ci: 123,
       sources: { main: "old", elements: "old", themes: expectedPins.sources.themes, "themes/neutral": "old" },
       contrastSplit: { sha256: "old", length: 0 },
       ssr: {
@@ -480,6 +483,24 @@ describe("release:prepare refuses to write outside its own files", () => {
     }
   });
 
+  test("release pins reject an unsafe build input or a build older than its inputs without writing", async () => {
+    const root = await fixture(true);
+    try {
+      const file = join(root, pins);
+      const original = await readFile(file, "utf8");
+      const unsafe = original.replace("scripts/build.ts", "scripts/../build.ts");
+      await writeFile(file, unsafe);
+      await expect(updateReleasePins(root)).rejects.toThrow("Invalid Sass build input scripts/../build.ts");
+      expect(await readFile(file, "utf8")).toBe(unsafe);
+      await writeFile(file, original);
+      await utimes(join(root, "dist/source-hash"), 1, 1);
+      await expect(updateReleasePins(root)).rejects.toThrow("scripts/build.ts is newer than dist/source-hash");
+      expect(await readFile(file, "utf8")).toBe(original);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   test("a clean tree warns about a missing recent nightly and writes one release commit", async () => {
     const root = await fixture(true);
     try {
@@ -509,6 +530,11 @@ describe("release:prepare refuses to write outside its own files", () => {
       expect(JSON.parse(await readFile(join(root, "conformance/matrix.json"), "utf8")).material).toBe("1.1.0");
       const committed = JSON.parse(await git(root, "show", `HEAD:${pins}`));
       expect(committed).toMatchObject(expectedPins);
+      const buildHash = digest("export const build = true;\n");
+      expect(committed.buildInputs["scripts/build.ts"]).toBe(buildHash);
+      expect(committed).toMatchObject({ tested: "original", ci: 123 });
+      expect(stdout).toContain(`buildInputs.scripts/build.ts: old -> ${buildHash}`);
+      expect(log).toContain(`buildInputs.scripts/build.ts: old -> ${buildHash}`);
       expect(committed.sources.elements).toBe(releasePins.elements);
       expect(log).toContain("Renewed stored values:\n");
       expect(committed.sources["themes/neutral"]).toBe(releasePins.theme);
