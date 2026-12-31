@@ -54,7 +54,7 @@ import {
   isBrowser,
   toAttribute,
   writeDefaults,
-  writeLive,
+  writeOrdinaryLive,
   type ComponentSpec,
   type DeclarationSpec,
   type DefaultProps,
@@ -163,6 +163,18 @@ const slotted = (slots: Slots): VNode[] => [
 /** A generated declaration component: its attributes, plus any HTML attribute for the host. */
 export type MDeclaration<A> = FunctionalComponent<A & Omit<VueHostAttributes, keyof A>>;
 
+/** Only text fields adopt a pre-hydration edit into v-model. */
+export const adoptTextEdit = (
+  element: HTMLElement,
+  edited: readonly string[] | null | undefined,
+  initial: unknown,
+  update: (value: string) => void,
+): void => {
+  if (!edited?.includes("value") || initial === undefined) return;
+  const value = (element as HTMLElement & { value: string }).value;
+  if (value !== initial) update(value);
+};
+
 /**
  * The Vue component for an element.
  * @param spec - The element's spec (`switchElement.spec`)
@@ -172,12 +184,13 @@ export const createComponent = <S, E extends HTMLElement>(
   spec: ComponentSpec,
   define: (options?: DefineOptions) => string,
   name: string,
-  ownEventsOnly = false
+  ownEventsOnly = false,
+  writeLive = writeOrdinaryLive,
+  adopt?: typeof adoptTextEdit,
 ): MComponent<S, E> => {
   const described = describe(spec);
   const { attributes, properties, events, model, form } = described;
-  const isTextField = spec.name === "text-field";
-  const textEntry = isTextField || spec.name === "search";
+  const textEntry = !!adopt || spec.name === "search";
   const bindings = model ? [...properties, "modelValue"] : properties;
   const props = [...attributes.keys(), ...bindings, ...(form ? ["name"] : [])];
   const emits = [...events, ...bindings.map((p) => `update:${p}`)];
@@ -213,7 +226,7 @@ export const createComponent = <S, E extends HTMLElement>(
         const el = element.value;
         if (!el) return;
         writeDefaults(el, described, props);
-        writeLive(el, described, isTextField ? excludingEdits(live, edited) : live);
+        writeLive(el, described, adopt ? excludingEdits(live, edited) : live);
         if (model) published = (el as unknown as Record<string, unknown>)[model];
       };
 
@@ -272,13 +285,7 @@ export const createComponent = <S, E extends HTMLElement>(
         define({ prefix: getPrefix() });
         const edited = editedProperties(el);
         sync(edited);
-        // Vue adopts a pre-hydration text edit into v-model. Checkbox and
-        // select keep Vue's normal initial model write.
-        const v = live("value");
-        if (isTextField && edited?.includes("value") && v !== undefined) {
-          const value = (el as HTMLElement & { value: string }).value;
-          if (value !== v) emit(`update:${modelKey()}`, value);
-        }
+        adopt?.(el, edited, live("value"), value => emit(`update:${modelKey()}`, value));
         for (const event of events) el.addEventListener(event, listener);
       });
       onUpdated(sync);
