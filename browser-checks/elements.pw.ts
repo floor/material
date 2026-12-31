@@ -1830,23 +1830,33 @@ try {
       const d = document.getElementById("d") as Slider;
       const handle = (): HTMLElement => d.shadowRoot?.querySelector('[role="slider"]') as HTMLElement;
       const inForm = (): boolean => new FormData(document.getElementById("f") as HTMLFormElement).has("off");
-      const before = { aria: handle().getAttribute("aria-disabled"), tab: handle().tabIndex, inForm: inForm() };
+      d.setAttribute("show-value", "");
+      const state = () => ({
+        aria: handle().getAttribute("aria-disabled"), tab: handle().tabIndex, inForm: inForm(),
+        focused: d.shadowRoot?.activeElement === handle(),
+        bubble: !!d.shadowRoot?.querySelector(".mtrl-slider__value--visible"),
+      });
+      handle().focus();
+      const before = state();
       (document.getElementById("fs") as HTMLFieldSetElement).disabled = true;
-      const fieldset = { aria: handle().getAttribute("aria-disabled"), tab: handle().tabIndex, inForm: inForm() };
+      const fieldset = state();
       (document.getElementById("fs") as HTMLFieldSetElement).disabled = false;
+      handle().focus();
+      const refocused = state();
       d.setAttribute("disabled", "");
-      const attribute = { aria: handle().getAttribute("aria-disabled"), tab: handle().tabIndex, inForm: inForm() };
-      return { before, fieldset, attribute };
+      const attribute = state();
+      return { before, fieldset, refocused, attribute };
     });
     assert.deepEqual(disabled, {
-      before: { aria: "false", tab: 0, inForm: true },
-      fieldset: { aria: "true", tab: -1, inForm: false },
-      attribute: { aria: "true", tab: -1, inForm: false },
+      before: { aria: "false", tab: 0, inForm: true, focused: true, bubble: true },
+      fieldset: { aria: "true", tab: -1, inForm: false, focused: false, bubble: false },
+      refocused: { aria: "false", tab: 0, inForm: true, focused: true, bubble: true },
+      attribute: { aria: "true", tab: -1, inForm: false, focused: false, bubble: false },
     });
     await page.getByRole("slider", { name: "Off", exact: true }).focus();
     await page.keyboard.press("ArrowRight");
     assert.equal(await page.evaluate(() => (document.getElementById("d") as Slider).value), 50);
-    check("slider: disabled by attribute or fieldset, it leaves the form and ignores keys");
+    check("slider: disabled by attribute or fieldset, it loses focus, hides the bubble, leaves the form and ignores keys");
 
     const parity = await page.evaluate(async () => {
       const w = window as unknown as Win & { mtrl: { createSlider: (c: object) => { element: HTMLElement } } };
