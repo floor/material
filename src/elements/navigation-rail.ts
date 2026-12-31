@@ -41,7 +41,7 @@ import type {
   NavigationRailComponent, NavigationRailConfig, NavigationRailItemConfig,
 } from "../components/navigation-rail/types";
 import {
-  createDeclarationClass, defineElement, DEFAULT_PREFIX, reflectConfiguredBoolean,
+  createDeclarationClass, defineElement, DEFAULT_PREFIX, offWhenPresent, reflectConfiguredBoolean,
   type Config, type DefineOptions, type ElementAttributes, type ElementHost, type ElementInstance, type ElementSpec,
 } from "./define";
 
@@ -121,8 +121,8 @@ const headerSlot = (host: HTMLElement): HTMLSlotElement | undefined => {
 const readRail = (host: HTMLElement): Config =>
   ({
     items: declaredItems(host, host.getAttribute("value")),
-    showToggle: !host.hasAttribute("no-toggle"),
-    ripple: !host.hasAttribute("no-ripple"),
+    ...offWhenPresent(host, "showToggle", "no-toggle"),
+    ...offWhenPresent(host, "ripple", "no-ripple"),
     header: headerSlot(host),
   }) satisfies NavigationRailConfig;
 

@@ -31,7 +31,7 @@ const loadingIndicatorSpec = {
     "aria-label": {
       type: "string",
       config: "ariaLabel",
-      update: (c, v) => void c.setLabel(v === null ? LOADING_INDICATOR_DEFAULTS.LABEL : String(v)),
+      update: (c, v) => void c.setLabel(v ? String(v) : LOADING_INDICATOR_DEFAULTS.LABEL),
     },
   },
   methods: ["start", "stop"] as const,
