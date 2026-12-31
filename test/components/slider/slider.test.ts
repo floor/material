@@ -440,6 +440,8 @@ describe('slider pressed state', () => {
     test(`disabling the focused ${label} handle clears its bubble and focus through re-enable`, async () => {
       const slider = await mount({ range, value: 20, secondValue: 80 });
       const handle = handles(slider)[index];
+      let blurs = 0;
+      slider.on('blur', () => { blurs++; });
       handle.focus();
       expect(handle.classList.contains('mtrl-slider__handle--focused')).toBe(true);
       expect(slider.element.querySelector(bubble)).not.toBeNull();
@@ -447,7 +449,9 @@ describe('slider pressed state', () => {
       expect(slider.element.querySelector(bubble)).toBeNull();
       expect(slider.element.querySelector(active)).toBeNull();
       expect(document.activeElement).not.toBe(handle);
+      expect(blurs).toBe(1);
       slider.enable();
+      expect(blurs).toBe(1);
       expect(slider.element.querySelector(bubble)).toBeNull();
       expect(slider.element.querySelector(active)).toBeNull();
     });
