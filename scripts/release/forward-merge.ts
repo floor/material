@@ -455,8 +455,8 @@ async function canKeepNextMatrixRecord(cwd: string, file: string): Promise<boole
 
 async function resolveForwardFiles(cwd: string, mainRef: string, plan: {
   remaining: string[];
-  apply: () => Promise<string[][]>;
-}): Promise<{ matrixRecords: string[]; checks: string[][] } | null> {
+  apply: () => Promise<{ file: string; args: string[] }[]>;
+}): Promise<{ matrixRecords: string[]; checks: { file: string; args: string[] }[] } | null> {
   const unmerged = plan.remaining;
   const versionConflicts: string[] = [];
   const matrixConflicts: string[] = [];
@@ -677,10 +677,24 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
     if ((await execGit(cwd, ["ls-files", "bun.lock"])).stdout) {
       verification.push({ description: "installing release test dependencies", check: (dir: string) => runBunCheck(dir, ["install", "--frozen-lockfile", "--ignore-scripts"]) });
     }
-    for (const args of checks) {
+    const base = await mustGit(cwd, ["merge-base", "HEAD", mainRef]);
+    for (const { file, args } of checks) {
       verification.push({
         description: `reviewed resolution: bun ${args.join(" ")}`,
         check: async (dir: string) => {
+          const restore = ["--literal-pathspecs", "restore", "--worktree", "--", file];
+          await mustGit(dir, ["--literal-pathspecs", "restore", "--source", base, "--worktree", "--", file]);
+          try {
+            const original = await runBunCheck(dir, args);
+            if (original.ok || !original.reason.includes(" exited 1:") || !original.reason.includes("(fail)")) {
+              return { ok: false as const, reason: `Expected a failing test with ${file} at the merge base` };
+            }
+          } finally {
+            await mustGit(dir, restore);
+          }
+          if ((await execGit(dir, ["diff", "--quiet"])).code !== 0 || await mustGit(dir, ["write-tree"]) !== testedTree) {
+            return { ok: false as const, reason: "A reviewed check changed the merged tree" };
+          }
           const result = await runBunCheck(dir, args);
           if (!result.ok) return result;
           if ((await execGit(dir, ["diff", "--quiet"])).code !== 0 || await mustGit(dir, ["write-tree"]) !== testedTree) {

@@ -235,7 +235,8 @@ async function reviewedFixture(kind: string) {
   const next = source("next", kind === "partial revert" ? "old" : "fixed");
   const release = source("release", "fixed") + (kind === "release only" ? "export const extra = true;\n" : "");
   const scripts = { "control:check": "bun test test/control.test.ts" };
-  const testSource = kind === "release only" ? check + 'test("release-only line", async () => expect((await import("../src/control")).extra).toBe(true));\n' :
+  const testSource = kind === "always passes" ? check.replace("  expect", "  return;\n  expect") :
+    kind === "release only" ? check + 'test("release-only line", async () => expect((await import("../src/control")).extra).toBe(true));\n' :
     kind === "tokens" ? check + 'test("no token", () => expect(process.env.GH_TOKEN).toBeUndefined());\n' : check;
   const rules = Object.fromEntries(await Promise.all(ruleFiles.map(async path =>
     [path, await readFile(join(import.meta.dir, "../..", path), "utf8")])));
@@ -293,7 +294,7 @@ test.each([true, false])("the verifier rejects a new unrelated conflict with a r
     await git(dir, ["commit", "-am", "release change"]);
     const release = await git(dir, ["rev-parse", "HEAD"]);
     const verify = (next: string) => Bun.spawnSync([
-      process.execPath, ruleFiles[2]!, "--verify", "--next", next, "--release", release,
+      process.execPath, ruleFiles[2]!, "--verify", "--rules", rules, "--next", next, "--release", release,
     ], { cwd: trusted });
     expect(verify(nextSha).exitCode).toBe(0);
     await git(dir, ["checkout", "next"]);
@@ -310,11 +311,11 @@ test.each([true, false])("the verifier rejects a new unrelated conflict with a r
 test("the release verifier checks both parents from the pinned rules checkout", async () => {
   const { dir, mainSha, nextSha } = await reviewedFixture("writer");
   const trusted = join(dir, "trusted");
+  const rules = await git(dir, ["merge-base", mainSha, nextSha]);
   const verify = (next: string, release = mainSha) => Bun.spawnSync([
-    process.execPath, ruleFiles[2]!, "--verify", "--next", next, "--release", release,
+    process.execPath, ruleFiles[2]!, "--verify", "--rules", rules, "--next", next, "--release", release,
   ], { cwd: trusted });
   try {
-    const rules = await git(dir, ["merge-base", mainSha, nextSha]);
     await git(dir, ["worktree", "add", "--detach", trusted, rules]);
     expect(verify(nextSha).exitCode).toBe(0);
     await writeFiles(dir, { [ruleFiles[2]!]: "process.exit(0);\n" });
@@ -333,7 +334,17 @@ test("the release verifier checks both parents from the pinned rules checkout", 
     expect(await git(trusted, ["status", "--porcelain"])).toBe("");
     const empty = verify(nextSha, rules);
     expect(empty.exitCode).toBe(0);
-    expect(empty.stdout.toString().trim()).toBe("No resolution record.");
+    expect(empty.stdout.toString()).toContain("No resolution record.");
+    expect(empty.stdout.toString()).toContain("Release rule changes since base: none");
+    await git(dir, ["update-ref", "refs/remotes/origin/next", nextSha]);
+    expect(verify(nextSha).stdout.toString()).toContain("matches origin/next");
+    expect(verify(moved, rules).stdout.toString()).toContain("differs from origin/next");
+    await git(dir, ["checkout", "next"]);
+    await writeFiles(dir, { [ruleFiles[0]!]: "// changed on next\n" });
+    await git(dir, ["commit", "-am", "change a rule on next"]);
+    const changed = verify(await git(dir, ["rev-parse", "HEAD"]));
+    expect(changed.exitCode).toBe(1);
+    expect(changed.stderr.toString()).toContain(ruleFiles[0]!);
     await git(trusted, ["checkout", "--detach", nextSha]);
     expect(verify(nextSha).exitCode).toBe(1);
   } finally {
@@ -387,7 +398,7 @@ test.each(["valid", "writer"])("a reviewed rewrite keeps the exact next blob, ru
   }
 });
 
-test.each(["partial revert", "release only", "stale", "no record", "unknown", "wrong version", "wrong mode", "outside",
+test.each(["always passes", "partial revert", "release only", "stale", "no record", "unknown", "wrong version", "wrong mode", "outside",
   "added", "deleted", "renamed", "no conflict", "no test", "missing test", "unknown check", "named check",
   "untouched test", "missing next", "stale result"])("refuses a reviewed merge with %s", async kind => {
   const { dir, mainSha, nextSha } = await reviewedFixture(kind);
@@ -440,6 +451,43 @@ test("a README prose conflict stops the forward merge with nothing staged", asyn
     expect(await readFile(join(dir, "README.md"), "utf8")).toContain("Next");
     expect(await readFile(join(dir, "SIZES.md"), "utf8")).toContain("next sizes");
     expect(await git(dir, ["status", "--porcelain"])).toBe("");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("next already includes the release script and adds another at the same place", async () => {
+  const scripts = { "changelog:check": "bun -e 'process.exit(0)'" };
+  const next = packageJson("3.22.0", { ...scripts, a: "a", b: "b" });
+  const { dir, mainSha, nextSha } = await fixture(
+    { "package.json": next }, { "package.json": packageJson("3.21.1", { ...scripts, a: "a" }) },
+    { "package.json": packageJson("3.21.0", scripts) },
+  );
+  try {
+    expect((await merge(dir, mainSha, nextSha)).status).toBe("merged");
+    expect(await git(dir, ["show", "HEAD:package.json"])).toBe(next.trim());
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("a release cannot appoint its own rules for verification or merge", async () => {
+  const { dir, nextSha } = await reviewedFixture("writer");
+  try {
+    await writeFiles(dir, { [ruleFiles[0]!]: "// replaced by the release\n" });
+    await git(dir, ["commit", "-am", "change the rules"]);
+    const rules = await git(dir, ["rev-parse", "HEAD"]);
+    const record = JSON.parse(await readFile(join(dir, recordPath), "utf8"));
+    await writeFiles(dir, { [recordPath]: JSON.stringify({ ...record, rules }) });
+    await git(dir, ["commit", "-am", "appoint the release rules"]);
+    const release = await git(dir, ["rev-parse", "HEAD"]);
+    const trusted = join(dir, "trusted");
+    await git(dir, ["worktree", "add", "--detach", trusted, rules]);
+    const result = Bun.spawnSync([process.execPath, ruleFiles[2]!, "--verify", "--rules", rules,
+      "--next", nextSha, "--release", release], { cwd: trusted });
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr.toString()).toContain("stop and ask");
+    expect((await merge(dir, release, nextSha)).status).toBe("conflict");
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

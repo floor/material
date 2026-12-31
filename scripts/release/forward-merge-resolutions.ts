@@ -52,12 +52,24 @@ function commonBase(cwd: string, next: string, release: string): string {
   return base;
 }
 
-function checkRules(cwd: string, rules: string, release: string) {
+function ancestor(cwd: string, rules: string, ref: string): boolean {
+  return Bun.spawnSync(["git", "merge-base", "--is-ancestor", rules, ref], { cwd }).exitCode === 0;
+}
+
+function checkRules(cwd: string, rules: string, release: string, next: string, merging = false) {
   if (!oid.test(rules) || rules === release) throw new Error("Expected a separate rules commit");
+  if (!ancestor(cwd, rules, next)) {
+    const parents = git(cwd, "rev-list", "--parents", "-1", release).trim().split(" ");
+    if (!merging || parents.length !== 3 || !ancestor(cwd, rules, parents[1]!)) {
+      throw new Error("Rules are outside the trusted history, stop and ask");
+    }
+  }
   for (const path of ruleFiles) {
     const expected = entry(cwd, rules, path);
     const actual = entry(cwd, release, path);
     if (expected.blob !== actual.blob || expected.mode !== actual.mode) throw new Error(`Release changed ${path}`);
+    const current = entry(cwd, next, path);
+    if (expected.blob !== current.blob || expected.mode !== current.mode) throw new Error(`Next changed ${path}`);
   }
 }
 
@@ -114,8 +126,8 @@ export function reviewedResolutions(
     if (stages !== expected) throw new Error("Expected a modify/delete conflict on the previous record");
   }
   const record = JSON.parse(git(cwd, "show", main + ":" + resolutionPath));
-  if (preview && record.rules !== preview.rules) throw new Error(`Wrong rules checkout: expected ${record.rules}`);
-  checkRules(cwd, record.rules, main);
+  if (preview && record.rules !== preview.rules) throw new Error("Record names different rules, stop and ask");
+  checkRules(cwd, record.rules, main, nextRef, !preview);
   if (record.version !== version || JSON.parse(git(cwd, "show", main + ":package.json")).version !== version ||
       !Array.isArray(record.resolutions) || !record.resolutions.length) {
     throw new Error("Invalid forward-merge release or empty record");
@@ -145,14 +157,12 @@ export function reviewedResolutions(
   return { reviewed, consume: true };
 }
 
-export function reviewedChecks(cwd: string, resolutions: readonly Resolution[]): string[][] {
-  const paths = new Set<string>();
-  for (const { path, mode, merged } of resolutions.flatMap(item => item.tests)) {
+export function reviewedChecks(cwd: string, resolutions: readonly Resolution[]) {
+  return resolutions.flatMap(item => item.tests.map(({ path, mode, merged }) => {
     const staged = git(cwd, "ls-files", "--stage", "-z", "--", path);
     if (staged !== `${mode} ${merged} 0\t${path}\0`) throw new Error(`Stale merged test: ${path}`);
-    paths.add(path);
-  }
-  return [...paths].map(path => ["test", "--isolate", path]);
+    return { file: item.path, args: ["test", "--isolate", path] };
+  }));
 }
 
 function previewMerge(cwd: string, next: string, release: string) {
@@ -162,10 +172,15 @@ function previewMerge(cwd: string, next: string, release: string) {
   return { merged, conflicts };
 }
 
-function verifyResolutions(cwd: string, next: string, release: string) {
+function verifyResolutions(cwd: string, next: string, release: string, rules: string) {
   if (!oid.test(next) || !oid.test(release)) throw new Error("Expected full next and release SHAs");
-  const rules = rulesCheckout();
-  if (git(cwd, "rev-parse", "HEAD").trim() !== rules) throw new Error("Run verification from the rules checkout");
+  if (!oid.test(rules) || rulesCheckout() !== rules || git(cwd, "rev-parse", "HEAD").trim() !== rules) {
+    throw new Error("Wrong rules checkout, stop and ask");
+  }
+  if (!ancestor(cwd, rules, next)) throw new Error("Rules are outside next's history, stop and ask");
+  const remote = git(cwd, "for-each-ref", "--format=%(refname) %(objectname)", "refs/remotes/origin/next")
+    .split("\n").find(line => line.startsWith("refs/remotes/origin/next "))?.split(" ")[1];
+  console.log(`Next ${next}${remote ? remote === next ? " matches origin/next" : " differs from origin/next" : ""}.`);
   const { merged, conflicts } = previewMerge(cwd, next, release);
   const version = JSON.parse(git(cwd, "show", release + ":package.json")).version;
   const unknown = conflicts.filter(needsResolution);
@@ -173,6 +188,10 @@ function verifyResolutions(cwd: string, next: string, release: string) {
   const missing = unknown.filter(path => !reviewed.some(item => item.path === path));
   if (conflicts.includes(resolutionPath) && !reviewed.length) missing.push(resolutionPath);
   if (missing.length) throw new Error("Unreviewed conflicts: " + missing.join(", "));
+  if (!reviewed.length) {
+    const changed = git(cwd, "diff", "--no-renames", "--name-only", commonBase(cwd, next, release), release, "--", ...ruleFiles);
+    console.log("Release rule changes since base: " + (changed.trim().split("\n").join(", ") || "none"));
+  }
   console.log(reviewed.length ? `Verified ${reviewed.length} resolution(s) against ${next}.` : "No resolution record.");
 }
 
@@ -182,7 +201,7 @@ export async function writeResolutions(cwd: string, next: string, files: { path:
     throw new Error("Expected a full next SHA and distinct resolution paths");
   }
   const release = git(cwd, "rev-parse", "HEAD").trim();
-  checkRules(cwd, rules, release);
+  checkRules(cwd, rules, release, next);
   const version = JSON.parse(git(cwd, "show", release + ":package.json")).version;
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error("Expected a stable release");
   const base = commonBase(cwd, next, release);
@@ -220,8 +239,8 @@ if (import.meta.main) {
     }
   }
   if (values.verify) {
-    if (files.length || values.rules) throw new Error("--verify only accepts --next and --release");
-    verifyResolutions(process.cwd(), values.next ?? "", values.release ?? "");
+    if (files.length || !values.rules) throw new Error("--verify requires --rules, --next and --release");
+    verifyResolutions(process.cwd(), values.next ?? "", values.release ?? "", values.rules);
   } else {
     if (values.release) throw new Error("Use --release only with --verify");
     const rules = rulesCheckout();

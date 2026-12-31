@@ -155,6 +155,21 @@ async function planReadme(cwd: string): Promise<string | null> {
   }
 }
 
+async function planPackage(cwd: string): Promise<string | null> {
+  const stages = await readStages(cwd, "package.json");
+  if (!stages) return null;
+  try {
+    const [base, next, main] = stages.map(text => JSON.parse(text));
+    if (!isJsonObject(base) || !isJsonObject(next) || !isJsonObject(main)) return null;
+    delete base.version;
+    delete next.version;
+    delete main.version;
+    return changesIncludedInNext(base, next, main) ? stages[1] : null;
+  } catch {
+    return null;
+  }
+}
+
 async function planCiChecks(cwd: string): Promise<boolean> {
   const stages = await readStages(cwd, "scripts/ci-checks.ts");
   if (!stages) return false;
@@ -181,6 +196,7 @@ export async function mergeWithOverlapResolutions(cwd: string, mainRef: string, 
 
   const readme = files.includes("README.md") ? await planReadme(cwd) : undefined;
   if (readme === null) return merge;
+  const packageText = files.includes("package.json") ? await planPackage(cwd) : null;
   const ciChecks = files.includes("scripts/ci-checks.ts") ? await planCiChecks(cwd) : true;
   if (!ciChecks) return merge;
 
@@ -201,11 +217,15 @@ export async function mergeWithOverlapResolutions(cwd: string, mainRef: string, 
       await writeFile(join(cwd, "README.md"), readme);
       await stage("add", "--", "README.md");
     }
+    if (packageText !== null) {
+      await writeFile(join(cwd, "package.json"), packageText);
+      await stage("add", "--", "package.json");
+    }
     if (files.includes("scripts/ci-checks.ts")) {
       await stage("checkout", "--ours", "--", "scripts/ci-checks.ts");
       await stage("add", "--", "scripts/ci-checks.ts");
     }
     return reviewedChecks(cwd, reviewed);
   };
-  return { ...merge, plan: { remaining: files.filter(staysForForwardMerge), apply } };
+  return { ...merge, plan: { remaining: files.filter(file => staysForForwardMerge(file) && (file !== "package.json" || packageText === null)), apply } };
 }

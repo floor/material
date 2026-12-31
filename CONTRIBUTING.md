@@ -422,6 +422,15 @@ when GitHub Actions has no successful scheduled run on `main` in the previous
    so the checkout and the PR merge commit are comparable. The release
    tarball keeps its source commit. Record the packed total and change since
    the previous release in the release report.
+
+   Before merging, the reviewer takes the approved rules commit from the
+   review of the merge scripts and the next commit from the current base
+   branch, independently of the release record. From the clean rules checkout
+   run `bun scripts/release/forward-merge-resolutions.ts --verify --rules RULES_SHA --next NEXT_SHA --release RELEASE_SHA`
+   with all three full commit IDs. Record the command, IDs, output and exit
+   status in the gate log, including any rule changes or difference from
+   local `origin/next`. For a reviewed conflict, include the named test and
+   its failure with the base file and success with the resolved file.
 2. Tag the merge commit `vx.y.z` and push the tag:
 
    ```bash
