@@ -23,7 +23,7 @@
     {
       "type": "Fixed",
       "component": "Slider",
-      "summary": "An empty or removed `aria-label` on `<m-slider>` is now treated as none rather than forwarded as an empty attribute.",
+      "summary": "An empty `aria-label` on `<m-slider>` counts as none, so the handles take their name from the label again.",
       "pr": 2414
     },
     {
@@ -36,6 +36,12 @@
       "type": "Fixed",
       "component": "Tabs",
       "summary": "The indicator of a scrollable row stays on its tab while the row scrolls, and a scroll no longer cuts its slide short.",
+      "pr": 2597
+    },
+    {
+      "type": "Fixed",
+      "component": "Tabs",
+      "summary": "The indicator also stays on its tab when a tab is added or removed, and finds a tab that is selected right after it was added.",
       "pr": 2597
     }
   ]

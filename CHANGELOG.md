@@ -36,7 +36,7 @@ Older releases:
 #### Thanks to our contributors
 
 - **@imanhaikal** — treats an empty `aria-label` on `<m-slider>` as none, so the handles keep their names (#2414)
-- **@tahakuzgun** — starts a slider inside `min` and `max`, lets an added radio follow its group and keeps the tabs indicator on its tab while the row scrolls (#2522, #2524, #2597)
+- **@tahakuzgun** — starts a slider inside `min` and `max`, lets an added radio follow its group and keeps the tabs indicator on its tab when the row scrolls or its tabs change (#2522, #2524, #2597)
 - **@fearlessbearman** — keeps `aria-disabled` on a radio group in step with `enable()` and `disable()` (#2600)
 - **@Valoux-sec** — wrote the first tests for `<m-radios>` (#2443)
 
@@ -45,9 +45,10 @@ Older releases:
 - **Radios**: An option added after `enable()` or `disable()` follows the group as it is now, not as it was created. (#2524)
 - **Radios**: `aria-disabled` follows `enable()` and `disable()`, so assistive technology hears the group as it is now. (#2600)
 - **Slider**: Disabling a slider now hides its value bubble, clears focus from the handle and stops any drag. (#2608)
-- **Slider**: An empty or removed `aria-label` on `<m-slider>` is now treated as none rather than forwarded as an empty attribute. (#2414)
+- **Slider**: An empty `aria-label` on `<m-slider>` counts as none, so the handles take their name from the label again. (#2414)
 - **Slider**: A slider without a value, or with one outside `min` and `max`, starts at the nearer bound. (#2522)
 - **Tabs**: The indicator of a scrollable row stays on its tab while the row scrolls, and a scroll no longer cuts its slide short. (#2597)
+- **Tabs**: The indicator also stays on its tab when a tab is added or removed, and finds a tab that is selected right after it was added. (#2597)
 
 ## [3.23.24] - 2026-12-31
 
