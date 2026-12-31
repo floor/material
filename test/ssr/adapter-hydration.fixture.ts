@@ -27,10 +27,12 @@ const { textFieldElement } = await import("../../src/elements/text-field");
 const { checkboxElement } = await import("../../src/elements/checkbox");
 const { selectElement, defineSelect } = await import("../../src/elements/select");
 const { registerStyles } = await import("../../src/elements/styles");
-registerStyles(Object.fromEntries(["ripple", "text-field", "checkbox", "select", "menu"].map(k => [k, ""])));
+registerStyles(Object.fromEntries(["ripple", "text-field", "checkbox", "select", "menu", "slider", "scroll-field"].map(k => [k, ""])));
 const { configure } = await import("../../src/elements/adapter");
-const { createSSRApp, h, nextTick, ref } = await import("vue");
+const { createApp, createSSRApp, h, nextTick, ref } = await import("vue");
 const { createComponent: vue } = await import("../../src/vue/create");
+const { sliderElement, defineSlider } = await import("../../src/elements/slider");
+const { scrollFieldElement, defineScrollField } = await import("../../src/elements/scroll-field");
 const { createSignal, sharedConfig } = await import("solid-js");
 const { hydrate } = await import("solid-js/web");
 const { createComponent: solid } = await import("../../src/solid/create");
@@ -106,6 +108,38 @@ test("Vue leaves default-only text uncontrolled", async () => {
   cleanup = () => app.unmount();
   await nextTick();
   expect([input().value, input().selectionStart, updates]).toEqual(["Ada!!", 4, []]);
+});
+
+test("Vue moves both slider handles above the old range", async () => {
+  configure({ prefix: "range" });
+  const MSlider = vue(sliderElement.spec, defineSlider, "MSlider");
+  const range = ref([10, 20]);
+  const app = createApp({
+    render: () => h(MSlider, { range: true, modelValue: range.value[0], secondValue: range.value[1] }),
+  });
+  app.mount(mount);
+  cleanup = () => app.unmount();
+  const slider = mount.firstElementChild as import("../../src/elements/slider").SliderElement;
+  expect([slider.value, slider.secondValue]).toEqual([10, 20]);
+  range.value = [60, 80];
+  await nextTick();
+  expect([slider.value, slider.secondValue]).toEqual([60, 80]);
+});
+
+test("Vue writes new scroll field choices before their selected value", async () => {
+  configure({ prefix: "choices" });
+  const MScrollField = vue(scrollFieldElement.spec, defineScrollField, "MScrollField");
+  const choices = ref([1, 2]);
+  const app = createApp({
+    render: () => h(MScrollField, { values: choices.value, modelValue: choices.value[1] }),
+  });
+  app.mount(mount);
+  cleanup = () => app.unmount();
+  const field = mount.firstElementChild as import("../../src/elements/scroll-field").ScrollFieldElement;
+  expect(field.value).toBe(2);
+  choices.value = [3, 4];
+  await nextTick();
+  expect(field.value).toBe(4);
 });
 
 test("Vue still applies its checkbox model on mount", () => {
