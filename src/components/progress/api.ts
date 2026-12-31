@@ -113,18 +113,27 @@ export const withAPI =
       else options.disabled.enable();
     };
 
+    // A zero range has no percentage to infer. Speak the same text as the label.
+    const announceEmptyTotal = (): void => {
+      if (options.value.getMax() !== 0 || options.state.isIndeterminate()) return;
+      const text = comp.state?.label?.textContent ?? comp.state?.labelFormatter?.(0, 0) ?? "0%";
+      element.setAttribute("aria-valuetext", text);
+    };
+
     // Handle indeterminate state: the class and the aria value here, the
     // animation in the canvas feature
     const handleIndeterminateState = (indeterminate: boolean): void => {
       if (indeterminate) {
         addClass(element, `${PREFIX}-${PROGRESS_CLASSES.INDETERMINATE}`);
         element.removeAttribute("aria-valuenow");
+        element.removeAttribute("aria-valuetext");
       } else {
         removeClass(element, `${PREFIX}-${PROGRESS_CLASSES.INDETERMINATE}`);
         element.setAttribute(
           "aria-valuenow",
           options.value.getValue().toString(),
         );
+        announceEmptyTotal();
       }
       comp.setIndeterminate?.(indeterminate);
     };
@@ -242,6 +251,7 @@ export const withAPI =
             options.value.getMax(),
           );
         }
+        announceEmptyTotal();
         return api;
       },
 
@@ -372,5 +382,6 @@ export const withAPI =
       }
     }
 
+    announceEmptyTotal();
     return api;
   };

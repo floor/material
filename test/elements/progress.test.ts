@@ -72,6 +72,24 @@ const stopIndicator = (host: ProgressElement): boolean =>
   (host.component as unknown as ProgressInternals).getStopIndicator();
 
 describe("<m-progress>: value and buffer", () => {
+  test("max=0 announces the empty range on mount", () => {
+    const host = make({ max: "0", "show-label": "" });
+    expect(host.component!.getMax()).toBe(0);
+    expect(labelText(host)).toBe("0%");
+    expect(bar(host).getAttribute("aria-valuemax")).toBe("0");
+    expect(bar(host).getAttribute("aria-valuenow")).toBe("0");
+  });
+
+  test("changing max to zero rebuilds with the clamped announcement", () => {
+    const host = make({ value: "50", "show-label": "" });
+    expect(bar(host).getAttribute("aria-valuemax")).toBe("100");
+    host.setAttribute("max", "0");
+    expect(host.component!.getValue()).toBe(0);
+    expect(labelText(host)).toBe("0%");
+    expect(bar(host).getAttribute("aria-valuenow")).toBe("0");
+    expect(bar(host).getAttribute("aria-valuemax")).toBe("0");
+  });
+
   test("the attributes set the initial state and update it live", () => {
     const host = make({ value: "40", buffer: "60" });
     const component = host.component!;

@@ -672,6 +672,48 @@ describe('progress', () => {
     }
   });
 
+  test('an empty total announces zero even when the value is omitted', () => {
+    const progress = createProgress({ max: 0, showLabel: true });
+    expect(progress.element.getAttribute('aria-valuemax')).toBe('0');
+    expect(progress.element.getAttribute('aria-valuenow')).toBe('0');
+    expect(progress.element.textContent).toBe('0%');
+    expect(progress.element.getAttribute('aria-valuetext')).toBe('0%');
+    progress.destroy();
+  });
+
+  test('creation clamps the announced value to an empty total', () => {
+    const progress = createProgress({
+      value: 50, max: 0, showLabel: true, labelFormatter: (value, max) => `${value} of ${max}`,
+    });
+    expect(progress.getValue()).toBe(0);
+    expect(progress.element.textContent).toBe('0 of 0');
+    expect(progress.element.getAttribute('aria-valuenow')).toBe('0');
+    expect(progress.element.getAttribute('aria-valuetext')).toBe('0 of 0');
+    progress.destroy();
+  });
+
+  test('an empty total follows the formatter and omits value text while indeterminate', () => {
+    const progress = createProgress({ max: 0, indeterminate: true, showLabel: true });
+    const text = () => progress.element.getAttribute('aria-valuetext');
+    expect(text()).toBeNull();
+    progress.setIndeterminate(false);
+    expect(text()).toBe('0%');
+    progress.setLabelFormatter((value, max) => `${value} of ${max}`);
+    expect(text()).toBe(progress.element.textContent);
+    progress.setIndeterminate(true);
+    expect(text()).toBeNull();
+    progress.setIndeterminate(false);
+    expect(text()).toBe('0 of 0');
+    progress.destroy();
+  });
+
+  test('a repeated write to an empty total still announces the clamped value', () => {
+    const progress = createProgress({ value: 50, max: 0 });
+    progress.setValue(50, false);
+    expect(progress.element.getAttribute('aria-valuenow')).toBe('0');
+    progress.destroy();
+  });
+
   test('a total of 0 stays 0 and is shown as 0%', () => {
     const progress = createProgress({ value: 0, buffer: 0, max: 0, showLabel: true });
     const completed: unknown[] = [];
