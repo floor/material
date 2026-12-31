@@ -62,17 +62,20 @@ function describe(cwd: string, base: string, next: string, release: string, path
 }
 
 /** The record is read from the release commit, never from the working copy. */
-export function reviewedResolutions(cwd: string, main: string, version: string, conflicts: readonly string[]) {
+export function reviewedResolutions(
+  cwd: string, main: string, version: string, conflicts: readonly string[], preview?: { next: string; merged: string },
+) {
+  const nextRef = preview?.next ?? "HEAD";
   const released = git(cwd, "ls-tree", main, "--", resolutionPath);
-  const next = git(cwd, "ls-tree", "HEAD", "--", resolutionPath);
+  const next = git(cwd, "ls-tree", nextRef, "--", resolutionPath);
   if (!released && !next) return { reviewed: [], consume: false };
-  const base = commonBase(cwd, "HEAD", main);
+  const base = commonBase(cwd, nextRef, main);
   const previous = git(cwd, "ls-tree", base, "--", resolutionPath);
   if (next && next !== previous) throw new Error("Resolution record changed on next");
   // Main keeps the previous record after next consumes it. Only a new or changed record can authorize a resolution.
   if (!released || released === previous) return { reviewed: [], consume: !!next && !!released };
   const current = entry(cwd, main, resolutionPath);
-  if (previous && !next) {
+  if (!preview && previous && !next) {
     const old = entry(cwd, base, resolutionPath);
     const stages = git(cwd, "ls-files", "-u", "-z", "--", resolutionPath);
     const expected = `${old.mode} ${old.blob} 1\t${resolutionPath}\0` +
@@ -89,17 +92,18 @@ export function reviewedResolutions(cwd: string, main: string, version: string, 
     if (typeof item.path !== "string" || !conflicts.includes(item.path) || seen.has(item.path) || !Array.isArray(item.tests) ||
         item.tests.some(test => typeof test?.path !== "string")) throw new Error(`Unexpected resolution: ${item.path}`);
     seen.add(item.path);
-    const expected = describe(cwd, base, "HEAD", main, item.path, item.tests.map(test => test.path));
-    const stages = git(cwd, "ls-files", "-u", "-z", "--", item.path);
+    const expected = describe(cwd, base, nextRef, main, item.path, item.tests.map(test => test.path), preview?.merged);
+    const stages = preview ? undefined : git(cwd, "ls-files", "-u", "-z", "--", item.path);
     const required = [expected.base, expected.next, expected.release].map((blob, i) =>
       `${expected.mode} ${blob} ${i + 1}\t${item.path}\0`).join("");
-    if (stages !== required || item.mode !== expected.mode || item.base !== expected.base ||
+    if ((!preview && stages !== required) || item.mode !== expected.mode || item.base !== expected.base ||
         item.next !== expected.next || item.release !== expected.release) {
       throw new Error(`Stale resolution: ${item.path}`);
     }
     for (const [i, test] of expected.tests.entries()) {
       const actual = item.tests[i]!;
-      if (test.mode !== actual.mode || test.next !== actual.next || test.release !== actual.release || !oid.test(actual.merged)) {
+      if (conflicts.includes(test.path) || test.mode !== actual.mode || test.next !== actual.next ||
+          test.release !== actual.release || !oid.test(actual.merged) || (preview && test.merged !== actual.merged)) {
         throw new Error(`Stale release test: ${test.path}`);
       }
     }
@@ -118,7 +122,22 @@ export function reviewedChecks(cwd: string, resolutions: readonly Resolution[]):
   return [...paths].map(path => ["test", "--isolate", path]);
 }
 
-/** Run at the release head: --next SHA --file PATH --test NAME [--test NAME] [--file PATH ...]. */
+function previewMerge(cwd: string, next: string, release: string) {
+  const preview = Bun.spawnSync(["git", "merge-tree", "--write-tree", "--name-only", "--no-messages", next, release], { cwd });
+  const [merged, ...conflicts] = preview.stdout.toString().trimEnd().split("\n");
+  if (!merged || !oid.test(merged) || ![0, 1].includes(preview.exitCode)) throw new Error("Cannot preview the merge");
+  return { merged, conflicts };
+}
+
+function verifyResolutions(cwd: string, next: string) {
+  if (!oid.test(next)) throw new Error("Expected a full next SHA");
+  const { merged, conflicts } = previewMerge(cwd, next, "HEAD");
+  const version = JSON.parse(git(cwd, "show", "HEAD:package.json")).version;
+  const { reviewed } = reviewedResolutions(cwd, "HEAD", version, conflicts, { next, merged });
+  console.log(reviewed.length ? `Verified ${reviewed.length} resolution(s) against ${next}.` : "No resolution record.");
+}
+
+/** Run at the release head: --next SHA --file PATH --test PATH [--test PATH] [--file PATH ...]. */
 export async function writeResolutions(cwd: string, next: string, files: { path: string; tests: string[] }[]) {
   if (!oid.test(next) || !files.length || new Set(files.map(file => file.path)).size !== files.length) {
     throw new Error("Expected a full next SHA and distinct resolution paths");
@@ -127,9 +146,7 @@ export async function writeResolutions(cwd: string, next: string, files: { path:
   const version = JSON.parse(git(cwd, "show", release + ":package.json")).version;
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error("Expected a stable release");
   const base = commonBase(cwd, next, release);
-  const preview = Bun.spawnSync(["git", "merge-tree", "--write-tree", "--name-only", "--no-messages", next, release], { cwd });
-  if (preview.exitCode !== 1) throw new Error("Expected a conflicting merge");
-  const [merged, ...conflicts] = preview.stdout.toString().trimEnd().split("\n");
+  const { merged, conflicts } = previewMerge(cwd, next, release);
   const resolutions = files.map(({ path, tests }) => {
     if (!conflicts.includes(path)) throw new Error(`No conflict at ${path}`);
     const item = describe(cwd, base, next, release, path, tests, merged);
@@ -140,7 +157,7 @@ export async function writeResolutions(cwd: string, next: string, files: { path:
     for (const test of item.tests) {
       if (conflicts.includes(test.path)) throw new Error(`Conflicting release test: ${test.path}`);
       console.log(`\n${test.path}: ${release} to ${merged}`);
-      process.stdout.write(git(cwd, "diff", "--no-ext-diff", "--no-textconv", "--full-index", release, merged!, "--", test.path));
+      process.stdout.write(git(cwd, "diff", "--no-ext-diff", "--no-textconv", "--full-index", release, merged, "--", test.path));
     }
     return item;
   });
@@ -149,10 +166,11 @@ export async function writeResolutions(cwd: string, next: string, files: { path:
 
 if (import.meta.main) {
   const { values, tokens } = parseArgs({ options: {
-    next: { type: "string" }, file: { type: "string", multiple: true }, test: { type: "string", multiple: true },
+    verify: { type: "boolean" }, next: { type: "string" }, file: { type: "string", multiple: true }, test: { type: "string", multiple: true },
   }, tokens: true });
   const files: { path: string; tests: string[] }[] = [];
   for (const token of tokens) {
+    if (token.kind === "option" && token.name === "verify") continue;
     if (token.kind !== "option" || !token.value) throw new Error("Expected named options");
     if (token.name === "file") files.push({ path: token.value, tests: [] });
     if (token.name === "test") {
@@ -160,5 +178,8 @@ if (import.meta.main) {
       files.at(-1)!.tests.push(token.value);
     }
   }
-  await writeResolutions(process.cwd(), values.next ?? "", files);
+  if (values.verify) {
+    if (files.length) throw new Error("--verify only accepts --next");
+    verifyResolutions(process.cwd(), values.next ?? "");
+  } else await writeResolutions(process.cwd(), values.next ?? "", files);
 }

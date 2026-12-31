@@ -272,6 +272,31 @@ async function reviewedFixture(kind: string) {
   return { dir, nextSha, mainSha: await git(dir, ["rev-parse", "HEAD"]) };
 }
 
+test("the release verifier detects a later change on next without writing a record", async () => {
+  const { dir, mainSha, nextSha } = await reviewedFixture("writer");
+  const verify = (next: string) => Bun.spawnSync([
+    process.execPath, join(import.meta.dir, "../../scripts/release/forward-merge-resolutions.ts"), "--verify", "--next", next,
+  ], { cwd: dir });
+  try {
+    expect(verify(nextSha).exitCode).toBe(0);
+    await git(dir, ["checkout", "next"]);
+    await writeFiles(dir, { [checkPath]: check + "// changed\n" });
+    await git(dir, ["commit", "-am", "change the test after review"]);
+    const moved = await git(dir, ["rev-parse", "HEAD"]);
+    await git(dir, ["checkout", "main"]);
+    const result = verify(moved);
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr.toString()).toContain(checkPath);
+    expect(await git(dir, ["status", "--porcelain"])).toBe("");
+    await git(dir, ["checkout", "--detach", mainSha + "^"]);
+    const empty = verify(nextSha);
+    expect(empty.exitCode).toBe(0);
+    expect(empty.stdout.toString().trim()).toBe("No resolution record.");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("a return inserted on next after review invalidates the test", async () => {
   const { dir, mainSha, nextSha } = await reviewedFixture("writer");
   try {
