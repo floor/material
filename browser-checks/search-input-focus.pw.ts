@@ -327,7 +327,7 @@ async function checkOpeningFocus(browser: Browser, engine: string) {
     await page.goto("http://127.0.0.1:" + server.port);
     await page.waitForFunction(() => !!customElements.get("m-search"));
     for (const layout of ["docked", "fullscreen"]) {
-      const cases = ["input", "leading icon", "open attribute", "outside button"];
+      const cases = ["input", "closed root", "leading icon", "open attribute", "outside button"];
       if (layout === "docked") cases.push("body", "input to outside", "outside to outside");
       else cases.push("second modal");
       for (const opening of cases) for (const noCollapse of opening.endsWith("to outside") ? [false, true] : [false]) {
@@ -339,6 +339,12 @@ async function checkOpeningFocus(browser: Browser, engine: string) {
           });
           const result = await page.evaluate(async opening => {
             const host = document.querySelector("m-search") as HTMLElement & { show(): void };
+            const fromInput = opening === "input" || opening === "closed root";
+            if (opening === "closed root") {
+              const outer = document.createElement("div");
+              host.before(outer);
+              outer.attachShadow({ mode: "closed" }).append(host);
+            }
             const root = host.shadowRoot!;
             const input = root.querySelector<HTMLInputElement>("input")!;
             const back = root.querySelector<HTMLButtonElement>(".mtrl-search__leading-icon")!;
@@ -360,7 +366,7 @@ async function checkOpeningFocus(browser: Browser, engine: string) {
               if (!frames.delete(token)) cancel.call(window, token);
             };
             try {
-              if (opening === "input" || opening === "input to outside") input.focus();
+              if (fromInput || opening === "input to outside") input.focus();
               if (opening === "leading icon") back.click();
               if (opening === "open attribute") host.setAttribute("open", "");
               if (["outside button", "outside to outside", "body", "second modal"].includes(opening)) {
@@ -370,14 +376,14 @@ async function checkOpeningFocus(browser: Browser, engine: string) {
               }
               const opened = host.hasAttribute("open") && back.getAttribute("aria-label") === "Go back";
               const restored = root.activeElement === input;
-              if (opening === "input") back.focus();
+              if (fromInput) back.focus();
               if (opening.endsWith("to outside")) other.focus();
               if (opening === "body") outside.blur();
               if (opening === "second modal") {
                 document.body.append(modal);
                 modal.showModal();
               }
-              const target = opening === "input" ? back : opening.endsWith("to outside") ? other
+              const target = fromInput ? back : opening.endsWith("to outside") ? other
                 : opening === "second modal" ? modalButton : input;
               const focused = () => (root.activeElement ?? document.activeElement) === target;
               const moved = focused();
@@ -398,7 +404,9 @@ async function checkOpeningFocus(browser: Browser, engine: string) {
             }
           }, opening);
           assert.ok(result.opened && result.pending > 0, "the open view scheduled a frame");
-          if (opening === "input") assert.ok(result.restored && result.moved, "focus moved from input to Go back");
+          if (opening === "input" || opening === "closed root") {
+            assert.ok(result.restored && result.moved, "focus moved from input to Go back");
+          }
           if (opening === "body") assert.ok(result.lost, "focus returned to the body before the frame");
           if (opening.endsWith("to outside") || opening === "second modal") assert.ok(result.moved, "the later control took focus");
           assert.ok(result.focused, "focus after the opening frame");
