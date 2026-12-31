@@ -143,7 +143,7 @@ export const describe = (spec: ComponentSpec): Described => {
   };
 };
 
-const writtenBooleans = new WeakMap<HTMLElement, Set<string>>();
+const writtenBooleans = new WeakMap<HTMLElement, Map<string, boolean>>();
 
 /**
  * Applies defaults on the host. A shadowed attribute (such as defaultChecked)
@@ -162,9 +162,13 @@ export const writeDefaults = (element: HTMLElement, described: Described, read: 
         if (written?.delete(key) || raw === null) target[key] = undefined;
         continue;
       }
-      if (!written) writtenBooleans.set(element, (written = new Set()));
-      written.add(key);
-      target[key] = toAttribute(attribute.type, raw) !== undefined;
+      // A user can dismiss a reflected panel between renders. Only a changed
+      // prop should override that state, even if the host now reads differently.
+      const value = toAttribute(attribute.type, raw) !== undefined;
+      if (written?.get(key) === value) continue;
+      if (!written) writtenBooleans.set(element, (written = new Map()));
+      written.set(key, value);
+      target[key] = value;
       continue;
     }
     if (raw === undefined) continue;
