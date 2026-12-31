@@ -53,7 +53,7 @@ export interface RippleComponent extends BaseComponent {
  * @param config - Ripple configuration
  * @returns Ripple controller
  */
-const RELEASE = ["pointerup", "pointercancel", "mouseleave"] as const;
+const RELEASE = ["pointerup", "pointercancel"] as const;
 
 type RippleBatch = {
   kind: "frame" | "timer" | "microtask";
@@ -179,10 +179,22 @@ export const createRipple = (config: RippleConfig = {}): RippleController => {
           left: `${(event.clientX - bounds.left) / scale - size / 2}px`,
           top: `${(event.clientY - bounds.top) / scale - size / 2}px`,
         });
+        // Which pointer pressed: a release belongs to the press that made it,
+        // so a touch lifting fades the touch's wave and never the wave of a
+        // mouse button that is still held (m3.material.io, applying states:
+        // a ripple signifies one pressed state, its tap or its click). The
+        // pair, not the id alone, is the identity: Firefox numbers a touch
+        // pointer 0, which a mouse can be numbered too.
+        const pointerType = event.pointerType;
+        const pointerId = event.pointerId;
         let timer: number | undefined;
         let released = false;
         const removeListeners = (): void => {
-          for (const type of RELEASE) doc.removeEventListener(type, release);
+          for (const type of RELEASE) view.removeEventListener(type, release, true);
+          doc.removeEventListener("mouseleave", release);
+          view.removeEventListener("pointerdown", interrupt, true);
+          view.removeEventListener("blur", interrupt);
+          doc.removeEventListener("visibilitychange", interrupt);
         };
         const dispose = (): void => {
           if (!released) removeListeners();
@@ -190,15 +202,42 @@ export const createRipple = (config: RippleConfig = {}): RippleController => {
           wave.remove();
           waves?.delete(dispose);
         };
-        const release = (): void => {
+        const release = (event?: Event): void => {
           if (released) return;
+          if (!element.isConnected) return dispose();
+          if (event && pointerType) {
+            const type = (event as PointerEvent).pointerType;
+            // A synthetic PointerEvent defaults to an empty type and id 0.
+            if (type) {
+              // A pointer release ends only the wave that pointer pressed
+              if (type !== pointerType || (event as PointerEvent).pointerId !== pointerId) return;
+            } else if (pointerType !== "mouse") {
+              // A release with no pointer identity of its own (mouseleave, or
+              // a synthetic event without pointer data) can only end a press
+              // of the mouse, or one that carried no identity either
+              return;
+            }
+          }
           released = true;
           removeListeners();
           wave.classList.add("fade-out");
           timer = view.setTimeout(dispose, options.duration);
         };
+        // The press has already passed window capture when we add this listener,
+        // so only a later primary press of the same type can interrupt it.
+        // Window blur or a hidden page also ends the wave.
+        const interrupt = (event: Event): void => {
+          const next = event as PointerEvent;
+          if (event.target === view || (event.type === "visibilitychange" && doc.visibilityState === "hidden") ||
+              (next.isPrimary && pointerType && next.pointerType === pointerType)) release();
+        };
         (waves ||= new Set()).add(dispose);
-        for (const type of RELEASE) doc.addEventListener(type, release);
+        for (const type of RELEASE) view.addEventListener(type, release, true);
+        // Only leaving the document ends the mouse press, not leaving a child.
+        doc.addEventListener("mouseleave", release);
+        view.addEventListener("pointerdown", interrupt, true);
+        view.addEventListener("blur", interrupt);
+        doc.addEventListener("visibilitychange", interrupt);
         container.appendChild(wave);
       };
       element.addEventListener("pointerdown", press);

@@ -224,12 +224,15 @@ async function checkDockedFocusExit(browser: Browser, engine: string) {
         ["Clear then focus returns", ".mtrl-search__clear-button", tab, "#after", "return"],
       ] as const) {
         const label = `${engine} ${form} ${control}`;
+        let paused = false;
         try {
           const input = await mount(page, {
             form, variant: "contained", layout: "docked", mode: "open", theme: "light", pageRule: false,
             value: "Rail", withoutAvatar: control !== "trailing", noCollapse: policy === "off",
           });
           const expanded = () => input.getAttribute("aria-expanded");
+          await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+          paused = true;
           await input.focus();
           await page.clock.runFor(50);
           assert.equal(await expanded(), "true", "view opens");
@@ -244,7 +247,10 @@ async function checkDockedFocusExit(browser: Browser, engine: string) {
             await page.keyboard.press(direction);
           }
           assert.ok(await outside.evaluate(el => el.matches(":focus")), "Tab reaches the outside button");
-          if (policy === "return") await start.focus();
+          if (policy === "return") {
+            await page.waitForTimeout(400);
+            await start.focus();
+          }
           await page.clock.runFor(200);
           assert.equal(await expanded(), policy === "close" ? "false" : "true", "expanded state after the focus exit");
           const focused = policy === "return" ? start : outside;
@@ -252,6 +258,8 @@ async function checkDockedFocusExit(browser: Browser, engine: string) {
           console.log(label + ": pass");
         } catch (error) {
           failures.push(label + ": " + String(error));
+        } finally {
+          if (paused) await page.clock.resume();
         }
       }
       await checkDockedCloseIntent(page, form, tab, engine);
@@ -288,7 +296,7 @@ async function checkDockedCloseIntent(page: Page, form: string, tab: string, eng
           const after = page.locator("#after");
           // Freeze wall time so the explicit open request arrives just before
           // the previous focus exit would close the view.
-          await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+          await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
           try {
             for (let step = 0; step < 3 && !await after.evaluate(el => el.matches(":focus")); step++) {
               await page.keyboard.press(tab);
@@ -309,6 +317,110 @@ async function checkDockedCloseIntent(page: Page, form: string, tab: string, eng
         failures.push(label + ": " + String(error));
       }
     }
+  }
+}
+
+async function checkOpeningFocus(browser: Browser, engine: string) {
+  const page = await browser.newPage({ viewport: { width: 900, height: 650 } });
+  try {
+    await page.goto("http://127.0.0.1:" + server.port);
+    await page.waitForFunction(() => !!customElements.get("m-search"));
+    for (const layout of ["docked", "fullscreen"]) {
+      const cases = ["input", "closed root", "leading icon", "open attribute", "outside button"];
+      if (layout === "docked") cases.push("body", "closing dialog");
+      for (const opening of cases) {
+        const label = `${engine} ${layout} opening by ${opening}`;
+        try {
+          await mount(page, {
+            form: "element", variant: "contained", layout, mode: "open", theme: "light", pageRule: false,
+            withoutAvatar: true,
+          });
+          const result = await page.evaluate(async opening => {
+            const host = document.querySelector("m-search") as HTMLElement & { show(): void };
+            const fromInput = opening === "input" || opening === "closed root";
+            if (opening === "closed root") {
+              const outer = document.createElement("div");
+              host.before(outer);
+              outer.attachShadow({ mode: "closed" }).append(host);
+            }
+            const root = host.shadowRoot!;
+            const input = root.querySelector<HTMLInputElement>("input")!;
+            const back = root.querySelector<HTMLButtonElement>(".mtrl-search__leading-icon")!;
+            const outside = document.querySelector<HTMLButtonElement>("#before")!;
+            const request = window.requestAnimationFrame;
+            const cancel = window.cancelAnimationFrame;
+            const frames = new Map<number, FrameRequestCallback>();
+            let id = 0;
+            window.requestAnimationFrame = callback => {
+              frames.set(--id, callback);
+              return id;
+            };
+            window.cancelAnimationFrame = token => {
+              if (!frames.delete(token)) cancel.call(window, token);
+            };
+            try {
+              if (fromInput || opening === "body") input.focus();
+              if (opening === "leading icon") back.click();
+              if (opening === "open attribute") host.setAttribute("open", "");
+              if (opening === "outside button") {
+                outside.focus();
+                outside.addEventListener("click", () => host.show(), { once: true });
+                outside.click();
+              }
+              if (opening === "closing dialog") {
+                const dialog = document.body.appendChild(document.createElement("dialog"));
+                const launch = dialog.appendChild(document.createElement("button"));
+                outside.focus();
+                dialog.showModal();
+                launch.onclick = () => {
+                  host.show();
+                  dialog.close();
+                };
+                launch.click();
+                dialog.remove();
+              }
+              const opened = host.hasAttribute("open") && back.getAttribute("aria-label") === "Go back";
+              const restored = root.activeElement === input;
+              // Showing the dialog as a popover can move focus off the opener.
+              // Open through the input and blur it after focus is restored.
+              if (opening === "body") input.blur();
+              if (fromInput) back.focus();
+              const moved = root.activeElement === back;
+              const beforeFrame = document.activeElement === (opening === "body" ? document.body : outside);
+              const pending = frames.size;
+              // Release the queued callbacks on a native frame, with later
+              // requests back on the browser's own scheduler.
+              window.requestAnimationFrame = request;
+              window.cancelAnimationFrame = cancel;
+              const time = await new Promise<number>(done => request.call(window, done));
+              for (const callback of frames.values()) callback(time);
+              return { opened, restored, moved, beforeFrame, pending, focused: root.activeElement === (fromInput ? back : input) };
+            } finally {
+              window.requestAnimationFrame = request;
+              window.cancelAnimationFrame = cancel;
+            }
+          }, opening);
+          assert.ok(result.opened && result.pending > 0, "the open view scheduled a frame");
+          if (opening === "input" || opening === "closed root") {
+            assert.ok(result.restored && result.moved, "focus moved from input to Go back");
+          }
+          if (opening === "body") assert.ok(result.restored, "the input had focus before blur");
+          if (opening === "body" || opening === "closing dialog") {
+            assert.ok(result.beforeFrame, "focus returned to the body or dialog opener before the frame");
+          }
+          assert.ok(result.focused, "focus after the opening frame");
+          if (opening === "input") {
+            await page.keyboard.press("Enter");
+            assert.equal(await page.locator("m-search").getAttribute("open"), null, "Enter closes the view");
+          }
+          console.log(label + ": pass");
+        } catch (error) {
+          failures.push(label + ": " + String(error));
+        }
+      }
+    }
+  } finally {
+    await page.close();
   }
 }
 
@@ -423,6 +535,7 @@ test("search input focus", async ({ launch, browserName: engine }) => {
   let supportsForced = false;
   await checkSuggestionScrolling(browser, engine);
   await checkDockedFocusExit(browser, engine);
+  await checkOpeningFocus(browser, engine);
   for (const theme of ["light", "dark", "forced"]) {
     const page = await browser.newPage({ viewport: { width: 900, height: 650 }, hasTouch: true, colorScheme: theme === "dark" ? "dark" : "light" });
     try {

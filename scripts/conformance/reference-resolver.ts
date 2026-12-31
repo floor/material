@@ -30,7 +30,6 @@ import { rules as progressRules } from "./reference-resolver/progress";
 import { rules as radiosRules } from "./reference-resolver/radios";
 import { rules as searchRules } from "./reference-resolver/search";
 import { rules as segmentedButtonRules } from "./reference-resolver/segmented-button";
-import { rules as selectRules } from "./reference-resolver/select";
 import { rules as sideSheetRules } from "./reference-resolver/side-sheet";
 import { rules as sliderRules } from "./reference-resolver/slider";
 import { rules as snackbarRules } from "./reference-resolver/snackbar";
@@ -156,7 +155,6 @@ const componentRuleFiles: readonly (readonly [string, ComponentRules])[] = [
   ["radios", radiosRules],
   ["search", searchRules],
   ["segmented-button", segmentedButtonRules],
-  ["select", selectRules],
   ["side-sheet", sideSheetRules],
   ["slider", sliderRules],
   ["snackbar", snackbarRules],

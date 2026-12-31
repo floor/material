@@ -18,6 +18,7 @@ body { margin: 0; background:#fff; }
 </style>
 <button id="opener">Actions</button><main></main><button id="outside">Outside</button><script type="module">
 import {createMenu} from "/dist/components/menu/index.js";
+window.createMenu = createMenu;
 import {defineMenu} from "/dist/elements/menu.js";
 import "/dist/elements/css/menu.js";
 defineMenu();
@@ -200,13 +201,23 @@ async function checkNestedFocus(page: Page, form: string, mode: "surface" | "hov
     assert.ok(await child.evaluate(element => element.matches(":focus-visible")), "level-one surface starts with visible keyboard focus");
   }
   const trace = await traceMenuFocus(child);
+  let paused = false;
   try {
+    if (mode !== "surface") {
+      // Hold fake time between the steps so a slow browser cannot spend the
+      // pending 300 ms entry timer before focus departs.
+      await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+      paused = true;
+    }
     if (mode === "key departure") await page.keyboard.press("ArrowRight");
     else await trigger.hover();
     await page.clock.runFor(160);
     const leaf = page.locator(`${childSelector}[data-level="2"] [data-id="raster"]`);
     await leaf.waitFor({ timeout: 1600 });
-    if (mode !== "surface") await page.locator("#outside").focus();
+    if (mode !== "surface") {
+      await page.waitForTimeout(400);
+      await page.locator("#outside").focus();
+    }
     await page.clock.runFor(400);
     const hops = await trace.evaluate(result => result.ids);
     if (mode === "surface") {
@@ -219,6 +230,7 @@ async function checkNestedFocus(page: Page, form: string, mode: "surface" | "hov
   } finally {
     await trace.evaluate(result => result.stop());
     await trace.dispose();
+    if (paused) await page.clock.resume();
   }
 }
 
@@ -528,4 +540,248 @@ test("vertical menu submenu shape and focus states", async ({ launchBrowser, bro
     await browser.close();
   }
   assert.deepEqual(failures, [], failures.join("\n"));
+});
+
+test("submenu of a menu in a scrolled, bordered, zoomed container opens beside its parent item in LTR and RTL (#2533)", async ({ launchBrowser, browserName: name }) => {
+  const failures: string[] = [];
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage({ viewport: { width: 960, height: 620 } });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(server.url.href);
+    await page.waitForFunction(() => "createMenu" in window);
+
+    for (const dir of ["ltr", "rtl"] as const) {
+      for (const containerZoom of [1, 0.8]) {
+        await page.evaluate(({ dir, containerZoom }) => {
+          const w = window as unknown as {
+            createMenu: (cfg: Record<string, unknown>) => { element: HTMLElement; open: () => void; destroy: () => void };
+            __subMenu?: { destroy: () => void };
+          };
+          w.__subMenu?.destroy();
+          document.querySelectorAll(".mtrl-menu--submenu").forEach((n) => n.remove());
+          document.documentElement.dir = dir;
+          const holder = document.querySelector("main")!;
+          holder.replaceChildren();
+          const scroller = document.createElement("div");
+          scroller.id = "sub-scroller";
+          scroller.style.cssText = `position:absolute;top:120px;left:160px;width:520px;height:320px;overflow:auto;border:5px solid;zoom:${containerZoom};`;
+          const filler = document.createElement("div");
+          filler.style.height = "700px";
+          const button = document.createElement("button");
+          button.id = "sub-opener";
+          button.textContent = "Open";
+          button.style.cssText = "position:absolute;top:140px;left:40px;width:140px;height:36px;";
+          scroller.append(filler, button);
+          holder.append(scroller);
+          scroller.scrollTop = 80;
+
+          const menu = w.createMenu({
+            opener: button,
+            container: scroller,
+            offset: 0,
+            autoFlip: false,
+            items: [
+              {
+                id: "more",
+                text: "More",
+                hasSubmenu: true,
+                submenu: [
+                  { id: "deep", text: "Deep", hasSubmenu: true, submenu: [{ id: "leaf", text: "Leaf" }] },
+                  { id: "b", text: "Sub Beta" },
+                ],
+              },
+              { id: "other", text: "Other" },
+            ],
+          });
+          w.__subMenu = menu;
+          menu.open();
+        }, { dir, containerZoom });
+
+        const root = page.locator(rootSelector).first();
+        await root.waitFor();
+        await root.locator('[data-id="more"]').hover();
+        const child = page.locator(childSelector).first();
+        await child.waitFor({ timeout: 5000 });
+
+        const m = await page.evaluate(() => {
+          const parentMenu = document.querySelector<HTMLElement>(".mtrl-menu:not(.mtrl-menu--submenu)")!;
+          const item = parentMenu.querySelector<HTMLElement>('[data-id="more"]')!;
+          const sub = document.querySelector<HTMLElement>(".mtrl-menu--submenu.mtrl-menu--visible")!;
+          const pr = parentMenu.getBoundingClientRect();
+          const ir = item.getBoundingClientRect();
+          const sr = sub.getBoundingClientRect();
+          return {
+            parentTag: sub.parentElement?.tagName,
+            dx: +(sr.left - pr.right).toFixed(2),
+            dy: +(sr.top - ir.top).toFixed(2),
+          };
+        });
+        if (m.parentTag !== "BODY" || Math.abs(m.dx) > 1.5 || Math.abs(m.dy) > 1.5) {
+          failures.push(`${name} ${dir} containerZoom=${containerZoom}: ${JSON.stringify(m)}`);
+        }
+
+        // Level-2 body-mounted submenu also stays in document space beside its level-1 item
+        await child.locator('[data-id="deep"]').hover();
+        const sub2 = page.locator(childSelector).nth(1);
+        await sub2.waitFor({ timeout: 5000 });
+        const m2 = await page.evaluate(() => {
+          const subs = [...document.querySelectorAll<HTMLElement>(".mtrl-menu--submenu.mtrl-menu--visible")];
+          const l1 = subs[0]!;
+          const l2 = subs[1]!;
+          const item = l1.querySelector<HTMLElement>('[data-id="deep"]')!;
+          const l1r = l1.getBoundingClientRect();
+          const ir = item.getBoundingClientRect();
+          const l2r = l2.getBoundingClientRect();
+          // Level 2 opens to the left of level 1 (preferredPosition = "left-start")
+          return {
+            parentTag: l2.parentElement?.tagName,
+            dxLeft: +(l2r.right - l1r.left).toFixed(2),
+            dxRight: +(l2r.left - l1r.right).toFixed(2),
+            dy: +(l2r.top - ir.top).toFixed(2),
+          };
+        });
+        const l2Aligned = Math.abs(m2.dxLeft) <= 1.5 || Math.abs(m2.dxRight) <= 1.5;
+        if (m2.parentTag !== "BODY" || !l2Aligned || Math.abs(m2.dy) > 1.5) {
+          failures.push(`${name} ${dir} containerZoom=${containerZoom} level2: ${JSON.stringify(m2)}`);
+        }
+      }
+
+      // Control: menu without container keeps today's exact submenu placement
+      await page.evaluate((dir) => {
+        const w = window as unknown as {
+          createMenu: (cfg: Record<string, unknown>) => { element: HTMLElement; open: () => void; destroy: () => void };
+          __subMenu?: { destroy: () => void };
+        };
+        w.__subMenu?.destroy();
+        document.querySelectorAll(".mtrl-menu--submenu").forEach((n) => n.remove());
+        document.documentElement.dir = dir;
+        document.querySelector("main")!.replaceChildren();
+        const opener = document.getElementById("opener")!;
+        const menu = w.createMenu({
+          opener,
+          offset: 0,
+          autoFlip: false,
+          items: [
+            { id: "more", text: "More", hasSubmenu: true, submenu: [{ id: "a", text: "Sub Alpha" }, { id: "b", text: "Sub Beta" }] },
+            { id: "other", text: "Other" },
+          ],
+        });
+        w.__subMenu = menu;
+        menu.open();
+      }, dir);
+
+      const root = page.locator(rootSelector).first();
+      await root.waitFor();
+      await root.locator('[data-id="more"]').hover();
+      const child = page.locator(childSelector).first();
+      await child.waitFor({ timeout: 5000 });
+
+      const ctrl = await page.evaluate(() => {
+        const parentMenu = document.querySelector<HTMLElement>(".mtrl-menu:not(.mtrl-menu--submenu)")!;
+        const item = parentMenu.querySelector<HTMLElement>('[data-id="more"]')!;
+        const sub = document.querySelector<HTMLElement>(".mtrl-menu--submenu.mtrl-menu--visible")!;
+        const pr = parentMenu.getBoundingClientRect();
+        const ir = item.getBoundingClientRect();
+        const sr = sub.getBoundingClientRect();
+        return {
+          dx: +(sr.left - pr.right).toFixed(2),
+          dy: +(sr.top - ir.top).toFixed(2),
+        };
+      });
+      if (Math.abs(ctrl.dx) > 1.5 || Math.abs(ctrl.dy) > 1.5) {
+        failures.push(`${name} ${dir} control(no container): ${JSON.stringify(ctrl)}`);
+      }
+    }
+
+    // A configured container still constrains a main menu across a shadow
+    // boundary (with and without the menu's own zoom). A light-DOM menu
+    // assigned to a closed root's slot does not expose that slot through
+    // assignedSlot.
+    for (const mode of ["open", "closed"] as const) {
+      for (const zoom of ["1", "0.7"] as const) {
+        const reading = await page.evaluate(async ({ mode, zoom }) => {
+          const w = window as unknown as {
+            createMenu: (cfg: Record<string, unknown>) => {
+              element: HTMLElement;
+              open: () => void;
+              destroy: () => void;
+              on: (event: string, handler: () => void) => void;
+            };
+            __subMenu?: { destroy: () => void };
+          };
+          w.__subMenu?.destroy();
+          document.querySelectorAll(".mtrl-menu--submenu").forEach((n) => n.remove());
+          document.documentElement.dir = "ltr";
+          const holder = document.querySelector("main")!;
+          holder.replaceChildren();
+          const host = document.createElement("div");
+          host.style.cssText = "position:absolute;top:40px;left:40px;width:320px;height:240px;overflow:hidden;";
+          const shadow = host.attachShadow({ mode });
+          const link = document.createElement("link");
+          link.rel = "stylesheet";
+          link.href = "/dist/styles.css";
+          const loaded = new Promise<void>((resolve, reject) => {
+            link.addEventListener("load", () => resolve(), { once: true });
+            link.addEventListener("error", () => reject(new Error("Missing shadow-root menu stylesheet")), { once: true });
+          });
+          const opener = document.createElement("button");
+          opener.textContent = "Open";
+          opener.style.cssText = "position:absolute;top:160px;left:24px;width:120px;height:32px;";
+          const slot = document.createElement("slot");
+          let container = host;
+          if (mode === "closed") {
+            container = document.createElement("div");
+            container.style.cssText = "position:relative;width:100%;height:100%;overflow:hidden;";
+            container.append(opener, slot);
+            shadow.append(link, container);
+          } else {
+            shadow.append(link, opener);
+          }
+          holder.append(host);
+          await loaded;
+
+          const menu = w.createMenu({
+            opener,
+            container,
+            position: "bottom-start",
+            offset: 0,
+            items: [{ id: "a", text: "One" }, { id: "b", text: "Two" }, { id: "c", text: "Three" }],
+          });
+          w.__subMenu = menu;
+          if (zoom !== "1") menu.element.style.zoom = zoom;
+          (mode === "closed" ? host : shadow).append(menu.element);
+          const positioned = new Promise<void>(resolve => menu.on("positioned", resolve));
+          menu.open();
+          await positioned;
+
+          const hostBox = container.getBoundingClientRect();
+          const openerBox = opener.getBoundingClientRect();
+          const menuBox = menu.element.getBoundingClientRect();
+          return {
+            zoom,
+            hostTop: hostBox.top,
+            hostBottom: hostBox.bottom,
+            openerTop: openerBox.top,
+            menuTop: menuBox.top,
+            menuBottom: menuBox.bottom,
+            visible: menu.element.classList.contains("mtrl-menu--visible"),
+            slottedInClosedRoot: host.shadowRoot === null && menu.element.assignedSlot === null
+              && slot.assignedElements().includes(menu.element),
+          };
+        }, { mode, zoom });
+        console.log(`${name} ${mode} shadow-root main menu (zoom ${zoom}): ${JSON.stringify(reading)}`);
+        if (!reading.visible || (mode === "closed" && !reading.slottedInClosedRoot)
+          || Math.abs(reading.menuBottom - reading.openerTop) > 1
+          || reading.menuTop < reading.hostTop - 1 || reading.menuBottom > reading.hostBottom + 1) {
+          failures.push(`${name} ${mode} shadow-root container host (zoom ${zoom}): ${JSON.stringify(reading)}`);
+        }
+      }
+    }
+
+    await page.close();
+  } finally {
+    await browser.close();
+  }
+  assert.deepEqual(failures, [], `submenu container positioning failures:\n${failures.join("\n")}`);
 });

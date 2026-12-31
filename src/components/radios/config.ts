@@ -51,13 +51,8 @@ export const getElementConfig = (config: RadiosConfig) => {
 export const getApiConfig = (
   comp: DisabledComponent & LifecycleComponent,
 ) => ({
-  disabled: {
-    enable: () => comp.disabled.enable(),
-    disable: () => comp.disabled.disable(),
-  },
-  lifecycle: {
-    destroy: () => comp.lifecycle.destroy(),
-  },
+  disabled: comp.disabled,
+  lifecycle: comp.lifecycle,
 });
 
 export default defaultConfig;

@@ -129,12 +129,6 @@ $sizes: (
   &:focus-visible {
     @include m.focus-ring($wrap: false);
   }
-
-  @include m.high-contrast {
-    &:not(:focus-visible, :disabled, [aria-disabled="true"], .#{$component}--disabled) {
-      @include m.high-contrast-edge;
-    }
-  }
   
   // Icon styles
   &__icon {
@@ -245,6 +239,39 @@ $sizes: (
   &:active {
     @include m.state-layer(currentColor, 'pressed');
     @include _fab-elevation(3);
+  }
+
+  @include m.high-contrast {
+    &:not(:disabled, [aria-disabled="true"], .#{$component}--disabled) {
+      &:not(:focus-visible) {
+        @include m.high-contrast-edge;
+      }
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        box-sizing: border-box;
+        background-color: transparent;
+        opacity: 0;
+        transition: none;
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        &:hover::before {
+          opacity: 1;
+          border: 2px solid Highlight;
+        }
+      }
+
+      &:active::before,
+      &.#{$component}--active::before {
+        opacity: 1;
+        border: 3px solid Highlight;
+      }
+    }
   }
 
   // Collapsed state

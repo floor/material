@@ -711,8 +711,8 @@ try {
   for (const writeAgain of [false, true]) {
     const opened = await open("", 500);
     const outcome = await opened.page.evaluate(({ markup, writeAgain }) => {
-      type Base = { new(): ScaffoldElement & { attributeChangedCallback(name: string, old: string | null, value: string | null): void } };
-      const Base = customElements.get("m-scaffold") as Base;
+      type BaseConstructor = { new(): ScaffoldElement & { attributeChangedCallback(name: string, old: string | null, value: string | null): void } };
+      const Base = customElements.get("m-scaffold") as BaseConstructor;
       let first = true;
       const writes: [string | null, string | null][] = [];
       customElements.define("x-scaffold", class extends Base {
@@ -746,8 +746,8 @@ try {
   for (const first of ["size", "pane"] as const) {
     const opened = await open("", 900);
     await opened.page.evaluate(({ markup, first }) => {
-      type Base = { new(): ScaffoldElement & { attributeChangedCallback(name: string, old: string | null, value: string | null): void }; observedAttributes: string[] };
-      const Base = customElements.get("m-scaffold") as Base;
+      type BaseConstructor = { new(): ScaffoldElement & { attributeChangedCallback(name: string, old: string | null, value: string | null): void }; observedAttributes: string[] };
+      const Base = customElements.get("m-scaffold") as BaseConstructor;
       const wrap = document.getElementById("wrap") as HTMLElement;
       customElements.define("x-scaffold", class extends Base {
         static override observedAttributes = [...Base.observedAttributes, "size"];
@@ -798,7 +798,7 @@ try {
       }).scaffoldAdapter;
       const mutations = new MutationObserver(() => {});
       mutations.observe(host, { attributes: true, attributeFilter: ["pane"], attributeOldValue: true });
-      adapter.writeDefaults(host, adapter.described, () => undefined);
+      adapter.writeDefaults(host, adapter.described, {});
       adapter.writeLive(host, adapter.described, (prop) => prop === "pane" ? "list" : undefined);
       host.pane = "list";
       const before = [host.getAttribute("pane"), mutations.takeRecords().length];
@@ -808,7 +808,7 @@ try {
         queueMicrotask(() => { host.pane = current; });
       }, { once: true });
       host.show("detail");
-      adapter.writeDefaults(host, adapter.described, (prop) => prop === "defaultPane" ? "detail" : undefined);
+      adapter.writeDefaults(host, adapter.described, { defaultPane: "detail" });
       const writes = mutations.takeRecords().map(record => record.oldValue);
       await Promise.resolve();
       const after = [host.pane, host.getAttribute("pane"), writes, mutations.takeRecords().length];

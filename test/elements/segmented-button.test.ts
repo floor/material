@@ -2,12 +2,15 @@
 // <m-segmented-button>: the declared segments become the factory's config,
 // the `value` property and `change` take the mode's shape, and a changed
 // `disabled` applies in place.
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
+import { clearGlobalDefaults, setComponentDefaults } from "../../src/core/config/global";
 import type { SegmentedButtonComponent } from "../../src/components/segmented-button/types";
-import type { ElementHost } from "../../src/elements/define";
-import { segmentedButtonElement } from "../../src/components/segmented-button/element";
+import { createElementClass, type ElementHost } from "../../src/elements/define";
+import { segmentedButtonElement, type SegmentedButtonElement } from "../../src/components/segmented-button/element";
+import { registerStyles } from "../../src/elements/styles";
 import { callbacksFixture } from "../components/callbacks.fixture";
 
+afterEach(clearGlobalDefaults);
 const mount = callbacksFixture();
 const spec = segmentedButtonElement.spec;
 type Host = ElementHost<SegmentedButtonComponent>;
@@ -29,6 +32,106 @@ const create = (element: HTMLElement): SegmentedButtonComponent => {
 };
 
 const SEGMENTS = '<m-segment value="day">Day</m-segment><m-segment value="week" selected>Week</m-segment><m-segment label="Month"></m-segment>';
+
+const setDefaults = setComponentDefaults as (name: string, config: Record<string, unknown>) => void;
+const group = (disabled: boolean): SegmentedButtonElement => {
+  if (disabled) setDefaults("segmented-button", { disabled: true });
+  registerStyles({ ripple: "", "segmented-button": "" });
+  document.defaultView!.customElements.define("m-segmented-button", createElementClass(spec));
+  const element = document.createElement("m-segmented-button");
+  element.innerHTML = '<m-segment value="a">A</m-segment><m-segment value="b" disabled>B</m-segment>';
+  return element;
+};
+
+const expectDisabled = (element: SegmentedButtonElement, disabled: boolean) => {
+  expect(element.hasAttribute("disabled")).toBe(false);
+  expect(element.disabled).toBe(disabled);
+  expect(element.component!.isDisabled()).toBe(disabled);
+  expect(element.component!.segments.map(segment => segment.isDisabled())).toEqual([disabled, true]);
+};
+
+test("a disabled default survives an in-place segment change", async () => {
+  const element = group(true);
+  document.body.append(element);
+  expectDisabled(element, true);
+  element.firstElementChild!.setAttribute("label", "First");
+  await Promise.resolve();
+  expectDisabled(element, true);
+});
+
+test("clearing an explicit false restores the disabled default", () => {
+  const element = group(true);
+  document.body.append(element);
+  element.disabled = false;
+  expectDisabled(element, false);
+  element.disabled = undefined;
+  expectDisabled(element, true);
+});
+
+test("an explicit false survives a segment edit and a rebuild", async () => {
+  const element = group(true);
+  element.disabled = false;
+  document.body.append(element);
+  expectDisabled(element, false);
+  element.firstElementChild!.setAttribute("label", "First");
+  await Promise.resolve();
+  expectDisabled(element, false);
+  element.append(document.createElement("m-segment"));
+  await Promise.resolve();
+  expect(element.component!.segments.map(segment => segment.isDisabled())).toEqual([false, true, false]);
+});
+
+test("segment disabled changes made under a disabled group take effect when it is enabled", async () => {
+  const element = group(true);
+  document.body.append(element);
+  element.firstElementChild!.setAttribute("disabled", "");
+  element.lastElementChild!.removeAttribute("disabled");
+  await Promise.resolve();
+  expectDisabled(element, true);
+  element.disabled = false;
+  expect(element.component!.isDisabled()).toBe(false);
+  expect(element.component!.segments.map(segment => segment.isDisabled())).toEqual([true, false]);
+});
+
+test("a segment edit restores the disabled attribute after component.enable()", async () => {
+  const element = group(false);
+  element.setAttribute("disabled", "");
+  document.body.append(element);
+  const component = element.component!;
+  component.enable();
+  expect(component.isDisabled()).toBe(false);
+  element.firstElementChild!.setAttribute("label", "First");
+  await Promise.resolve();
+  expect(element.component).toBe(component);
+  expect(component.isDisabled()).toBe(true);
+  expect(component.segments.map(segment => segment.isDisabled())).toEqual([true, true]);
+});
+
+test("a label edit after component.disable() leaves only declared disabled segments off", async () => {
+  const element = group(false);
+  document.body.append(element);
+  const component = element.component!;
+  component.disable();
+  element.firstElementChild!.setAttribute("label", "First");
+  await Promise.resolve();
+  expect(element.component).toBe(component);
+  component.enable();
+  expectDisabled(element, false);
+});
+
+for (const disabled of [true, false]) {
+  test(`a fieldset leaves the non-form-associated group's own disabled state intact (default: ${disabled})`, () => {
+    const element = group(disabled);
+    const fieldset = document.createElement("fieldset");
+    fieldset.append(element);
+    document.body.append(fieldset);
+    expectDisabled(element, disabled);
+    fieldset.disabled = true;
+    expectDisabled(element, disabled);
+    fieldset.disabled = false;
+    expectDisabled(element, disabled);
+  });
+}
 
 test("segments read their value, label and selection; the host's value wins over selected", () => {
   expect(spec.config(host({}, SEGMENTS))).toMatchObject({

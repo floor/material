@@ -10,8 +10,10 @@
 
 import {
   DEFAULT_PREFIX,
+  camel,
   finishHydration,
   hydrationEdits,
+  isConfiguredBoolean,
   type AttributeType,
   type DefineOptions,
   type ElementAttributes,
@@ -33,7 +35,7 @@ export interface ComponentSpec {
    * can match it; not part of the public API and may change without notice.
    */
   marker?: string;
-  attributes?: Record<string, { type: AttributeType }>;
+  attributes?: Record<string, { type: AttributeType; config?: string; global?: boolean }>;
   properties?: Record<string, unknown>;
   events?: Record<string, unknown>;
   slot?: { attribute: string };
@@ -73,7 +75,7 @@ export type FormProps<S> = S extends { form: unknown } ? { name?: string } : Rec
 /** The live property a framework's two-way binding (`v-model`, `bind:`) drives. */
 export type ModelOf<S> = S extends { model: infer M extends keyof ElementProperties<S> & string } ? M : never;
 
-export const camel = (name: string): string => name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
+export { camel };
 export const pascal = (name: string): string => camel(name).replace(/^./, (c) => c.toUpperCase());
 
 /**
@@ -82,9 +84,11 @@ export const pascal = (name: string): string => camel(name).replace(/^./, (c) =>
  * as a property.
  */
 export const toAttribute = (type: AttributeType, value: unknown): string | undefined => {
-  if (value === undefined || value === null) return undefined;
-  if (type === "boolean") return value === false || value === "false" ? undefined : "";
-  if (type === "boolean-value") return value === false || value === "false" ? "false" : "";
+  if (value == null) return undefined;
+  if (type === "boolean" || type === "boolean-value") {
+    if (value !== false && value !== "false") return "";
+    return type === "boolean" ? undefined : "false";
+  }
   if (type === "tokens" && Array.isArray(value)) return value.join(" ");
   return String(value);
 };
@@ -95,6 +99,8 @@ export interface AttributeProp {
   type: AttributeType;
   /** A live property of the same name exists; this prop is its `default*`. */
   shadowed: boolean;
+  /** Last supplied value, independent of changes reflected by the host. */
+  written?: WeakMap<HTMLElement, boolean | undefined>;
 }
 
 /** A spec, read once into the maps an adapter needs. */
@@ -103,6 +109,8 @@ export interface Described {
   attributes: Map<string, AttributeProp>;
   /** Live-state property names. */
   properties: string[];
+  /** Assignment order, with a choice list before its selected value. */
+  writeOrder: string[];
   /** Event names, as the element dispatches them. */
   events: string[];
   /** The property two-way binding drives, if any. */
@@ -117,17 +125,26 @@ export interface Described {
 export const describe = (spec: ComponentSpec): Described => {
   const properties = Object.keys(spec.properties ?? {});
   const attributes = new Map<string, AttributeProp>();
+  const shadowedBy = new Map<string, AttributeProp>();
   for (const [name, attribute] of Object.entries(spec.attributes ?? {})) {
     const key = camel(name);
     const shadowed = properties.includes(key);
-    attributes.set(shadowed ? `default${pascal(key)}` : key, { name, type: attribute.type, shadowed });
+    const descriptor: AttributeProp = {
+      name,
+      type: attribute.type,
+      shadowed,
+      written: !shadowed && isConfiguredBoolean(attribute) ? new WeakMap() : undefined,
+    };
+    attributes.set(shadowed ? `default${pascal(key)}` : key, descriptor);
+    if (shadowed) shadowedBy.set(name, descriptor);
   }
   if (spec.slot) attributes.set(spec.slot.attribute, { name: spec.slot.attribute, type: "string", shadowed: false });
-  const shadowedBy = new Map<string, AttributeProp>();
-  for (const attr of attributes.values()) if (attr.shadowed) shadowedBy.set(attr.name, attr);
   return {
     attributes,
     properties,
+    // ScrollField validates value against its current choices. Only it shadows
+    // a values attribute. List.values is the selection, not a list of choices.
+    writeOrder: shadowedBy.has("values") ? ["values", ...properties.filter(key => key !== "values")] : properties,
     events: Object.keys(spec.events ?? {}),
     model: spec.model,
     form: !!spec.form,
@@ -136,25 +153,41 @@ export const describe = (spec: ComponentSpec): Described => {
   };
 };
 
-/**
- * Writes the attributes live properties shadow (`defaultChecked` → the
- * `checked` attribute) on the element. Frameworks would assign a same-named
- * prop to the live property, so every adapter writes these itself in the
- * browser. A prop that is not given leaves the attribute alone.
- */
-export const writeDefaults = (element: HTMLElement, described: Described, read: (prop: string) => unknown): void => {
-  for (const [key, attribute] of described.attributes) {
-    if (!attribute.shadowed) continue;
-    const raw = read(key);
-    if (raw === undefined) continue;
-    const value = toAttribute(attribute.type, raw);
-    if (value === undefined) element.removeAttribute(attribute.name);
-    else if (element.getAttribute(attribute.name) !== value) element.setAttribute(attribute.name, value);
+/** Keep the initial presence attributes stable while writeDefaults owns later changes. */
+export const booleanSeed = (attributes: Described["attributes"], props: Record<string, unknown>) => {
+  const seed: Record<string, string> = {};
+  for (const [key, { written, type, name }] of attributes) {
+    if (written && toAttribute(type, props[key]) !== undefined) seed[name] = "";
   }
+  return seed;
 };
 
-const writeProperty = (target: Record<string, unknown>, property: string, value: unknown): void => {
-  if (value !== undefined && target[property] !== value) target[property] = value;
+export const writeAttribute = (element: HTMLElement, name: string, markup: string | undefined): void => {
+  if (markup === undefined) element.removeAttribute(name);
+  else if (element.getAttribute(name) !== markup) element.setAttribute(name, markup);
+};
+
+/**
+ * Applies defaults on the host. A shadowed attribute (such as defaultChecked)
+ * is written as markup. A configured presence boolean is written as a property
+ * so explicit false survives without an attribute. An omitted prop leaves
+ * server markup alone unless it clears an earlier reflected prop.
+ */
+export const writeDefaults = (element: HTMLElement, described: Described, props: Record<string, unknown>): void => {
+  const target = element as unknown as Record<string, unknown>;
+  for (const [key, { shadowed, written, type, name }] of described.attributes) {
+    if (written) {
+      // A user can dismiss a reflected panel between renders. Only a changed
+      // prop should override that state, even if the host now reads differently.
+      const raw = props[key];
+      const value = raw == null ? undefined : toAttribute(type, raw) !== undefined;
+      if (value === written.get(element)) continue;
+      written.set(element, value);
+      target[key] = value;
+    } else if (shadowed && props[key] !== undefined) {
+      writeAttribute(element, name, toAttribute(type, props[key]));
+    }
+  }
 };
 
 /** An early definition (even of a sibling) can make a host interactive before mount.
@@ -172,12 +205,21 @@ export const excludingEdits = (read: (property: string) => unknown, edited?: rea
     return edited.includes(property) ? undefined : value;
   } : read;
 
-/** Writes live-state props to the element. A prop that is not given leaves the element's own state. */
+/** Omitted values leave the element's own state. */
+export const writeOrdinaryLive = (element: HTMLElement, described: Described, read: (property: string) => unknown): void => {
+  const target = element as unknown as Record<string, unknown>;
+  for (const property of described.writeOrder) {
+    const value = read(property);
+    if (value !== undefined && target[property] !== value) target[property] = value;
+  }
+};
+
+/** Writes live-state props to the element, accounting for dependent properties. */
 export const writeLive = (element: HTMLElement, described: Described, read: (property: string) => unknown): void => {
   const target = element as unknown as Record<string, unknown>;
   // Each slider handle stops at the other. When the new range lies wholly
   // above the old one, move the upper handle out of the way first.
-  if (described.shadowedBy.has("second-value") && typeof target.secondValue === "number") {
+  if (typeof target.secondValue === "number") {
     const low = read("value");
     const high = read("secondValue");
     if (typeof low === "number" && typeof high === "number" && low > target.secondValue && low <= high) {
@@ -186,14 +228,7 @@ export const writeLive = (element: HTMLElement, described: Described, read: (pro
       return;
     }
   }
-  // ScrollField validates value against its current choices. Only it shadows
-  // a values attribute. List.values is the selection, not a list of choices.
-  const valuesFirst = described.shadowedBy.has("values");
-  if (valuesFirst) writeProperty(target, "values", read("values"));
-  for (const property of described.properties) {
-    if (valuesFirst && property === "values") continue;
-    writeProperty(target, property, read(property));
-  }
+  writeOrdinaryLive(element, described, read);
 };
 
 /**
@@ -201,14 +236,13 @@ export const writeLive = (element: HTMLElement, described: Described, read: (pro
  * that state before it hydrates: the attribute each given live property
  * shadows, with its value.
  */
-export const serverDefaults = (described: Described, read: (property: string) => unknown): Array<[string, string]> => {
-  const result: Array<[string, string]> = [];
+export const serverDefaults = (described: Described, live: Record<string, unknown>, result: Record<string, unknown>): void => {
   for (const property of described.properties) {
     const attribute = described.shadowedBy.get(property);
-    const value = attribute ? toAttribute(attribute.type, read(property)) : undefined;
-    if (attribute && value !== undefined) result.push([attribute.name, value]);
+    if (!attribute || result[attribute.name] != null) continue;
+    const value = toAttribute(attribute.type, live[property]);
+    if (value !== undefined) result[attribute.name] = value;
   }
-  return result;
 };
 
 export const describeDeclaration = (spec: DeclarationSpec): Map<string, AttributeProp> =>

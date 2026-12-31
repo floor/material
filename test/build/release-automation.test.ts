@@ -2,7 +2,7 @@ import { describe, expect, setDefaultTimeout, test } from "bun:test";
 
 setDefaultTimeout(30_000);
 import { createHash } from "node:crypto";
-import { mkdtemp, mkdir, readdir, rm, writeFile, readFile } from "node:fs/promises";
+import { copyFile, mkdtemp, mkdir, readdir, rm, symlink, writeFile, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as sass from "sass";
@@ -20,10 +20,10 @@ import {
   formatOneLineFailure,
   formatPrepareFailureIssue,
   formatReleasePrBody,
+  inBackportWorktree,
   isRegenerableGeneratedFile,
   nextPatchVersion,
   parseBackportCliArgs,
-  parseStaleMatrixComponents,
   regenerateSassSourceDigests,
   regenerateStylesheetSnapshot,
   runBackportInRepo,
@@ -41,6 +41,7 @@ import { deriveMinorVersion, formatWeeklyMinorPrBody, runWeeklyMinorInRepo } fro
 import { formatReleaseSizeLine } from "../../scripts/release/release-size";
 import { commitPreparedRelease, releaseCommitSubject } from "../../scripts/release-prepare";
 import { dispatchCiForReleaseBranch, hasWorkflowDispatchTrigger, prNumberFromUrl } from "../../scripts/release/dispatch-ci";
+import { resolveReleaseFiles } from "../../scripts/release/generated-files";
 
 const git = async (cwd: string, ...args: string[]): Promise<string> => {
   const proc = Bun.spawn(["git", ...args], {
@@ -60,7 +61,7 @@ const git = async (cwd: string, ...args: string[]): Promise<string> => {
     new Response(proc.stderr).text(),
     proc.exited,
   ]);
-  if (code !== 0) throw new Error(`git ${args.join(" ")} failed (${code}): ${stderr || stdout}`);
+  if (code !== 0) throw new Error(`git ${args.join(" ")} failed (${code}): ${stderr}${stdout}`);
   return stdout.trim();
 };
 
@@ -173,7 +174,7 @@ describe("backport version and body helpers", () => {
     expect(issue.body).toContain("CONFLICT in app.ts");
   });
 
-  test("classifies only regenerable generated files and parses stale matrix components", () => {
+  test("classifies only regenerable generated files", () => {
     expect(isRegenerableGeneratedFile("scripts/fixtures/sass-config-baseline.json")).toBe(true);
     expect(isRegenerableGeneratedFile("test/styles/full-stylesheet.snapshot.json")).toBe(true);
     expect(isRegenerableGeneratedFile("conformance/matrix/menu.json")).toBe(true);
@@ -182,13 +183,6 @@ describe("backport version and body helpers", () => {
     expect(isRegenerableGeneratedFile("src/components/menu/menu.ts")).toBe(false);
     expect(isRegenerableGeneratedFile(".changes/fix-menu.md")).toBe(false);
     expect(isRegenerableGeneratedFile("package.json")).toBe(false);
-
-    expect(parseStaleMatrixComponents("measurement inputs changed for: menu, fab-menu, select")).toEqual([
-      "menu",
-      "fab-menu",
-      "select",
-    ]);
-    expect(parseStaleMatrixComponents("matrix index has no material version")).toEqual([]);
 
     const prepIssue = formatPrepareFailureIssue(1930, "fix(menu): gap", "3.20.1", "release/3.20.1", "pins:check failed");
     expect(prepIssue.title).toBe("Backport prepare failed: #1930 (fix(menu): gap) -> release/3.20.1");
@@ -255,6 +249,244 @@ describe("backport version and body helpers", () => {
 });
 
 describe("backport and forward-merge on a fixture git repository", () => {
+  test.each([
+    ["adds reviewed checks and keeps the patch line's checks and runner", true],
+    ["refuses a reviewed check whose runner is missing", false],
+  ] as const)("backport %s", async (_label, hasRunner) => {
+    const { root, work } = await createFixtureRepo();
+    try {
+      const pkgPath = join(work, "package.json");
+      const checksPath = join(work, "scripts/ci-checks.ts");
+      const manifestPath = join(work, "scripts/ci-checks/select.json");
+      const writeChecks = async (existingRunner: string, extra?: string, includeRunner = true) => {
+        const scripts: Record<string, string> = { "select:check": `bun run scripts/${existingRunner}.ts` };
+        if (extra) scripts[`${extra}:check`] = `bun run scripts/${extra}.ts`;
+        const checks = Object.keys(scripts);
+        await Bun.write(pkgPath, JSON.stringify({ name: "material", version: "3.20.0", scripts }, null, 2) + "\n");
+        await Bun.write(checksPath, `export const GROUPS = [\n  { group: "select", browsers: "chromium", checks: ${JSON.stringify(checks)} },\n];\n`);
+        await Bun.write(manifestPath, JSON.stringify({ checks }, null, 2) + "\n");
+        for (const runner of [existingRunner, includeRunner ? extra : undefined]) {
+          if (runner) await Bun.write(join(work, `scripts/${runner}.ts`), "export {};\n");
+        }
+        await git(work, "add", ".");
+        await git(work, "commit", "-m", "Register checks");
+      };
+      await git(work, "checkout", "main");
+      await writeChecks("shared");
+      const common = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "-b", "release/3.20.1");
+      await writeChecks("legacy", "patch-only");
+      await git(work, "push", "-u", "origin", "release/3.20.1");
+      const release = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "-b", "fix/reviewed-check", common);
+      await writeChecks("shared", "reviewed", hasRunner);
+      const source = await git(work, "rev-parse", "HEAD");
+      const result = await runBackportInRepo({
+        cwd: work, remote: "origin", mainRef: common, commitSha: source, prNumber: 2077,
+        prTitle: "fix(select): add reviewed check", openReleaseBranches: ["release/3.20.1"], push: false,
+        prepare: async () => {},
+      });
+      if (!hasRunner) {
+        expect(result.status).toBe("conflict");
+        if (result.status === "ok") throw new Error("expected a missing runner to stop the backport");
+        expect(result.detail).toContain("reviewed:check: missing tracked runner scripts/reviewed.ts");
+        expect(await git(work, "rev-parse", "HEAD")).toBe(release);
+        expect(await git(work, "status", "--porcelain")).toBe("");
+        return;
+      }
+      expect(result.status).toBe("ok");
+      expect(JSON.parse(await readFile(pkgPath, "utf8")).scripts).toEqual({
+        "select:check": "bun run scripts/legacy.ts",
+        "patch-only:check": "bun run scripts/patch-only.ts",
+        "reviewed:check": "bun run scripts/reviewed.ts",
+      });
+      expect(JSON.parse(await readFile(manifestPath, "utf8")).checks).toEqual([
+        "select:check", "patch-only:check", "reviewed:check",
+      ]);
+      expect((await import(checksPath)).GROUPS[0]).toEqual({
+        group: "select", browsers: "chromium", checks: ["select:check", "patch-only:check", "reviewed:check"],
+      });
+
+      const failedGeneration = await runBackportInRepo({
+        cwd: work, remote: "origin", mainRef: common, commitSha: source, prNumber: 2077,
+        prTitle: "fix(select): add reviewed check", openReleaseBranches: ["release/3.20.1"], push: true,
+        regenerate: async () => { throw new Error("generation interrupted"); },
+        prepare: async () => { throw new Error("preparation must wait for generation"); },
+      });
+      expect(failedGeneration.status).toBe("prepare-failed");
+      if (failedGeneration.status === "ok") throw new Error("expected generation to fail");
+      expect(failedGeneration.detail).toBe("generation interrupted");
+      expect(await git(work, "ls-remote", "origin", "refs/heads/release/3.20.1")).toStartWith(release);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("the release resolver can keep the next version and refresh the receiving artifacts", async () => {
+    const { root, work } = await createFixtureRepo();
+    try {
+      const baselinePath = "scripts/fixtures/sass-config-baseline.json";
+      const indexPath = "conformance/matrix/index.json";
+      const writeInputs = async (version: string, pin: string, tag = "m-button") => {
+        await Bun.write(join(work, "package.json"), JSON.stringify({ name: "material", version }, null, 2) + "\n");
+        await Bun.write(join(work, indexPath), JSON.stringify({ schema: 1, material: version, components: ["menu"] }, null, 2) + "\n");
+        await Bun.write(join(work, baselinePath), JSON.stringify({
+          payloads: { "styles.css": pin }, ssr: { rows: [{ tag }], modes: { inline: pin, link: pin }, random: "fixed" },
+        }, null, 2) + "\n");
+        await git(work, "add", ".");
+        await git(work, "commit", "-m", `inputs for ${version}`);
+      };
+      await writeInputs("3.20.0", "base");
+      const ancestor = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "-b", "release/3.20.1", ancestor);
+      await writeInputs("3.20.1", "release", "m-menu");
+      const source = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "next");
+      await writeInputs("3.21.0", "next");
+      const target = await git(work, "rev-parse", "HEAD");
+      await expect(git(work, "merge", "--no-ff", "--no-commit", source)).rejects.toThrow("CONFLICT");
+      expect(await resolveReleaseFiles({ cwd: work, ancestor, target, source, version: "3.21.0" })).toEqual([baselinePath]);
+      expect(await git(work, "diff", "--name-only", "--diff-filter=U")).toBe("");
+      expect(JSON.parse(await readFile(join(work, "package.json"), "utf8")).version).toBe("3.21.0");
+      expect(JSON.parse(await readFile(join(work, indexPath), "utf8")).material).toBe("3.21.0");
+      const baseline = JSON.parse(await readFile(join(work, baselinePath), "utf8"));
+      expect(baseline.payloads).toEqual({ "styles.css": "next" });
+      expect(baseline.ssr).toEqual({ rows: [{ tag: "m-menu" }], modes: { inline: "next", link: "next" }, random: "fixed" });
+      expect(Object.keys(baseline.ssr)).toEqual(["rows", "modes", "random"]);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("normalizes the final version even when Git merged both version files cleanly", async () => {
+    const { root, work } = await createFixtureRepo();
+    try {
+      const manifest = join(work, "package.json");
+      const index = join(work, "conformance/matrix/index.json");
+      await Bun.write(index, JSON.stringify({ material: "3.20.0" }));
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "Record matrix index");
+      const target = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "-b", "release-fixture");
+      await Bun.write(manifest, JSON.stringify({ name: "material", version: "3.20.1" }));
+      await Bun.write(index, JSON.stringify({ material: "3.20.1" }));
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "Update the release version");
+      const source = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "next");
+      await git(work, "merge", "--no-ff", "--no-commit", source);
+      await resolveReleaseFiles({ cwd: work, ancestor: target, target, source, version: "3.21.0" });
+      expect((await Bun.file(manifest).json()).version).toBe("3.21.0");
+      expect((await Bun.file(index).json()).material).toBe("3.21.0");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test.each([
+    ["undeclared alias", undefined, {}, "missing package script"],
+    ["unchanged alias with absent runner", "bun run scripts/absent.ts", {}, "missing tracked runner scripts/absent.ts"],
+    ["unrelated lifecycle hook", "bun run scripts/valid.ts", { scripts: { prebuild: "bun -e 'process.exit(1)'" } },
+      "prebuild: non-registration script changes"],
+    ["unrelated dependency", "bun run scripts/valid.ts", { dependencies: { example: "1.0.0" } },
+      "dependencies: dependency changes"],
+  ] as const)("rejects a registration with an %s before the build", async (_label, alias, packageChanges, diagnostic) => {
+    const { root, work } = await createFixtureRepo();
+    try {
+      const manifest = { name: "material", version: "3.20.0", ...(alias ? { scripts: { "extra:check": alias } } : {}) };
+      await Bun.write(join(work, "package.json"), JSON.stringify(manifest));
+      await Bun.write(join(work, "scripts/ci-checks.ts"), "export const GROUPS = [];\n");
+      await Bun.write(join(work, "scripts/valid.ts"), "export {};\n");
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "Record the target registry");
+      const target = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "-b", "feature-fixture");
+      await Bun.write(join(work, "scripts/ci-checks.ts"),
+        'export const GROUPS = [{ group: "extra", browsers: "chromium", checks: ["extra:check"] }];\n');
+      if (Object.keys(packageChanges).length) {
+        await Bun.write(join(work, "package.json"), JSON.stringify({
+          ...manifest, ...packageChanges, scripts: {
+            ...manifest.scripts, ...("scripts" in packageChanges ? packageChanges.scripts : {}),
+          },
+        }));
+      }
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "Register a check");
+      const source = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "next");
+      await git(work, "cherry-pick", "--no-commit", source);
+      await expect(resolveReleaseFiles({ cwd: work, ancestor: target, target, source })).rejects.toThrow(diagnostic);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("runs packed SSR regeneration from the trusted driver worktree against an older receiving checkout", async () => {
+    const { root, work } = await createFixtureRepo();
+    try {
+      const toolPath = "scripts/release/regenerate-artifacts.ts";
+      const fixturePath = "scripts/fixtures/sass-config-baseline.json";
+      const commands = ["build", "pins:update", "matrix:provenance", "pins:check", "combined-stylesheet-pins:check", "styles-package:check"];
+      await git(work, "checkout", "main");
+      await Bun.write(join(work, "package.json"), JSON.stringify({
+        name: "material", version: "3.20.0", scripts: Object.fromEntries(commands.map(name => [name, 'bun -e "void 0"'])),
+      }));
+      await Bun.write(join(work, "scripts/ci-checks.ts"), "export const GROUPS = [];\n");
+      await Bun.write(join(work, "test/styles/sass-config.test.ts"), 'import { test } from "bun:test"; test("old fixture", () => {});');
+      await Bun.write(join(work, "test/styles/typography-stylesheet.test.ts"), "export {};");
+      await Bun.write(join(work, fixturePath), JSON.stringify({
+        ssr: { rows: [{ tag: "m-button", attributes: {}, children: "" }], modes: { inline: "old", link: "old" } },
+      }, null, 2) + "\n");
+      await Bun.write(join(work, "scripts/package-fixture.ts"), `
+        import { mkdtemp, mkdir, rm } from "node:fs/promises";
+        import { tmpdir } from "node:os";
+        import { join } from "node:path";
+        export async function createPackageFixture() {
+          if (process.env.MTRL_PACKAGE_TARBALL) throw new Error("received an external tarball");
+          const installed = await mkdtemp(join(tmpdir(), "old-packed-fixture-"));
+          await mkdir(join(installed, "dist/ssr"), { recursive: true });
+          await Bun.write(join(installed, "dist/ssr/index.js"),
+            'export const renderElement = (_tag, _attrs, _children, options) => options.styles || "inline";');
+          return { installed, cleanup: () => rm(installed, { recursive: true, force: true }) };
+        }
+      `);
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "Old receiving release tooling");
+      const receivingRef = await git(work, "rev-parse", "HEAD");
+      await git(work, "checkout", "next");
+      await mkdir(join(work, "scripts/release"), { recursive: true });
+      for (const file of [toolPath, "scripts/release/generated-files.ts", "scripts/release/release-registrations.ts",
+        "scripts/browser-check-command.ts", "scripts/measure-stylesheet-pins.ts"]) {
+        await copyFile(join(process.cwd(), file), join(work, file));
+      }
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "Trusted generator driver");
+      await symlink(join(process.cwd(), "node_modules"), join(work, "node_modules"), "dir");
+      const trustedHead = await git(work, "rev-parse", "HEAD");
+      const { regenerateReleaseArtifacts } = await import(join(work, toolPath)) as typeof import("../../scripts/release/regenerate-artifacts");
+      const previousTarball = process.env.MTRL_PACKAGE_TARBALL;
+      process.env.MTRL_PACKAGE_TARBALL = join(root, "unrelated.tgz");
+      try {
+        await inBackportWorktree(work, receivingRef, async receiving => {
+          expect(await Bun.file(join(receiving, toolPath)).exists()).toBe(false);
+          const result = await regenerateReleaseArtifacts(receiving, []);
+          expect(result.paths).toEqual([fixturePath]);
+          const baseline = await Bun.file(join(receiving, fixturePath)).json();
+          const digest = (mode: string) => createHash("sha256").update("m-button\0" + mode + "\0").digest("hex");
+          expect(baseline.ssr.modes).toEqual({ inline: digest("inline"), link: digest("link") });
+          expect(await git(work, "rev-parse", "HEAD")).toBe(trustedHead);
+          expect(await Bun.file(join(work, toolPath)).exists()).toBe(true);
+        });
+      } finally {
+        if (previousTarball === undefined) delete process.env.MTRL_PACKAGE_TARBALL;
+        else process.env.MTRL_PACKAGE_TARBALL = previousTarball;
+      }
+      expect((await git(work, "worktree", "list", "--porcelain")).match(/^worktree /gm)).toHaveLength(1);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   test("cherry-picks with -x, increments N, reuses open release branch, handles conflicts without pushing, and forward-merges main into next as a true merge", async () => {
     const fixture = await createFixtureRepo();
     try {
@@ -441,7 +673,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
       await writeFile(join(work, "src/fab-menu.ts"), "export const fabMenu = 'base';\n");
       await writeFile(join(work, "scripts/fixtures/sass-config-baseline.json"), JSON.stringify({ pin: "base" }, null, 2) + "\n");
       await writeFile(join(work, "test/styles/full-stylesheet.snapshot.json"), JSON.stringify({ selectors: [".base"], properties: [] }, null, 2) + "\n");
-      await writeFile(join(work, "conformance/matrix/menu.json"), JSON.stringify({ inputHash: "base" }, null, 2) + "\n");
+      await writeFile(join(work, "conformance/matrix/menu.json"), JSON.stringify({ component: { id: "menu", name: "Menu", properties: [{ id: "menu/gap", material: { value: "base" } }] } }, null, 2) + "\n");
       await git(work, "add", ".");
       await git(work, "commit", "-m", "chore: seed generated fixtures");
       await git(work, "push", "origin", "main");
@@ -454,7 +686,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
       await writeFile(join(work, "src/menu.ts"), "export const menu = 'fixed-1';\n");
       await writeFile(join(work, "scripts/fixtures/sass-config-baseline.json"), JSON.stringify({ pin: "fix-1" }, null, 2) + "\n");
       await writeFile(join(work, "test/styles/full-stylesheet.snapshot.json"), JSON.stringify({ selectors: [".base", ".fix-1"], properties: [] }, null, 2) + "\n");
-      await writeFile(join(work, "conformance/matrix/menu.json"), JSON.stringify({ inputHash: "fix-1" }, null, 2) + "\n");
+      await writeFile(join(work, "conformance/matrix/menu.json"), JSON.stringify({ component: { id: "menu", name: "Menu", properties: [{ id: "menu/gap", material: { value: "fix-1" } }] } }, null, 2) + "\n");
       await mkdir(join(work, ".changes"), { recursive: true });
       await writeFile(join(work, ".changes/fix-menu.md"), "Section: Fixed\n\n**Menu**: equal inset (#201)\n");
       await git(work, "add", ".");
@@ -468,7 +700,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
       // from release/3.20.1 and produce real 3-way conflicts on cherry-pick.
       await writeFile(join(work, "scripts/fixtures/sass-config-baseline.json"), JSON.stringify({ pin: "next-321" }, null, 2) + "\n");
       await writeFile(join(work, "test/styles/full-stylesheet.snapshot.json"), JSON.stringify({ selectors: [".base", ".fix-1", ".next-321"], properties: [] }, null, 2) + "\n");
-      await writeFile(join(work, "conformance/matrix/menu.json"), JSON.stringify({ inputHash: "next-321" }, null, 2) + "\n");
+      await writeFile(join(work, "conformance/matrix/menu.json"), JSON.stringify({ component: { id: "menu", name: "Menu", properties: [{ id: "menu/gap", material: { value: "next-321" } }] } }, null, 2) + "\n");
       await git(work, "add", ".");
       await git(work, "commit", "-m", "feat(other): next-only work");
 
@@ -477,7 +709,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
       await writeFile(join(work, "src/fab-menu.ts"), "export const fabMenu = 'fixed-2';\n");
       await writeFile(join(work, "scripts/fixtures/sass-config-baseline.json"), JSON.stringify({ pin: "fix-2" }, null, 2) + "\n");
       await writeFile(join(work, "test/styles/full-stylesheet.snapshot.json"), JSON.stringify({ selectors: [".base", ".fix-1", ".next-321", ".fix-2"], properties: [] }, null, 2) + "\n");
-      await writeFile(join(work, "conformance/matrix/menu.json"), JSON.stringify({ inputHash: "fix-2" }, null, 2) + "\n");
+      await writeFile(join(work, "conformance/matrix/menu.json"), JSON.stringify({ component: { id: "menu", name: "Menu", properties: [{ id: "menu/gap", material: { value: "fix-2" } }] } }, null, 2) + "\n");
       await writeFile(join(work, ".changes/fix-fab.md"), "Section: Fixed\n\n**FAB menu**: unclipped shadows (#202)\n");
       await git(work, "add", ".");
       await git(work, "commit", "-m", "fix(fab-menu): unclipped shadows");
@@ -494,7 +726,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
         const combo = `${menuSrc.includes("fixed-1") ? "m1" : "m0"}+${fabSrc.includes("fixed-2") ? "f2" : "f0"}`;
         await writeFile(join(cwd, "scripts/fixtures/sass-config-baseline.json"), JSON.stringify({ pin: combo }, null, 2) + "\n");
         await writeFile(join(cwd, "test/styles/full-stylesheet.snapshot.json"), JSON.stringify({ selectors: [combo], properties: [] }, null, 2) + "\n");
-        await writeFile(join(cwd, "conformance/matrix/menu.json"), JSON.stringify({ inputHash: combo }, null, 2) + "\n");
+        await writeFile(join(cwd, "conformance/matrix/menu.json"), JSON.stringify({ component: { id: "menu", name: "Menu", properties: [{ id: "menu/gap", material: { value: combo } }] } }, null, 2) + "\n");
         const dirty = await git(cwd, "diff", "--name-only");
         if (dirty) {
           await git(cwd, "add", "scripts/fixtures/sass-config-baseline.json", "test/styles/full-stylesheet.snapshot.json", "conformance/matrix/menu.json");
@@ -531,7 +763,11 @@ describe("backport and forward-merge on a fixture git repository", () => {
         prepare: realChangelogPrepare,
       });
       expect(res1.status).toBe("ok");
-      expect(regeneratedCalls[0]).toEqual([]);
+      expect(regeneratedCalls[0]).toEqual([
+        "conformance/matrix/menu.json",
+        "scripts/fixtures/sass-config-baseline.json",
+        "test/styles/full-stylesheet.snapshot.json",
+      ]);
 
       const res2 = await runBackportInRepo({
         cwd: work,
@@ -556,7 +792,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
       expect(await readFile(join(work, "src/menu.ts"), "utf8")).toContain("fixed-1");
       expect(await readFile(join(work, "src/fab-menu.ts"), "utf8")).toContain("fixed-2");
       expect(JSON.parse(await readFile(join(work, "scripts/fixtures/sass-config-baseline.json"), "utf8"))).toEqual({ pin: "m1+f2" });
-      expect(JSON.parse(await readFile(join(work, "conformance/matrix/menu.json"), "utf8"))).toEqual({ inputHash: "m1+f2" });
+      expect(JSON.parse(await readFile(join(work, "conformance/matrix/menu.json"), "utf8"))).toEqual({ component: { id: "menu", name: "Menu", properties: [{ id: "menu/gap", material: { value: "m1+f2" } }] } });
       const changelog = await readFile(join(work, "CHANGELOG.md"), "utf8");
       expect(changelog.match(/## \[3\.20\.1\]/g)?.length).toBe(1);
       expect(changelog).toContain("equal inset (#201)");
@@ -817,7 +1053,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
 });
 
 describe("weekly minor release on a fixture git repository", () => {
-  test("derives next untagged X.Y.0, skips empty weeks, cuts release/X.Y.0 with checklist, and is idempotent on rerun", async () => {
+  test("derives next untagged X.Y.0, skips empty and fix-only weeks, cuts release/X.Y.0 with checklist, and is idempotent on rerun", async () => {
     expect(deriveMinorVersion("3.21.0-next.4", ["v3.20.0"])).toEqual({ version: "3.21.0", branch: "release/3.21.0" });
     expect(deriveMinorVersion("3.20.0", ["v3.20.0"])).toEqual({ version: "3.21.0", branch: "release/3.21.0" });
     expect(deriveMinorVersion("3.20.0", ["v3.20.0", "v3.21.0"])).toEqual({ version: "3.22.0", branch: "release/3.22.0" });
@@ -848,9 +1084,27 @@ describe("weekly minor release on a fixture git repository", () => {
       expect(empty.skipped).toBe(true);
       expect(empty.version).toBe("3.21.0");
 
-      // 2. Add a fragment on next: cuts release/3.21.0 and returns checklist PR.
       await git(work, "checkout", "next");
       await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(join(work, ".changes", "scaffold-back-motion.md"), "Section: Fixed\n\n**Scaffold**: Back restores the list motion (#2215)\n");
+      await git(work, "add", ".changes/scaffold-back-motion.md");
+      await git(work, "commit", "-m", "fix(scaffold): correct back motion");
+      await git(work, "push", "origin", "next");
+
+      const fixOnly = await runWeeklyMinorInRepo({
+        cwd: work,
+        remote: "origin",
+        nextRef: "origin/next",
+        openReleaseBranches: [],
+        push: true,
+        prepare: stubPrepare,
+      });
+      expect(fixOnly.status).toBe("skipped");
+      expect(await git(work, "branch", "--list", "release/3.21.0")).toBe("");
+      expect(await git(work, "ls-remote", "--heads", "origin", "release/3.21.0")).toBe("");
+
+      // A feature on next makes the weekly cut eligible.
+      await git(work, "checkout", "next");
       await writeFile(join(work, ".changes", "feature-a.md"), "Section: Added\n\n**App**: new feature (#301)\n");
       await git(work, "add", ".changes/feature-a.md");
       await git(work, "commit", "-m", "feat(app): add feature a");
@@ -1114,6 +1368,9 @@ describe("release automation workflow files", () => {
     expect(backportSrc).toContain('"matrix:provenance"');
     const pkgJson = JSON.parse(await Bun.file("package.json").text()) as { scripts: Record<string, string> };
     expect(pkgJson.scripts["release:backport"]).toBe("bun run scripts/release/backport.ts");
+    const regenerateSrc = await Bun.file("scripts/release/regenerate-artifacts.ts").text();
+    expect(regenerateSrc).toContain("changedComponents");
+    expect(backportSrc).not.toContain("measurement inputs changed for");
     const dispatchSrc = await Bun.file("scripts/release/dispatch-ci.ts").text();
     expect(dispatchSrc).toContain('"workflow", "run", "ci.yml"');
     expect(dispatchSrc).toContain("workflow_dispatch");
@@ -2660,6 +2917,22 @@ describe("merged backport status and queued reminder", () => {
     } finally {
       await rm(noteFixture.root, { recursive: true, force: true });
     }
+  });
+
+  test("backport concurrency gives each merged pull request its own group and the scheduled run a fixed one", async () => {
+    const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
+    const wf = YAML.parse(await Bun.file(".github/workflows/backport.yml").text()) as {
+      concurrency: { group?: string; "cancel-in-progress"?: boolean; queue?: string };
+    };
+    expect(wf.concurrency["cancel-in-progress"]).toBe(false);
+    expect(wf.concurrency.queue).toBeUndefined();
+    const group = wf.concurrency.group ?? "";
+    const forEvent = (event: { pull_request?: { number?: number } } | undefined) =>
+      group.replace(/\$\{\{\s*github\.event\.pull_request\.number\s*\|\|\s*'queued'\s*\}\}/g, String(event?.pull_request?.number ?? "queued"));
+    expect(forEvent({ pull_request: { number: 2501 } })).toBe("material-backport-2501");
+    expect(forEvent({ pull_request: { number: 2502 } })).toBe("material-backport-2502");
+    expect(forEvent(undefined)).toBe("material-backport-queued");
+    expect(forEvent({})).toBe("material-backport-queued");
   });
 
   test("backport workflow runs the queued reminder on a schedule", async () => {

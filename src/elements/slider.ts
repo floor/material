@@ -108,7 +108,7 @@ const sliderSpec = {
     range: { type: "boolean", config: "range" },
     centered: { type: "boolean", config: "centered" },
     ticks: { type: "boolean", config: "ticks", update: (c, v) => void c.showTicks(!!v) },
-    "show-value": { type: "boolean", config: "showValue", update: (c, v) => void c.showCurrentValue(!!v) },
+    "show-value": { type: "boolean", config: "showValue", global: false, update: (c, v) => void c.showCurrentValue(!!v) },
     color: { type: "string", config: "color", update: (c, v) => void c.setColor(color(v)) },
     size: { type: "string", config: "size", update: (c, v) => void c.setSize(size(v)) },
     orientation: { type: "string", config: "orientation" },
@@ -175,11 +175,23 @@ const sliderSpec = {
     },
     events: ["input", "change"],
     state: (c) => [c.getValue(), c.getSecondValue()].filter((v) => v !== null).join(" "),
+    acceptsState: (_host, c, state) => {
+      if (!c) return true;
+      if (typeof state !== "string") return false;
+      const parts = state.split(" ");
+      const range = c.getSecondValue() !== null;
+      if (parts.length !== (range ? 2 : 1)) return false;
+      const ends = parts.map((part) => (part !== "" && part.trim() === part ? Number(part) : NaN));
+      return !ends.some((end) => !Number.isFinite(end));
+    },
     restore: (c, state) => {
-      const [low, high] = state.split(" ").map(Number);
-      if (!Number.isFinite(low)) return;
-      if (c.getSecondValue() !== null && Number.isFinite(high)) setRange(c, low, high);
-      else c.setValue(low, false);
+      const parts = state.split(" ");
+      const range = c.getSecondValue() !== null;
+      if (parts.length !== (range ? 2 : 1)) return;
+      const ends = parts.map((part) => (part !== "" && part.trim() === part ? Number(part) : NaN));
+      if (ends.some((end) => !Number.isFinite(end))) return;
+      if (range) setRange(c, ends[0], ends[1]);
+      else c.setValue(ends[0], false);
     },
     disable: (c, disabled) => void (disabled ? c.disable() : c.enable()),
   },
