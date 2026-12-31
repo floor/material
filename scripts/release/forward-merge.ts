@@ -365,7 +365,7 @@ async function runBunCheck(cwd: string, args: string[], env?: Record<string, str
   try {
     const proc = Bun.spawn([process.execPath, ...args], {
       cwd, stdout: "pipe", stderr: "pipe",
-      // These commands execute code from the merged tree in jobs with write tokens.
+      // Avoid accidental token use. This is no security boundary: the checkout retains its write rights.
       env: { PATH: process.env.PATH, CI: process.env.CI, TMPDIR: tmpdir(), ...env },
     });
     const [stdout, stderr, code] = await Promise.all([
@@ -545,10 +545,10 @@ async function resolveForwardFiles(cwd: string, mainRef: string, plan: {
     for (const file of matrixConflicts) {
       const ours = await execGit(cwd, ["cat-file", "-e", `:2:${file}`]);
       if (ours.code === 0) {
-        await mustGit(cwd, ["checkout", "--ours", "--", file]);
-        await mustGit(cwd, ["add", "--", file]);
+        await mustGit(cwd, ["--literal-pathspecs", "checkout", "--ours", "--", file]);
+        await mustGit(cwd, ["--literal-pathspecs", "add", "--", file]);
       } else {
-        await mustGit(cwd, ["rm", "-f", "--", file]);
+        await mustGit(cwd, ["--literal-pathspecs", "rm", "-f", "--", file]);
       }
     }
   }
@@ -672,10 +672,10 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
   if (await mustGit(cwd, ["ls-files", "--resolve-undo", "--", stylesheetBaseline])) {
     verification.push({ description: `pin checks after taking next's ${stylesheetBaseline}`, check: verifyForwardBaseline });
   }
-  if (checks.length) {
-    const tree = await mustGit(cwd, ["write-tree"]);
+  const testedTree = checks.length ? await mustGit(cwd, ["write-tree"]) : undefined;
+  if (testedTree) {
     if ((await execGit(cwd, ["ls-files", "bun.lock"])).stdout) {
-      verification.push({ description: "installing release test dependencies", check: (dir: string) => runBunCheck(dir, ["install", "--frozen-lockfile"]) });
+      verification.push({ description: "installing release test dependencies", check: (dir: string) => runBunCheck(dir, ["install", "--frozen-lockfile", "--ignore-scripts"]) });
     }
     for (const args of checks) {
       verification.push({
@@ -683,7 +683,7 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
         check: async (dir: string) => {
           const result = await runBunCheck(dir, args);
           if (!result.ok) return result;
-          if ((await execGit(dir, ["diff", "--quiet"])).code !== 0 || await mustGit(dir, ["write-tree"]) !== tree) {
+          if ((await execGit(dir, ["diff", "--quiet"])).code !== 0 || await mustGit(dir, ["write-tree"]) !== testedTree) {
             return { ok: false as const, reason: "A reviewed check changed the merged tree" };
           }
           return result;
@@ -729,6 +729,10 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
   await mustGit(cwd, ["commit", "-m", mergeMessage]);
 
   const localHeadSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
+  if (testedTree) {
+    assert.equal(await mustGit(cwd, ["rev-parse", `${localHeadSha}^{tree}`]), testedTree,
+      "The committed tree differs from the tested tree");
+  }
   const parentsLine = await mustGit(cwd, ["rev-list", "--parents", "-n", "1", localHeadSha]);
   const parents = parentsLine.split(" ").slice(1);
   assert.equal(parents.length, 2, "Forward-merge must produce a true two-parent merge commit");

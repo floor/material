@@ -20,7 +20,7 @@ type Resolution = {
 };
 
 function git(cwd: string, ...args: string[]): string {
-  const result = Bun.spawnSync(["git", ...args], { cwd });
+  const result = Bun.spawnSync(["git", "--literal-pathspecs", ...args], { cwd });
   if (result.exitCode !== 0) throw new Error(result.stderr.toString().trim());
   return result.stdout.toString();
 }

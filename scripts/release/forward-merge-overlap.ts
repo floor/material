@@ -197,13 +197,13 @@ export async function mergeWithOverlapResolutions(cwd: string, mainRef: string, 
 
   const apply = async () => {
     const stage = async (...args: string[]) => {
-      const result = await git(cwd, args);
+      const result = await git(cwd, ["--literal-pathspecs", ...args]);
       if (result.code !== 0) throw new Error(result.stderr || result.stdout);
     };
     for (const { path, mode, next } of reviewed) {
       await stage("checkout", "--ours", "--", path);
       await stage("add", "--", path);
-      if ((await git(cwd, ["ls-files", "--stage", "--", path])).stdout !== `${mode} ${next} 0\t${path}`) {
+      if ((await git(cwd, ["--literal-pathspecs", "ls-files", "--stage", "--", path])).stdout !== `${mode} ${next} 0\t${path}`) {
         throw new Error("Could not preserve next's blob at " + path);
       }
     }
