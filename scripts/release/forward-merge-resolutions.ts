@@ -56,21 +56,30 @@ function describe(cwd: string, base: string, next: string, release: string, path
 }
 
 /** The record is read from the release commit, never from the working copy. */
-export function reviewedResolutions(cwd: string, main: string, version: string, conflicts: readonly string[]): Resolution[] {
+export function reviewedResolutions(cwd: string, main: string, version: string, conflicts: readonly string[]) {
   const released = git(cwd, "ls-tree", main, "--", resolutionPath);
-  if (!released) return [];
-  if (git(cwd, "ls-tree", "HEAD", "--", resolutionPath)) throw new Error("Resolution record already exists on next");
+  const next = git(cwd, "ls-tree", "HEAD", "--", resolutionPath);
+  if (!released && !next) return { reviewed: [], consume: false };
   const base = commonBase(cwd, "HEAD", main);
+  const previous = git(cwd, "ls-tree", base, "--", resolutionPath);
+  if (next && next !== previous) throw new Error("Resolution record changed on next");
   // Main keeps the previous record after next consumes it. Only a new or changed record can authorize a resolution.
-  if (released === git(cwd, "ls-tree", base, "--", resolutionPath)) return [];
-  entry(cwd, main, resolutionPath);
+  if (!released || released === previous) return { reviewed: [], consume: !!next && !!released };
+  const current = entry(cwd, main, resolutionPath);
+  if (previous && !next) {
+    const old = entry(cwd, base, resolutionPath);
+    const stages = git(cwd, "ls-files", "-u", "-z", "--", resolutionPath);
+    const expected = `${old.mode} ${old.blob} 1\t${resolutionPath}\0` +
+      `${current.mode} ${current.blob} 3\t${resolutionPath}\0`;
+    if (stages !== expected) throw new Error("Expected a modify/delete conflict on the previous record");
+  }
   const record = JSON.parse(git(cwd, "show", main + ":" + resolutionPath));
   if (record.version !== version || JSON.parse(git(cwd, "show", main + ":package.json")).version !== version ||
       !Array.isArray(record.resolutions) || !record.resolutions.length) {
     throw new Error("Invalid forward-merge release or empty record");
   }
   const seen = new Set<string>();
-  return record.resolutions.map((item: Resolution) => {
+  const reviewed = record.resolutions.map((item: Resolution) => {
     if (typeof item.path !== "string" || !conflicts.includes(item.path) || seen.has(item.path) || !Array.isArray(item.tests) ||
         item.tests.some(test => typeof test !== "string")) throw new Error(`Unexpected resolution: ${item.path}`);
     seen.add(item.path);
@@ -84,6 +93,7 @@ export function reviewedResolutions(cwd: string, main: string, version: string, 
     }
     return expected;
   });
+  return { reviewed, consume: true };
 }
 
 /** Keep every released test line. Next may add cases of its own to the same file. */

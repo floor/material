@@ -179,15 +179,16 @@ export async function mergeWithOverlapResolutions(cwd: string, mainRef: string, 
   const files = unmerged.stdout.split("\0").filter(Boolean);
   if (merge.code !== 0 && !files.length) return merge;
   const overlaps = new Set(["README.md", "scripts/ci-checks.ts"]);
-  const unknown = files.filter(file => !overlaps.has(file) && !staysForForwardMerge(file));
+  const unknown = files.filter(file => file !== resolutionPath && !overlaps.has(file) && !staysForForwardMerge(file));
   const refusal = (error: unknown) => ({ ...merge, code: 1, stderr: String(error) });
-  let reviewed;
+  let resolutions;
   try {
-    reviewed = reviewedResolutions(cwd, mainRef, version, unknown);
+    resolutions = reviewedResolutions(cwd, mainRef, version, unknown);
   } catch (error) {
     return refusal(error);
   }
-  if (unknown.length !== reviewed.length) return merge;
+  const { reviewed, consume } = resolutions;
+  if (unknown.length !== reviewed.length || (files.includes(resolutionPath) && !reviewed.length)) return merge;
 
   const readme = files.includes("README.md") ? await planReadme(cwd) : undefined;
   if (readme === null) return merge;
@@ -206,7 +207,7 @@ export async function mergeWithOverlapResolutions(cwd: string, mainRef: string, 
         throw new Error("Could not preserve next's blob at " + path);
       }
     }
-    if (reviewed.length) await stage("restore", "--source=HEAD", "--staged", "--worktree", "--", resolutionPath);
+    if (consume) await stage("rm", "-f", "--", resolutionPath);
     if (readme !== undefined) {
       await writeFile(join(cwd, "README.md"), readme);
       await stage("add", "--", "README.md");

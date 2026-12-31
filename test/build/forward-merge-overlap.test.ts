@@ -93,14 +93,14 @@ async function fixture(
   return { dir, mainSha, nextSha };
 }
 
-async function merge(dir: string, mainSha: string, nextSha: string) {
+async function merge(dir: string, mainSha: string, nextSha: string, version = "3.21.1") {
   return runForwardMergeInRepo({
     cwd: dir,
     remote: "origin",
     mainRef: mainSha,
     nextRef: nextSha,
-    version: "3.21.1",
-    npmLatestVersion: "3.21.1",
+    version,
+    npmLatestVersion: version,
     push: false,
   });
 }
@@ -180,6 +180,40 @@ test.each([false, true])("an inherited record grants no resolution, new conflict
     expect(result.status).toBe(conflict ? "conflict" : "merged");
     if (result.status === "conflict") expect(result.detail).toContain("shared.txt");
     expect(await git(dir, ["ls-files", recordPath])).toBe("");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test.each(["second release", "manual merge", "changed next record"])("a record after a %s", async kind => {
+  const { dir, mainSha, nextSha } = await reviewedFixture("valid");
+  try {
+    const first = await merge(dir, mainSha, nextSha);
+    expect(first.status).toBe("merged");
+    if (kind === "second release") {
+      await writeFiles(dir, { [conflictPath]: 'export const values = ["next", "fixed again"];\n' });
+    } else {
+      await git(dir, ["checkout", mainSha, "--", recordPath]);
+      if (kind === "changed next record") await writeFiles(dir, { [recordPath]: "{}\n" });
+    }
+    await git(dir, ["commit", "-am", "next after the first release"]);
+    const next = await git(dir, ["rev-parse", "HEAD"]);
+    await git(dir, ["checkout", "main"]);
+    await writeFiles(dir, { "package.json": packageJson("3.21.2") });
+    if (kind === "second release") {
+      await writeFiles(dir, {
+        [conflictPath]: 'export const values = ["release", "fixed again"];\n',
+        [checkPath]: check.replace("fixed", "fixed again"),
+      });
+    }
+    await git(dir, ["commit", "-am", "second release"]);
+    if (kind === "second release") {
+      await writeResolutions(dir, next, [{ path: conflictPath, tests: [checkPath] }]);
+      await git(dir, ["commit", "-am", "second record"]);
+    }
+    const result = await merge(dir, await git(dir, ["rev-parse", "HEAD"]), next, "3.21.2");
+    expect(result.status).toBe(kind === "changed next record" ? "conflict" : "merged");
+    if (result.status === "merged") expect(await git(dir, ["ls-files", recordPath])).toBe("");
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
