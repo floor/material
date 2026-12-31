@@ -220,6 +220,10 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
 
       &[type='large'] > #{$title} { inset-block-end: 44px; }
 
+      // Keep extra lines below the action row. The upgraded bar grows to fit.
+      &[type='medium']:has(> #{$action}) > #{$title} { translate: 0 max(0px, 100% - 32px); }
+      &[type='large']:has(> #{$action}) > #{$title} { translate: 0 max(0px, 100% - 40px); }
+
       // Under short actions there is room for the subtitle.
       &[type='medium'] { padding-block-start: 44px; }
       // An xs icon button makes the action row 32px high, and the bar grows.
