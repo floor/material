@@ -92,8 +92,8 @@ const navMarkup = (layout: "list-detail" | "split-pane", navigationAttr = ' navi
   </m-scaffold>`;
 };
 
-const defineAll = async (p: Page): Promise<void> => {
-  await p.evaluate(() => {
+const defineAll = async (p: Page, stage: "all" | "rail" | "scaffold" = "all"): Promise<void> => {
+  await p.evaluate((stage) => {
     const { defineScaffold, defineNavigationBar, defineNavigationRail, registerStyles } = (window as unknown as {
       __navSwapTest: {
         defineScaffold: () => void;
@@ -108,9 +108,9 @@ const defineAll = async (p: Page): Promise<void> => {
       "navigation-rail": document.getElementById("nr-css")!.textContent!,
     });
     defineNavigationBar();
-    defineNavigationRail();
-    defineScaffold();
-  });
+    if (stage !== "scaffold") defineNavigationRail();
+    if (stage !== "rail") defineScaffold();
+  }, stage);
   await settle(p);
 };
 
@@ -198,6 +198,79 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
       }
     }
   };
+
+  await runRow("rail-reserve-between-definitions", async () => {
+    const props = { layout: "list-detail", navigation: "auto" } as const;
+    const readings = [];
+    for (const width of [280, 360]) {
+      const markup = navMarkup("list-detail", ' navigation="auto"', true)
+        .replace("<m-navigation-rail ", `<m-navigation-rail expanded-width="${width}" `);
+      const children = markup.replace(/^<m-scaffold[^>]*>|<\/m-scaffold>$/g, "");
+      for (const [writer, html] of [
+        ["html", markup],
+        ["renderScaffold", renderScaffold(props, children)],
+        ["renderElement", renderElement("m-scaffold", props, children)],
+      ] as const) {
+        for (const direction of DIRECTIONS) {
+          for (const first of ["rail", "scaffold"] as const) {
+            await loadPage(page, wrapHtml(direction, html), 1200);
+            const measure = async (phase: string, expected: number) => {
+              const state = await page.evaluate(() => {
+                const host = document.querySelector("m-scaffold")!;
+                const rail = host.querySelector("m-navigation-rail")!.getBoundingClientRect();
+                const area = host.shadowRoot?.querySelector(".mtrl-scaffold__area")?.getBoundingClientRect();
+                const panes = [...host.querySelectorAll(".pane")].map((pane) => {
+                  const box = pane.getBoundingClientRect();
+                  const style = getComputedStyle(pane);
+                  return { left: box.left - parseFloat(style.marginLeft), right: box.right + parseFloat(style.marginRight) };
+                });
+                return {
+                  width: rail.width,
+                  left: area?.left ?? Math.min(...panes.map((pane) => pane.left)),
+                  right: area?.right ?? Math.max(...panes.map((pane) => pane.right)),
+                };
+              });
+              readings.push({ writer, width, direction, first, phase, expected, ...state });
+            };
+            await settle(page);
+            await measure("served", width);
+            await defineAll(page, first);
+            await measure("between", width);
+            await defineAll(page, first === "rail" ? "scaffold" : "rail");
+            await measure("both", width);
+            await page.evaluate(() => document.querySelector("m-navigation-rail")!.removeAttribute("expanded"));
+            await page.waitForFunction(() => Math.abs(document.querySelector("m-navigation-rail")!.getBoundingClientRect().width - 96) < 0.5);
+            await settle(page);
+            await measure("collapsed", 96);
+          }
+        }
+      }
+    }
+    console.log(JSON.stringify({ engineName, readings }));
+    for (const row of readings) {
+      const left = row.direction === "ltr" ? row.expected : 0;
+      const right = row.direction === "ltr" ? 1200 : 1200 - row.expected;
+      assert(Math.abs(row.width - row.expected) <= TOL && Math.abs(row.left - left) <= TOL &&
+        Math.abs(row.right - right) <= TOL, JSON.stringify(row));
+    }
+  });
+
+  await runRow("rail-late-bar", async () => {
+    const markup = navMarkup("list-detail", ' navigation="auto"', true);
+    await loadPage(page, wrapHtml("ltr", markup.replace(/<m-navigation-bar .*<\/m-navigation-bar>/, "")), 1200);
+    await defineAll(page);
+    const expanded = () => page.evaluate(() => document.querySelector("m-navigation-rail")!.hasAttribute("expanded"));
+    const before = await expanded();
+    await page.evaluate((html) => {
+      const template = document.createElement("template");
+      template.innerHTML = html;
+      document.querySelector("m-scaffold")!.append(template.content.querySelector("m-navigation-bar")!);
+    }, markup);
+    await settle(page);
+    const after = await expanded();
+    console.log(JSON.stringify({ engineName, before, after }));
+    assert.deepEqual([before, after], [false, true]);
+  });
 
   // Row 1: Factory helper forward & back sweep across 500, 700, 900, 1200, 1600 px (list-detail)
   await runRow("factory-breakpoints", async () => {
