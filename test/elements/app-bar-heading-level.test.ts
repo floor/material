@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import createTopAppBar from "../../src/components/top-app-bar";
+import { clearGlobalDefaults, setComponentDefaults } from "../../src/core/config/global";
 import { appBarElement } from "../../src/elements/app-bar";
 import { createElementClass } from "../../src/elements/define";
 import { registerStyles } from "../../src/elements/styles";
@@ -30,6 +31,7 @@ beforeAll(() => {
 });
 
 afterEach(async () => {
+  clearGlobalDefaults();
   dom.window.document.body.replaceChildren();
   await Promise.resolve();
 });
@@ -53,6 +55,39 @@ const mount = (level?: string): Bar => {
 const headings = (root: Element | ShadowRoot): string[] =>
   [...root.querySelectorAll("h1,h2,h3,h4,h5,h6")].map(heading => `${heading.localName}.${heading.className}`);
 const expected = (level: number): string[] => [`h${level}.mtrl-top-app-bar__headline`];
+
+for (const enabled of [false, true]) {
+  const source = enabled ? "library" : "app";
+  for (const [attribute, option] of [["no-scroll", "scrollable"], ["no-compress", "compressible"]] as const) {
+    test(`${attribute} respects the ${source} default across rebuilds`, async () => {
+      if (!enabled) {
+        const setDefaults = setComponentDefaults as (name: string, config: object) => void;
+        setDefaults("top-app-bar", { [option]: false });
+      }
+      const host = mount();
+      host.setAttribute("type", "medium");
+      const read = async () => {
+        await new Promise<void>(resolve => dom.window.requestAnimationFrame(() => resolve()));
+        const classes = host.component.element.classList;
+        if (option === "compressible") return classes.contains("mtrl-top-app-bar--compressible");
+        Object.defineProperty(dom.window, "scrollY", { value: 100, configurable: true });
+        dom.window.dispatchEvent(new dom.window.Event("scroll"));
+        const scrolled = classes.contains("mtrl-top-app-bar--scrolled");
+        Object.defineProperty(dom.window, "scrollY", { value: 0, configurable: true });
+        dom.window.dispatchEvent(new dom.window.Event("scroll"));
+        return scrolled;
+      };
+      const initial = await read();
+      host.setAttribute(attribute, "");
+      const suppressed = await read();
+      host.removeAttribute(attribute);
+      const restored = await read();
+      host.setAttribute("scroll-target", "list");
+      host.removeAttribute("scroll-target");
+      expect([initial, suppressed, restored, await read()]).toEqual([enabled, false, enabled, enabled]);
+    });
+  }
+}
 
 test("the factory renders the level, and h1 without one or with an invalid one", () => {
   expect(headings(createTopAppBar({ title: "Inbox" }).element)).toEqual(expected(1));
