@@ -187,7 +187,8 @@ symlinkSync(resolve("."), join(consumer, "node_modules/material"));
 writeFileSync(join(consumer, "package.json"), JSON.stringify({ name: "app", private: true }));
 writeFileSync(join(consumer, "app.js"), "");
 const server = await createServer({
-  root: consumer, configFile: false, server: { middlewareMode: true }, appType: "custom", logLevel: "silent",
+  root: consumer, configFile: false, appType: "custom", logLevel: "silent",
+  server: { middlewareMode: true, hmr: false, ws: false },
 });
 try {
   const importer = join(consumer, "app.js");
