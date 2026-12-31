@@ -5,7 +5,7 @@
 // which carries no pointer identity, releases only the mouse's press. jsdom
 // has no PointerEvent, so the test supplies the two properties the ripple
 // reads on one.
-import { afterAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 
 const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>", {
@@ -17,11 +17,13 @@ const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>", {
 class StandInPointerEvent extends dom.window.MouseEvent {
   pointerId: number;
   pointerType: string;
-  constructor(type: string, init: { pointerId?: number; pointerType?: string } & MouseEventInit = {}) {
-    const { pointerId = 0, pointerType = "", ...mouse } = init;
+  isPrimary: boolean;
+  constructor(type: string, init: PointerEventInit = {}) {
+    const { pointerId = 0, pointerType = "", isPrimary = false, ...mouse } = init;
     super(type, mouse);
     this.pointerId = pointerId;
     this.pointerType = pointerType;
+    this.isPrimary = isPrimary;
   }
 }
 (dom.window as unknown as Record<string, unknown>).PointerEvent = StandInPointerEvent;
@@ -51,20 +53,138 @@ const waveState = (element: HTMLElement): ("active" | "fading" | "gone")[] =>
 
 describe("ripple release follows the pointer that pressed (#1445)", () => {
   let element: HTMLElement;
+  const ripple = createRipple({ duration: 60 });
 
   beforeEach(() => {
     document.body.innerHTML = "";
     element = document.createElement("div");
     document.body.append(element);
-    createRipple({ duration: 60 }).mount(element);
+    ripple.mount(element);
   });
+  afterEach(() => ripple.unmount(element));
 
-  const press = (pointerType: string, pointerId: number): void => {
-    element.dispatchEvent(new StandInPointerEvent("pointerdown", { pointerType, pointerId, bubbles: true, clientX: 10, clientY: 10 }));
+  const press = (pointerType: string, pointerId: number, isPrimary = false): void => {
+    element.dispatchEvent(new StandInPointerEvent("pointerdown", { pointerType, pointerId, isPrimary, bubbles: true, clientX: 10, clientY: 10 }));
   };
   const pointerRelease = (pointerType: string, pointerId: number): void => {
     document.dispatchEvent(new StandInPointerEvent("pointerup", { pointerType, pointerId }));
   };
+
+  test("a container stopping pointerup cannot strand a touch wave", () => {
+    const parent = document.createElement("div");
+    document.body.append(parent);
+    parent.append(element);
+    parent.addEventListener("pointerup", event => event.stopPropagation());
+    press("touch", 7, true);
+    element.dispatchEvent(new StandInPointerEvent("pointerup", { pointerType: "touch", pointerId: 7, bubbles: true }));
+    expect(waveState(element)).toEqual(["fading"]);
+  });
+
+  test.each(["pointerup", "pointercancel", "pointerdown"])("window capture still sees %s when propagation stops there", type => {
+    const stop = (event: Event) => event.stopPropagation();
+    press("touch", 7, true);
+    dom.window.addEventListener(type, stop, true);
+    try {
+      if (type === "pointerdown") press("touch", 8, true);
+      else element.dispatchEvent(new StandInPointerEvent(type, { pointerType: "touch", pointerId: 7, bubbles: true }));
+      expect(waveState(element)).toEqual(["fading"]);
+    } finally {
+      dom.window.removeEventListener(type, stop, true);
+    }
+  });
+
+  test.each(["touch", "pen", "mouse"])("a new primary %s press retires a lost release of the same type", type => {
+    press(type, 7, true);
+    press(type, 8, true);
+    expect(waveState(element)).toEqual(["fading", "active"]);
+    pointerRelease(type, 8);
+    expect(waveState(element)).toEqual(["fading", "fading"]);
+  });
+
+  test("a second finger releases only its own wave", () => {
+    press("touch", 7, true);
+    press("touch", 8);
+    pointerRelease("touch", 8);
+    expect(waveState(element)).toEqual(["active", "fading"]);
+    pointerRelease("touch", 7);
+    expect(waveState(element)).toEqual(["fading", "fading"]);
+  });
+
+  test("a new primary touch on another component retires the abandoned wave", () => {
+    const other = document.createElement("div");
+    document.body.append(other);
+    ripple.mount(other);
+    try {
+      press("touch", 7, true);
+      press("mouse", 0, true);
+      other.dispatchEvent(new StandInPointerEvent("pointerdown", { pointerType: "touch", pointerId: 8, isPrimary: true }));
+      expect(waveState(element)).toEqual(["fading", "active"]);
+      expect(waveState(other)).toEqual(["active"]);
+      pointerRelease("touch", 8);
+      expect(waveState(other)).toEqual(["fading"]);
+      expect(waveState(element)).toEqual(["fading", "active"]);
+    } finally {
+      ripple.unmount(other);
+    }
+  });
+
+  test("window blur releases all waves, but a control losing focus does not", () => {
+    press("touch", 7, true);
+    press("mouse", 0, true);
+    element.dispatchEvent(new dom.window.Event("blur", { bubbles: true }));
+    expect(waveState(element)).toEqual(["active", "active"]);
+    dom.window.dispatchEvent(new dom.window.Event("blur"));
+    expect(waveState(element)).toEqual(["fading", "fading"]);
+  });
+
+  test("only a hidden page ends the wave", () => {
+    press("touch", 7, true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(waveState(element)).toEqual(["active"]);
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+    try {
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(waveState(element)).toEqual(["fading"]);
+    } finally {
+      Reflect.deleteProperty(document, "visibilityState");
+    }
+  });
+
+  test("touch cancellation uses the pointer's real type and id", () => {
+    press("touch", 7, true);
+    document.dispatchEvent(new StandInPointerEvent("pointercancel", { pointerType: "touch", pointerId: 7 }));
+    expect(waveState(element)).toEqual(["fading"]);
+  });
+
+  test("release after removal disposes the wave and all its listeners immediately", () => {
+    const active: { target: EventTarget; name: string; fn: EventListenerOrEventListenerObject; capture: boolean }[] = [];
+    const capture = (options?: boolean | EventListenerOptions) => typeof options === "boolean" ? options : !!options?.capture;
+    const targets = [document, dom.window] as EventTarget[];
+    const restore = targets.map(target => {
+      const { addEventListener: add, removeEventListener: remove } = target;
+      target.addEventListener = (name, fn, options) => {
+        if (fn) active.push({ target, name, fn, capture: capture(options) });
+        add.call(target, name, fn, options);
+      };
+      target.removeEventListener = (name, fn, options) => {
+        const index = active.findIndex(item =>
+          item.target === target && item.name === name && item.fn === fn && item.capture === capture(options));
+        if (index >= 0) active.splice(index, 1);
+        remove.call(target, name, fn, options);
+      };
+      return () => { target.addEventListener = add; target.removeEventListener = remove; };
+    });
+    try {
+      press("touch", 7, true);
+      expect(active.length).toBeGreaterThan(0);
+      element.remove();
+      pointerRelease("touch", 7);
+      expect(active).toEqual([]);
+      expect(waveState(element)).toEqual([]);
+    } finally {
+      restore.forEach(fn => fn());
+    }
+  });
 
   test("a touch release fades only the touch wave, not a held mouse wave", () => {
     press("mouse", 0);
@@ -99,6 +219,8 @@ describe("ripple release follows the pointer that pressed (#1445)", () => {
 
   test("mouseleave releases the mouse press and never a touch press", () => {
     press("mouse", 0);
+    element.dispatchEvent(new dom.window.MouseEvent("mouseleave"));
+    expect(waveState(element)).toEqual(["active"]);
     document.dispatchEvent(new dom.window.MouseEvent("mouseleave"));
     expect(waveState(element)).toEqual(["fading"]);
 
