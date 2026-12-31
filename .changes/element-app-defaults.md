@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Navigation bar**: App defaults now also reach the elements of navigation bar and rail, toolbar, app bar and progress.
+**Navigation bar**: Elements no longer override an app default that switches an option off in navigation bar and rail, toolbar, app bar and progress.
