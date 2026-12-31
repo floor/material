@@ -8,6 +8,11 @@ export const createMenuTasks = () => {
     clearTimeout(timer);
     timers.delete(timer);
   };
+  const cancelFrame = (frame: number | null) => {
+    if (frame === null) return;
+    window.cancelAnimationFrame(frame);
+    frames.delete(frame);
+  };
   const cancelAll = () => {
     timers.forEach(clearTimeout);
     timers.clear();
@@ -27,13 +32,15 @@ export const createMenuTasks = () => {
     },
     clearTimeout: clear,
     requestAnimationFrame(callback: FrameRequestCallback) {
-      if (destroyed) return;
+      if (destroyed) return null;
       const frame = window.requestAnimationFrame((time) => {
         frames.delete(frame);
         if (!destroyed) callback(time);
       });
       frames.add(frame);
+      return frame;
     },
+    cancelAnimationFrame: cancelFrame,
     cancelAll,
     destroy() {
       destroyed = true;

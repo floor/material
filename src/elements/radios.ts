@@ -116,7 +116,7 @@ const radiosSpec = {
   attributes: {
     value: { type: "string", config: "value", update: (c, v) => select(c, v) },
     disabled: { type: "boolean", config: "disabled", update: (c, v) => void (v ? c.disable() : c.enable()) },
-    required: { type: "boolean", config: "required", update: (c, v) => applyRequired(c, !!v) },
+    required: { type: "boolean", config: "required", global: false, update: (c, v) => applyRequired(c, !!v) },
     direction: { type: "string", config: "direction" },
     "aria-label": {
       type: "string",

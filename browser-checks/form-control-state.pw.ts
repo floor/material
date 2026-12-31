@@ -15,12 +15,14 @@ test.beforeAll(async () => {
   ]));
   const entry = `
 import { defineTextField } from "./elements/text-field";
+import { setComponentDefaults } from "./core/config/global";
 import { defineButton } from "./elements/button";
 import { defineSearch } from "./elements/search";
 import { defineSelect } from "./elements/select";
 import { registerStyles } from "./elements/styles";
 registerStyles(${JSON.stringify(styles)});
 window.defineControls = () => { defineTextField(); defineSearch(); defineSelect(); defineButton(); };
+window.disableButtonsByDefault = () => setComponentDefaults("button", { disabled: true });
 `;
   const path = resolve(root, "src/form-control-state-fixture.ts");
   const build = await Bun.build({
@@ -49,12 +51,15 @@ type Write = { value: FormDataEntryValue | FormData | null; state: unknown; argu
 declare global {
   interface Window {
     defineControls: () => void;
+    disableButtonsByDefault: () => void;
     formControlWrites: Record<string, Write[]>;
   }
 }
 
 const synthetic = "Fixture entry";
+const tagged = (tag: string, raw: string): string => `\x1em1:${tag}\x1f${raw}`;
 const state = (page: Page, id: string) => page.locator("#" + id).evaluate((host: Host) => ({
+  tag: host.localName,
   write: window.formControlWrites[host.id]?.at(-1),
   value: host.value,
   submitted: new FormData(document.querySelector("form")!).get(host.getAttribute("name")!),
@@ -99,7 +104,9 @@ function expectValue(
 ): void {
   assert.equal(result.value, value);
   assert.equal(result.submitted, value);
-  assert.deepEqual(result.write, { value, state: expectedState, arguments: 2 });
+  assert.deepEqual(result.write, {
+    value, state: expectedState === null ? null : tagged(result.tag, expectedState), arguments: 2,
+  });
 }
 
 const field = '<m-text-field id="field" name="query" value="Ada"></m-text-field>';
@@ -109,6 +116,7 @@ type Submission = { submitter: string | null; query: FormDataEntryValue | null; 
 type EnterCase = {
   name: string;
   markup: string;
+  disabledDefault?: boolean;
   external?: boolean;
   noKeydown?: boolean;
   cancel?: "input" | "host" | "form" | "document" | "window" | "button" | "awaited" | "later" | "capture";
@@ -135,6 +143,8 @@ const implicitCases: EnterCase[] = [
   { name: "a custom button needs an explicit submit type", markup: field + '<m-button id="first">First</m-button>' + button, expected: withButton },
   { name: "a disabled default button stops submission", markup: field + '<button disabled>First</button>' + button },
   { name: "a disabled custom default button stops submission", markup: field + '<m-button type="submit" disabled>First</m-button>' + button },
+  { name: "a submit button disabled by an app default stops Enter submission", disabledDefault: true,
+    markup: field + '<m-button id="send" type="submit">Send</m-button>', expected: { clicks: ["send"] } },
   { name: "a readonly field can submit", markup: field.replace('name="query"', 'name="query" readonly') + button, expected: withButton },
   { name: "a disabled field does not submit", markup: field.replace('name="query"', 'name="query" disabled') + button, noKeydown: true },
   { name: "a fieldset-disabled custom default button stops submission", markup: field + '<fieldset disabled><m-button type="submit">First</m-button></fieldset>' + button },
@@ -153,6 +163,7 @@ const implicitCases: EnterCase[] = [
 
 async function checkEnter(page: Page, row: EnterCase): Promise<void> {
   await setup(page, row.markup, async page => {
+    if (row.disabledDefault) await page.evaluate(() => window.disableButtonsByDefault());
     if (!row.external) return;
     await page.evaluate(() => {
       const form = document.querySelector("form")!;

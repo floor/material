@@ -13,7 +13,7 @@
 // hold this port to it.
 //
 // Each shape is its own export, built once on first use, so a bundle carries
-// only the shapes it names. `materialShape(name)` looks any of them up by name,
+// only the shapes it names. `shape(name)` looks any of them up by name,
 // and carries them all.
 
 import { pointOnCurve } from './cubic';
@@ -90,92 +90,92 @@ const custom = (pnr: PointNRound[], reps: number, mirroring = false): RoundedPol
 };
 
 /** A shape built once, on first use, and normalised into the unit square */
-const shape = (build: () => RoundedPolygon): (() => RoundedPolygon) => {
+const lazyShape = (build: () => RoundedPolygon): (() => RoundedPolygon) => {
   let built: RoundedPolygon | undefined;
   return () => (built ??= normalizePolygon(build()));
 };
 
 /** Circle */
-export const shapeCircle = /*#__PURE__*/ shape(() => circle(10));
+export const shapeCircle = /*#__PURE__*/ lazyShape(() => circle(10));
 /** A rounded square */
-export const shapeSquare = /*#__PURE__*/ shape(() => rectangle(1, 1, cornerRound30));
+export const shapeSquare = /*#__PURE__*/ lazyShape(() => rectangle(1, 1, cornerRound30));
 /** A slanted square */
-export const shapeSlanted = /*#__PURE__*/ shape(() =>
+export const shapeSlanted = /*#__PURE__*/ lazyShape(() =>
   custom([point(0.926, 0.97, 0.189, 0.811), point(-0.021, 0.967, 0.187, 0.057)], 2));
 /** An arch */
-export const shapeArch = /*#__PURE__*/ shape(() =>
+export const shapeArch = /*#__PURE__*/ lazyShape(() =>
   rotatePolygon(regularPolygon(4, 1, 0, 0, undefined, [cornerRound100, cornerRound100, cornerRound20, cornerRound20]), -135));
 /** A fan */
-export const shapeFan = /*#__PURE__*/ shape(() =>
+export const shapeFan = /*#__PURE__*/ lazyShape(() =>
   custom([point(1.004, 1.0, 0.148, 0.417), point(0.0, 1.0, 0.151), point(0.0, -0.003, 0.148), point(0.978, 0.02, 0.803)], 1));
 /** An arrow */
-export const shapeArrow = /*#__PURE__*/ shape(() =>
+export const shapeArrow = /*#__PURE__*/ lazyShape(() =>
   custom([point(0.5, 0.892, 0.313), point(-0.216, 1.05, 0.207), point(0.499, -0.16, 0.215, 1.0), point(1.225, 1.06, 0.211)], 1));
 /** A semicircle */
-export const shapeSemiCircle = /*#__PURE__*/ shape(() =>
+export const shapeSemiCircle = /*#__PURE__*/ lazyShape(() =>
   rectangle(1.6, 1, undefined, [cornerRound20, cornerRound20, cornerRound100, cornerRound100]));
 /** An oval */
-export const shapeOval = /*#__PURE__*/ shape(() => rotatePolygon(scalePolygon(circle(), 1, 0.64), -45));
+export const shapeOval = /*#__PURE__*/ lazyShape(() => rotatePolygon(scalePolygon(circle(), 1, 0.64), -45));
 /** A pill */
-export const shapePill = /*#__PURE__*/ shape(() =>
+export const shapePill = /*#__PURE__*/ lazyShape(() =>
   custom([point(0.961, 0.039, 0.426), point(1.001, 0.428), point(1.0, 0.609, 1.0)], 2, true));
 /** A triangle */
-export const shapeTriangle = /*#__PURE__*/ shape(() => rotatePolygon(regularPolygon(3, 1, 0, 0, cornerRound20), -90));
+export const shapeTriangle = /*#__PURE__*/ lazyShape(() => rotatePolygon(regularPolygon(3, 1, 0, 0, cornerRound20), -90));
 /** A diamond */
-export const shapeDiamond = /*#__PURE__*/ shape(() =>
+export const shapeDiamond = /*#__PURE__*/ lazyShape(() =>
   custom([point(0.5, 1.096, 0.151, 0.524), point(0.04, 0.5, 0.159)], 2));
 /** A clam shell */
-export const shapeClamShell = /*#__PURE__*/ shape(() =>
+export const shapeClamShell = /*#__PURE__*/ lazyShape(() =>
   custom([point(0.171, 0.841, 0.159), point(-0.02, 0.5, 0.14), point(0.17, 0.159, 0.159)], 2));
 /** A pentagon */
-export const shapePentagon = /*#__PURE__*/ shape(() =>
+export const shapePentagon = /*#__PURE__*/ lazyShape(() =>
   custom([point(0.5, -0.009, 0.172), point(1.03, 0.365, 0.164), point(0.828, 0.97, 0.169)], 1, true));
 /** A gem */
-export const shapeGem = /*#__PURE__*/ shape(() =>
+export const shapeGem = /*#__PURE__*/ lazyShape(() =>
   custom([point(0.499, 1.023, 0.241, 0.778), point(-0.005, 0.792, 0.208), point(0.073, 0.258, 0.228), point(0.433, -0.0, 0.491)], 1, true));
 /** A sunny shape: an 8-point star */
-export const shapeSunny = /*#__PURE__*/ shape(() => star(8, 1, 0.8, cornerRound15));
+export const shapeSunny = /*#__PURE__*/ lazyShape(() => star(8, 1, 0.8, cornerRound15));
 /** A very sunny shape */
-export const shapeVerySunny = /*#__PURE__*/ shape(() =>
+export const shapeVerySunny = /*#__PURE__*/ lazyShape(() =>
   custom([point(0.5, 1.08, 0.085), point(0.358, 0.843, 0.085)], 8));
 /** A 4-sided cookie */
-export const shapeCookie4Sided = /*#__PURE__*/ shape(() =>
+export const shapeCookie4Sided = /*#__PURE__*/ lazyShape(() =>
   custom([point(1.237, 1.236, 0.258), point(0.5, 0.918, 0.233)], 4));
 /** A 6-sided cookie */
-export const shapeCookie6Sided = /*#__PURE__*/ shape(() =>
+export const shapeCookie6Sided = /*#__PURE__*/ lazyShape(() =>
   custom([point(0.723, 0.884, 0.394), point(0.5, 1.099, 0.398)], 6));
 /** A 7-sided cookie */
-export const shapeCookie7Sided = /*#__PURE__*/ shape(() => rotatePolygon(star(7, 1, 0.75, cornerRound50), -90));
+export const shapeCookie7Sided = /*#__PURE__*/ lazyShape(() => rotatePolygon(star(7, 1, 0.75, cornerRound50), -90));
 /** A 9-sided cookie */
-export const shapeCookie9Sided = /*#__PURE__*/ shape(() => rotatePolygon(star(9, 1, 0.8, cornerRound50), -90));
+export const shapeCookie9Sided = /*#__PURE__*/ lazyShape(() => rotatePolygon(star(9, 1, 0.8, cornerRound50), -90));
 /** A 12-sided cookie */
-export const shapeCookie12Sided = /*#__PURE__*/ shape(() => rotatePolygon(star(12, 1, 0.8, cornerRound50), -90));
+export const shapeCookie12Sided = /*#__PURE__*/ lazyShape(() => rotatePolygon(star(12, 1, 0.8, cornerRound50), -90));
 /** A ghost-ish shape */
-export const shapeGhostish = /*#__PURE__*/ shape(() =>
+export const shapeGhostish = /*#__PURE__*/ lazyShape(() =>
   custom([point(0.5, 0, 1.0), point(1, 0, 1.0), point(1, 1.14, 0.254, 0.106), point(0.575, 0.906, 0.253)], 1, true));
 /** A 4-leaf clover */
-export const shapeClover4Leaf = /*#__PURE__*/ shape(() =>
+export const shapeClover4Leaf = /*#__PURE__*/ lazyShape(() =>
   custom([point(0.5, 0.074), point(0.725, -0.099, 0.476)], 4, true));
 /** An 8-leaf clover */
-export const shapeClover8Leaf = /*#__PURE__*/ shape(() =>
+export const shapeClover8Leaf = /*#__PURE__*/ lazyShape(() =>
   custom([point(0.5, 0.036), point(0.758, -0.101, 0.209)], 8));
 /** A burst */
-export const shapeBurst = /*#__PURE__*/ shape(() =>
+export const shapeBurst = /*#__PURE__*/ lazyShape(() =>
   custom([point(0.5, -0.006, 0.006), point(0.592, 0.158, 0.006)], 12));
 /** A soft burst */
-export const shapeSoftBurst = /*#__PURE__*/ shape(() =>
+export const shapeSoftBurst = /*#__PURE__*/ lazyShape(() =>
   custom([point(0.193, 0.277, 0.053), point(0.176, 0.055, 0.053)], 10));
 /** A boom */
-export const shapeBoom = /*#__PURE__*/ shape(() =>
+export const shapeBoom = /*#__PURE__*/ lazyShape(() =>
   custom([point(0.457, 0.296, 0.007), point(0.5, -0.051, 0.007)], 15));
 /** A soft boom */
-export const shapeSoftBoom = /*#__PURE__*/ shape(() =>
+export const shapeSoftBoom = /*#__PURE__*/ lazyShape(() =>
   custom([point(0.733, 0.454), point(0.839, 0.437, 0.532), point(0.949, 0.449, 0.439, 1.0), point(0.998, 0.478, 0.174)], 16, true));
 /** A flower */
-export const shapeFlower = /*#__PURE__*/ shape(() =>
+export const shapeFlower = /*#__PURE__*/ lazyShape(() =>
   custom([point(0.37, 0.187), point(0.416, 0.049, 0.381), point(0.479, 0.001, 0.095)], 8, true));
 /** A puffy shape */
-export const shapePuffy = /*#__PURE__*/ shape(() =>
+export const shapePuffy = /*#__PURE__*/ lazyShape(() =>
   scalePolygon(
     custom(
       [
@@ -190,10 +190,10 @@ export const shapePuffy = /*#__PURE__*/ shape(() =>
     0.742,
   ));
 /** A puffy diamond */
-export const shapePuffyDiamond = /*#__PURE__*/ shape(() =>
+export const shapePuffyDiamond = /*#__PURE__*/ lazyShape(() =>
   custom([point(0.87, 0.13, 0.146), point(0.818, 0.357), point(1.0, 0.332, 0.853)], 4, true));
 /** A pixelated circle */
-export const shapePixelCircle = /*#__PURE__*/ shape(() =>
+export const shapePixelCircle = /*#__PURE__*/ lazyShape(() =>
   custom(
     [
       point(0.5, 0.0), point(0.704, 0.0), point(0.704, 0.065), point(0.843, 0.065),
@@ -203,7 +203,7 @@ export const shapePixelCircle = /*#__PURE__*/ shape(() =>
     true,
   ));
 /** A pixelated triangle */
-export const shapePixelTriangle = /*#__PURE__*/ shape(() =>
+export const shapePixelTriangle = /*#__PURE__*/ lazyShape(() =>
   custom(
     [
       point(0.11, 0.5), point(0.113, 0.0), point(0.287, 0.0), point(0.287, 0.087), point(0.421, 0.087),
@@ -214,10 +214,10 @@ export const shapePixelTriangle = /*#__PURE__*/ shape(() =>
     true,
   ));
 /** A bun */
-export const shapeBun = /*#__PURE__*/ shape(() =>
+export const shapeBun = /*#__PURE__*/ lazyShape(() =>
   custom([point(0.796, 0.5), point(0.853, 0.518, 1), point(0.992, 0.631, 1), point(0.968, 1.0, 1)], 2, true));
 /** A heart */
-export const shapeHeart = /*#__PURE__*/ shape(() =>
+export const shapeHeart = /*#__PURE__*/ lazyShape(() =>
   custom([point(0.5, 0.268, 0.016), point(0.792, -0.066, 0.958), point(1.064, 0.276, 1.0), point(0.501, 0.946, 0.129)], 1, true));
 
 const byName = {
@@ -262,10 +262,16 @@ const byName = {
  * Names of the Material shapes: Compose's, camelCased. material 3.0.0 removed 0.10's
  * 'cookie4' and 'cookie9' aliases: use 'cookie4Sided' and 'cookie9Sided'.
  */
-export type MaterialShapeName = keyof typeof byName;
+export type ShapeName = keyof typeof byName;
+
+/** @deprecated use `ShapeName`. Removal in 4.0. */
+export type MaterialShapeName = ShapeName;
 
 /** A Material shape by name, normalised into the unit square. Carries every shape; import `shapeX` to carry one. */
-export const materialShape = (name: MaterialShapeName): RoundedPolygon => byName[name]();
+export const shape = (name: ShapeName): RoundedPolygon => byName[name]();
+
+/** @deprecated use `shape`. Removal in 4.0. */
+export const materialShape = shape;
 
 const num = (value: number): string => {
   const rounded = Math.round(value * 1000) / 1000;
@@ -285,8 +291,11 @@ export const polygonPath = (polygon: RoundedPolygon, size = 1): string => {
   return `${d}Z`;
 };
 
-/** A Material shape as an SVG path in a `size` × `size` box. Carries every shape, as materialShape does. */
-export const materialShapePath = (name: MaterialShapeName, size = 1): string => polygonPath(materialShape(name), size);
+/** A Material shape as an SVG path in a `size` × `size` box. Carries every shape, as `shape` does. */
+export const shapePath = (name: ShapeName, size = 1): string => polygonPath(shape(name), size);
+
+/** @deprecated use `shapePath`. Removal in 4.0. */
+export const materialShapePath = shapePath;
 
 const percentage = (value: number): string => `${num(value * 100)}%`;
 
@@ -316,12 +325,12 @@ export const polygonClip = (polygon: RoundedPolygon): string => {
 
 /**
  * A Material shape as a CSS `shape()` clip-path value, in percentages of the
- * element's box. Carries all 35 shapes, as `materialShape` does; pair
+ * element's box. Carries all 35 shapes, as `shape` does; pair
  * `polygonClip` with one `shape*` factory to carry only that shape. Clip the
  * picture, not the control, so focus rings and shadows stay intact; a box that
  * is not square stretches the shape.
  */
-export const shapeClip = (name: MaterialShapeName): string => polygonClip(materialShape(name));
+export const shapeClip = (name: ShapeName): string => polygonClip(shape(name));
 
 /** A shape's outline as radii at evenly spaced angles around its centre */
 export interface RadialProfile {

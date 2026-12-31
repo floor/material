@@ -17,6 +17,8 @@
 //
 // When in doubt the answer is the full matrix: a path this file does not
 // know, a change to shared code, a component with no check of its own.
+// A pull request into next whose tested merge tree equals its first parent
+// selects no browser check.
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
 import type { Engine as BrowserEngine } from "../browser-checks/named-engines";
@@ -51,7 +53,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "carousel-layout-padding-webkit-ltr": ["carousel-layout-padding-webkit-ltr"],
   "carousel-layout-padding-webkit-rtl": ["carousel-layout-padding-webkit-rtl"],
   "container-07": ["search-zoom", "app-bar-conformance", "card-state-layers", "drawer-divider", "tooltip-hide-delay", "tooltip-rtl", "button-group-pressed-corner", "form-reconnect", "drawer-headline", "list-conformance", "list-row-refresh-focus", "list-element-controls", "drawer-section-height-motion"],
-  "container-06": ["upgrade-focus", "carousel-keyboard", "search-input-focus", "button-group-coupled", "rtl-ltr-island", "directional-icons"],
+  "container-06": ["upgrade-focus", "carousel-keyboard", "search-input-focus", "search-ime", "picker-ime", "button-group-coupled", "rtl-ltr-island", "directional-icons"],
   "container-03": ["components-b", "components-b-interactions", "datepicker-menu-buttons"],
   "ssr-b": ["ssr-b"],
   "scaffold-a": ["scaffold-a"],
@@ -135,7 +137,7 @@ export const GROUPS: readonly Group[] = [
   { group: "heap-budgets", browsers: "chromium", checks: ["heap-budgets:check"] },
   { group: "heap-budgets-retention", browsers: "chromium", checks: ["heap-budgets-retention:check"] },
   { group: "adapters", browsers: "chromium", checks: ["react:check", "react-ssr:check", "vue:check", "svelte:check", "svelte-ssr:check", "vue-ssr:check", "solid-ssr:check", "solid:check", "solid-ssr:floor", "vue-ssr:floor", "react-types:check", "vue-types:check", "solid-types:check", "svelte-types:check", "react-types:floor", "vue-types:floor", "solid-types:floor", "svelte-types:floor"] },
-  { group: "components-a", browsers: "chromium firefox webkit", checks: ["core:check", "direction-late-mount:check", "keyboard-focus:check", "timepicker-transitions:check", "timepicker-seconds-width:check", "icon-button-shape-default:check"] },
+  { group: "components-a", browsers: "chromium firefox webkit", checks: ["core:check", "direction-late-mount:check", "keyboard-focus:check", "timepicker-transitions:check", "timepicker-seconds-width:check", "icon-button-shape-default:check", "ripple-pointer-release:check"] },
   { group: "components-a-interactions", browsers: "chromium firefox webkit", checks: ["carousel:check", "a11y-svg:check", "dialog-small-viewport:check", "dialog-divider-paint:check", "bottom-sheet-top-inset:check", "input-chip-selection:check", "chip-avatar-shape:check", "chip-expressive:check", "shape-clip:check", "split-button:check", "lines-fractional-zoom:check"] },
   { group: "chip-hit-target", browsers: "chromium firefox webkit", checks: ["chip-hit-target:check"] },
   { group: "carousel-behaviour-a", browsers: "chromium", checks: ["carousel-behaviour-a:check"] },
@@ -168,13 +170,13 @@ export const GROUPS: readonly Group[] = [
   { group: "bottom-sheet-motion", browsers: "chromium firefox webkit", checks: ["bottom-sheet-motion:check"] },
   { group: "theme-documents", browsers: "chromium firefox webkit", checks: ["theme-documents:check", "m3-breakpoints:check", "breakpoint-visibility:check", "minified-breakpoint-bounds:check", "space-tokens:check", "layout-grid:check"] },
   { group: "navigation-rail", browsers: "chromium webkit", checks: ["navigation-rail:check", "navigation-rail-pressed-state:check"] },
-  { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "select-submenu-values:check", "select-focus-ring:check", "select-pressed-state:check"] },
+  { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "select-submenu-values:check", "select-focus-ring:check", "select-pressed-state:check", "select-field-parity:check"] },
   { group: "select-menu-keyboard", browsers: "chromium firefox webkit", checks: ["menu-pending-keys:check"] },
   { group: "select-menu-density", browsers: "chromium firefox webkit", checks: ["select-check-dense:check", "menu-density-pointer:check"] },
   { group: "wrapper-values", browsers: "chromium firefox webkit", checks: ["wrapper-values:check"] },
   { group: "tooltip-hide-delay", browsers: "chromium webkit", checks: ["tooltip-hide-delay:check", "tooltip-zoom:check", "tooltip:check", "icon-button-tooltip:check", "icon-button-spring-motion:check"] },
   { group: "tooltip-rtl", browsers: "chromium firefox webkit", checks: ["tooltip-rtl:check"] },
-  { group: "drawer-divider", browsers: "chromium firefox webkit", checks: ["drawer-divider:check", "drawer-label-weight:check", "drawer-header:check"] },
+  { group: "drawer-divider", browsers: "chromium firefox webkit", checks: ["drawer-divider:check", "drawer-expand-on-active:check", "drawer-label-weight:check", "drawer-header:check"] },
   { group: "drawer-headline", browsers: "chromium firefox webkit", checks: ["drawer-headline:check", "drawer-modal-focus:check"] },
   { group: "slider", browsers: "chromium firefox webkit", checks: ["slider:check", "slider-overlap:check"] },
   { group: "menu-context", browsers: "chromium firefox webkit", checks: ["menu-context:check", "menu-opener-zoom:check"] },
@@ -189,7 +191,7 @@ export const GROUPS: readonly Group[] = [
   { group: "fab-menu-items", browsers: "chromium webkit", checks: ["fab-menu-items:check", "fab-list-escape:check", "fab-baseline-options:check", "fab-surface:check", "fab-branded-variant:check", "extended-fab-baseline-typography:check", "extended-fab-branded-variant:check"] },
   { group: "app-bar-conformance", browsers: "chromium firefox webkit", checks: ["app-bar-conformance:check", "app-bar-actions:check", "top-app-bar:check", "app-bar-flexible:check", "app-bar-subtitle:check", "bottom-app-bar-slots:check", "app-bar-scroll-layout:check", "compact-breakpoint-600px:check"] },
   { group: "material-compat", browsers: "chromium webkit", checks: ["material-compat:check", "prefix-m:check"] },
-  { group: "closed-surfaces", browsers: "chromium firefox webkit", checks: ["closed-surfaces:check", "sheet-closed-focus:check", "sheet-overshoot-seam:check", "side-sheet-detached:check", "side-sheet-divider:check", "side-sheet-modal-corners:check", "side-sheet-pressed-state:check"] },
+  { group: "closed-surfaces", browsers: "chromium firefox webkit", checks: ["closed-surfaces:check", "sheet-closed-focus:check", "sheet-overshoot-seam:check", "side-sheet-detached:check", "side-sheet-divider:check", "side-sheet-modal-corners:check", "side-sheet-pressed-state:check", "side-sheet-preupgrade-rtl:check"] },
   { group: "close-icon-button-ripple", browsers: "chromium webkit", checks: ["close-icon-button-ripple:check"] },
   { group: "divider-sheet-conformance", browsers: "chromium", checks: ["divider-sheet-conformance:check"] },
   { group: "list-conformance", browsers: "chromium webkit", checks: ["list-conformance:check", "list-item-trailing-slot:check"] },
@@ -199,6 +201,8 @@ export const GROUPS: readonly Group[] = [
   { group: "search-input-focus", browsers: "chromium firefox webkit", checks: ["search-input-focus:check", "search-pressed-state:check"] },
   { group: "search-fullscreen-jump", browsers: "chromium firefox webkit", checks: ["search-fullscreen-jump:check"] },
   { group: "search-zoom", browsers: "chromium firefox webkit", checks: ["search-zoom:check", "native-modal-scrims:check"] },
+  { group: "search-ime", browsers: "chromium firefox webkit", checks: ["search-ime:check"] },
+  { group: "picker-ime", browsers: "chromium", checks: ["picker-ime:check"] },
   { group: "zoom-shadow", browsers: "chromium firefox webkit", checks: ["zoom-shadow:check"] },
   { group: "ripple-zoom", browsers: "chromium firefox webkit", checks: ["ripple-zoom:check"] },
   { group: "navigation-rail-toggle-ripple", browsers: "chromium firefox webkit", checks: ["navigation-rail-toggle-ripple:check"] },
@@ -209,15 +213,15 @@ export const GROUPS: readonly Group[] = [
   { group: "bottom-app-bar-toolbar", browsers: "chromium", checks: ["bottom-app-bar-toolbar:check"] },
   { group: "md2", browsers: "chromium webkit", checks: ["md2:check"] },
   { group: "button-profile", browsers: "chromium", checks: ["button-profile:check"] },
-  { group: "forced-colors-buttons", browsers: "chromium firefox webkit", checks: ["forced-colors-buttons:check"] },
+  { group: "forced-colors-buttons", browsers: "chromium firefox webkit", checks: ["forced-colors-buttons:check", "forced-colors-fab-states:check", "forced-colors-icon-button-states:check"] },
   { group: "forced-colors-edges", browsers: "chromium", checks: ["forced-colors-edges:check"] },
   { group: "forced-colors-edges-firefox", browsers: "firefox", checks: ["forced-colors-edges-firefox:check"] },
-  { group: "forced-colors-control-states", browsers: "chromium firefox webkit", checks: ["forced-colors-state:check", "radio-pressed-state:check", "text-field-pressed-state:check", "checkbox-selected-outline:check"] },
+  { group: "forced-colors-control-states", browsers: "chromium firefox webkit", checks: ["forced-colors-state:check", "radio-pressed-state:check", "text-field-pressed-state:check", "checkbox-selected-outline:check", "forced-colors-list:check", "forced-colors-card:check", "forced-colors-segmented-button:check"] },
   { group: "text-field-preupgrade", browsers: "chromium webkit", checks: ["text-field-preupgrade:check", "text-field-suggestions:check"] },
   { group: "text-field-expressive", browsers: "chromium webkit", checks: ["text-field-expressive:check", "text-field-layouts:check", "text-field-group:check"] },
   { group: "text-field-error-alert", browsers: "chromium firefox webkit", checks: ["text-field-counter-a11y:check", "text-field-error-alert:check", "text-field-required-asterisk:check"] },
   { group: "text-field-submit-invalid", browsers: "chromium firefox webkit", checks: ["text-field-submit-invalid:check"] },
-  { group: "text-field-input-dir", browsers: "chromium firefox webkit", checks: ["text-field-input-dir:check"] },
+  { group: "text-field-input-dir", browsers: "chromium firefox webkit", checks: ["text-field-input-dir:check", "text-field-type-focus:check"] },
   { group: "rtl-ltr-island", browsers: "chromium firefox webkit", checks: ["rtl-ltr-island:check"] },
   { group: "directional-icons", browsers: "chromium firefox webkit", checks: ["directional-icons:check"] },
   { group: "modal-focus-trap", browsers: "chromium firefox webkit", checks: ["modal-focus-trap:check"] },
@@ -240,11 +244,11 @@ export const GROUPS: readonly Group[] = [
   { group: "timepicker-dial-targets", browsers: "chromium webkit", checks: ["timepicker-dial-targets:check"] },
   { group: "timepicker-toggle-ripple", browsers: "chromium firefox webkit", checks: ["timepicker-toggle-ripple:check"] },
   { group: "upgrade-focus", browsers: "chromium firefox webkit", checks: ["upgrade-focus:check", "upgrade-focus-rest:check", "upgrade-checked-state:check", "upgrade-text-state:check", "upgrade-control-focus:check", "adapter-hydration-edits:check"] },
-  { group: "form-control-state", browsers: "chromium firefox webkit", checks: ["form-control-state:check", "solid-forms:check"] },
+  { group: "form-control-state", browsers: "chromium firefox webkit", checks: ["form-control-state:check", "form-coverage:check", "solid-forms:check"] },
   { group: "boolean-value-default", browsers: "chromium firefox webkit", checks: ["boolean-value-default:check"] },
   { group: "form-reconnect", browsers: "chromium firefox webkit", checks: ["form-reconnect:check"] },
   { group: "card-state-layers", browsers: "chromium webkit", checks: ["card-state-layers:check", "card-names:check", "card-actions-gap:check", "card-link:check"] },
-  { group: "card-last-region", browsers: "chromium firefox webkit", checks: ["card-last-region:check"] },
+  { group: "card-last-region", browsers: "chromium firefox webkit", checks: ["card-last-region:check", "card-space-press:check"] },
   { group: "card-vertical-actions", browsers: "chromium firefox webkit", checks: ["card-vertical-actions:check"] },
   { group: "settle-helper", browsers: "chromium webkit", checks: ["browser-settle:check"] },
   { group: "shape-logical-corners", browsers: "chromium firefox webkit", checks: ["shape-logical-corners:check"] },
@@ -293,8 +297,8 @@ export interface NonGroupCheck {
 export const RELEASE_ONLY: Readonly<Record<string, NonGroupCheck>> = {
   "check:dist-tags": { event: "release:prepare", reason: "Verifies npm next/latest dist-tags during publish.yml release verification." },
   "scripts/check-dist-tags.ts": { event: "release:prepare", reason: "Verifies npm next/latest dist-tags during publish.yml release verification." },
-  "combined-stylesheet-pins:check": { event: "release:prepare", reason: "Runs on release candidates in ci.yml package job, publish.yml, and combined-stylesheet-pins.yml." },
-  "scripts/check-combined-stylesheet-pins.ts": { event: "release:prepare", reason: "Runs on release candidates in ci.yml package job, publish.yml, and combined-stylesheet-pins.yml." },
+  "combined-stylesheet-pins:check": { event: "release:prepare", reason: "Strict on release candidates in ci.yml, publish.yml, and combined-stylesheet-pins.yml; a style pull request runs the same check in notice mode." },
+  "scripts/check-combined-stylesheet-pins.ts": { event: "release:prepare", reason: "Strict on release candidates in ci.yml, publish.yml, and combined-stylesheet-pins.yml; a style pull request runs the same check in notice mode." },
 };
 
 /**
@@ -739,13 +743,74 @@ export interface SelectInput {
   elements?: ElementIndex;
   /** The components each check exercises, from `checkExercises`. */
   exercises?: ReadonlyMap<string, ReadonlySet<string>>;
+  /** The tested merge commit's tree equals its first parent. */
+  noChangeToNext?: boolean;
 }
+
+export const NO_CHANGE_TO_NEXT = "no change to next: browser jobs not needed";
+export const NO_CHANGE_SUMMARY = NO_CHANGE_TO_NEXT;
+
+const gitText = (cwd: string, args: readonly string[]): string | undefined => {
+  const run = Bun.spawnSync(["git", ...args], { cwd, stdout: "pipe", stderr: "pipe" });
+  if (run.exitCode !== 0) return undefined;
+  const text = run.stdout.toString().trim();
+  return text || undefined;
+};
+
+const treeId = (value: string | undefined): string | undefined =>
+  value && /^[0-9a-f]{40}$/.test(value) ? value : undefined;
+
+export interface TestedMergeTrees {
+  readonly parents: number;
+  readonly headCommit?: string;
+  readonly firstCommit?: string;
+  readonly headTree?: string;
+  readonly firstTree?: string;
+  readonly match: boolean;
+}
+
+/** Commit and tree ids of the tested merge and its first parent. Match only when both trees resolve and are equal. */
+export const testedMergeTrees = (cwd = process.cwd()): TestedMergeTrees => {
+  const commit = gitText(cwd, ["cat-file", "-p", "HEAD"]);
+  const parentIds = commit
+    ? commit.split("\n").filter((line) => line.startsWith("parent ")).map((line) => line.slice("parent ".length).trim())
+    : [];
+  const parents = parentIds.length;
+  const firstParentId = treeId(parentIds[0]);
+  const headCommit = treeId(gitText(cwd, ["rev-parse", "--verify", "HEAD"]));
+  const firstCommit = firstParentId
+    ? treeId(gitText(cwd, ["rev-parse", "--verify", `${firstParentId}^{commit}`]))
+    : undefined;
+  const headTree = treeId(gitText(cwd, ["rev-parse", "--verify", "HEAD^{tree}"]));
+  const firstTree = firstCommit
+    ? treeId(gitText(cwd, ["rev-parse", "--verify", `${firstCommit}^{tree}`]))
+    : undefined;
+  return {
+    parents,
+    headCommit,
+    firstCommit,
+    headTree,
+    firstTree,
+    match: parents === 2 && Boolean(headTree && firstTree && headTree === firstTree),
+  };
+};
+
+/** True only when HEAD is a merge and both trees resolve to the same id. */
+export const testedMergeMatchesFirstParent = (cwd = process.cwd()): boolean => testedMergeTrees(cwd).match;
+
+export const testedMergeTreeLog = (trees: TestedMergeTrees): string =>
+  [
+    `tested merge commit: ${trees.headCommit ?? "unreadable"}`,
+    `first parent commit: ${trees.firstCommit ?? "unreadable"}`,
+    `tested merge tree: ${trees.headTree ?? "unreadable"}`,
+    `first parent tree: ${trees.firstTree ?? "unreadable"}`,
+  ].join("\n");
 
 const NO_ELEMENTS: ElementIndex = { byTag: new Map(), byFile: new Map() };
 const NO_EXERCISES: ReadonlyMap<string, ReadonlySet<string>> = new Map();
 const THEME_GENERATOR = "scripts/generate-themes.ts";
 
-export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, releaseType, packageJsonVersionOnly = false, hotPathImporters, covers = COVERS, noCheckOfItsOwn = NO_CHECK_OF_ITS_OWN, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES }: SelectInput): Selection => {
+export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, releaseType, packageJsonVersionOnly = false, hotPathImporters, covers = COVERS, noCheckOfItsOwn = NO_CHECK_OF_ITS_OWN, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES, noChangeToNext = false }: SelectInput): Selection => {
   if (!files) {
     if (event === "push" && ref === "refs/heads/next") {
       const matrix = hostGroups();
@@ -762,6 +827,15 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   }
   // The label first: it forces every job, whether or not the fast tier is on.
   if (labels.includes(FULL_LABEL)) return whole(`the pull request carries the ${FULL_LABEL} label`, true);
+  if (noChangeToNext && event === "pull_request" && base === "next") {
+    return {
+      full: false,
+      forced: false,
+      reason: NO_CHANGE_TO_NEXT,
+      checks: [],
+      matrix: [],
+    };
+  }
   if (releaseType === "docs") {
     return {
       full: false,
@@ -1863,8 +1937,15 @@ if (import.meta.main && process.argv[2] === "select") {
   const event = process.env.CI_EVENT_NAME || undefined;
   const runAll = process.env.CI_RUN_ALL === "true";
   const fastTier = process.env.CI_FAST_TIER === "1";
+  const base = process.env.CI_BASE_REF || undefined;
   const imports = await componentImports(components);
   const exercises = await checkExercises(scripts, components, elements);
+  // Only a pull request into next prints the four tree and commit lines.
+  // Without the full-ci label, that pull request may skip the browser
+  // matrix when the tested merge tree equals its first parent.
+  const intoNext = event === "pull_request" && base === "next";
+  const trees = intoNext ? testedMergeTrees() : undefined;
+  const noChangeToNext = Boolean(trees?.match) && !labels.includes(FULL_LABEL);
   const result = select({
     files,
     event,
@@ -1872,7 +1953,8 @@ if (import.meta.main && process.argv[2] === "select") {
     labels,
     runAll,
     fastTier,
-    base: process.env.CI_BASE_REF || undefined,
+    base,
+    noChangeToNext,
     releaseType,
     packageJsonVersionOnly: process.env.CI_PACKAGE_JSON_VERSION_ONLY === "true",
     hotPathImporters: releaseType === "patch" ? collectHotPathImporters(".", components, elements) : undefined,
@@ -1888,6 +1970,7 @@ if (import.meta.main && process.argv[2] === "select") {
   // comparison refs (`CI_BASE_SHA` and `CI_HEAD_SHA`) are provided, also emit
   // `commands` with the exact canonical prefixed commands from `ci-check-plan`.
   if (process.argv.includes("--json")) {
+    if (trees) console.error(testedMergeTreeLog(trees));
     const selected = selectionPicks(result);
     const picks = selected.length ? selected : [...NO_BROWSER_BASELINE];
     const baseSha = process.env.CI_BASE_SHA?.trim();
@@ -1904,8 +1987,12 @@ if (import.meta.main && process.argv[2] === "select") {
       console.log(JSON.stringify({ picks }));
     }
   } else {
+    if (trees) console.log(testedMergeTreeLog(trees));
     console.log(result.reason);
     for (const group of result.matrix) console.log(`  ${group.group} [${group.browsers}]: ${group.checks.join(" ")}`);
+  }
+  if (result.reason === NO_CHANGE_TO_NEXT && process.env.GITHUB_STEP_SUMMARY) {
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${NO_CHANGE_SUMMARY}\n`);
   }
   // The workflow's matrix wants each group's checks as one string, and `args` always present.
   const matrix = browserShards(result.matrix).map(({ group, browsers, groups }) => ({ group, browsers, groups: JSON.stringify(groups) }));

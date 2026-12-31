@@ -198,3 +198,22 @@ describe("placement waits for something to place", () => {
     expect(field.element.classList.contains("mtrl-text-field--rtl")).toBe(false);
   });
 });
+
+const outlineWithConfig = (prefix: unknown, componentName: unknown): Element | null => {
+  const element = document.createElement("div");
+  element.className = "mtrl-text-field mtrl-text-field--outlined";
+  withPlacement()({ config: { prefix, componentName }, element } as never);
+  return element.querySelector(".mtrl-text-field__outline");
+};
+
+describe("placement prefix and component name fallback", () => {
+  test("null prefix or componentName falls back to the defaults", () => {
+    expect(outlineWithConfig(null, "text-field")).not.toBeNull();
+    expect(outlineWithConfig("mtrl", null)).not.toBeNull();
+  });
+
+  test("empty prefix or componentName falls back to the defaults", () => {
+    expect(outlineWithConfig("", "text-field")).not.toBeNull();
+    expect(outlineWithConfig("mtrl", "")).not.toBeNull();
+  });
+});

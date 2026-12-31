@@ -24,6 +24,7 @@
 import { MOUNT, DISPOSE, hasStaticServerMount, isServerMount } from "./lifecycle";
 import { isServerDocument } from "../core/dom/server-document";
 import { PREFIX } from "../core/config";
+import { getComponentDefaults, type ComponentConfigMap } from "../core/config/global";
 import { trackDirection } from "../core/dom/direction";
 import { bindSlotHost, syncSlottedIcon } from "../core/compose/features/icon-slot";
 import { applyStyles, DEFAULT_PREFIX, hasStyles, registerStyles, RENDERED_HOST_ATTRIBUTE } from "./styles";
@@ -51,8 +52,13 @@ export interface AttributeSpec<C> {
   default?: boolean;
   /** Config key the attribute feeds at creation. Omitted: the attribute is not passed to the factory. */
   config?: string;
-  /** Applies a change after creation. Omitted: the component is recreated. */
-  update?: (component: C, value: AttributeValue, host: HTMLElement) => void;
+  /** Applies a change after creation. Omitted, or when it returns false: the component is recreated. */
+  update?: (component: C, value: AttributeValue, host: HTMLElement) => unknown;
+  /**
+   * False: the element itself resolves the attribute, so a new element does
+   * not read its configured default and removing the attribute does not either.
+   */
+  global?: boolean;
 }
 
 export interface PropertySpec<C> {
@@ -108,7 +114,7 @@ export interface FormSpec<C> {
    */
   state?: (component: C, host: HTMLElement) => string | null;
   /** Whether a restoration state may be applied to this host. */
-  acceptsState?: (host: HTMLElement, component: C | null) => boolean;
+  acceptsState?: (host: HTMLElement, component: C | null, state?: string) => boolean;
   restore?: (component: C, state: string) => void;
   disable?: (component: C, disabled: boolean) => void;
   /**
@@ -141,6 +147,8 @@ export interface ElementHost<C extends ElementComponent> extends HTMLElement {
 export interface ElementSpec<C extends ElementComponent> {
   /** Name after the prefix: "switch" registers `<m-switch>`. */
   name: string;
+  /** The component's key in `setGlobalDefaults`, where it is not `name`. */
+  configName?: string;
   create: (config: Config) => C;
   /**
    * Whether renderElement may build this element's shadow root. Defaults to
@@ -371,7 +379,8 @@ export type ElementInstance<S, C extends ElementComponent> = ElementHost<C> & El
 
 // ---------------------------------------------------------------------------
 
-const camel = (name: string): string => name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
+/** @internal */
+export const camel = (name: string): string => name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
 const kebab = (name: string): string => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
 const read = (host: HTMLElement, name: string, type: AttributeType): AttributeValue => {
@@ -385,6 +394,23 @@ const read = (host: HTMLElement, name: string, type: AttributeType): AttributeVa
     return Number.isNaN(n) ? null : n;
   }
   return raw;
+};
+
+/**
+ * The value a removed value-bearing attribute falls back to: the configured default
+ * (`setGlobalDefaults`), as for a new element, in the attribute's own type.
+ * Undefined when there is none, or none an attribute could carry, and for an
+ * on/off attribute, whose absence is a value of its own.
+ */
+const configured = <C extends ElementComponent>(spec: ElementSpec<C>, { config, type, global }: AttributeSpec<C>): AttributeValue | undefined => {
+  // An on/off attribute says off by being absent, whatever the default is.
+  if (!config || global === false || type === "boolean") return undefined;
+  const value = (getComponentDefaults((spec.configName ?? spec.name) as keyof ComponentConfigMap) as Config)[config];
+  if (value === undefined || value === null) return undefined;
+  if (type === "boolean-value") return !!value;
+  if (type === "tokens" && Array.isArray(value)) return value as string[];
+  if (typeof value === "object" || typeof value === "function") return undefined;
+  return type === "number" ? Number(value) : type === "tokens" ? String(value).split(/\s+/) : String(value);
 };
 
 /**
@@ -408,6 +434,13 @@ const isSpaceCode = (code: number): boolean =>
 
 /** Shared empties: an element that never used them allocates nothing. */
 const noop = (): void => {};
+const STATE_PREFIX = "\x1em1:";
+const STATE_END = "\x1f";
+const decodeState = (state: string, tag: string): string | null => {
+  const expected = STATE_PREFIX + tag + STATE_END;
+  if (state.startsWith(expected)) return state.slice(expected.length);
+  return state.startsWith(STATE_PREFIX) ? null : state;
+};
 const noEntries: ReadonlyArray<readonly [string, unknown]> = [];
 const noCleanup: ReadonlyArray<() => void> = [];
 const noOffs: ReadonlyArray<[Subscribable, string, (payload: never) => void]> = [];
@@ -494,6 +527,17 @@ const hasContent = (host: HTMLElement): boolean => {
   return false;
 };
 
+/** Whether the host has a text node child, even an empty or whitespace-only one. */
+const hasTextNode = (host: HTMLElement): boolean => {
+  for (let node = host.firstChild; node; node = node.nextSibling) {
+    if (node.nodeType === 3) return true;
+  }
+  return false;
+};
+
+/** A default slot takes empty text nodes, which hide its fallback; this name keeps them out. */
+const FALLBACK_SLOT_NAME = "__mtrl-fallback";
+
 /** @internal The server-rendered properties edited before the adapter took ownership. */
 export const hydrationEdits = new WeakMap<HTMLElement, readonly string[] | null>();
 const hydrationDefaults = new WeakMap<HTMLElement, readonly unknown[]>();
@@ -503,10 +547,34 @@ export const finishHydration = (host: HTMLElement): void => {
   if (hydrationDefaults.delete(host)) hydrationEdits.set(host, null);
 };
 
-const sameModelValue = (previous: unknown, current: unknown): boolean =>
+export const sameModelValue = (previous: unknown, current: unknown): boolean =>
   Object.is(previous, current) ||
   (Array.isArray(previous) && Array.isArray(current) && previous.length === current.length &&
     previous.every((value, i) => Object.is(value, current[i])));
+
+/** A presence attribute whose absent value can come from component defaults. */
+export const isConfiguredBoolean = ({ type, config, global }: Pick<AttributeSpec<ElementComponent>, "type" | "config" | "global">): boolean =>
+  type === "boolean" && !!config && global !== false;
+
+// Only hosts with an explicit false override need persistent storage.
+const booleanOff = new WeakMap<HTMLElement, Set<string>>();
+const clearingBoolean = new WeakMap<HTMLElement, string>();
+
+const rememberBooleanOff = (host: HTMLElement, name: string): void => {
+  let names = booleanOff.get(host);
+  if (!names) booleanOff.set(host, (names = new Set()));
+  names.add(name);
+};
+
+/** Records a component's own state when reflecting a configured presence attribute. */
+export const reflectConfiguredBoolean = (host: HTMLElement, name: string, value: boolean): void => {
+  // Removal normally records the override in the attribute callback. If an
+  // app default opened the component, there may be no attribute to remove.
+  if (!value && !host.hasAttribute(name) && Reflect.get(host, camel(name)) === true) {
+    rememberBooleanOff(host, name);
+  }
+  host.toggleAttribute(name, value);
+};
 
 /** The element class for a spec. Called on first use, never at import. */
 export const createElementClass = <C extends ElementComponent>(spec: ElementSpec<C>): CustomElementConstructor => {
@@ -514,6 +582,19 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
   // The live properties an attribute is the default of, and those attributes.
   const backed = [...(spec.model ? [spec.model] : []), ...(spec.defaults ?? [])];
   const backing = new Set(backed.map(kebab));
+  const configName = (spec.configName ?? spec.name) as keyof ComponentConfigMap;
+  const reflectsConfiguredBoolean = (name: string, attribute: AttributeSpec<C>): boolean =>
+    isConfiguredBoolean(attribute) && !spec.properties?.[camel(name)];
+  const booleanDefault = (attribute: AttributeSpec<C>): boolean | undefined => {
+    const value = (getComponentDefaults(configName) as Config)[attribute.config!];
+    return typeof value === "boolean" ? value : undefined;
+  };
+  const forgetBooleanOff = (host: HTMLElement, name: string): boolean => {
+    const names = booleanOff.get(host);
+    if (!names?.delete(name)) return false;
+    if (names.size === 0) booleanOff.delete(host);
+    return true;
+  };
 
   class MElement extends HTMLElement implements ElementHost<C> {
     static formAssociated = !!spec.form;
@@ -591,8 +672,12 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         if (!host.#placeSlot(host.getAttribute(spec.slot.attribute) ?? "")) host.#rebuild(true);
       }
       // A slot that already exists is not rebuilt. Light DOM added or
-      // removed still changes whether the icon is the control's only name.
-      else if (host.#slot) host.#syncIcon();
+      // removed still changes whether the icon is the control's only name,
+      // and whether empty text must not hide the label fallback.
+      else if (host.#slot) {
+        host.#syncSlotName();
+        host.#syncIcon();
+      }
     }
 
     /** One parts walk for every instance: the host names the nodes it walks. */
@@ -679,24 +764,67 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     }
 
     attributeChangedCallback(name: string, previous: string | null, next: string | null): void {
-      if (!this.component || previous === next) return;
+      if (previous === next) return;
+      const attribute = spec.attributes?.[name];
+      const clearing = clearingBoolean.get(this) === name;
+      if (attribute && reflectsConfiguredBoolean(name, attribute)) {
+        if (next !== null) forgetBooleanOff(this, name);
+        else if (!clearing && booleanDefault(attribute) !== undefined) rememberBooleanOff(this, name);
+      }
+      if (!this.component) return;
       if (spec.slot && name === spec.slot.attribute) {
         // The slot's fallback text; place in place when the spec supports it, else rebuild.
         if (this.#slot) {
           this.#slot.textContent = next ?? "";
+          this.#syncSlotName();
           this.#syncIcon();
         } else if (next && !this.#placeSlot(next)) this.#rebuild(true);
         return;
       }
-      const attribute = spec.attributes?.[name];
       if (!attribute) return;
+      const fallback = next === null ? (clearing ? booleanDefault(attribute) : configured(spec, attribute)) : undefined;
+      this.#applyAttribute(name, attribute, fallback ?? read(this, name, attribute.type));
+    }
+
+    #applyAttribute(name: string, attribute: AttributeSpec<C>, value: AttributeValue): void {
       // A default no longer moves a dirty state; a reset reads it again.
-      if (this.#dirty && backing.has(name)) return;
+      if (!this.component || (this.#dirty && backing.has(name))) return;
       if (attribute.update) {
-        this.#quietly(() => attribute.update?.(this.component as C, read(this, name, attribute.type), this));
-        this.#syncForm();
+        let updated: unknown;
+        this.#quietly(() => {
+          updated = attribute.update?.(this.component as C, value, this);
+        });
+        if (updated === false) this.#rebuild(true);
+        else this.#syncForm();
       } else {
         this.#rebuild(true);
+      }
+    }
+
+    static writeBoolean(host: MElement, name: string, attribute: AttributeSpec<C>, value: unknown): void {
+      const fallback = booleanDefault(attribute);
+      const present = host.hasAttribute(name);
+      if (value === false) {
+        const wasOff = booleanOff.get(host)?.has(name);
+        if (fallback !== undefined) rememberBooleanOff(host, name);
+        if (present) host.removeAttribute(name);
+        else if (fallback === true && !wasOff) host.#applyAttribute(name, attribute, false);
+        return;
+      }
+
+      const wasOff = forgetBooleanOff(host, name);
+      if (value != null) {
+        host.toggleAttribute(name, true);
+      } else if (present) {
+        // Clearing a property restores the default; an HTML removal still says off.
+        clearingBoolean.set(host, name);
+        try {
+          host.removeAttribute(name);
+        } finally {
+          clearingBoolean.delete(host);
+        }
+      } else if (wasOff && fallback === true) {
+        host.#applyAttribute(name, attribute, true);
       }
     }
 
@@ -712,20 +840,27 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
 
     formStateRestoreCallback(state: unknown): void {
       const form = spec.form;
-      if (typeof state !== "string" || !form?.restore || form.acceptsState?.(this, this.component) === false) return;
+      if (typeof state !== "string" || !form?.restore) return;
+      const decoded = decodeState(state, this.localName);
+      if (decoded === null || form.acceptsState?.(this, this.component, decoded) === false) return;
       if (!this.component) {
-        this.#restoreState = state; // applied once the component is built
+        this.#restoreState = decoded; // applied once the component is built
         return;
       }
+      this.#quietly(() => form.restore?.(this.component as C, decoded));
       this.#dirty = true; // a restored state is the user's, as natively
-      this.#quietly(() => form.restore?.(this.component as C, state));
       this.#keepHydrationEdit();
       this.#syncForm();
     }
 
     formDisabledCallback(disabled: boolean): void {
       const form = spec.form;
-      if (this.component && form?.disable) this.#quietly(() => form.disable?.(this.component as C, disabled));
+      if (!this.component || !form?.disable) return;
+      // The browser reports the attribute and fieldset, not an app default.
+      // A live property can still reflect the fieldset we are leaving.
+      const attribute = spec.attributes?.disabled;
+      const effective = disabled || !!(attribute && reflectsConfiguredBoolean("disabled", attribute) && Reflect.get(this, "disabled"));
+      this.#quietly(() => form.disable?.(this.component as C, effective));
     }
 
     getProperty(name: string): unknown {
@@ -792,10 +927,11 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
 
     #config(): Config {
       const config: Config = {};
+      const off = booleanOff.get(this);
       for (const [name, attribute] of Object.entries(spec.attributes ?? {})) {
         if (!attribute.config) continue;
         const value = read(this, name, attribute.type);
-        if (value !== null && (value !== false || attribute.type === "boolean-value")) {
+        if (value !== null && (value !== false || attribute.type === "boolean-value" || off?.has(name))) {
           config[attribute.config] = value;
         }
       }
@@ -803,8 +939,9 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         // The factory places the slot where its text goes; the attribute is
         // the slot's fallback, shown when the element has no content.
         const text = this.getAttribute(spec.slot.attribute);
-        if (text || hasContent(this)) {
-          const slot = this.#createSlot(text ?? "");
+        const content = hasContent(this);
+        if (text || content) {
+          const slot = this.#createSlot(text ?? "", !content && hasTextNode(this));
           config[spec.slot.config] = slot;
           this.#slot = slot;
         }
@@ -820,9 +957,10 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       return config;
     }
 
-    #createSlot(fallback: string): HTMLSlotElement {
+    #createSlot(fallback: string, fallbackOnly = false): HTMLSlotElement {
       const slot = document.createElement("slot");
       if (fallback) slot.textContent = fallback;
+      if (fallbackOnly) slot.setAttribute("name", FALLBACK_SLOT_NAME);
       // The factory reads the icon before this slot is in the shadow root.
       // The host's light DOM is what the slot will show.
       bindSlotHost(slot, this);
@@ -831,13 +969,29 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
 
     #placeSlot(fallback: string): boolean {
       if (!spec.slot?.place || !this.component || this.#slot) return false;
-      const slot = this.#createSlot(fallback);
+      const slot = this.#createSlot(fallback, !hasContent(this) && hasTextNode(this));
       spec.slot.place(this.component, slot);
       if (!this.component.element.contains(slot)) return false;
       this.#slot = slot;
       this.#syncIcon();
       if (slot.parentElement) this.#namePart(slot.parentElement);
       return true;
+    }
+
+    /**
+     * Empty or whitespace-only text nodes are assigned to a default slot and
+     * hide its fallback. While only those are present, give the slot an
+     * internal name so the fallback shows; when real content arrives (or the
+     * text is filled), make it the default slot again.
+     */
+    #syncSlotName(): void {
+      const slot = this.#slot;
+      if (!slot) return;
+      if (!hasContent(this) && hasTextNode(this)) {
+        if (slot.getAttribute("name") !== FALLBACK_SLOT_NAME) slot.setAttribute("name", FALLBACK_SLOT_NAME);
+      } else if (slot.getAttribute("name") === FALLBACK_SLOT_NAME) {
+        slot.removeAttribute("name");
+      }
     }
 
     /** The icon decoration, once a placed slot can see the host's light DOM. */
@@ -904,9 +1058,9 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       if (this.#restoreState !== null) {
         const state = this.#restoreState;
         this.#restoreState = null;
-        if (spec.form?.acceptsState?.(this, component) !== false) {
-          this.#dirty = true;
+        if (spec.form?.acceptsState?.(this, component, state) !== false) {
           this.#quietly(() => spec.form?.restore?.(component, state));
+          this.#dirty = true;
           this.#keepHydrationEdit();
         }
       }
@@ -1019,8 +1173,10 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       const internals = this.internals;
       if (!form || !internals || !this.component) return;
       const value = form.value(this.component, this);
-      if (form.state) internals.setFormValue(value, form.state(this.component, this));
-      else internals.setFormValue(value);
+      if (form.state) {
+        const state = form.state(this.component, this);
+        internals.setFormValue(value, state === null ? null : STATE_PREFIX + this.localName + STATE_END + state);
+      } else internals.setFormValue(value);
       // Not again while it stays valid: setting the validity was most of a
       // property set's cost, and a toggled checkbox that is not required
       // stays valid. The internals say whether they already are;
@@ -1049,13 +1205,18 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
   for (const [name, attribute] of Object.entries(spec.attributes ?? {})) {
     const property = camel(name);
     if (property in proto || spec.properties?.[property]) continue;
+    const configuredBoolean = reflectsConfiguredBoolean(name, attribute);
     Object.defineProperty(proto, property, {
       configurable: true,
-      get(this: HTMLElement) {
+      get(this: MElement) {
+        if (configuredBoolean) {
+          return this.hasAttribute(name) || (!booleanOff.get(this)?.has(name) && booleanDefault(attribute) === true);
+        }
         return read(this, name, attribute.type) ?? attribute.default ?? null;
       },
-      set(this: HTMLElement, value: unknown) {
-        write(this, name, attribute.type, value);
+      set(this: MElement, value: unknown) {
+        if (configuredBoolean) MElement.writeBoolean(this, name, attribute, value);
+        else write(this, name, attribute.type, value);
       },
     });
   }

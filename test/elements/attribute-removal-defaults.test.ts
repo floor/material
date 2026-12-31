@@ -1,0 +1,201 @@
+// Removing an attribute puts the element back to what a new one gets: the
+// default configured with setGlobalDefaults, not the library's own.
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { JSDOM } from "jsdom";
+import { clearGlobalDefaults, setGlobalDefaults } from "../../src/core/config/global";
+import { buttonElement } from "../../src/elements/button";
+import { createElementClass } from "../../src/elements/define";
+import { dialogElement } from "../../src/elements/dialog";
+import { drawerElement } from "../../src/elements/drawer";
+import { navigationDrawerElement } from "../../src/elements/navigation-drawer";
+import { navigationRailElement } from "../../src/elements/navigation-rail";
+import { progressElement } from "../../src/elements/progress";
+import { sliderElement } from "../../src/elements/slider";
+import { textFieldElement } from "../../src/elements/text-field";
+import { topAppBarElement } from "../../src/elements/top-app-bar";
+
+const dom = new JSDOM("<!doctype html><body></body>", { pretendToBeVisual: true });
+const win = dom.window as unknown as Record<string, unknown>;
+const names = ["window", "document", "HTMLElement", "SVGElement", "Element", "Node", "Event", "CustomEvent", "MutationObserver", "getComputedStyle"];
+const previous = new Map<string, PropertyDescriptor | undefined>();
+const element = {
+  button: buttonElement, dialog: dialogElement, drawer: navigationDrawerElement, progress: progressElement,
+  "drawer-alias": drawerElement,
+  "navigation-rail": navigationRailElement,
+  slider: sliderElement, "text-field": textFieldElement, "top-app-bar": topAppBarElement,
+};
+type Name = keyof typeof element;
+type Host = HTMLElement & { component: { element: HTMLElement } & Record<string, () => unknown> };
+
+beforeAll(() => {
+  const bound: Record<string, unknown> = {
+    getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
+    requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
+    cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
+  };
+  for (const name of [...names, "requestAnimationFrame", "cancelAnimationFrame"]) {
+    previous.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
+    const value = bound[name] ?? win[name];
+    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
+  }
+  Object.defineProperty(dom.window.HTMLElement.prototype, "attachInternals", { value: undefined });
+  for (const [name, { spec }] of Object.entries(element)) {
+    dom.window.customElements.define(`removal-${name}`, createElementClass(spec as typeof buttonElement.spec));
+  }
+});
+
+afterEach(async () => {
+  clearGlobalDefaults();
+  dom.window.document.body.replaceChildren();
+  await Promise.resolve();
+});
+
+afterAll(() => {
+  for (const [name, descriptor] of previous) {
+    if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+    else Reflect.deleteProperty(globalThis, name);
+  }
+  dom.window.close();
+});
+
+const mount = (name: Name, attributes: Record<string, string> = {}): Host => {
+  const host = dom.window.document.createElement(`removal-${name}`) as unknown as Host;
+  for (const [attribute, value] of Object.entries(attributes)) host.setAttribute(attribute, value);
+  dom.window.document.body.append(host as unknown as Node);
+  return host;
+};
+
+/** A new element's reading, and one's that had the attribute and lost it. */
+const both = (name: Name, attribute: string, value: string, read: (host: Host) => unknown): [fresh: unknown, removed: unknown] => {
+  const host = mount(name, { [attribute]: value });
+  const { component } = host;
+  host.removeAttribute(attribute);
+  expect(host.component).toBe(component);
+  return [read(mount(name)), read(host)];
+};
+const root = (host: Host): HTMLElement => host.component.element;
+
+describe("an attribute removed at runtime", () => {
+  test("button: variant", () => {
+    setGlobalDefaults({ button: { variant: "outlined" } });
+    const outlined = (host: Host): boolean => root(host).classList.contains("mtrl-button--outlined");
+    expect(both("button", "variant", "tonal", outlined)).toEqual([true, true]);
+  });
+
+  test("text field: density", () => {
+    setGlobalDefaults({ "text-field": { density: "compact" } });
+    expect(both("text-field", "density", "default", host => host.component.getDensity!())).toEqual(["compact", "compact"]);
+  });
+
+  test("an on/off attribute: absent means off, also with a default of on", () => {
+    const disabled = (host: Host): unknown => host.component.element.querySelector("input")!.disabled;
+    setGlobalDefaults({ "text-field": { disabled: true } });
+    expect(both("text-field", "disabled", "", disabled)).toEqual([true, false]);
+    setGlobalDefaults({ "text-field": { disabled: false } });
+    expect(both("text-field", "disabled", "", disabled)).toEqual([false, false]);
+  });
+
+  test("a rail that starts expanded by default still collapses", () => {
+    setGlobalDefaults({ "navigation-rail": { expanded: true } });
+    expect(both("navigation-rail", "expanded", "", host => host.component.isExpanded!())).toEqual([true, false]);
+    const reflected = mount("navigation-rail", { expanded: "" });
+    reflected.removeAttribute("expanded");
+    expect(Reflect.get(reflected, "expanded")).toBe(false);
+    expect(reflected.component.isExpanded!()).toBe(false);
+
+    const defaulted = mount("navigation-rail");
+    expect(Reflect.get(defaulted, "expanded")).toBe(true);
+    defaulted.component.collapse!();
+    expect(defaulted.hasAttribute("expanded")).toBe(false);
+    expect(Reflect.get(defaulted, "expanded")).toBe(false);
+    expect(defaulted.component.isExpanded!()).toBe(false);
+  });
+
+  test("falsy values are defaults too", () => {
+    setGlobalDefaults({ slider: { max: 0, min: -10, value: -5 } });
+    expect(both("slider", "max", "50", host => host.component.getMax!())).toEqual([0, 0]);
+    setGlobalDefaults({ "text-field": { supportingText: "" } });
+    const supporting = (host: Host): string | null => root(host).querySelector(".mtrl-text-field__helper")?.textContent ?? null;
+    const [fresh, removed] = both("text-field", "supporting-text", "Help", supporting);
+    expect(removed).toBe(fresh);
+  });
+
+  test("a component configured under another name than its tag", () => {
+    // The app bar reads its defaults under a name the typed map does not list.
+    setGlobalDefaults({ "top-app-bar": { title: "Inbox" }, drawer: { ariaLabel: "Folders" } } as Parameters<typeof setGlobalDefaults>[0]);
+    expect(both("top-app-bar", "headline", "Sent", host => root(host).querySelector(".mtrl-top-app-bar__headline")!.textContent)).toEqual(["Inbox", "Inbox"]);
+    expect(both("drawer", "aria-label", "Mail", host => root(host).getAttribute("aria-label"))).toEqual(["Folders", "Folders"]);
+  });
+
+  test("without a configured default, the library's own", () => {
+    expect(both("button", "variant", "tonal", host => root(host).classList.contains("mtrl-button--filled"))).toEqual([true, true]);
+    setGlobalDefaults({ button: { size: "l" } });
+    expect(both("button", "variant", "tonal", host => root(host).classList.contains("mtrl-button--filled"))).toEqual([true, true]);
+  });
+
+  test("a default the element does not read at creation stays unread", () => {
+    setGlobalDefaults({ dialog: { footerAlignment: "center" } });
+    const footer = (host: Host): string => root(host).querySelector(".mtrl-dialog__footer")!.className;
+    const [fresh, removed] = both("dialog", "footer-alignment", "left", footer);
+    expect(removed).toBe(fresh);
+  });
+});
+
+const reflectedStates = [
+  {
+    name: "navigation-rail",
+    attributes: {},
+    property: "expanded",
+    on: "expand",
+    off: "collapse",
+    state: "isExpanded",
+    reflectsBeforeEvent: true,
+    defaults: { "navigation-rail": { expanded: true } },
+  },
+  ...(["drawer", "drawer-alias"] as const).map(name => ({
+    name,
+    attributes: { modal: "" },
+    property: "open",
+    on: "open",
+    off: "close",
+    state: "isOpen",
+    reflectsBeforeEvent: false,
+    defaults: { drawer: { open: true } },
+  })),
+] as const;
+
+for (const fixture of reflectedStates) {
+  test(`${fixture.name}: self-reflected state overrides a true configured default`, () => {
+    // The drawer reads its defaults under a key absent from the typed map.
+    setGlobalDefaults(fixture.defaults as Parameters<typeof setGlobalDefaults>[0]);
+    const host = mount(fixture.name, fixture.attributes);
+    const state = host.component[fixture.state]!;
+    expect([host.hasAttribute(fixture.property), Reflect.get(host, fixture.property), state()]).toEqual([false, true, true]);
+
+    const events: string[] = [];
+    for (const event of [fixture.on, fixture.off]) host.addEventListener(event, e => events.push(e.type));
+    host.component[fixture.off]!();
+    expect([host.hasAttribute(fixture.property), Reflect.get(host, fixture.property), state(), events])
+      .toEqual([false, false, false, [fixture.off]]);
+
+    Reflect.set(host, fixture.property, undefined);
+    expect([Reflect.get(host, fixture.property), state(), events]).toEqual([true, true, [fixture.off]]);
+  });
+
+  test(`${fixture.name}: self-reflection keeps HTML attributes and events without app defaults`, () => {
+    const host = mount(fixture.name, fixture.attributes);
+    const state = host.component[fixture.state]!;
+    const events: Array<[string, boolean]> = [];
+    for (const event of [fixture.on, fixture.off]) {
+      host.addEventListener(event, e => events.push([e.type, host.hasAttribute(fixture.property)]));
+    }
+    expect([host.hasAttribute(fixture.property), Reflect.get(host, fixture.property), state()]).toEqual([false, false, false]);
+    host.component[fixture.on]!();
+    expect([host.hasAttribute(fixture.property), Reflect.get(host, fixture.property), state()]).toEqual([true, true, true]);
+    host.component[fixture.off]!();
+    expect([host.hasAttribute(fixture.property), Reflect.get(host, fixture.property), state()]).toEqual([false, false, false]);
+    Reflect.set(host, fixture.property, undefined);
+    expect([host.hasAttribute(fixture.property), Reflect.get(host, fixture.property), state(), events])
+      .toEqual([false, false, false, [[fixture.on, fixture.reflectsBeforeEvent], [fixture.off, !fixture.reflectsBeforeEvent]]]);
+  });
+}

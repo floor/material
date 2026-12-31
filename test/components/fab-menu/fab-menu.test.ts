@@ -555,29 +555,41 @@ describe("fab menu cleanup", () => {
     const m = make();
     const element = m.element;
     const item = items(m)[0]!;
-    const add = document.addEventListener;
-    const remove = document.removeEventListener;
-    let presses = 0;
-    document.addEventListener = ((name: string, listener: EventListener, options?: boolean | AddEventListenerOptions) => {
-      if (name === "pointerup") presses += 1;
-      add.call(document, name, listener, options);
-    }) as typeof document.addEventListener;
-    document.removeEventListener = ((name: string, listener: EventListener, options?: boolean | EventListenerOptions) => {
-      if (name === "pointerup") presses -= 1;
-      remove.call(document, name, listener, options);
-    }) as typeof document.removeEventListener;
+    const pressEvents = new Set(["pointerup", "pointercancel", "pointerdown", "mouseleave", "blur", "visibilitychange"]);
+    const listeners: { target: EventTarget; name: string; listener: EventListenerOrEventListenerObject; capture: boolean }[] = [];
+    const capture = (options?: boolean | EventListenerOptions) =>
+      typeof options === "boolean" ? options : !!options?.capture;
+    const targets: EventTarget[] = [document.defaultView!, document];
+    const restore = targets.map(target => {
+      const { addEventListener: add, removeEventListener: remove } = target;
+      target.addEventListener = (name, listener, options) => {
+        if (!listener) return;
+        add.call(target, name, listener, options);
+        if (pressEvents.has(name)) listeners.push({ target, name, listener, capture: capture(options) });
+      };
+      target.removeEventListener = (name, listener, options) => {
+        if (!listener) return;
+        remove.call(target, name, listener, options);
+        const index = listeners.findIndex(entry => entry.target === target && entry.name === name &&
+          entry.listener === listener && entry.capture === capture(options));
+        if (index >= 0) listeners.splice(index, 1);
+      };
+      return () => {
+        target.addEventListener = add;
+        target.removeEventListener = remove;
+      };
+    });
     try {
       item.dispatchEvent(new dom.window.MouseEvent("pointerdown", { bubbles: true, clientX: 4, clientY: 4 }));
-      expect(presses).toBeGreaterThan(0);
+      expect(listeners.length).toBeGreaterThan(0);
       expect(item.querySelector(".mtrl-ripple-wave")).not.toBeNull();
       m.destroy();
       menu = null;
-      expect(presses).toBe(0);
+      expect(listeners.map(entry => entry.name)).toEqual([]);
       expect(element.querySelector(".mtrl-ripple")).toBeNull();
       expect(element.querySelector("[role=menuitem]")).toBeNull();
     } finally {
-      document.addEventListener = add;
-      document.removeEventListener = remove;
+      for (const reset of restore) reset();
     }
   });
 

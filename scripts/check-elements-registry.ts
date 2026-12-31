@@ -4,6 +4,52 @@
 import assert from "node:assert/strict";
 import type { Page } from "playwright";
 
+/** Native form callbacks can run after a reflected disabled property changes. */
+export async function checkDisabledDefaults(page: Page, check: (name: string) => void): Promise<void> {
+  const rows = await page.evaluate(async () => {
+    const { setComponentDefaults } = (window as unknown as {
+      mtrl: { setComponentDefaults: (name: string, config: { disabled?: boolean }) => void };
+    }).mtrl;
+    const cases = [
+      { name: "true to undefined", initial: true, release: undefined, expected: true },
+      { name: "true to null", initial: true, release: null, expected: true },
+      { name: "false to undefined", initial: false, release: undefined, expected: true },
+      { name: "fieldset, omitted", fieldset: true, expected: true },
+      { name: "fieldset, explicit false", fieldset: true, initial: false, expected: false },
+      { name: "true to undefined without a default", initial: true, release: undefined, expected: false, noDefault: true },
+    ];
+    const rows = [];
+    for (const name of ["checkbox", "text-field", "button"]) {
+      for (const row of cases) {
+        setComponentDefaults(name, row.noDefault ? {} : { disabled: true });
+        const form = document.body.appendChild(document.createElement("form"));
+        try {
+          const fieldset = form.appendChild(document.createElement("fieldset"));
+          fieldset.disabled = !!row.fieldset;
+          const host = fieldset.appendChild(document.createElement("m-" + name));
+          host.setAttribute("aria-label", "Control");
+          if (row.initial !== undefined) Reflect.set(host, "disabled", row.initial);
+          if (row.fieldset) fieldset.disabled = false;
+          else Reflect.set(host, "disabled", row.release);
+          await new Promise<void>(resolve => setTimeout(resolve, 0));
+          const control = host.shadowRoot!.querySelector<HTMLInputElement | HTMLButtonElement>(name === "button" ? "button" : "input")!;
+          rows.push({
+            name: name + ": " + row.name, expected: row.expected,
+            property: Reflect.get(host, "disabled"), control: control.disabled, attribute: host.hasAttribute("disabled"),
+          });
+        } finally {
+          form.remove();
+          setComponentDefaults(name, {});
+        }
+      }
+    }
+    return rows;
+  });
+  const failures = rows.filter(row => row.property !== row.expected || row.control !== row.expected || row.attribute);
+  assert.deepEqual(failures, [], "Disabled defaults after native form callbacks: " + JSON.stringify(failures));
+  check("disabled defaults: host and control agree after release and fieldset changes");
+}
+
 type Case = {
   markup?: string;
   event?: string;

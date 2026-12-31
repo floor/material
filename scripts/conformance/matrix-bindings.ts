@@ -12,7 +12,6 @@ import { loadingIndicatorCoverageSpecs } from "./loading-indicator-bindings";
 import { menuCoverageSpecs } from "./menu-bindings";
 import { navigationBarCoverageSpecs } from "./navigation-bar-bindings";
 import { searchCoverageSpecs } from "./search-bindings";
-import { selectCoverageSpecs } from "./select-bindings";
 import { sliderCoverageSpecs } from "./slider-bindings";
 import { textFieldCoverageSpecs } from "./text-field-bindings";
 import { withTextFieldBaseline } from "./text-field-baseline";
@@ -49,7 +48,7 @@ type Spec = RowSpec;
 const spec = ([key, property, aspect, fixtureCase, probe, token, variant, m3Token, reference]: Spec): RowBinding =>
   ({ key, property, aspect, case: fixtureCase, probe, token, variant, ...(m3Token && { m3Token }), ...(reference && { spec: reference }) });
 
-const exactSectionCitations = new Set(["select", "text-field", "list", "menu"]);
+const exactSectionCitations = new Set(["text-field", "list", "menu"]);
 
 function fixture(fixtureName: string, name: string, specs: Spec[], id = fixtureName): FixtureBinding {
   const additional = (measuredProbeBindings as Record<string, RowBinding[]>)[id] ?? [];
@@ -975,9 +974,6 @@ export const bindings: FixtureBinding[] = [
     ["label-font", "Label font", "typography", "single/rest", css("selected label", "fontFamily"), undefined, undefined,
       "md.comp.outlined-segmented-button.label-text.font", generatedTokenSpec("segmented-button", "md.comp.outlined-segmented-button.label-text.font")],
   ]),
-  fixture("select", "Select", [
-    ...selectCoverageSpecs,
-  ]),
   fixture("side-sheet", "Side sheet", [
     ["headline-colour/standard/rest", "Headline tone", "colour", "standard/ltr/start/light", css("title", "color")],
     ["action-row/standard/rest", "Built-in action row", "other", "standard/ltr/start/light", present("actionRow")],
@@ -1095,6 +1091,12 @@ export const bindings: FixtureBinding[] = [
     ["track-opacity/unselected/disabled", "Disabled unselected track opacity", "colour", "unselected/disabled", opacity("track"), "SwitchTokens.DisabledTrackOpacity"],
     ["track-width", "Track width", "size", "unselected/rest", width("track"), "SwitchTokens.TrackWidth"],
     ["track-height", "Track height", "size", "unselected/rest", height("track"), "SwitchTokens.TrackHeight"],
+    ["m3/switch/track/shape", "Track shape", "shape", "unselected/rest", {
+      part: "track",
+      style: "borderTopLeftRadius",
+      corners: ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"],
+    }, "SwitchTokens.TrackShape", undefined,
+      "md.comp.switch.track.shape", generatedTokenSpec("switch", "md.comp.switch.track.shape")],
     ["selected-handle-width", "Selected handle width", "size", "selected/rest", width("thumb"), "SwitchTokens.SelectedHandleWidth"],
     ["selected-track-colour", "Selected track tone", "colour", "selected/rest", colour("track"), "SwitchTokens.SelectedTrackColor"],
     ["selected-disabled-handle-colour", "Disabled selected handle tone", "colour", "selected/disabled", colour("thumb"), "SwitchTokens.DisabledSelectedHandleColor"],
