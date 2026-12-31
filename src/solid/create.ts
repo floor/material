@@ -177,9 +177,9 @@ export const createComponent = <S, E extends HTMLElement>(
     // Every host attribute is a getter, so Solid keeps it reactive.
     const host: Props = {};
     for (const [key, attribute] of attributes) {
-      // Shadowed and configured boolean defaults use the client bridge, which
-      // can record explicit false. Other browser values are host attributes.
-      if ((attribute.shadowed || attribute.written) && !isServer) continue;
+      // Only shadowed defaults stay off the client host. A true boolean must
+      // be present at connection, before writeDefaults handles explicit false.
+      if (attribute.shadowed && !isServer) continue;
       Object.defineProperty(host, isServer ? attribute.name : `attr:${attribute.name}`, {
         enumerable: true,
         get: () => {

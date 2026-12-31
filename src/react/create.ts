@@ -143,9 +143,8 @@ export const createComponent = <S, E extends HTMLElement>(
         if (typeof value === "function") handlers[event] = value as (event: Event) => void;
       } else if (properties.has(key)) {
         live[key] = value;
-      } else if (attribute?.shadowed || attribute?.written) {
-        // Keep the server markup, but let writeDefaults distinguish an omitted
-        // prop from false and keep default attributes separate from live state.
+      } else if (attribute?.shadowed) {
+        // Keep default attributes separate from live state on the client.
         if (!isBrowser) host[attribute.name] = toAttribute(attribute.type, value);
       } else if (attribute) {
         host[attribute.name] = toAttribute(attribute.type, value);

@@ -156,8 +156,7 @@ export const createAdapter = (
       if (key.startsWith("on") && events.includes(key.slice(2))) continue; // the action listens
       if (slots?.isSnippet(key, value)) continue; // rendered into its slot
       if (attribute) {
-        // The client applies these through writeDefaults, including explicit false.
-        if ((attribute.shadowed || attribute.written) && isBrowser) continue;
+        if (attribute.shadowed && isBrowser) continue;
         result[attribute.name] = toAttribute(attribute.type, value);
       } else if (key !== "name" || form) {
         result[key] = value;
