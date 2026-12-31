@@ -15,6 +15,9 @@ import { extendedFabElement } from "../../src/elements/extended-fab";
 import { switchElement } from "../../src/elements/switch";
 import { scrollFieldElement } from "../../src/elements/scroll-field";
 import { navigationRailElement } from "../../src/elements/navigation-rail";
+import { toolbarElement } from "../../src/elements/toolbar";
+import { cardElement } from "../../src/elements/card";
+import type { ComponentSpec } from "../../src/elements/adapter";
 import { componentSource } from "../../scripts/svelte-package";
 import { configuredProps } from "../../scripts/element-modules";
 
@@ -88,7 +91,7 @@ const components = [
 
 const renderComponent = async (
   name: string,
-  spec: (typeof components)[number][1] | typeof scrollFieldElement.spec | typeof navigationRailElement.spec,
+  spec: ComponentSpec & { styles?: readonly string[] },
   props: Record<string, unknown> = { label: "Accept terms" },
   exercise?: (host: HTMLElement, update: () => void) => void,
   hydrating = false,
@@ -104,12 +107,13 @@ const renderComponent = async (
   const compiled = compile(source, { filename: `${name}.svelte`, generate: "client", dev: true });
   // Each bundle has its own factory, so give each counted button a fresh tag.
   const counted = name === "button" && props.toggle === true;
-  const prefix = counted ? (hydrating ? "hydrated" : "mounted") : "m";
+  const cardHydration = name === "card" && hydrating;
+  const prefix = cardHydration ? "hydrated-card" : counted ? (hydrating ? "hydrated" : "mounted") : "m";
   const server = hydrating ? compile(source, { filename: `${name}.svelte`, generate: "server" }) : undefined;
   const Pascal = name.split("-").map((part) => part[0]!.toUpperCase() + part.slice(1)).join("");
   const entry = `
 import Component from "virtual:${Pascal}.svelte";
-import { mount, hydrate, unmount, flushSync } from ${JSON.stringify(join(root, "node_modules/svelte/src/index-client.js"))};
+import { mount, hydrate, unmount, flushSync, createRawSnippet } from ${JSON.stringify(join(root, "node_modules/svelte/src/index-client.js"))};
 import { get, set, state } from "svelte/internal/client";
 ${hydrating ? `
 import ServerComponent from "virtual:server";
@@ -119,14 +123,23 @@ ${counted ? `
 import { configure } from ${JSON.stringify(join(root, "src/elements/adapter.ts"))};
 import { buttonElement, defineButton } from ${JSON.stringify(join(root, "src/elements/button.ts"))};
 ` : ""}
-${exercise ? `import { defineNavigationRail } from ${JSON.stringify(join(root, "src/elements/navigation-rail.ts"))};` : ""}
+${cardHydration ? `
+import { configure } from ${JSON.stringify(join(root, "src/elements/adapter.ts"))};
+import { setComponentDefaults } from ${JSON.stringify(join(root, "src/core/config/global.ts"))};
+` : ""}
+${exercise && name === "navigation-rail" ? `import { defineNavigationRail } from ${JSON.stringify(join(root, "src/elements/navigation-rail.ts"))};` : ""}
 import { registerStyles } from ${JSON.stringify(join(root, "src/elements/styles.ts"))};
 export function render(target, props) {
   registerStyles({
     ripple: "", checkbox: "", switch: "", button: "", "extended-fab": "", progress: "", "text-field": "", "scroll-field": "", "navigation-rail": "",
+    toolbar: "", "icon-button": "", divider: "", card: "",
   });
-  ${exercise ? "defineNavigationRail();" : ""}
+  ${exercise && name === "navigation-rail" ? "defineNavigationRail();" : ""}
   const id = state("before");
+  ${name === "toolbar" ? `
+  props.overflow = createRawSnippet(() => ({ render: () => "<span>More</span>" }));
+  props.onhide = () => flushSync(() => set(id, "hidden"));
+  ` : ""}
   ${counted ? `
   let builds = 0;
   const create = buttonElement.spec.create;
@@ -134,7 +147,16 @@ export function render(target, props) {
   configure({ prefix: "${prefix}" });
   defineButton({ prefix: "${prefix}" });
   ` : ""}
-  ${hydrating ? `
+  ${cardHydration ? `
+  configure({ prefix: "${prefix}" });
+  setComponentDefaults("card", { fullWidth: true });
+  const fullWidth = state(false);
+  props = { get fullWidth() { return get(fullWidth); } };
+  target.innerHTML = renderServer(ServerComponent, { props: { fullWidth: false } }).body;
+  const host = target.querySelector("${prefix}-card");
+  const app = hydrate(Component, { target, props, recover: false });
+  return { host, update: () => flushSync(() => set(fullWidth, undefined)), dispose: () => unmount(app) };
+  ` : hydrating ? `
   target.innerHTML = renderServer(ServerComponent, { props }).body;
   const host = target.querySelector("${prefix}-button");
   const initial = host.component;
@@ -188,7 +210,10 @@ export function render(target, props) {
       } finally { await app.dispose(); }
     }
     if (exercise) {
-      try { exercise(host, app.update); }
+      try {
+        if (cardHydration) expect(host).toBe(app.host);
+        exercise(host, app.update);
+      }
       finally { await app.dispose(); }
     }
     return host;
@@ -196,6 +221,59 @@ export function render(target, props) {
     await rm(dir, { recursive: true, force: true });
   }
 };
+
+test("the generated toolbar forwards hide to a prop update and anchors its overflow slot", async () => {
+  await renderComponent("toolbar", toolbarElement.spec, {}, host => {
+    const toolbar = host as HTMLElementTagNameMap["m-toolbar"];
+    const overflow = toolbar.querySelector("[slot=overflow]") as HTMLElement & { anchor: HTMLElement };
+    expect(overflow.textContent).toBe("More");
+    expect(overflow.anchor).toBe(toolbar.component!.overflowButton);
+    toolbar.hide();
+    expect(toolbar.id).toBe("hidden");
+    expect(overflow.anchor).toBe(toolbar.component!.overflowButton);
+  });
+});
+
+test("the generated card hydrates explicit false and releases it to the app default", async () => {
+  await renderComponent("card", cardElement.spec, {}, (host, release) => {
+    const card = host as HTMLElementTagNameMap["m-card"];
+    expect(card.fullWidth).toBe(false);
+    expect(card.hasAttribute("full-width")).toBe(false);
+    release();
+    expect(card.fullWidth).toBe(true);
+    expect(card.hasAttribute("full-width")).toBe(false);
+  }, true);
+});
+
+test("the attribute-only action reads the current handler and removes it on destroy", async () => {
+  const { createPlainAdapter } = await import("../../src/svelte/runtime");
+  const { namedSlots } = await import("../../src/svelte/slots");
+  const { defineToolbar } = await import("../../src/elements/toolbar");
+  const { registerStyles } = await import("../../src/elements/styles");
+  registerStyles({ ripple: "", toolbar: "", "icon-button": "" });
+  const runtime = createPlainAdapter(toolbarElement.spec, defineToolbar, namedSlots(toolbarElement.spec.slots));
+  const calls: string[] = [];
+  const attachment = Symbol("attachment");
+  const overflow = () => "More";
+  const props = { overflow, onhide: () => calls.push("old"), [attachment]: overflow };
+  const attrs = runtime.attributes(props, {}, "shadow");
+  expect(Reflect.get(attrs, attachment)).toBe(overflow);
+  expect(attrs).not.toHaveProperty("overflow");
+  expect(attrs).not.toHaveProperty("onhide");
+  const host = document.createElement(runtime.tag);
+  document.body.append(host);
+  const action = runtime.action(host, { props });
+  if (!action) throw new Error("Missing action");
+  try {
+    action.update?.({ props: { ...props, onhide: () => calls.push("new") } });
+    host.dispatchEvent(new CustomEvent("hide"));
+  } finally {
+    action.destroy?.();
+    host.remove();
+  }
+  host.dispatchEvent(new CustomEvent("hide"));
+  expect(calls).toEqual(["new"]);
+});
 
 test("the generated button hydrates a true toggle on the server host with one build", async () => {
   await renderComponent("button", buttonElement.spec, { toggle: true }, undefined, true);
