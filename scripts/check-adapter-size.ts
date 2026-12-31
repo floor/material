@@ -134,13 +134,15 @@ try {
     console.log(`${name.padEnd(20)}${String(element).padStart(9)}${cells.join("")}`);
   }
 
-  const pair = ["switch", "button"];
-  const pairElement = await withBun(elementImport(pair));
-  const pairCells = [];
-  for (const framework of FRAMEWORKS) pairCells.push(verify(`${framework.dir} ${pair.join(" + ")} (Bun)`, await withBun(adapterImport(framework, pair)), pairElement));
-  console.log(`${pair.join(" + ").padEnd(20)}${String(pairElement).padStart(9)}${pairCells.join("")}`);
+  const pairs = [["switch", "button"], ["slider", "card"], ["switch", "toolbar"]];
+  for (const pair of pairs) {
+    const pairElement = await withBun(elementImport(pair));
+    const pairCells = [];
+    for (const framework of FRAMEWORKS) pairCells.push(verify(`${framework.dir} ${pair.join(" + ")} (Bun)`, await withBun(adapterImport(framework, pair)), pairElement));
+    console.log(`${pair.join(" + ").padEnd(20)}${String(pairElement).padStart(9)}${pairCells.join("")}`);
+  }
 
-  for (const names of [["switch"], pair]) {
+  for (const names of [["switch"], ...pairs]) {
     const element = await withVite(elementImport(names));
     const cells = [];
     for (const framework of FRAMEWORKS) cells.push(verify(`${framework.dir} ${names.join(" + ")} (Vite)`, await withVite(adapterImport(framework, names)), element));
