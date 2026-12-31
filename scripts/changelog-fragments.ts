@@ -671,36 +671,40 @@ async function verifySourceImports(common: string, base: string, head: string, m
   return { sourcePaths, handResolved };
 }
 
-async function verifyConsumedFragments(
-  base: string, main: string, changes: readonly Change[], imported: readonly ChangelogBlock[], cwd?: string,
+/** Match only whole entries in stable releases that survived the merge unchanged. */
+export async function shippedFragments(
+  base: string, main: string, head: string, cwd?: string, paths?: readonly string[],
 ): Promise<Set<string>> {
   const consumed = new Set<string>();
-  const deleted = changes.filter(change => change.status.startsWith("D") && isFragment(change.path));
-  if (!imported.length || !deleted.length) return consumed;
+  const [baseEntries, mainEntries] = await Promise.all([
+    treeEntries(base, FRAGMENT_DIR, cwd), treeEntries(main, FRAGMENT_DIR, cwd),
+  ]);
+  const candidates = (paths ?? [...baseEntries.keys()]).filter(path =>
+    isDirectFragment(path) && baseEntries.has(path) && !mainEntries.has(path));
+  if (!candidates.length) return consumed;
 
-  const mainEntries = await treeEntries(main, FRAGMENT_DIR, cwd);
-  // A patch release cherry-picks fixes from next onto a release branch cut
-  // from main (after the merge-base), so consumed fragments may exist on next
-  // without existing in common. Require that main no longer carries the
-  // fragment and that its exact rendered entry shipped in the imported release.
-  const candidates = deleted.filter(({ path }) => !mainEntries.has(path));
-  // The changelog verifier works in Latin-1 for byte-exact comparisons. Decode
-  // the approved blocks here to compare them with the assembler's UTF-8 output.
-  const releasedEntries = new Set<string>();
-  for (const { content } of imported) {
-    const groups = Buffer.from(content, "latin1").toString("utf8").split(/(?=^### )/m);
-    for (const group of groups) {
+  const [before, released, merged] = await Promise.all([base, main, head].map(async ref =>
+    changelogBlocks(await git(["show", ref + ":CHANGELOG.md"], { cwd })).sections));
+  const entries = new Set<string>();
+  for (const section of released) {
+    if (!/^## \[\d+\.\d+\.\d+\] - \d{4}-\d{2}-\d{2}\n/.test(section.content)) continue;
+    const sameVersion = (block: ChangelogBlock) => block.version === section.version;
+    const previous = before.filter(sameVersion);
+    const result = merged.filter(sameVersion);
+    if (released.filter(sameVersion).length !== 1 || result.length !== 1 || result[0]!.content !== section.content ||
+        previous.length > 1 || (previous.length && previous[0]!.content !== section.content)) continue;
+    for (const group of section.content.split(/(?=^### )/m)) {
       if (!group.startsWith("### ")) continue;
       const heading = group.slice(0, group.indexOf("\n"));
-      for (const bullet of group.split(/(?=^- )/m).slice(1)) {
-        releasedEntries.add(`${heading}\n\n${bullet.replace(/\n+$/, "")}`);
+      for (const bullet of group.matchAll(/^- [^\n]*(?:\n  [^\n]*)*/gm)) {
+        entries.add(heading + "\n\n" + bullet[0]);
       }
     }
   }
-  await Promise.all(candidates.map(async ({ path }) => {
-    const source = await git(["show", `${base}:${path}`], { cwd });
+  await Promise.all(candidates.map(async path => {
+    const source = await git(["show", base + ":" + path], { cwd });
     try {
-      if (releasedEntries.has(renderSection([parseFragment(path, source)]))) consumed.add(path);
+      if (entries.has(renderSection([parseFragment(path, source)]))) consumed.add(path);
     } catch {
       // A malformed fragment cannot be proven to have shipped.
     }
@@ -746,7 +750,8 @@ async function verifyMainSync(
   }
   const common = (await git(["merge-base", base, mainParent], { cwd })).trim();
   const [consumedFragments, sourceImports] = await Promise.all([
-    verifyConsumedFragments(base, mainParent, changes, imported ?? [], cwd),
+    imported === undefined ? new Set<string>() : shippedFragments(base, mainParent, head, cwd,
+      changes.filter(change => change.status.startsWith("D") && isFragment(change.path)).map(change => change.path)),
     verifySourceImports(common, base, head, mainParent, touched, declarations, cwd),
   ]);
   return { allowChangelog: imported !== undefined, consumedFragments, ...sourceImports };
@@ -789,7 +794,8 @@ async function inspectPullRequestDiff(options: RunOptions = {}) {
     .filter(line => line.startsWith(resolutionPrefix))
     .map(line => line.slice(resolutionPrefix.length));
   const mainSync = baseRef === "next" && !isReleaseBranch(branch) &&
-      (changelogChanged || declarations.length > 0 || touched.some(path => path.startsWith("src/")))
+      (changelogChanged || declarations.length > 0 || touched.some(path => path.startsWith("src/")) ||
+        changes.some(change => change.status.startsWith("D") && isFragment(change.path)))
     ? await verifyMainSync(base, head, changes, touched, declarations, cwd)
     : undefined;
   const verified = typeof mainSync === "object" ? mainSync : undefined;
