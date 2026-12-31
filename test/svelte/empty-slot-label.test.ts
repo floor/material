@@ -13,7 +13,10 @@ import { buttonElement } from "../../src/elements/button";
 import { checkboxElement } from "../../src/elements/checkbox";
 import { extendedFabElement } from "../../src/elements/extended-fab";
 import { switchElement } from "../../src/elements/switch";
+import { scrollFieldElement } from "../../src/elements/scroll-field";
+import { navigationRailElement } from "../../src/elements/navigation-rail";
 import { componentSource } from "../../scripts/svelte-package";
+import { configuredProps } from "../../scripts/element-modules";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   url: "http://localhost/",
@@ -83,25 +86,65 @@ const components = [
   ["extended-fab", extendedFabElement.spec],
 ] as const;
 
-const renderComponent = async (name: string, spec: (typeof components)[number][1]): Promise<HTMLElement> => {
+const renderComponent = async (
+  name: string,
+  spec: (typeof components)[number][1] | typeof scrollFieldElement.spec | typeof navigationRailElement.spec,
+  props: Record<string, unknown> = { label: "Accept terms" },
+  exercise?: (host: HTMLElement, update: () => void) => void,
+  hydrating = false,
+): Promise<HTMLElement> => {
   const live = Object.keys(spec.properties ?? {});
-  let source = componentSource(name, live, name, [...(spec.styles ?? [])], [...(spec.slots ?? [])]);
+  let source = componentSource(name, live, name, [...(spec.styles ?? [])], configuredProps(spec), spec.slots);
   source = source
     .replace(/^\s*import\s+"material\/elements\/css\/[^"]+";\s*$/gm, "")
     .replaceAll(`from "../elements/${name}.js"`, `from ${JSON.stringify(join(root, "src/elements", `${name}.ts`))}`)
+    .replaceAll('from "../elements/adapter.js"', `from ${JSON.stringify(join(root, "src/elements/adapter.ts"))}`)
+    .replaceAll('from "./slots.js"', `from ${JSON.stringify(join(root, "src/svelte/slots.ts"))}`)
     .replaceAll('from "./runtime.js"', `from ${JSON.stringify(join(root, "src/svelte/runtime.ts"))}`);
   const compiled = compile(source, { filename: `${name}.svelte`, generate: "client", dev: true });
+  // Each bundle has its own factory, so give each counted button a fresh tag.
+  const counted = name === "button" && props.toggle === true;
+  const prefix = counted ? (hydrating ? "hydrated" : "mounted") : "m";
+  const server = hydrating ? compile(source, { filename: `${name}.svelte`, generate: "server" }) : undefined;
   const Pascal = name.split("-").map((part) => part[0]!.toUpperCase() + part.slice(1)).join("");
   const entry = `
 import Component from "virtual:${Pascal}.svelte";
-import { mount, unmount } from ${JSON.stringify(join(root, "node_modules/svelte/src/index-client.js"))};
+import { mount, hydrate, unmount, flushSync } from ${JSON.stringify(join(root, "node_modules/svelte/src/index-client.js"))};
+import { get, set, state } from "svelte/internal/client";
+${hydrating ? `
+import ServerComponent from "virtual:server";
+import { render as renderServer } from "svelte/server";
+` : ""}
+${counted ? `
+import { configure } from ${JSON.stringify(join(root, "src/elements/adapter.ts"))};
+import { buttonElement, defineButton } from ${JSON.stringify(join(root, "src/elements/button.ts"))};
+` : ""}
+${exercise ? `import { defineNavigationRail } from ${JSON.stringify(join(root, "src/elements/navigation-rail.ts"))};` : ""}
 import { registerStyles } from ${JSON.stringify(join(root, "src/elements/styles.ts"))};
 export function render(target, props) {
   registerStyles({
-    ripple: "", checkbox: "", switch: "", button: "", "extended-fab": "", progress: "", "text-field": "",
+    ripple: "", checkbox: "", switch: "", button: "", "extended-fab": "", progress: "", "text-field": "", "scroll-field": "", "navigation-rail": "",
   });
-  const app = mount(Component, { target, props });
-  return () => unmount(app);
+  ${exercise ? "defineNavigationRail();" : ""}
+  const id = state("before");
+  ${counted ? `
+  let builds = 0;
+  const create = buttonElement.spec.create;
+  buttonElement.spec.create = config => { builds++; return create(config); };
+  configure({ prefix: "${prefix}" });
+  defineButton({ prefix: "${prefix}" });
+  ` : ""}
+  ${hydrating ? `
+  target.innerHTML = renderServer(ServerComponent, { props }).body;
+  const host = target.querySelector("${prefix}-button");
+  const initial = host.component;
+  const initialToggle = host.hasAttribute("toggle");
+  const app = hydrate(Component, { target, props, recover: false });
+  return { host, initial, initialToggle, get builds() { return builds; }, dispose: () => unmount(app) };
+  ` : `
+  const app = mount(Component, { target, props: ${exercise ? "{ ...props, get id() { return get(id); } }" : "props"} });
+  return { ${counted ? "get builds() { return builds; }," : ""} update: () => flushSync(() => set(id, "after")), dispose: () => unmount(app) };
+  `}
 }
 `;
   const built = await Bun.build({
@@ -110,11 +153,12 @@ export function render(target, props) {
       name: "svelte-empty-slot",
       setup(build) {
         build.onResolve({ filter: /^virtual:entry$/ }, () => ({ path: "entry", namespace: "v" }));
+        build.onResolve({ filter: /^virtual:server$/ }, () => ({ path: "server", namespace: "v" }));
         build.onResolve({ filter: new RegExp(`^virtual:${Pascal}\\.svelte$`) }, () => ({ path: `${Pascal}.svelte`, namespace: "v" }));
         build.onResolve({ filter: /^svelte\/internal\/client$/ }, () => ({ path: join(root, "node_modules/svelte/src/internal/client/index.js") }));
         build.onResolve({ filter: /^svelte\/internal\/disclose-version$/ }, () => ({ path: join(root, "node_modules/svelte/src/internal/disclose-version.js") }));
         build.onLoad({ filter: /.*/, namespace: "v" }, (args) => ({
-          contents: args.path === "entry" ? entry : compiled.js.code,
+          contents: args.path === "entry" ? entry : args.path === "server" ? server!.js.code : compiled.js.code,
           loader: "js",
           resolveDir: root,
         }));
@@ -129,13 +173,59 @@ export function render(target, props) {
     const mod = await import(file);
     const target = w.document.createElement("div");
     w.document.body.append(target);
-    mod.render(target, { label: "Accept terms" });
+    const app = mod.render(target, props);
     await new Promise((resolve) => setTimeout(resolve, 20));
-    return target.querySelector<HTMLElement>(`m-${name}`)!;
+    const host = target.querySelector<HTMLElement>(`${prefix}-${name}`)!;
+    if (counted) {
+      try {
+        if (hydrating) {
+          expect(host).toBe(app.host);
+          expect(app.initialToggle).toBe(true);
+          expect(Reflect.get(host, "component")).toBe(app.initial);
+        }
+        expect(host.hasAttribute("toggle")).toBe(true);
+        expect(app.builds).toBe(1);
+      } finally { await app.dispose(); }
+    }
+    if (exercise) {
+      try { exercise(host, app.update); }
+      finally { await app.dispose(); }
+    }
+    return host;
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
 };
+
+test("the generated button hydrates a true toggle on the server host with one build", async () => {
+  await renderComponent("button", buttonElement.spec, { toggle: true }, undefined, true);
+});
+
+test("the generated button mounts a true toggle on a defined tag with one build", async () => {
+  await renderComponent("button", buttonElement.spec, { toggle: true });
+});
+
+test.each([null, undefined, true])("a generated rail keeps the user's choice on an unrelated update (expanded=%p)", async initial => {
+  const props = initial === undefined ? {} : { expanded: initial };
+  await renderComponent("navigation-rail", navigationRailElement.spec, props, (host, update) => {
+    const rail = host as HTMLElementTagNameMap["m-navigation-rail"];
+    expect(rail.hasAttribute("expanded")).toBe(initial === true);
+    if (initial) rail.collapse();
+    else rail.expand();
+    expect(rail.hasAttribute("expanded")).toBe(!initial);
+    update();
+    expect(rail.id).toBe("after");
+    expect(rail.hasAttribute("expanded")).toBe(!initial);
+    expect(rail.component!.isExpanded()).toBe(!initial);
+  });
+});
+
+test("the generated ScrollField writes the choices before selecting a value", async () => {
+  const host = await renderComponent("scroll-field", scrollFieldElement.spec, {
+    value: 2, values: [{ value: 1, label: "One" }, { value: 2, label: "Two" }],
+  });
+  expect(Reflect.get(host, "value")).toBe(2);
+});
 
 describe("Svelte label-slot elements with an empty text node anchor", () => {
   for (const [name, spec] of components) {

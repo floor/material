@@ -157,8 +157,8 @@ const tooltipSpec = {
     caret: { type: "boolean-value", config: "caret", default: TOOLTIP_DEFAULTS.CARET },
     "show-delay": { type: "number", config: "showDelay" },
     "hide-delay": { type: "number", config: "hideDelay" },
-    "no-show-on-hover": { type: "boolean", config: "noShowOnHover" },
-    "no-show-on-focus": { type: "boolean", config: "noShowOnFocus" },
+    "no-show-on-hover": { type: "boolean", config: "noShowOnHover", global: false },
+    "no-show-on-focus": { type: "boolean", config: "noShowOnFocus", global: false },
   },
   properties: {
     target: {

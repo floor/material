@@ -236,6 +236,7 @@ const timepickerSpec = {
     required: {
       type: "boolean",
       config: "required",
+      global: false,
       update: (c, v) => {
         c.required = !!v;
         validate(c);
