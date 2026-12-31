@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtemp, readFile, rm, writeFile, mkdir } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile, mkdir, utimes } from "node:fs/promises";
+import { updateReleasePins } from "../../scripts/pins-update";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import * as sass from "sass";
@@ -27,8 +28,14 @@ const spawnPrepare = (root: string, args: string[], nightly: "fresh" | "stale" |
 
 const pins = "scripts/fixtures/sass-config-baseline.json";
 const digest = (css: string) => new Bun.CryptoHasher("sha256").update(css).digest("hex");
+const releasePins = {
+  elements: digest(".element {\n  color: blue;\n}"),
+  theme: digest(".theme {\n  color: green;\n}"),
+  inline: digest("m-button\0Save:Save:0.123456:inline\0m-badge\0Count:5:0.123456:inline\0"),
+  link: digest("m-button\0Save:Save:0.123456:link:/assets/css\0m-badge\0Count:5:0.123456:link:/assets/css\0"),
+};
 const expectedPins = {
-  sources: { main: digest(".field {\n  color: red;\n}"), menu: "unchanged" },
+  sources: { main: digest(".field {\n  color: red;\n}"), themes: digest(".theme {\n  color: black;\n}") },
   contrastSplit: { sha256: digest(".field{color:red}"), length: ".field{color:red}".length },
   payloads: { "styles.css": digest("built CSS"), "elements/styles.js": digest("built JS"), "menu.js": "unchanged" },
 };
@@ -61,15 +68,36 @@ const fixture = async (withStyles = false): Promise<string> => {
   await writeFile(join(root, "analysis/package-size.json"), JSON.stringify({ rows: [], sizes, package: { size: 1000 } }));
   if (withStyles) {
     await mkdir(join(root, "scripts/fixtures"), { recursive: true });
+    await writeFile(join(root, "scripts/build.ts"), "export const build = true;\n");
     await mkdir(join(root, "src/styles"));
     await mkdir(join(root, "dist/elements"), { recursive: true });
+    await mkdir(join(root, "dist/ssr"));
     await writeFile(join(root, "src/styles/main.scss"), ".field { color: red; }");
+    await writeFile(join(root, "src/styles/elements.scss"), ".element { color: blue; }");
+    await writeFile(join(root, "src/styles/themes.scss"), ".theme { color: black; }");
+    await mkdir(join(root, "src/styles/themes"));
+    await writeFile(join(root, "src/styles/themes/neutral.scss"), ".theme { color: green; }");
+    await writeFile(join(root, "dist/ssr/index.js"), `
+      export function renderElement(tag, attributes, children, options) {
+        const style = options.styles === "link" ? "link:" + options.cssBase : "inline";
+        return [attributes.label, children, Math.random(), style].join(":");
+      }
+    `);
     await writeFile(join(root, "dist/source-hash"), await sourceHash(root));
     await writeFile(join(root, "dist/styles.css"), "/*! material v1.0.0 */\nbuilt CSS");
     await writeFile(join(root, "dist/elements/styles.js"), "built JS");
     await writeFile(join(root, pins), JSON.stringify({
       bun: Bun.version, sass: sass.info, sourceOptions: { loadPaths: ["src/styles"] },
-      sources: { main: "old", menu: "unchanged" }, contrastSplit: { sha256: "old", length: 0 },
+      buildInputs: { "scripts/build.ts": "old" }, tested: "original", ci: 123,
+      sources: { main: "old", elements: "old", themes: expectedPins.sources.themes, "themes/neutral": "old" },
+      contrastSplit: { sha256: "old", length: 0 },
+      ssr: {
+        rows: [
+          { tag: "m-button", attributes: { label: "Save" }, children: "Save" },
+          { tag: "m-badge", attributes: { label: "Count" }, children: "5" },
+        ],
+        modes: { inline: "old", link: "old" },
+      },
       payloads: { "styles.css": "old", "elements/styles.js": "old", "menu.js": "unchanged" },
     }));
   }
@@ -389,7 +417,7 @@ describe("release:prepare refuses to write outside its own files", () => {
       expect(code).toBe(0);
       expect(stdout).toContain("(dry run)");
       expect(stdout).toContain("no file written");
-      expect(stdout).toContain("pins:update --combined");
+      expect(stdout).toContain("combined stylesheet, all Sass sources and inline/link SSR pins");
       expect(stderr).toBe("");
       expect(await readFile(join(root, "tmp/size/sentinel.txt"), "utf8")).toBe("survives a dry run\n");
       expect(await readFile(join(root, "size-ran.txt"), "utf8").catch(() => null)).toBeNull();
@@ -444,11 +472,30 @@ describe("release:prepare refuses to write outside its own files", () => {
       expect(await file.text()).toBe(original);
       expect(await update()).toBe(0);
       expect(await file.json()).toMatchObject(expectedPins);
+      expect(await file.json()).toMatchObject({ sources: { elements: "old" }, ssr: { modes: { inline: "old", link: "old" } } });
       expect(await update("--check")).toBe(0);
       const refreshed = await file.text();
       await writeFile(join(root, "src/styles/main.scss"), ".changed { color: blue; }");
       expect(await update()).toBe(1);
       expect(await file.text()).toBe(refreshed);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("release pins reject an unsafe build input or a build older than its inputs without writing", async () => {
+    const root = await fixture(true);
+    try {
+      const file = join(root, pins);
+      const original = await readFile(file, "utf8");
+      const unsafe = original.replace("scripts/build.ts", "scripts/../build.ts");
+      await writeFile(file, unsafe);
+      await expect(updateReleasePins(root)).rejects.toThrow("Invalid Sass build input scripts/../build.ts");
+      expect(await readFile(file, "utf8")).toBe(unsafe);
+      await writeFile(file, original);
+      await utimes(join(root, "dist/source-hash"), 1, 1);
+      await expect(updateReleasePins(root)).rejects.toThrow("scripts/build.ts is newer than dist/source-hash");
+      expect(await readFile(file, "utf8")).toBe(original);
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -481,7 +528,26 @@ describe("release:prepare refuses to write outside its own files", () => {
       expect(await readFile(join(root, "CHANGELOG.md"), "utf8")).toContain("## [1.1.0] - 2026-11-28");
       expect(await readFile(join(root, ".changes/one.md"), "utf8").catch(() => null)).toBeNull();
       expect(JSON.parse(await readFile(join(root, "conformance/matrix.json"), "utf8")).material).toBe("1.1.0");
-      expect(JSON.parse(await git(root, "show", `HEAD:${pins}`))).toMatchObject(expectedPins);
+      const committed = JSON.parse(await git(root, "show", `HEAD:${pins}`));
+      expect(committed).toMatchObject(expectedPins);
+      const buildHash = digest("export const build = true;\n");
+      expect(committed.buildInputs["scripts/build.ts"]).toBe(buildHash);
+      expect(committed).toMatchObject({ tested: "original", ci: 123 });
+      expect(stdout).toContain(`buildInputs.scripts/build.ts: old -> ${buildHash}`);
+      expect(log).toContain(`buildInputs.scripts/build.ts: old -> ${buildHash}`);
+      expect(committed.sources.elements).toBe(releasePins.elements);
+      expect(log).toContain("Renewed stored values:\n");
+      expect(committed.sources["themes/neutral"]).toBe(releasePins.theme);
+      expect(log).toContain(`sources.themes/neutral: old -> ${releasePins.theme}`);
+      expect(log).toContain(`ssr.modes.inline: old -> ${releasePins.inline}`);
+      expect(log.trimEnd().endsWith("\n\nAgent: fixture")).toBe(true);
+      expect(log).not.toContain("sources.themes:");
+      expect(committed.ssr.modes).toEqual({ inline: releasePins.inline, link: releasePins.link });
+      expect(stdout).toContain(`sources.elements: old -> ${releasePins.elements}`);
+      expect(stdout).toContain(`ssr.modes.inline: old -> ${releasePins.inline}`);
+      expect(stdout).toContain(`ssr.modes.link: old -> ${releasePins.link}`);
+      expect(stdout).toContain(`sources.main: old -> ${expectedPins.sources.main}`);
+      expect(stdout).not.toContain("unchanged ->");
       expect(JSON.parse(await git(root, "show", `HEAD:${HEAP_JSON}`))).toEqual(report);
       expect(await git(root, "show", `HEAD:${HEAP_MARKDOWN}`)).toBe(renderHeapMarkdown(report));
     } finally {
