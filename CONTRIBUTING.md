@@ -367,7 +367,10 @@ Release candidates, the nightly main build and the tagged release verifier check
 `styles.css`, `elements/styles.js`, expanded Sass main and compressed Sass main.
 After `bun run build`, `bun run release:prepare` refreshes these four pins in
 the release commit, including when `--skip-measure` reuses size and heap reports.
-To refresh just these pins, run `bun run pins:update --combined` after building.
+Preparation also measures expanded Sass `elements` and the inline and link SSR
+fixtures. It prints each changed value as `old -> new`. The package check
+verifies those values independently against the packed tarball.
+To refresh just the four combined pins, run `bun run pins:update --combined` after building.
 Use `bun run combined-stylesheet-pins:check` to verify them without writing.
 The workflow also supports manual runs on `main`. Release preparation warns
 when GitHub Actions has no successful scheduled run on `main` in the previous

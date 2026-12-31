@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // scripts/pins-update.ts
 //
-// Release preparation uses --combined to refresh the four aggregate pins:
+// The standalone --combined command refreshes the four aggregate pins:
 //
 //   bun run build && bun run pins:update --combined
 //
@@ -13,11 +13,13 @@
 // reports its byte pin. Nothing is written by the ordinary run.
 //
 // `--check` prints the same report and writes nothing.
+import { createHash } from "node:crypto";
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { isDeepStrictEqual } from "node:util";
-import { hashDistPayloads, stylesheetBaseline as FIXTURE } from "./stylesheet-pins";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import type baseline from "./fixtures/sass-config-baseline.json";
+import { combinedStylesheetPayloads, hashDistPayloads, stylesheetBaseline as FIXTURE } from "./stylesheet-pins";
 
 const LEGACY_CHECK = "scripts/check-bottom-app-bar-toolbar.ts";
 
@@ -98,23 +100,67 @@ export const updatePins = async (root: string, options: PinsOptions = {}): Promi
   return { moved: [], pinned, written: false, bytes, pinnedBytes };
 };
 
-export async function updateCombinedPins(root: string, check = false): Promise<boolean> {
+// Measure the build here. The package check independently verifies the packed
+// Sass and server renderer, including any changes introduced by packaging.
+async function measureReleasePins(root: string, fixture: typeof baseline) {
+  const sass = await import("sass");
+  const css = sass.compileString('@use "elements";', {
+    loadPaths: fixture.sourceOptions.loadPaths.map(path => resolve(root, path)),
+    style: "expanded", logger: sass.Logger.silent,
+  }).css;
+  const elements = createHash("sha256").update(css).digest("hex");
+  const { renderElement } = await import(pathToFileURL(join(root, "dist/ssr/index.js")).href) as typeof import("../src/ssr");
+  const modes = { inline: "", link: "" };
+  const random = Math.random;
+  Math.random = () => 0.123456;
+  try {
+    for (const mode of ["inline", "link"] as const) {
+      const hash = createHash("sha256");
+      for (const row of fixture.ssr.rows) {
+        const html = renderElement(row.tag, row.attributes, row.children,
+          mode === "link" ? { styles: "link", cssBase: "/assets/css" } : {});
+        hash.update(row.tag + "\0").update(html).update("\0");
+      }
+      modes[mode] = hash.digest("hex");
+    }
+  } finally {
+    Math.random = random;
+  }
+  return { elements, modes };
+}
+
+async function updateStylesheetPins(root: string, scope: "combined" | "release", check: boolean): Promise<boolean> {
   const { assertDistFromTree } = await import("./dist-stamp");
   await assertDistFromTree(root);
   const { measureCombinedPins } = await import("./check-combined-stylesheet-pins");
-  const { fixture, measured, pinned } = await measureCombinedPins(root);
-  const changed = !isDeepStrictEqual(measured, pinned);
-  if (changed) {
-    console.log(`Combined stylesheet measurements\n${JSON.stringify(measured, null, 2)}`);
-    if (!check) {
-      Object.assign(fixture.sources, measured.sources);
-      Object.assign(fixture.payloads, measured.payloads);
-      fixture.contrastSplit = measured.contrastSplit;
-      await writeFile(join(root, FIXTURE), `${JSON.stringify(fixture, null, 2)}\n`);
+  const { fixture, measured } = await measureCombinedPins(root);
+  const release = scope === "release" ? await measureReleasePins(root, fixture) : undefined;
+  let changed = false;
+  const update = <T extends string | number>(path: string, old: T, value: T): T => {
+    if (old !== value) {
+      console.log(`  ${path}: ${old} -> ${value}`);
+      changed = true;
+    }
+    return value;
+  };
+  fixture.sources.main = update("sources.main", fixture.sources.main, measured.sources.main);
+  for (const path of combinedStylesheetPayloads) {
+    fixture.payloads[path] = update(`payloads.${path}`, fixture.payloads[path], measured.payloads[path]!);
+  }
+  fixture.contrastSplit.sha256 = update("contrastSplit.sha256", fixture.contrastSplit.sha256, measured.contrastSplit.sha256);
+  fixture.contrastSplit.length = update("contrastSplit.length", fixture.contrastSplit.length, measured.contrastSplit.length);
+  if (release) {
+    fixture.sources.elements = update("sources.elements", fixture.sources.elements, release.elements);
+    for (const mode of ["inline", "link"] as const) {
+      fixture.ssr.modes[mode] = update(`ssr.modes.${mode}`, fixture.ssr.modes[mode], release.modes[mode]);
     }
   }
+  if (changed && !check) await writeFile(join(root, FIXTURE), `${JSON.stringify(fixture, null, 2)}\n`);
   return changed;
 }
+
+export const updateCombinedPins = (root: string, check = false) => updateStylesheetPins(root, "combined", check);
+export const updateReleasePins = (root: string) => updateStylesheetPins(root, "release", false);
 
 if (import.meta.main) {
   const check = process.argv.includes("--check");
