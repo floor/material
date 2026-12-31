@@ -26,6 +26,7 @@
  */
 
 import createToolbar from "../components/toolbar";
+import { createConfig } from "../components/toolbar/config";
 import type { ToolbarComponent, ToolbarConfig } from "../components/toolbar/types";
 import { defineElement, type Config, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 
@@ -58,7 +59,7 @@ const create = (config: ToolbarConfig & { hasFab?: boolean; hasOverflow?: boolea
 const readToolbar = (host: HTMLElement): Config => ({
   hasFab: slotted(host, "fab"),
   hasOverflow: slotted(host, "overflow"),
-  elevated: !host.hasAttribute("flat"),
+  ...(host.hasAttribute("flat") ? { elevated: false } : {}),
 });
 
 /** Points each menu in the overflow slot at the overflow button. */
@@ -88,7 +89,8 @@ const toolbarSpec = {
       update: (c, v) =>
         void c.element.classList.toggle(
           `${c.getClass("toolbar")}--elevated`,
-          !v && c.element.classList.contains(`${c.getClass("toolbar")}--floating`)
+          !v && c.element.classList.contains(`${c.getClass("toolbar")}--floating`) &&
+            createConfig({ variant: "floating" }).elevated
         ),
     },
     "fab-position": { type: "string", config: "fabPosition" },

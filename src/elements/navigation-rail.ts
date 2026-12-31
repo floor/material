@@ -122,7 +122,7 @@ const readRail = (host: HTMLElement): Config =>
   ({
     items: declaredItems(host, host.getAttribute("value")),
     showToggle: !host.hasAttribute("no-toggle"),
-    ripple: !host.hasAttribute("no-ripple"),
+    ...(host.hasAttribute("no-ripple") ? { ripple: false } : {}),
     header: headerSlot(host),
   }) satisfies NavigationRailConfig;
 

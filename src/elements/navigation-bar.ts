@@ -34,7 +34,7 @@ import { declaredItems } from "./navigation-rail";
 const readBar = (host: HTMLElement): Config =>
   ({
     items: declaredItems(host, host.getAttribute("value")),
-    ripple: !host.hasAttribute("no-ripple"),
+    ...(host.hasAttribute("no-ripple") ? { ripple: false } : {}),
   }) satisfies NavigationBarConfig;
 
 const withoutActive = (items: NavigationBarItemConfig[]): string =>

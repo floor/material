@@ -144,8 +144,8 @@ const headlineFallback = (component: TopAppBarComponent): (() => void) => {
 const readBar = (host: HTMLElement): Config =>
   ({
     // A scroll target replaces the window as what the bar follows.
-    scrollable: !host.hasAttribute("no-scroll") && !host.hasAttribute("scroll-target"),
-    compressible: !host.hasAttribute("no-compress"),
+    ...(host.hasAttribute("no-scroll") || host.hasAttribute("scroll-target") ? { scrollable: false } : {}),
+    ...(host.hasAttribute("no-compress") ? { compressible: false } : {}),
   }) satisfies Partial<TopAppBarConfig>;
 
 const threshold = (host: HTMLElement): number => {
