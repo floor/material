@@ -209,7 +209,7 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
       await page.emulateMedia({ reducedMotion: "no-preference" });
       await page.evaluate(({ initial, fabCss }) => {
         const api = (window as unknown as { __navSwapTest: Record<string, (styles?: Record<string, string>) => void> }).__navSwapTest;
-        const host = document.querySelector("m-scaffold")!;
+        const host = document.querySelector<HTMLElement>("m-scaffold")!;
         if (initial === "hidden") host.style.display = "none";
         if (initial === "zero") host.style.width = "0";
         api.registerStyles!({
