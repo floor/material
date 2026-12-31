@@ -59,6 +59,7 @@ export const createBaseConfig = (
   ) as ProgressConfig;
   return {
     ...base,
+    max: Number.isNaN(base.max) ? PROGRESS_DEFAULTS.MAX : base.max,
     value: base.value === undefined ? undefined : numberOrZero(base.value),
     buffer: base.buffer === undefined ? undefined : numberOrZero(base.buffer),
     shape: normalizeShape(base.shape),

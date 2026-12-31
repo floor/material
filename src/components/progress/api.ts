@@ -115,7 +115,11 @@ export const withAPI =
 
     // A zero range has no percentage to infer. Speak the same text as the label.
     const announceEmptyTotal = (): void => {
-      if (options.value.getMax() !== 0 || options.state.isIndeterminate()) return;
+      if (options.value.getMax() !== 0) return;
+      if (options.state.isIndeterminate()) {
+        element.removeAttribute("aria-valuetext");
+        return;
+      }
       const text = comp.state?.label?.textContent ?? comp.state?.labelFormatter?.(0, 0) ?? "0%";
       element.setAttribute("aria-valuetext", text);
     };
@@ -126,15 +130,14 @@ export const withAPI =
       if (indeterminate) {
         addClass(element, `${PREFIX}-${PROGRESS_CLASSES.INDETERMINATE}`);
         element.removeAttribute("aria-valuenow");
-        element.removeAttribute("aria-valuetext");
       } else {
         removeClass(element, `${PREFIX}-${PROGRESS_CLASSES.INDETERMINATE}`);
         element.setAttribute(
           "aria-valuenow",
           options.value.getValue().toString(),
         );
-        announceEmptyTotal();
       }
+      announceEmptyTotal();
       comp.setIndeterminate?.(indeterminate);
     };
 
@@ -166,6 +169,7 @@ export const withAPI =
         const prevValue = options.value.getValue();
         const max = options.value.getMax();
         options.value.setValue(requested);
+        announceEmptyTotal();
         // The state clamps to 0…max; aria, the label and change report that
         // value, as the bar draws it. setValue(150) drew 100 and said 150
         // everywhere else.
@@ -234,6 +238,7 @@ export const withAPI =
       // Label management
       showLabel(): ProgressComponent {
         if (options.label?.show) options.label.show();
+        announceEmptyTotal();
         return api;
       },
       hideLabel(): ProgressComponent {

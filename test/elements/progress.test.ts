@@ -78,16 +78,19 @@ describe("<m-progress>: value and buffer", () => {
     expect(labelText(host)).toBe("0%");
     expect(bar(host).getAttribute("aria-valuemax")).toBe("0");
     expect(bar(host).getAttribute("aria-valuenow")).toBe("0");
+    expect(bar(host).getAttribute("aria-valuetext")).toBe("0%");
   });
 
   test("changing max to zero rebuilds with the clamped announcement", () => {
     const host = make({ value: "50", "show-label": "" });
     expect(bar(host).getAttribute("aria-valuemax")).toBe("100");
+    expect(bar(host).hasAttribute("aria-valuetext")).toBe(false);
     host.setAttribute("max", "0");
     expect(host.component!.getValue()).toBe(0);
     expect(labelText(host)).toBe("0%");
     expect(bar(host).getAttribute("aria-valuenow")).toBe("0");
     expect(bar(host).getAttribute("aria-valuemax")).toBe("0");
+    expect(bar(host).getAttribute("aria-valuetext")).toBe("0%");
   });
 
   test("the attributes set the initial state and update it live", () => {
