@@ -47,6 +47,7 @@ const { createComponent: react } = await import("../../src/react/create");
 const { createComponent: solid } = await import("../../src/solid/create");
 const { createComponent: vue } = await import("../../src/vue/create");
 const { adapter } = await import("../../src/svelte/runtime");
+const { describe, writeDefaults } = await import("../../src/elements/adapter");
 const { createElement, act } = await import("react");
 const { createRoot } = await import("react-dom/client");
 const { createSignal, createComponent } = await import("solid-js");
@@ -75,20 +76,31 @@ test("Solid releases an explicit false back to the configured true default", () 
   }
 });
 
-for (const rail of [true, false]) {
+test("configured boolean writes distinguish null, omission and changes", () => {
+  const described = describe(navigationRailElement.spec);
+  const host = document.createElement("m-navigation-rail");
+  const writes: unknown[] = [];
+  Object.defineProperty(host, "expanded", { set: value => writes.push(value) });
+  for (const value of [undefined, null, null, undefined, true, true, null, false, false, null, undefined, true, undefined, false, undefined]) {
+    writeDefaults(host, described, key => key === "expanded" ? value : undefined);
+  }
+  expect(writes).toEqual([null, true, null, false, null, true, undefined, false, undefined]);
+});
+
+for (const [rail, initial] of [[true, true], [false, true], [true, null]] as const) {
   const { spec, define, key, name, layout } = rail
     ? { spec: navigationRailElement.spec, define: defineNavigationRail, key: "expanded", name: "navigation-rail", layout: { layout: "modal" } }
     : { spec: navigationDrawerElement.spec, define: defineNavigationDrawer, key: "open", name: "drawer", layout: { modal: true } };
   for (const configured of [false, true]) {
     for (const framework of ["React", "Solid", "Vue", "Svelte"]) {
-      test(`${framework} ${name} default=${configured}`, async () => {
+      test(`${framework} ${name} prop=${initial} default=${configured}`, async () => {
         if (configured) {
           if (rail) setComponentDefaults("navigation-rail", { expanded: true });
           // The drawer reads this registry key but has no ComponentConfigMap entry.
           else (setComponentDefaults as (name: string, config: Record<string, unknown>) => void)("drawer", { open: true });
         }
         const container = w.document.body.appendChild(w.document.createElement("div"));
-        const props = { ...layout, [key]: true };
+        const props = { ...layout, [key]: initial };
         let update: () => void | Promise<void>;
         let dispose: () => void | Promise<void>;
         if (framework === "React") {
@@ -115,7 +127,7 @@ for (const rail of [true, false]) {
           const host = container.appendChild(w.document.createElement(runtime.tag));
           const binding = (value: string) => ({ props, live: { value }, set: {} });
           for (const [name, value] of Object.entries(runtime.attributes(props, {}))) {
-            host.setAttribute(name, String(value));
+            if (value !== undefined) host.setAttribute(name, String(value));
           }
           const action = runtime.action(host, binding("a"));
           update = () => action?.update?.(binding("b"));
@@ -126,14 +138,19 @@ for (const rail of [true, false]) {
           const host = container.firstElementChild as HTMLElement;
           if (!rail) await new Promise<void>(resolve => w.requestAnimationFrame(() => resolve()));
           const dialog = host.shadowRoot!.querySelector("dialog")!;
+          const openedByUser = initial === null && !configured;
+          if (openedByUser) {
+            expect(dialog.open).toBe(false);
+            (host as HTMLElementTagNameMap["m-navigation-rail"]).expand();
+          }
           expect(dialog.open).toBe(true);
-          dialog.dispatchEvent(new w.Event("cancel", { cancelable: true }));
-          expect(dialog.open).toBe(false);
-          expect(host.hasAttribute(key)).toBe(false);
+          if (!openedByUser) dialog.dispatchEvent(new w.Event("cancel", { cancelable: true }));
+          expect(dialog.open).toBe(openedByUser);
+          expect(host.hasAttribute(key)).toBe(openedByUser);
           await update();
           await Promise.resolve();
-          expect(dialog.open).toBe(false);
-          expect(host.hasAttribute(key)).toBe(false);
+          expect(dialog.open).toBe(openedByUser);
+          expect(host.hasAttribute(key)).toBe(openedByUser);
         } finally { await dispose(); }
       });
     }

@@ -96,7 +96,8 @@ export interface AttributeProp {
   type: AttributeType;
   /** A live property of the same name exists; this prop is its `default*`. */
   shadowed: boolean;
-  configuredBoolean?: boolean;
+  /** Last supplied value, independent of changes reflected by the host. */
+  written?: WeakMap<HTMLElement, boolean | null>;
 }
 
 /** A spec, read once into the maps an adapter needs. */
@@ -126,7 +127,7 @@ export const describe = (spec: ComponentSpec): Described => {
       name,
       type: attribute.type,
       shadowed,
-      configuredBoolean: !shadowed && isConfiguredBoolean(attribute),
+      written: !shadowed && isConfiguredBoolean(attribute) ? new WeakMap() : undefined,
     });
   }
   if (spec.slot) attributes.set(spec.slot.attribute, { name: spec.slot.attribute, type: "string", shadowed: false });
@@ -143,8 +144,6 @@ export const describe = (spec: ComponentSpec): Described => {
   };
 };
 
-const writtenBooleans = new WeakMap<HTMLElement, Map<string, boolean>>();
-
 /**
  * Applies defaults on the host. A shadowed attribute (such as defaultChecked)
  * is written as markup. A configured presence boolean is written as a property
@@ -154,21 +153,18 @@ const writtenBooleans = new WeakMap<HTMLElement, Map<string, boolean>>();
 export const writeDefaults = (element: HTMLElement, described: Described, read: (prop: string) => unknown): void => {
   const target = element as unknown as Record<string, unknown>;
   for (const [key, attribute] of described.attributes) {
-    if (!attribute.shadowed && !attribute.configuredBoolean) continue;
+    if (!attribute.shadowed && !attribute.written) continue;
     const raw = read(key);
-    if (attribute.configuredBoolean) {
-      let written = writtenBooleans.get(element);
-      if (raw == null) {
-        if (written?.delete(key) || raw === null) target[key] = undefined;
-        continue;
-      }
+    const written = attribute.written;
+    if (written) {
       // A user can dismiss a reflected panel between renders. Only a changed
       // prop should override that state, even if the host now reads differently.
-      const value = toAttribute(attribute.type, raw) !== undefined;
-      if (written?.get(key) === value) continue;
-      if (!written) writtenBooleans.set(element, (written = new Map()));
-      written.set(key, value);
-      target[key] = value;
+      const value = raw == null ? raw : toAttribute(attribute.type, raw) !== undefined;
+      const last = written.get(element);
+      if (value === last) continue;
+      if (value === undefined) written.delete(element);
+      else written.set(element, value);
+      if (value !== undefined || last !== null) target[key] = value;
       continue;
     }
     if (raw === undefined) continue;

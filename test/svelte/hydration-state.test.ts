@@ -125,12 +125,13 @@ test("releasing a Svelte range prop restores the configured range and both handl
       props: { range: true, min: 10, max: 90, step: 5 }, live: { value: 25, secondValue: 75 }, set: {},
     });
     expect([host.value, host.secondValue]).toEqual([25, 75]);
-    action?.update?.({
+    if (!action) throw new Error("Expected a slider action");
+    action.update?.({
       props: { range: undefined, min: 10, max: 90, step: 5 }, live: { value: 30, secondValue: 80 }, set: {},
     });
     expect(host.hasAttribute("range")).toBe(false);
     expect([host.value, host.secondValue]).toEqual([30, 80]);
-    action?.destroy?.();
+    action.destroy?.();
   } finally {
     clearGlobalDefaults();
   }

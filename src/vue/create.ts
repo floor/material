@@ -196,7 +196,7 @@ export const createComponent = <S, E extends HTMLElement>(
         const result: Record<string, unknown> = { ref: element };
         for (const [key, attribute] of attributes) {
           // The client applies these through writeDefaults, including explicit false.
-          if ((attribute.shadowed || attribute.configuredBoolean) && isBrowser) continue;
+          if ((attribute.shadowed || attribute.written) && isBrowser) continue;
           // Vue turns an absent prop into false when the element exposes a
           // boolean property. Force an attribute write so undefined removes it.
           const value = toAttribute(attribute.type, props[key]);
