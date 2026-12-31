@@ -3,10 +3,15 @@
 // <m-top-app-bar>: the bar, placed as the upgraded one is (over the top of
 // its positioned container), with the headline in its type style; leading and
 // trailing children in their places.
+@use '../abstract/base' as base;
 @use '../abstract/functions' as f;
 @use '../abstract/element-prefix' as tags;
 @use '../abstract/mixins' as m;
 @use '../abstract/theme' as t;
+
+// A button with one of the library's classes keeps its own size in the
+// upgraded bar.
+$bare-button: 'button:not([class*="#{base.$prefix}-"])';
 
 // The icon buttons that the upgraded bar makes 48px high and wide.
 $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='default'])";
@@ -196,7 +201,7 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
 
       // Centred in the action row, which a 48px icon button makes higher. A
       // plain button that holds an svg is 48px high after the upgrade, too.
-      &:has(> #{tags.$tag-prefix}-icon-button#{$action}#{$app-bar-48px-size}, > button#{$action} > svg) > #{tags.$tag-prefix}-icon-button[size='xs']#{$action} {
+      &:has(> #{tags.$tag-prefix}-icon-button#{$action}#{$app-bar-48px-size}, > #{$bare-button}#{$action} > svg) > #{tags.$tag-prefix}-icon-button[size='xs']#{$action} {
         inset-block-start: 28px;
       }
 
@@ -229,12 +234,12 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
     &[subtitle]:not([subtitle='']) {
       &[type='medium'] { height: 136px; }
       // Without actions, or with short text buttons only, there is room.
-      &[type='medium']:not(:has(> #{$action}:not(button), > button#{$action} > svg)) {
+      &[type='medium']:not(:has(> #{$action}:not(button), > #{$bare-button}#{$action} > svg)) {
         height: 112px;
         padding-block-start: 44px;
       }
       // An action row whose icon buttons are all xs is 32px high, not 48px.
-      &[type='medium']:has(> #{tags.$tag-prefix}-icon-button[size='xs']#{$action}):not(:has(> #{tags.$tag-prefix}-icon-button#{$action}:not([size='xs']), > button#{$action} > svg)) {
+      &[type='medium']:has(> #{tags.$tag-prefix}-icon-button[size='xs']#{$action}):not(:has(> #{tags.$tag-prefix}-icon-button#{$action}:not([size='xs']), > #{$bare-button}#{$action} > svg)) {
         height: 120px;
         padding-block-start: 52px;
       }
