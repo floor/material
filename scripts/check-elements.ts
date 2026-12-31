@@ -17,6 +17,7 @@ import { launchChromium } from "./browser-profile";
 import { checkDeclarativeUpgrade } from "./check-elements-ssr";
 import { checkPickers } from "./check-elements-pickers";
 import { checkDisabledDefaults, checkRegistryEvents } from "./check-elements-registry";
+import { checkDisabledFieldsets } from "./check-elements-fieldset";
 import { ICON_BUTTON_ICON_SIZES } from "../src/components/icon-button/constants";
 import { checkTextFieldLayout, checkTextFieldSearchCancel, checkTextFieldReducedMotion } from "./check-text-field-browser";
 import { checkTextFieldTrailing, trailingActivation, trailingFocus } from "./check-text-field-trailing";
@@ -216,6 +217,7 @@ try {
   await checkCheckableValues(page, "element");
   await checkRegistryEvents(page, fresh, check);
   await checkDisabledDefaults(page, check);
+  await checkDisabledFieldsets(page, check);
 
   // Each model payload agrees with the public getter during dispatch.
   await fresh(page, `<m-timepicker id="event-time"></m-timepicker>
