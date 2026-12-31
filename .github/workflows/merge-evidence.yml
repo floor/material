@@ -21,7 +21,8 @@ permissions:
 # omit pull_requests[0].number (queuing by source repository and branch), while
 # issue_comment omits head repository/branch (queuing by PR number); because
 # fork signals and comments can overlap, merge-evidence re-reads the PR before
-# publishing and skips the write if head.sha or updated_at advanced.
+# publishing. A new head skips the write. A changed updated_at retries the
+# full check at most twice, then skips the write if the PR is still changing.
 concurrency:
   group: >-
     ${{ github.event_name == 'workflow_run' &&
