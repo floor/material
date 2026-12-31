@@ -277,6 +277,10 @@ async function reviewedFixture(kind: string) {
   } else if (kind !== "no record") await writeFiles(dir, { [recordPath]: JSON.stringify(record) + "\n" });
   await git(dir, ["add", "."]);
   if (kind !== "no record") await git(dir, ["commit", "-m", "record"]);
+  if (kind === "changed release test") {
+    await writeFiles(dir, { [checkPath]: testSource + "// edited after review\n" });
+    await git(dir, ["commit", "-m", "change the release test after review", "--", checkPath]);
+  }
   return { dir, nextSha, mainSha: await git(dir, ["rev-parse", "HEAD"]) };
 }
 
@@ -438,12 +442,14 @@ test.each(["valid", "writer"])("a reviewed rewrite keeps the exact next blob, ru
 
 test.each(["always passes", "partial revert", "release only", "stale", "no record", "unknown", "wrong version", "wrong mode", "outside",
   "added", "deleted", "renamed", "no conflict", "no test", "missing test", "unknown check", "named check",
-  "untouched test", "missing next", "stale result"])("refuses a reviewed merge with %s", async kind => {
+  "untouched test", "missing next", "stale result", "changed release test"])("refuses a reviewed merge with %s", async kind => {
   const { dir, mainSha, nextSha } = await reviewedFixture(kind);
   try {
     const result = await merge(dir, mainSha, nextSha);
     expect(result.status).toBe("conflict");
-    if ((kind === "partial revert" || kind === "release only") && result.status === "conflict") expect(result.detail).toContain(checkPath);
+    if (["partial revert", "release only", "changed release test"].includes(kind) && result.status === "conflict") {
+      expect(result.detail).toContain(checkPath);
+    }
     expect(await git(dir, ["rev-parse", "HEAD"])).toBe(nextSha);
     expect(await git(dir, ["status", "--porcelain"])).toBe("");
   } finally {
