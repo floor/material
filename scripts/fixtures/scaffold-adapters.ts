@@ -281,7 +281,7 @@ export async function buildAdapterFixture(framework: Framework, baseline: boolea
         .replace('from "./runtime.js"', `from ${path("dist/svelte/runtime.js")}`)
         .replace('from "./slots.js"', `from ${path("dist/svelte/slots.js")}`)
         .replace('from "../elements/adapter.js"', `from ${path("dist/elements/adapter.js")}`)
-        .replace("scaffoldElement.spec", "scaffoldSpec");
+        .replaceAll("scaffoldElement.spec", "scaffoldSpec");
       await Bun.write(join(dir, "Baseline.svelte"), source);
     }
   }
