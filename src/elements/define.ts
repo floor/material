@@ -585,6 +585,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
   const configName = (spec.configName ?? spec.name) as keyof ComponentConfigMap;
   const reflectsConfiguredBoolean = (name: string, attribute: AttributeSpec<C>): boolean =>
     isConfiguredBoolean(attribute) && !spec.properties?.[camel(name)];
+  const disabledByForm = (host: HTMLElement) => spec.form?.disable && host.matches(":disabled");
   const booleanDefault = (attribute: AttributeSpec<C>): boolean | undefined => {
     const value = (getComponentDefaults(configName) as Config)[attribute.config!];
     return typeof value === "boolean" ? value : undefined;
@@ -790,7 +791,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       // A default no longer moves a dirty state; a reset reads it again.
       if (!this.component || (this.#dirty && backing.has(name))) return;
       // Removing the host's disabled attribute need not change the fieldset's state.
-      if (name === "disabled" && value === false && spec.form?.disable && this.matches(":disabled")) value = true;
+      if (name === "disabled" && value === false && disabledByForm(this)) value = true;
       if (attribute.update) {
         let updated: unknown;
         this.#quietly(() => {
@@ -1099,7 +1100,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       const restored = kept?.(root);
       // The browser may have reported a disabled fieldset before creation, or
       // the host may have rebuilt while its disabled state stayed the same.
-      if (spec.form?.disable && this.matches(":disabled")) this.formDisabledCallback(true);
+      if (disabledByForm(this)) this.formDisabledCallback(true);
       if (restored) this.#keepHydrationEdit();
       else this.#syncForm();
       kept?.focus?.(root);
