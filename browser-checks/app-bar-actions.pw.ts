@@ -26,20 +26,23 @@ const directions = [
 
 // `plain` is a short title given as plain text, which no selector can place.
 // `headline` is the attribute, with a subtitle.
-type Title = "single" | "wrapped" | "text" | "plain" | "headline";
+type Title = "single" | "wrapped" | "text" | "plain" | "headline" | "subtitle";
 // A plain button after the actions: a text one, 24px high, or one that holds an
 // svg, which the upgrade makes 48px high unless it has the library's classes.
 // `hidden` is an icon button nobody sees; `link` and `count` are no buttons.
-type Plain = "" | "text" | "svg" | "library" | "hidden" | "link" | "count";
+type Plain = "" | "text" | "svg" | "library" | "library-s" | "hidden" | "link" | "count";
 const markup = (tag: string, type: string, titleKind: Title, leading: boolean, trailing: number, xs = 0, plain: Plain = ""): string => {
-  const typeAttr = (type ? ` type="${type}"` : "") + (titleKind === "headline" ? ' headline="Inbox" subtitle="Latest"' : "");
+  const typeAttr = (type ? ` type="${type}"` : "") + (titleKind === "headline" ? ' headline="Inbox"' : "")
+    + (titleKind === "headline" || titleKind === "subtitle" ? ' subtitle="Latest"' : "");
   const button = (slot: string, label: string, size = "") =>
     `<m-icon-button slot="${slot}"${size} aria-label="${label}" icon="${ICON}"></m-icon-button>`;
   const title = titleKind === "wrapped" ? `<span id="title" style="white-space:normal">${TITLE}</span>`
-    : titleKind === "single" ? '<span id="title">Inbox</span>' : titleKind === "plain" ? "Inbox" : titleKind === "headline" ? "" : TITLE;
+    : titleKind === "single" || titleKind === "subtitle" ? '<span id="title">Inbox</span>' : titleKind === "plain" ? "Inbox" : titleKind === "headline" ? "" : TITLE;
+  const classes = plain === "library" ? ' class="mtrl-icon-button mtrl-icon-button--xs"'
+    : plain === "library-s" ? ' class="mtrl-icon-button"' : "";
   const actions = Array.from({ length: trailing }, (_, index) => button("trailing", `Action ${index + 1}`, index < xs ? ' size="xs"' : "")).join("")
     + (plain === "text" ? '<button slot="trailing" style="height:24px">Edit</button>' : "")
-    + (plain === "svg" || plain === "library" ? `<button slot="trailing"${plain === "library" ? ' class="mtrl-icon-button mtrl-icon-button--xs"' : ""} aria-label="Edit"><svg width="24" height="24" viewBox="0 0 24 24"></svg></button>` : "")
+    + (plain === "svg" || classes ? `<button slot="trailing"${classes} aria-label="Edit"><svg width="24" height="24" viewBox="0 0 24 24"></svg></button>` : "")
     + (plain === "hidden" ? `<m-icon-button slot="trailing" hidden aria-label="Hidden" icon="${ICON}"></m-icon-button>` : "")
     + (plain === "link" ? '<a slot="trailing" href="#">Edit</a>' : "")
     + (plain === "count" ? '<span slot="trailing">3</span>' : "");
@@ -147,6 +150,10 @@ const checkActions = async (page: Page, engine: string) => {
     { title: "headline", leading: false, trailing: 1, xs: 1, plain: "svg" },
     { title: "headline", leading: false, trailing: 0, plain: "svg" },
     { title: "headline", leading: false, trailing: 1, xs: 1, plain: "library" },
+    { title: "subtitle", leading: false, trailing: 0, only: "medium" },
+    { title: "subtitle", leading: false, trailing: 0, only: "large" },
+    { title: "headline", leading: false, trailing: 0, plain: "library", only: "medium" },
+    { title: "headline", leading: false, trailing: 1, xs: 1, plain: "library-s", only: "medium" },
     { title: "headline", leading: false, trailing: 0, plain: "hidden", only: "medium" },
     { title: "headline", leading: false, trailing: 1, xs: 1, plain: "hidden", only: "medium" },
     { title: "headline", leading: false, trailing: 0, plain: "link", only: "medium" },
