@@ -382,6 +382,56 @@ describe('slider pressed state', () => {
     container.getBoundingClientRect = () => ({ width: 300, height: 48, top: 0, left: 0, right: 300, bottom: 48, x: 0, y: 0, toJSON() {} }) as DOMRect;
   };
 
+  for (const [label, range, index] of [['single', false, 0], ['range minimum', true, 0], ['range maximum', true, 1]] as const) {
+    const bubble = '.mtrl-slider__value--visible';
+    const active = '.mtrl-slider__handle--focused, .mtrl-slider__handle--pressed';
+
+    test(`disabling the focused ${label} handle clears its bubble and focus through re-enable`, async () => {
+      const slider = await mount({ range, value: 20, secondValue: 80 });
+      const handle = handles(slider)[index];
+      handle.focus();
+      expect(handle.classList.contains('mtrl-slider__handle--focused')).toBe(true);
+      expect(slider.element.querySelector(bubble)).not.toBeNull();
+      slider.disable();
+      expect(slider.element.querySelector(bubble)).toBeNull();
+      expect(slider.element.querySelector(active)).toBeNull();
+      expect(document.activeElement).not.toBe(handle);
+      slider.enable();
+      expect(slider.element.querySelector(bubble)).toBeNull();
+      expect(slider.element.querySelector(active)).toBeNull();
+    });
+
+    test(`disabling during a ${label} drag ends the press and hides the bubble through re-enable`, async () => {
+      const slider = await mount({ range, value: 20, secondValue: 80 });
+      layout(slider);
+      const handle = handles(slider)[index];
+      const changes: number[] = [];
+      slider.on('change', (event) => changes.push(event.value));
+      const mouse = (type: string, clientX: number) => new dom.window.MouseEvent(type, { clientX, bubbles: true });
+      handle.dispatchEvent(mouse('mousedown', index ? 240 : 60));
+      document.dispatchEvent(mouse('mousemove', 150));
+      try {
+        expect(handle.classList.contains(PRESSED)).toBe(true);
+        expect(slider.element.classList.contains('mtrl-slider--dragging')).toBe(true);
+        expect(slider.element.querySelector(bubble)).not.toBeNull();
+        slider.disable();
+        expect(slider.element.querySelector(bubble)).toBeNull();
+        expect(slider.element.querySelector(active)).toBeNull();
+        expect(slider.element.classList.contains('mtrl-slider--dragging')).toBe(false);
+        expect(changes).toHaveLength(0);
+        slider.enable();
+        document.dispatchEvent(mouse('mousemove', 180));
+        expect(handle.getAttribute('aria-valuenow')).toBe('50');
+        expect(slider.element.querySelector(bubble)).toBeNull();
+        expect(slider.element.querySelector(active)).toBeNull();
+        expect(slider.element.classList.contains('mtrl-slider--dragging')).toBe(false);
+      } finally {
+        document.dispatchEvent(mouse('mouseup', 180));
+      }
+      expect(changes).toHaveLength(1);
+    });
+  }
+
   test('a press on the inactive track presses the handle until the release', async () => {
     const slider = await mount({ value: 20, step: 10 });
     layout(slider);
