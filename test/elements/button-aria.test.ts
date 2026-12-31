@@ -52,7 +52,7 @@ afterAll(() => {
 });
 
 const setDefaults = setComponentDefaults as (name: string, config: object) => void;
-for (const name of ["button", "icon-button"]) {
+for (const name of ["button", "icon-button", "fab", "extended-fab"]) {
   for (const type of ["submit", "reset"]) {
     for (const scenario of ["disabled default", "explicit false", "no default"]) {
       test(`${name} ${type} via host.click() with ${scenario}`, () => {
