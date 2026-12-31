@@ -64,6 +64,8 @@ export interface AttributeSpec<C> {
 export interface PropertySpec<C> {
   get: (component: C) => unknown;
   set: (component: C, value: unknown) => void;
+  /** @internal Reflect the presence attribute even before connection. */
+  reflect?: boolean;
   /** Config key a value set before creation feeds. */
   config?: string;
 }
@@ -871,6 +873,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     getProperty(name: string): unknown {
       const property = spec.properties?.[name];
       if (!property) return undefined;
+      if (property.reflect) return this.hasAttribute(name);
       return this.component ? property.get(this.component) : this.#pending?.get(name);
     }
 
@@ -882,6 +885,10 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     setProperty(name: string, value: unknown): void {
       const property = spec.properties?.[name];
       if (!property) return;
+      if (property.reflect) {
+        this.toggleAttribute(name, Boolean(value));
+        return;
+      }
       if (backed.includes(name)) this.#dirty = true;
       if (!this.component) {
         this.#queue(name, value);

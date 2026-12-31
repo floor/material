@@ -395,7 +395,8 @@ const scrollFieldSpec = {
       config: "mode",
     },
     disabled: {
-      get: (c) => c.isDisabled(),
+      reflect: true,
+      get: (c) => hostOf(c)?.hasAttribute("disabled") ?? c.isDisabled(),
       set: (c, v) => void c.setDisabled(Boolean(v)),
       config: "disabled",
     },
