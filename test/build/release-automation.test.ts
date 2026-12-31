@@ -61,7 +61,7 @@ const git = async (cwd: string, ...args: string[]): Promise<string> => {
     new Response(proc.stderr).text(),
     proc.exited,
   ]);
-  if (code !== 0) throw new Error(`git ${args.join(" ")} failed (${code}): ${stderr || stdout}`);
+  if (code !== 0) throw new Error(`git ${args.join(" ")} failed (${code}): ${stderr}${stdout}`);
   return stdout.trim();
 };
 
@@ -456,7 +456,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
       await git(work, "checkout", "next");
       await mkdir(join(work, "scripts/release"), { recursive: true });
       for (const file of [toolPath, "scripts/release/generated-files.ts", "scripts/release/release-registrations.ts",
-        "scripts/browser-check-command.ts"]) {
+        "scripts/browser-check-command.ts", "scripts/measure-stylesheet-pins.ts"]) {
         await copyFile(join(process.cwd(), file), join(work, file));
       }
       await git(work, "add", ".");

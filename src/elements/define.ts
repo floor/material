@@ -46,6 +46,10 @@ export type AttributeType = "string" | "boolean" | "boolean-value" | "number" | 
 export type AttributeValue = string | boolean | number | readonly string[] | null;
 export type Config = Record<string, unknown>;
 
+/** Leave the factory default intact until an attribute switches the option off. */
+export const offWhenPresent = (host: HTMLElement, key: string, ...attributes: string[]): Config =>
+  attributes.some(name => host.hasAttribute(name)) ? { [key]: false } : {};
+
 export interface AttributeSpec<C> {
   type: AttributeType;
   /** @internal Value the reflecting getter reports while the attribute is absent. */
