@@ -45,6 +45,13 @@ const requireAnchor = async (page: Page, browserName: string) => {
   else test.skip(!supported, "CSS anchor positioning is unavailable");
 };
 
+// Keep measurements visible even if a later step in page.evaluate fails.
+const logReadings = (page: Page) => {
+  page.on("console", message => {
+    if (message.text().startsWith("tabs: ")) console.log(message.text());
+  });
+};
+
 for (const mode of ["anchored", "measured"] as const) {
   for (const dir of ["ltr", "rtl"]) {
     for (const scrollable of [false, true]) {
@@ -53,7 +60,9 @@ for (const mode of ["anchored", "measured"] as const) {
         await page.setContent(`<!doctype html><html data-theme="baseline" dir="${dir}"><body style="margin:0"></body></html>`);
         await page.addStyleTag({ content: mode === "measured" ? css.replaceAll("(anchor-name: --a)", "(anchor-name-missing: --a)") : css });
         await page.addScriptTag({ content: script });
+        logReadings(page);
         const reading = await page.evaluate(async ({ mode, scrollable }) => {
+          const report = (values: object) => console.log("tabs: " + JSON.stringify(values));
           if (mode === "measured") CSS.supports = () => false;
           const wait = (ms: number) => new Promise(done => setTimeout(done, ms));
           const frame = () => new Promise(done => requestAnimationFrame(done));
@@ -85,39 +94,48 @@ for (const mode of ["anchored", "measured"] as const) {
             });
             target.click();
             const start = gap();
-            let frames = 0;
             if (beforeFrame) {
-              const pending = requestAnimationFrame(() => { frames++; });
-              await wait(0);
-              cancelAnimationFrame(pending);
+              // Let the selection observer record the new tab before the row
+              // changes, without yielding to a frame or a transition event.
+              await Promise.resolve();
             } else {
               for (let i = 0; i < 60 && gap() > start - 5; i++) await frame();
             }
-            return { tabs, measureShift, add, insert, gap, start, moving: gap(), frames };
+            return { tabs, measureShift, add, insert, gap, start, moving: gap() };
           };
           const { tabs, add, insert, gap, start, moving } = await row();
+          report({ start, moving });
           const firstShift = insert();
+          report({ firstShift });
           await frame();
           const added = gap();
+          report({ added });
           for (let i = 1; i < 4; i++) await frame();
           const beforeSecond = gap();
           const secondShift = insert();
+          report({ beforeSecond, secondShift });
           await frame();
           const addedAgain = gap();
+          report({ addedAgain });
           await wait(900);
           const settled = gap();
           const shift = insert();
+          report({ settled, shift });
           await frame();
           const restAfterFrame = gap();
+          report({ restAfterFrame });
           await wait(900);
           const atRest = gap();
+          report({ atRest });
           tabs.removeTab("s0");
           await frame();
           const removed = gap();
+          report({ removed });
           tabs.removeTab("s1");
           add("replacement");
           await frame();
           const mixed = gap();
+          report({ mixed });
 
           // Start each measurement from the same layout, even on versions
           // that leave the measured indicator behind after a row change.
@@ -132,18 +150,18 @@ for (const mode of ["anchored", "measured"] as const) {
             return { start: slide.start, moving: slide.moving, shift, afterTwoFrames: slide.gap() };
           };
           const removalDuringSlide = await duringSlide(false);
+          report({ removalDuringSlide });
           const replacementDuringSlide = await duringSlide(true);
-          let early = await row(true);
-          for (let attempt = 1; early.frames && attempt < 3; attempt++) {
-            early.tabs.destroy();
-            early = await row(true);
-          }
-          if (early.frames) throw new Error("A frame ran during wait(0) on all three attempts");
+          report({ replacementDuringSlide });
+          const early = await row(true);
           const earlyShift = early.insert();
+          report({ earlyShift });
           await frame();
           const earlyGap = early.gap();
+          report({ earlyGap });
           await wait(900);
           const earlySettled = early.gap();
+          report({ earlySettled });
 
           const afterInterrupt = async (detach: boolean) => {
             const slide = await row();
@@ -160,7 +178,9 @@ for (const mode of ["anchored", "measured"] as const) {
             return { shift, gap: slide.gap() };
           };
           const hidden = await afterInterrupt(false);
+          report({ hidden });
           const detached = await afterInterrupt(true);
+          report({ detached });
           return {
             start, moving, firstShift, added, beforeSecond, secondShift, addedAgain, settled, shift, restAfterFrame, atRest, removed, mixed,
             removalDuringSlide, replacementDuringSlide, earlyShift, earlyGap, earlySettled, hidden, detached,
@@ -193,7 +213,9 @@ for (const mode of ["anchored", "measured"] as const) {
       // Without anchor positioning: neither the @supports block nor supports().
       await page.addStyleTag({ content: mode === "measured" ? css.replaceAll("(anchor-name: --a)", "(anchor-name-missing: --a)") : css });
       await page.addScriptTag({ content: script });
+      logReadings(page);
       const reading = await page.evaluate(async ({ mode, dir }) => {
+        const report = (values: object) => console.log("tabs: " + JSON.stringify(values));
         if (mode === "measured") CSS.supports = () => false;
         const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
         const frame = () => new Promise((done) => requestAnimationFrame(done));
@@ -216,12 +238,15 @@ for (const mode of ["anchored", "measured"] as const) {
         buttons[2]!.click();
         while (gap() > 150) await frame();
         const before = gap();
+        report({ before });
         scroller.scrollLeft = 40 * sign;
         await frame();
         await frame();
         const sliding = gap();
+        report({ sliding });
         await wait(900);
         const settled = gap();
+        report({ settled });
 
         let reads = 0;
         const height = indicator.offsetHeight;
@@ -239,19 +264,24 @@ for (const mode of ["anchored", "measured"] as const) {
         await frame();
         const counted = reads;
         const scrolled = gap();
+        report({ scrolls, reads: counted, scrolled });
         tabs.removeTab("s0");
         await wait(900);
         const removed = gap();
+        report({ removed });
 
         // A tab added at the end while the indicator slides to another one.
         buttons[5]!.click();
         const far = gap(buttons[5]);
+        report({ far });
         while (gap(buttons[5]) > far - 5) await frame();
         tabs.addTab({ text: "Added", value: "added" });
         await frame();
         const added = gap(buttons[5]);
+        report({ added });
         await wait(900);
         const addedSettled = gap(buttons[5]);
+        report({ addedSettled });
 
         // A new tab that is selected at once.
         const last = tabs.addTab({ text: "Selected", value: "selected" }).element;
@@ -259,8 +289,10 @@ for (const mode of ["anchored", "measured"] as const) {
         await frame();
         await frame();
         const selected = gap(last);
+        report({ selected });
         await wait(900);
         const selectedSettled = gap(last);
+        report({ selectedSettled });
 
         // A new tab that is selected some frames later.
         const later = tabs.addTab({ text: "Later", value: "later" }).element;
