@@ -418,8 +418,10 @@ export const withIndicator =
       updateIndicator(snap);
       observeTabs();
     }) : null;
-    if (resizeObserver) resizeObserver.observe(scrollContainer);
-    else if (!component.element.isConnected) setTimeout(() => updateIndicator(), 50);
+    resizeObserver?.observe(scrollContainer);
+    const retry = !resizeObserver && !component.element.isConnected
+      ? setTimeout(() => updateIndicator(true), 50)
+      : undefined;
     const measured = () => indicator.element.hasAttribute("data-measured");
     const observeTabs = () => {
       if (!resizeObserver || !measured()) return;
@@ -503,6 +505,7 @@ export const withIndicator =
 
     // Override destroy to clean up resources
     component.destroy = function () {
+      clearTimeout(retry);
       if (frame !== undefined) cancelAnimationFrame(frame);
       for (const type of motionEvents) indicator.element.removeEventListener(type, trackMotion);
       indicator.destroy();
