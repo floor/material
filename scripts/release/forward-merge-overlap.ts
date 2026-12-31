@@ -8,12 +8,13 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readmeSizeTable } from "../readme-sizes";
-import { stylesheetBaseline } from "../stylesheet-pins";
+import { needsResolution, resolutionPath, reviewedChecks, reviewedResolutions, staysForForwardMerge } from "./forward-merge-resolutions";
 
 interface GitResult {
   code: number;
   stdout: string;
   stderr: string;
+  plan?: { remaining: string[]; apply: () => Promise<ReturnType<typeof reviewedChecks>> };
 }
 
 async function git(cwd: string, args: readonly string[], trim = true): Promise<GitResult> {
@@ -121,15 +122,6 @@ function sizeBlock(text: string): string | undefined {
   return `<!-- sizes -->${table}<!-- /sizes -->`;
 }
 
-const MATRIX_RECORD_FILE = /^conformance\/matrix\/[^/]+\.json$/;
-
-function staysForForwardMerge(file: string): boolean {
-  return file === "SIZES.md" ||
-    file === "conformance/matrix/index.json" ||
-    file === stylesheetBaseline ||
-    (MATRIX_RECORD_FILE.test(file) && file !== "conformance/matrix/index.json");
-}
-
 async function readStages(cwd: string, file: string): Promise<[string, string, string] | null> {
   const [base, next, main] = await Promise.all([
     git(cwd, ["show", `:1:${file}`], false),
@@ -166,20 +158,16 @@ async function planReadme(cwd: string): Promise<string | null> {
 async function planPackage(cwd: string): Promise<string | null> {
   const stages = await readStages(cwd, "package.json");
   if (!stages) return null;
-  const [baseRaw, nextRaw, mainRaw] = stages;
   try {
-    const base = JSON.parse(baseRaw) as unknown;
-    const next = JSON.parse(nextRaw) as unknown;
-    const main = JSON.parse(mainRaw) as unknown;
+    const [base, next, main] = stages.map(text => JSON.parse(text));
     if (!isJsonObject(base) || !isJsonObject(next) || !isJsonObject(main)) return null;
     delete base.version;
     delete next.version;
     delete main.version;
-    if (!changesIncludedInNext(base, next, main)) return null;
+    return changesIncludedInNext(base, next, main) ? stages[1] : null;
   } catch {
     return null;
   }
-  return `${nextRaw.trimEnd()}\n`;
 }
 
 async function planCiChecks(cwd: string): Promise<boolean> {
@@ -189,36 +177,55 @@ async function planCiChecks(cwd: string): Promise<boolean> {
   return nextCoversMainCiChecks(base.trimEnd(), next.trimEnd(), main.trimEnd());
 }
 
-export async function mergeWithOverlapResolutions(cwd: string, mainRef: string): Promise<GitResult> {
+export async function mergeWithOverlapResolutions(cwd: string, mainRef: string, version: string): Promise<GitResult> {
   const merge = await git(cwd, ["merge", "--no-ff", "--no-commit", mainRef]);
-  if (merge.code === 0) return merge;
-  const unmerged = await git(cwd, ["diff", "--name-only", "--diff-filter=U"]);
+  const unmerged = await git(cwd, ["diff", "--name-only", "--diff-filter=U", "-z"]);
   if (unmerged.code !== 0) return merge;
-  const files = unmerged.stdout.split("\n").map(line => line.trim()).filter(Boolean);
-  const overlaps = new Set(["README.md", "package.json", "scripts/ci-checks.ts"]);
-  if (files.some(file => !overlaps.has(file) && !staysForForwardMerge(file))) return merge;
+  const files = unmerged.stdout.split("\0").filter(Boolean);
+  if (merge.code !== 0 && !files.length) return merge;
+  const unknown = files.filter(needsResolution);
+  const refusal = (error: unknown) => ({ ...merge, code: 1, stderr: String(error) });
+  let resolutions;
+  try {
+    resolutions = reviewedResolutions(cwd, mainRef, version, unknown);
+  } catch (error) {
+    return refusal(error);
+  }
+  const { reviewed, consume } = resolutions;
+  if (unknown.length !== reviewed.length || (files.includes(resolutionPath) && !reviewed.length)) return merge;
 
   const readme = files.includes("README.md") ? await planReadme(cwd) : undefined;
   if (readme === null) return merge;
-  const packageText = files.includes("package.json") ? await planPackage(cwd) : undefined;
-  if (packageText === null) return merge;
+  const packageText = files.includes("package.json") ? await planPackage(cwd) : null;
   const ciChecks = files.includes("scripts/ci-checks.ts") ? await planCiChecks(cwd) : true;
   if (!ciChecks) return merge;
 
-  if (readme !== undefined) {
-    await writeFile(join(cwd, "README.md"), readme);
-    if ((await git(cwd, ["add", "--", "README.md"])).code !== 0) return merge;
-  }
-  if (packageText !== undefined) {
-    await writeFile(join(cwd, "package.json"), packageText);
-    if ((await git(cwd, ["add", "--", "package.json"])).code !== 0) return merge;
-  }
-  if (files.includes("scripts/ci-checks.ts")) {
-    if ((await git(cwd, ["checkout", "--ours", "--", "scripts/ci-checks.ts"])).code !== 0) return merge;
-    if ((await git(cwd, ["add", "--", "scripts/ci-checks.ts"])).code !== 0) return merge;
-  }
-
-  const remaining = await git(cwd, ["diff", "--name-only", "--diff-filter=U"]);
-  if (remaining.code === 0 && remaining.stdout.trim() === "") return { ...merge, code: 0 };
-  return merge;
+  const apply = async () => {
+    const stage = async (...args: string[]) => {
+      const result = await git(cwd, ["--literal-pathspecs", ...args]);
+      if (result.code !== 0) throw new Error(result.stderr || result.stdout);
+    };
+    for (const { path, mode, next } of reviewed) {
+      await stage("checkout", "--ours", "--", path);
+      await stage("add", "--", path);
+      if ((await git(cwd, ["--literal-pathspecs", "ls-files", "--stage", "--", path])).stdout !== `${mode} ${next} 0\t${path}`) {
+        throw new Error("Could not preserve next's blob at " + path);
+      }
+    }
+    if (consume) await stage("rm", "-f", "--", resolutionPath);
+    if (readme !== undefined) {
+      await writeFile(join(cwd, "README.md"), readme);
+      await stage("add", "--", "README.md");
+    }
+    if (packageText !== null) {
+      await writeFile(join(cwd, "package.json"), packageText);
+      await stage("add", "--", "package.json");
+    }
+    if (files.includes("scripts/ci-checks.ts")) {
+      await stage("checkout", "--ours", "--", "scripts/ci-checks.ts");
+      await stage("add", "--", "scripts/ci-checks.ts");
+    }
+    return reviewedChecks(cwd, reviewed);
+  };
+  return { ...merge, plan: { remaining: files.filter(file => staysForForwardMerge(file) && (file !== "package.json" || packageText === null)), apply } };
 }
