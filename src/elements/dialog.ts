@@ -44,7 +44,7 @@ import type { DialogComponent, DialogConfig } from "../components/dialog/types";
 import { createDivider } from "../components/divider";
 import { PREFIX } from "../core/config";
 import { shadowHost } from "../core/dom/shadow-host";
-import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
+import { defineElement, offWhenPresent, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 
 /** The dialog with the `show()` the element names after `<dialog>`'s. */
 export interface DialogElementComponent extends DialogComponent {
@@ -54,8 +54,6 @@ export interface DialogElementComponent extends DialogComponent {
 interface DialogElementConfig extends DialogConfig {
   headline?: string;
   fullscreen?: boolean;
-  noCloseOnScrimClick?: boolean;
-  noCloseOnEscape?: boolean;
 }
 
 const FOOTER_ALIGNMENTS = ["left", "center", "space-between"];
@@ -101,14 +99,12 @@ const slot = (name?: string, fallback?: string): HTMLSlotElement => {
  * own, holding the `actions` slot.
  */
 const create = (config: DialogElementConfig): DialogElementComponent => {
-  const { headline, fullscreen, noCloseOnScrimClick, noCloseOnEscape, footerAlignment, ...rest } = config;
+  const { headline, fullscreen, footerAlignment, ...rest } = config;
   const dialog = createDialog({
     ...rest,
     title: " ",
     content: " ",
     ...(fullscreen ? { size: "fullscreen" } : {}),
-    closeOnOverlayClick: !noCloseOnScrimClick,
-    closeOnEscape: !noCloseOnEscape,
     // Opened by the element once it is in the shadow root: moving a modal
     // <dialog> takes it out of the top layer
     open: false,
@@ -218,7 +214,7 @@ const dialogSpec = {
     subtitle: { type: "string", config: "subtitle", update: (c, v) => setSubtitle(c, v) },
     size: { type: "string", config: "size", update: setSize },
     animation: { type: "string", config: "animation" },
-    fullscreen: { type: "boolean", config: "fullscreen" },
+    fullscreen: { type: "boolean", config: "fullscreen", global: false },
     "close-button": { type: "boolean", config: "closeButton" },
     divider: { type: "boolean", config: "divider" },
     "footer-alignment": {
@@ -230,10 +226,14 @@ const dialogSpec = {
         if (footer) setFooterAlignment(footer, v);
       },
     },
-    "no-close-on-scrim-click": { type: "boolean", config: "noCloseOnScrimClick" },
-    "no-close-on-escape": { type: "boolean", config: "noCloseOnEscape" },
+    "no-close-on-scrim-click": { type: "boolean" },
+    "no-close-on-escape": { type: "boolean" },
     "aria-label": { type: "string", update: (c, _v, host) => syncRegions(host, c) },
   },
+  config: (host) => ({
+    ...offWhenPresent(host, "closeOnOverlayClick", "no-close-on-scrim-click"),
+    ...offWhenPresent(host, "closeOnEscape", "no-close-on-escape"),
+  }),
   methods: ["show", "close"] as const,
   events: {
     open: { detail: () => null, state: true },

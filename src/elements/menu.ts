@@ -45,7 +45,7 @@ import type { MenuInternalConfig } from "../components/menu/on-demand";
 import { RENDERED_HOST_ATTRIBUTE } from "./styles";
 import type { MenuComponent, MenuConfig, MenuContent, MenuIconButtonOpener, MenuItem, MenuPosition, MenuSelectEvent } from "../components/menu/types";
 import {
-  createDeclarationClass, defineElement, DEFAULT_PREFIX, type Config, type DefineOptions, type ElementAttributes,
+  createDeclarationClass, defineElement, offWhenPresent, DEFAULT_PREFIX, type Config, type DefineOptions, type ElementAttributes,
   type ElementInstance, type ElementSpec,
 } from "./define";
 
@@ -116,7 +116,6 @@ interface MenuElementConfig extends Partial<MenuConfig> {
   host: HTMLElement;
   anchor?: MenuAnchor;
   openerIconButton?: MenuElementIconButtonOpener | null;
-  noCloseOnSelect?: boolean;
 }
 
 /** The element each menu belongs to, and the stand-in opener used while it has no anchor. */
@@ -190,7 +189,7 @@ const findPending = (c: MenuComponent): void => {
 };
 
 const create = (config: MenuElementConfig): MenuElementComponent => {
-  const { host, anchor, openerIconButton, noCloseOnSelect, ...rest } = config;
+  const { host, anchor, openerIconButton, ...rest } = config;
   // The factory needs an opener: a detached stand-in until the anchor is found
   const standIn = document.createElement("span");
   // A property kept over a recreation may be null: the attribute then decides
@@ -202,7 +201,6 @@ const create = (config: MenuElementConfig): MenuElementComponent => {
     ...rest,
     items: rest.items ?? [],
     opener,
-    closeOnSelect: !noCloseOnSelect,
     layer: "top",
     ...(resumeOpen ? { visible: true, onInitialMount: configOpen } : {}),
   } satisfies MenuInternalConfig);
@@ -285,7 +283,7 @@ const menuSpec = {
     "context-menu": { type: "boolean", config: "contextMenu" },
     variant: { type: "string", config: "variant" },
     color: { type: "string", config: "color" },
-    "no-close-on-select": { type: "boolean", config: "noCloseOnSelect" },
+    "no-close-on-select": { type: "boolean" },
     ripple: { type: "boolean-value", config: "ripple", default: true },
     "no-ripple": { type: "boolean" },
     /** @deprecated See MenuConfig.dense; the dense variant is removed in 4.0. */
@@ -342,6 +340,7 @@ const menuSpec = {
   config: (host): Config => ({
     host,
     items: declaredMenuItems(host, `${host.localName}-item`),
+    ...offWhenPresent(host, "closeOnSelect", "no-close-on-select"),
     ...(host.hasAttribute("no-ripple") ? { ripple: false } : {}),
   }),
   setup: (host, c) => {

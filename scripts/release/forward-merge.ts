@@ -6,7 +6,7 @@
  * pushes `forward-merge/vX.Y.Z`, and opens a PR into `next` labelled `full-ci`.
  */
 import assert from "node:assert/strict";
-import { lstat, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readmeSizeTable } from "../readme-sizes";
@@ -250,40 +250,12 @@ function readJsonVersionField(source: string, key: string): string | null {
   }
 }
 
-/** Deletes `.changes/*.md` fragments whose rendered bullet already shipped in the merged CHANGELOG. */
-async function removeShippedFragments(cwd: string): Promise<string[]> {
-  let changelog = "";
-  try {
-    changelog = await readFile(join(cwd, "CHANGELOG.md"), "utf8");
-  } catch {
-    return [];
-  }
-  const changelogLines = new Set(changelog.split(/\r?\n/).map((line) => line.trimEnd()));
-  const dir = join(cwd, ".changes");
-  let names: string[] = [];
-  try {
-    names = await readdir(dir);
-  } catch {
-    return [];
-  }
-  const { parseFragment, renderSection } = await import("../changelog-fragments");
-  const removed: string[] = [];
-  for (const name of names.sort()) {
-    if (!name.endsWith(".md") || name === "template.txt") continue;
-    const relative = `.changes/${name}`;
-    const source = await readFile(join(cwd, relative), "utf8");
-    try {
-      const rendered = renderSection([parseFragment(relative, source)]).trim();
-      const bullet = rendered.split("\n").find((line) => line.startsWith("- "));
-      if (bullet && changelogLines.has(bullet)) {
-        await mustGit(cwd, ["rm", "--", relative]);
-        removed.push(relative);
-      }
-    } catch {
-      // Malformed fragments are left for changelog:check to report.
-    }
-  }
-  return removed;
+/** Read the merged changelog from the index, before the merge commit exists. */
+async function removeShippedFragments(cwd: string, mainRef: string): Promise<void> {
+  const { shippedFragments } = await import("../changelog-fragments");
+  const paths = (await mustGit(cwd, ["ls-files", "-z", "--", ".changes"])).split("\0");
+  const shipped = await shippedFragments("HEAD", mainRef, "", cwd, paths);
+  for (const path of [...shipped].sort()) await mustGit(cwd, ["--literal-pathspecs", "rm", "--", path]);
 }
 
 export function formatVersionRegressionIssue(version: string, detail: string): { title: string; body: string; labels: readonly ["bug"] } {
@@ -393,7 +365,8 @@ async function runBunCheck(cwd: string, args: string[], env?: Record<string, str
   try {
     const proc = Bun.spawn([process.execPath, ...args], {
       cwd, stdout: "pipe", stderr: "pipe",
-      env: env ? { ...process.env, ...env } : undefined,
+      // Avoid accidental token use. This is no security boundary: the checkout retains its write rights.
+      env: { PATH: process.env.PATH, HOME: process.env.HOME, CI: process.env.CI, TMPDIR: tmpdir(), ...env },
     });
     const [stdout, stderr, code] = await Promise.all([
       new Response(proc.stdout).text(),
@@ -480,11 +453,11 @@ async function canKeepNextMatrixRecord(cwd: string, file: string): Promise<boole
     .every(value => typeof value === "string" && /^[0-9a-f]{64}$/.test(value));
 }
 
-async function resolveForwardFiles(cwd: string, mainRef: string, mergeFailed: boolean): Promise<{ readonly matrixRecords: readonly string[] } | null> {
-  const unmergedOut = await execGit(cwd, ["diff", "--name-only", "--diff-filter=U"]);
-  if (unmergedOut.code !== 0) return null;
-  const unmerged = unmergedOut.stdout.split("\n").map((s) => s.trim()).filter(Boolean);
-  if (mergeFailed && unmerged.length === 0) return null;
+async function resolveForwardFiles(cwd: string, mainRef: string, plan: {
+  remaining: string[];
+  apply: () => Promise<{ file: string; args: string[] }[]>;
+}): Promise<{ matrixRecords: string[]; checks: { file: string; args: string[] }[] } | null> {
+  const unmerged = plan.remaining;
   const versionConflicts: string[] = [];
   const matrixConflicts: string[] = [];
   const baselineConflict = unmerged.includes(stylesheetBaseline);
@@ -507,20 +480,15 @@ async function resolveForwardFiles(cwd: string, mainRef: string, mergeFailed: bo
       stages.stdout.split("\n").map(line => /^100644 [0-9a-f]+ ([123])\t/.exec(line)?.[1]).join("") !== "123") {
       return null;
     }
-    await mustGit(cwd, ["checkout", "--ours", "--", stylesheetBaseline]);
-    await mustGit(cwd, ["add", "--", stylesheetBaseline]);
   }
 
-  if (!(await mergeReadme(cwd, mainRef, unmerged.includes("README.md")))) return null;
-  // SIZES.md is generated in full. README.md also contains hand-written text.
   const sizes = await execGit(cwd, ["cat-file", "-e", `${mainRef}:SIZES.md`]);
-  if (sizes.code === 0) await mustGit(cwd, ["checkout", mainRef, "--", "SIZES.md"]);
-  else if (unmerged.includes("SIZES.md")) return null;
+  if (sizes.code !== 0 && unmerged.includes("SIZES.md")) return null;
 
+  const resolvedContents = new Map<string, string>();
   if (versionConflicts.length > 0) {
     const scratch = await mkdtemp(join(tmpdir(), "mtrl-fm-resolve-"));
     try {
-      const resolvedContents = new Map<string, string>();
       for (const file of versionConflicts) {
         const key = VERSION_CONFLICT_FIELDS[file]!;
         const [baseRes, oursRes, theirsRes] = await Promise.all([
@@ -555,14 +523,21 @@ async function resolveForwardFiles(cwd: string, mainRef: string, mergeFailed: bo
         resolvedContents.set(file, merged.stdout + "\n");
       }
 
-      for (const [file, content] of resolvedContents) {
-        await writeFile(join(cwd, file), content, "utf8");
-      }
-      await mustGit(cwd, ["add", ...versionConflicts]);
     } finally {
       await rm(scratch, { recursive: true, force: true });
     }
   }
+
+  // All conflicts have now been planned. Apply the result only as a unit.
+  const checks = await plan.apply();
+  if (baselineConflict) {
+    await mustGit(cwd, ["checkout", "--ours", "--", stylesheetBaseline]);
+    await mustGit(cwd, ["add", "--", stylesheetBaseline]);
+  }
+  if (!(await mergeReadme(cwd, mainRef, false))) return null;
+  if (sizes.code === 0) await mustGit(cwd, ["checkout", mainRef, "--", "SIZES.md"]);
+  for (const [file, content] of resolvedContents) await writeFile(join(cwd, file), content, "utf8");
+  if (versionConflicts.length) await mustGit(cwd, ["add", ...versionConflicts]);
 
   if (matrixConflicts.length > 0) {
     // The records preserve main's measured content; keep next's bytes
@@ -570,15 +545,15 @@ async function resolveForwardFiles(cwd: string, mainRef: string, mergeFailed: bo
     for (const file of matrixConflicts) {
       const ours = await execGit(cwd, ["cat-file", "-e", `:2:${file}`]);
       if (ours.code === 0) {
-        await mustGit(cwd, ["checkout", "--ours", "--", file]);
-        await mustGit(cwd, ["add", "--", file]);
+        await mustGit(cwd, ["--literal-pathspecs", "checkout", "--ours", "--", file]);
+        await mustGit(cwd, ["--literal-pathspecs", "add", "--", file]);
       } else {
-        await mustGit(cwd, ["rm", "-f", "--", file]);
+        await mustGit(cwd, ["--literal-pathspecs", "rm", "-f", "--", file]);
       }
     }
   }
 
-  return { matrixRecords: matrixConflicts };
+  return { matrixRecords: matrixConflicts, checks };
 }
 
 export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): Promise<ForwardMergeResult> {
@@ -620,8 +595,15 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
   await mustGit(cwd, ["update-index", "--clear-resolve-undo"]);
 
   const mergeMessage = `chore(release): forward-merge v${version} from main into next\n\nAgent: GitHub Actions · release-forward-merge`;
-  const merge = await (await import("./forward-merge-overlap")).mergeWithOverlapResolutions(cwd, mainRef);
-  const resolution = await resolveForwardFiles(cwd, mainRef, merge.code !== 0);
+  const merge = await (await import("./forward-merge-overlap")).mergeWithOverlapResolutions(cwd, mainRef, version);
+  let resolution;
+  try {
+    resolution = merge.plan ? await resolveForwardFiles(cwd, mainRef, merge.plan) : null;
+  } catch (error) {
+    merge.code = 1;
+    merge.stderr = String(error);
+    resolution = null;
+  }
   if (!resolution) {
     const unmergedList = await execGit(cwd, ["diff", "--name-only", "--diff-filter=U"]);
     await execGit(cwd, ["merge", "--abort"]);
@@ -652,9 +634,9 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
       },
     };
   }
-  const { matrixRecords } = resolution;
+  const { matrixRecords, checks } = resolution;
 
-  await removeShippedFragments(cwd);
+  await removeShippedFragments(cwd, mainRef);
   const versionFiles = ["package.json", "conformance/matrix/index.json"];
   const packagePath = join(cwd, "package.json");
   const packageRaw = await readFile(packagePath, "utf8");
@@ -690,8 +672,42 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
   if (await mustGit(cwd, ["ls-files", "--resolve-undo", "--", stylesheetBaseline])) {
     verification.push({ description: `pin checks after taking next's ${stylesheetBaseline}`, check: verifyForwardBaseline });
   }
+  const testedTree = checks.length ? await mustGit(cwd, ["write-tree"]) : undefined;
+  if (testedTree) {
+    if ((await execGit(cwd, ["ls-files", "bun.lock"])).stdout) {
+      verification.push({ description: "installing release test dependencies", check: (dir: string) => runBunCheck(dir, ["install", "--frozen-lockfile", "--ignore-scripts"]) });
+    }
+    const base = await mustGit(cwd, ["merge-base", "HEAD", mainRef]);
+    for (const { file, args } of checks) {
+      verification.push({
+        description: `reviewed resolution: bun ${args.join(" ")}`,
+        check: async (dir: string) => {
+          const restore = (source: string) =>
+            mustGit(dir, ["--literal-pathspecs", "restore", "--source", source, "--worktree", "--", file]);
+          try {
+            await restore(base);
+            const original = await runBunCheck(dir, args);
+            if (original.ok || !original.reason.includes(" exited 1:") || !original.reason.includes("(fail)")) {
+              return { ok: false as const, reason: `Expected an assertion failure with ${file} at the merge base, not a load error` };
+            }
+          } finally {
+            await restore(testedTree);
+          }
+          if ((await execGit(dir, ["diff", "--quiet"])).code !== 0 || await mustGit(dir, ["write-tree"]) !== testedTree) {
+            return { ok: false as const, reason: "A reviewed check changed the merged tree" };
+          }
+          const result = await runBunCheck(dir, args);
+          if (!result.ok) return result;
+          if ((await execGit(dir, ["diff", "--quiet"])).code !== 0 || await mustGit(dir, ["write-tree"]) !== testedTree) {
+            return { ok: false as const, reason: "A reviewed check changed the merged tree" };
+          }
+          return result;
+        },
+      });
+    }
+  }
   for (const { description, check } of verification) {
-    const verified = await check(cwd);
+    const verified = await check(cwd).catch((error: unknown) => ({ ok: false as const, reason: String(error) }));
     if (verified.ok === false) {
       await execGit(cwd, ["merge", "--abort"]);
       const detail = `Failed ${description} on the merged tree:\n${verified.reason}`;
@@ -728,6 +744,10 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
   await mustGit(cwd, ["commit", "-m", mergeMessage]);
 
   const localHeadSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
+  if (testedTree) {
+    assert.equal(await mustGit(cwd, ["rev-parse", `${localHeadSha}^{tree}`]), testedTree,
+      "The committed tree differs from the tested tree");
+  }
   const parentsLine = await mustGit(cwd, ["rev-list", "--parents", "-n", "1", localHeadSha]);
   const parents = parentsLine.split(" ").slice(1);
   assert.equal(parents.length, 2, "Forward-merge must produce a true two-parent merge commit");

@@ -43,7 +43,7 @@ import type {
 import { SEARCH_ICONS } from "../components/search/constants";
 import { PREFIX } from "../core/config";
 import {
-  createDeclarationClass, defineElement, DEFAULT_PREFIX, type AttributeValue, type Config, type DefineOptions, type ElementAttributes,
+  createDeclarationClass, defineElement, offWhenPresent, DEFAULT_PREFIX, type AttributeValue, type Config, type DefineOptions, type ElementAttributes,
   type ElementInstance, type ElementSpec,
 } from "./define";
 
@@ -72,9 +72,6 @@ interface SearchElementConfig extends SearchConfig {
   open?: boolean;
   widthMin?: AttributeValue;
   widthMax?: AttributeValue;
-  noClearButton?: boolean;
-  noExpandOnFocus?: boolean;
-  noCollapseOnBlur?: boolean;
   trailingIcon?: string;
   trailingLabel?: string;
   avatar?: string;
@@ -123,7 +120,7 @@ const setWidth = (c: Pick<SearchComponent, "element">, edge: "min" | "max", valu
 };
 
 const create = (config: SearchElementConfig): SearchElementComponent => {
-  const { open, ariaLabel, trailingIcon, trailingLabel, avatar, avatarLabel, widthMin, widthMax, noClearButton, noExpandOnFocus, noCollapseOnBlur, ...rest } = config;
+  const { open, ariaLabel, trailingIcon, trailingLabel, avatar, avatarLabel, widthMin, widthMax, ...rest } = config;
   const trailingItems: SearchTrailingItem[] = [];
   if (trailingIcon) trailingItems.push({ id: "trailing-icon", type: "icon", content: trailingIcon, ariaLabel: trailingLabel });
   // The avatar is an action here (`action`), so a button: the factory draws an
@@ -135,9 +132,6 @@ const create = (config: SearchElementConfig): SearchElementComponent => {
   const search = createSearch({
     ...rest,
     // The `no-` attributes turn the factory's defaults off (#263).
-    showClearButton: !noClearButton,
-    expandOnFocus: !noExpandOnFocus,
-    collapseOnBlur: !noCollapseOnBlur,
     ...(open ? { initialState: "view" } : {}),
     ...(trailingItems.length ? { trailingItems } : {}),
   });
@@ -236,9 +230,9 @@ const searchSpec = {
     // #263: the width range, in place; the `no-` switches recreate the search.
     "min-width": { type: "string", config: "widthMin", global: false, update: (c, v) => setWidth(c, "min", v) },
     "max-width": { type: "string", config: "widthMax", global: false, update: (c, v) => setWidth(c, "max", v) },
-    "no-clear-button": { type: "boolean", config: "noClearButton" },
-    "no-expand-on-focus": { type: "boolean", config: "noExpandOnFocus" },
-    "no-collapse-on-blur": { type: "boolean", config: "noCollapseOnBlur" },
+    "no-clear-button": { type: "boolean" },
+    "no-expand-on-focus": { type: "boolean" },
+    "no-collapse-on-blur": { type: "boolean" },
     "full-width": {
       type: "boolean",
       config: "fullWidth",
@@ -299,7 +293,12 @@ const searchSpec = {
     restore: (c, state) => setValue(c, state),
     disable: (c, disabled) => setDisabled(c, disabled),
   },
-  config: (host): Config => ({ suggestions: declaredSuggestions(host) }) satisfies SearchConfig,
+  config: (host): Config => ({
+    suggestions: declaredSuggestions(host),
+    ...offWhenPresent(host, "showClearButton", "no-clear-button"),
+    ...offWhenPresent(host, "expandOnFocus", "no-expand-on-focus"),
+    ...offWhenPresent(host, "collapseOnBlur", "no-collapse-on-blur"),
+  }) satisfies SearchConfig,
   setup: (host, c) => {
     // The inner input's native `input` event is composed and would reach the
     // page beside the element's own: it stops at the shadow root.

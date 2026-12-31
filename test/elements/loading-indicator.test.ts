@@ -131,6 +131,19 @@ test("updates the accessible label and restores its default on removal", () => {
   expect(bar.getAttribute("aria-label")).toBe("Loading");
 });
 
+test("treats an empty aria-label as absent at creation and when cleared live", () => {
+  const empty = create({ "aria-label": "" });
+  expect(indicator(empty).getAttribute("aria-label")).toBe("Loading");
+
+  const host = create({ "aria-label": "Saving" });
+  const bar = indicator(host);
+  expect(bar.getAttribute("aria-label")).toBe("Saving");
+
+  host.setAttribute("aria-label", "");
+  expect(indicator(host)).toBe(bar);
+  expect(bar.getAttribute("aria-label")).toBe("Loading");
+});
+
 test("start and stop control one animation loop and disconnect cancels it", async () => {
   const host = create();
   expect(pendingFrames.size).toBe(1);

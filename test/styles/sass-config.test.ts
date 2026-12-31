@@ -88,13 +88,18 @@ describe("public configure-once Sass", () => {
   // select variants in elements/_field.scss (#1973) move elements.
   // The shared picker scrim motion in abstract/_picker-scrim.scss moves main.
   // The dialog divider paint in components/_dialog.scss (#2257) moves main.
+  // The small icon and larger text button padding in elements/_button.scss
+  // (#2585, #2587) moves elements.
   // The native backdrop motion in abstract/_native-scrim.scss moves main.
   // The outlined select error hover rules in the text field and select move main.
   // The forced-colours states in components/_list.scss (#2359) move main.
   // The forced-colours states in components/_fab.scss and components/_extended-fab.scss (#2359) move main.
+  // The small-button icon inset removal in components/_button.scss and elements/_button.scss moves main and elements (#2585).
+  // Text button size padding in components/_button.scss and elements/_button.scss moves main and elements (#2587).
   // The forced-colours states in components/_card.scss (#2359) move main.
   // The forced-colours states in components/_icon-button.scss (#2359) move main.
   // The forced-colours states in components/_segmented-button.scss (#2359) move main.
+  // The slotted title above a subtitle in elements/_shared-app-bar.scss moves elements (#2607).
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);

@@ -459,6 +459,66 @@ describe("a main release import into next", () => {
 
   const resolved = { "CHANGELOG.md": imported, "src/measured.ts": "released" };
 
+  test("accepts five released fragments, including two FAB notes for one entry, without a new import", () => {
+    const notes = {
+      "fab-position-default": "**FAB**: Changing or removing `position` on both FABs now updates in place without dropping focus. Removal still restores the configured default. (#2388)",
+      "fab-position-focus": "**FAB**: Changing or removing `position` on both FABs now updates in place without dropping focus. Removal still restores the configured default. (#2388)",
+      "progress-indeterminate-aria-value": "**Progress**: Updating an indeterminate indicator no longer exposes a numeric accessibility value. (#2363)",
+      "slider-empty-aria-label": "**Slider**: An empty `aria-label` on `<m-slider>` counts as none, so the handles take their name from the label again. (#2414)",
+      "tabs-indicator-scroll": "**Tabs**: The indicator of a scrollable row stays on its tab while the row scrolls, and a scroll no longer cuts its slide short. (#2597)",
+    };
+    const changelog = older.replace("- Stable fix.", [...new Set(Object.values(notes))].map(note => "- " + note).join("\n"));
+    const files = Object.fromEntries(Object.entries(notes).map(([name, text]) => [`.changes/${name}.md`, `Section: Fixed\n\n${text}\n`]));
+    fixture(({ commit, check, base, main }) => {
+      const deleted = Object.fromEntries(Object.keys(files).map(path => [path, null]));
+      const result = check(commit("remove shipped notes", deleted, [base, main]));
+      expect(result.stderr.toString()).toBe("");
+      expect(result.exitCode).toBe(0);
+    }, { common: { "CHANGELOG.md": changelog }, base: files, main: { "main.txt": "release" } });
+  });
+
+  const oldPath = ".changes/old.md";
+  const oldNote = "Section: Fixed\n\nStable fix.\nSecond line.\n";
+  const oldLog = older.replace("- Stable fix.", "- Stable fix.\n  Second line.");
+  test.each(["\n\n  Second paragraph.", "\n\tTabbed.", "\nUnindented."])("refuses a truncated entry before %p", tail => {
+    fixture(({ commit, check, base, main }) => {
+      const merged = commit("remove note", { [oldPath]: null }, [base, main]);
+      expect(check(merged).stderr.toString()).toContain(`${oldPath}: fragments are deleted by the release assembler`);
+    }, {
+      common: { "CHANGELOG.md": older.replace("- Stable fix.", "- Stable fix." + tail) },
+      base: { [oldPath]: "Section: Fixed\n\nStable fix.\n" },
+      main: { "main.txt": "release" },
+    });
+  });
+
+  test.each(["one parent", "already merged main"])("refuses a released deletion with %s", kind => {
+    fixture(({ commit, check, base, common }) => {
+      const head = commit("remove note", { [oldPath]: null }, kind === "one parent" ? [base] : [base, common]);
+      expect(check(head).stderr.toString()).toContain(`${oldPath}: fragments are deleted by the release assembler`);
+    }, { common: { "CHANGELOG.md": oldLog }, base: { [oldPath]: oldNote }, main: { "main.txt": "release" } });
+  });
+
+  test.each([
+    ["duplicate version", oldLog + "\n" + oldLog.slice(oldLog.indexOf("## [3.14.2]")), null, null, oldNote, false],
+    ["wrong section", oldLog, oldLog, oldLog, oldNote.replace("Fixed", "Added"), false],
+    ["different continuation", oldLog, oldLog, oldLog, oldNote.replace("Second", "Other"), false],
+    ["still on main", oldLog, oldLog, oldLog, oldNote, true],
+    ["only Unreleased", oldLog.replace("## [3.14.2] - 2026-11-17", ""), null, null, oldNote, false],
+    ["preview", oldLog.replace("## [3.14.2]", "## [3.14.2-next.1]"), null, null, oldNote, false],
+    ["undated", oldLog.replace("## [3.14.2] - 2026-11-17", "## [3.14.2]"), null, null, oldNote, false],
+    ["parents differ", oldLog, oldLog.replace("Second line.", "Other line."), oldLog, oldNote, false],
+    ["changed in the merge", oldLog, oldLog, oldLog.replace("Second line.", "Other line."), oldNote, false],
+  ] as const)("refuses an older fragment deletion with %s", (_, before, released, result, note, onMain) => {
+    fixture(({ commit, check, base, main }) => {
+      const merged = commit("remove note", { "CHANGELOG.md": result ?? before, [oldPath]: null }, [base, main]);
+      expect(check(merged).stderr.toString()).toContain(`${oldPath}: fragments are deleted by the release assembler`);
+    }, {
+      common: { "CHANGELOG.md": before },
+      base: { [oldPath]: note },
+      main: { "CHANGELOG.md": released ?? before, ...(onMain ? { [oldPath]: note } : {}) },
+    });
+  });
+
   test("allows the exact stable section, link and main source change on a two-parent merge into next", () => {
     fixture(({ commit, check, base, main }) => {
       const head = commit("sync", resolved, [base, main]);

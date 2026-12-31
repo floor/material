@@ -50,6 +50,32 @@ describe("TextFieldConfig.inputDir", () => {
     expect(resolveInputDir("text", "")).toBe("auto");
   });
 
+  test("a number from plain JavaScript falls back quietly for type and inputDir", () => {
+    expect(resolveInputDir(42 as never)).toBe("auto");
+    expect(resolveInputDir("text", 42 as never)).toBe("auto");
+    expect(resolveInputDir("email", 42 as never)).toBe("ltr");
+    const byDir = createTextField({ label: "Name", inputDir: 42 as never });
+    expect(byDir.input.getAttribute("dir")).toBe("auto");
+    byDir.destroy();
+    const byType = createTextField({ label: "Name", type: 42 as never });
+    expect(byType.input.getAttribute("dir")).toBe("auto");
+    byType.destroy();
+  });
+
+  test("a boolean from plain JavaScript falls back quietly for type and inputDir", () => {
+    for (const bad of [true, false]) {
+      expect(resolveInputDir(bad as never)).toBe("auto");
+      expect(resolveInputDir("text", bad as never)).toBe("auto");
+      expect(resolveInputDir("email", bad as never)).toBe("ltr");
+      const byDir = createTextField({ label: "Name", inputDir: bad as never });
+      expect(byDir.input.getAttribute("dir")).toBe("auto");
+      byDir.destroy();
+      const byType = createTextField({ label: "Name", type: bad as never });
+      expect(byType.input.getAttribute("dir")).toBe("auto");
+      byType.destroy();
+    }
+  });
+
   test("factory defaults to dir=auto on text/multiline and dir=ltr on email/url/tel", () => {
     const plain = createTextField({ label: "Name", inputMode: "email" });
     expect(plain.input.getAttribute("dir")).toBe("auto");

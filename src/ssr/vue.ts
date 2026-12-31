@@ -6,10 +6,6 @@
  */
 import { getCurrentInstance, h, type ComponentInternalInstance, type VNode } from "vue";
 import { ssrRenderVNode } from "vue/server-renderer";
-/**
- * The identity HTML policy is not a sanitizer; configure a synchronous sanitizer for untrusted markup.
- * @module ssr/vue
- */
 import "./index";
 
 const bridge = (globalThis as unknown as Record<symbol, {
@@ -82,10 +78,22 @@ const openTag = (tag: string, props: Record<string, unknown>, parent: ComponentI
   return html.slice(0, -closing.length);
 };
 
+/** Include Vue's fallthrough attributes in the detached host used to render the shadow root. */
+const shadowProps = (props: Record<string, unknown>, attrs: Record<string, unknown>): Record<string, unknown> => {
+  const result: Record<string, unknown> = {};
+  for (const source of [props, attrs]) {
+    for (const [key, value] of Object.entries(source)) {
+      if (key === "ref" || typeof value === "function" || value === undefined || Object.hasOwn(result, key)) continue;
+      result[key] = value;
+    }
+  }
+  return result;
+};
+
 bridge.vue = (tag, props, children, prefix) => {
   if (!TAG.test(tag)) throw new TypeError(`Invalid tag: ${tag}`);
   const parent = getCurrentInstance();
-  const open = openTag(tag, props, parent);
+  const open = openTag(tag, shadowProps(props, parent?.attrs ?? {}), parent);
   // One render of the real slot nodes. Sync markup stays a string; an async
   // child becomes a promise the page buffer already knows how to await.
   const light = renderNodes(children(), parent);

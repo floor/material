@@ -35,7 +35,7 @@ import createBottomSheet from "../components/bottom-sheet";
 import type {
   BottomSheetComponent, BottomSheetConfig, BottomSheetEventHandlers, BottomSheetStateEvent,
 } from "../components/bottom-sheet/types";
-import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
+import { defineElement, offWhenPresent, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 import { headlineSlot, setHeadline, setSheetOpen, sheetSetup, syncSheet, type SheetComponent, type SheetParts } from "./sheet";
 
 const PARTS: SheetParts = {
@@ -61,9 +61,6 @@ interface BottomSheetElementConfig extends BottomSheetConfig {
   host: HTMLElement;
   headline?: string;
   modal?: boolean;
-  noDragHandle?: boolean;
-  noCloseOnScrimClick?: boolean;
-  noCloseOnEscape?: boolean;
 }
 
 /** Opens the sheet, at its full height when `expanded` says so. */
@@ -77,7 +74,7 @@ const setOpen = (
 };
 
 const create = (config: BottomSheetElementConfig): BottomSheetElementComponent => {
-  const { host, headline, modal, noDragHandle, noCloseOnScrimClick, noCloseOnEscape, ...rest } = config;
+  const { host, headline, modal, ...rest } = config;
   const isModal = modal || host.getAttribute("variant") === "modal";
   const content = document.createElement("slot");
   const sheet = createBottomSheet({
@@ -85,9 +82,6 @@ const create = (config: BottomSheetElementConfig): BottomSheetElementComponent =
     // A placeholder the headline slot replaces, so the headline names the sheet
     title: " ",
     content,
-    dragHandle: !noDragHandle,
-    closeOnScrimClick: !noCloseOnScrimClick,
-    closeOnEscape: !noCloseOnEscape,
     variant: isModal ? "modal" : "standard",
     layer: isModal ? "top" : undefined,
   });
@@ -134,7 +128,7 @@ const bottomSheetSpec = {
   attributes: {
     open: { type: "boolean", update: (c, v, host) => setOpen(c, !!v, host) },
     expanded: { type: "boolean", update: (c, v) => setExpanded(c, !!v) },
-    modal: { type: "boolean", config: "modal" },
+    modal: { type: "boolean", config: "modal", global: false },
     // Read in create from the host. No update, so a later change recreates the sheet.
     variant: { type: "string" },
     headline: {
@@ -148,9 +142,9 @@ const bottomSheetSpec = {
     },
     "peek-height": { type: "number", config: "peekHeight" },
     "max-width": { type: "number", config: "maxWidth" },
-    "no-drag-handle": { type: "boolean", config: "noDragHandle" },
-    "no-close-on-scrim-click": { type: "boolean", config: "noCloseOnScrimClick" },
-    "no-close-on-escape": { type: "boolean", config: "noCloseOnEscape" },
+    "no-drag-handle": { type: "boolean" },
+    "no-close-on-scrim-click": { type: "boolean" },
+    "no-close-on-escape": { type: "boolean" },
     "aria-label": { type: "string", update: (c, _v, host) => syncSheet(host, c, PARTS) },
   },
   methods: ["show", "close", "expand", "collapse"] as const,
@@ -161,7 +155,12 @@ const bottomSheetSpec = {
     collapse: { detail: () => null, state: true },
   },
   // `config` below supplies the host
-  config: (host) => ({ host }),
+  config: (host) => ({
+    host,
+    ...offWhenPresent(host, "dragHandle", "no-drag-handle"),
+    ...offWhenPresent(host, "closeOnScrimClick", "no-close-on-scrim-click"),
+    ...offWhenPresent(host, "closeOnEscape", "no-close-on-escape"),
+  }),
   setup: (host, component) =>
     sheetSetup(host, component, PARTS, (handler) => {
       component.on("open", handler);

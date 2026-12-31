@@ -2740,7 +2740,7 @@ describe("merge evidence", () => {
     }
   });
 
-  test("F11. wakes merge-evidence when outside-PR CI completes and publishes success on the fork head", async () => {
+  test("F11. publishes success on the fork head when the ready label arrives during the CI check", async () => {
     const outsidePull = {
       ...clone(fixture.pull),
       author_association: "FIRST_TIME_CONTRIBUTOR",
@@ -2782,10 +2782,18 @@ describe("merge evidence", () => {
         pull_requests: [],
       },
     }));
+    let pullGets = 0;
     try {
       await withMockGitHub(
         (req, url) => {
-          if (url.pathname.endsWith(`/pulls/${outsidePull.number}`)) return Response.json(outsidePull);
+          if (url.pathname.endsWith(`/pulls/${outsidePull.number}`)) {
+            const ready = ++pullGets > 1;
+            return Response.json({
+              ...outsidePull,
+              updated_at: ready ? "2026-12-20T22:00:05Z" : "2026-12-20T22:00:00Z",
+              labels: ready ? [{ name: "outside/ready-to-merge" }] : [],
+            });
+          }
           if (url.pathname.endsWith("/pulls") && url.searchParams.get("state") === "open") return Response.json([outsidePull]);
           if (url.pathname.endsWith(`/pulls/${outsidePull.number}/commits`)) return Response.json([outsideCommit]);
           if (url.pathname.endsWith("/actions/workflows/ci.yml/runs")) return Response.json({ workflow_runs: [matchingForkCiRun] });
@@ -2795,8 +2803,11 @@ describe("merge evidence", () => {
         async (env, calls) => {
           const code = await main({ ...env, GITHUB_EVENT_NAME: "workflow_run", GITHUB_EVENT_PATH: ciEventPath });
           expect(code).toBe(0);
-          const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
-          expect((post?.body as { state?: string })?.state).toBe("success");
+          expect(calls.filter(c => c.path.includes("/actions/workflows/ci.yml/runs"))).toHaveLength(2);
+          const posts = calls.filter(c => c.method === "POST" && c.path.includes("/statuses/"));
+          expect(posts).toHaveLength(1);
+          expect(posts[0]?.path).toContain(`/statuses/${fixture.head}`);
+          expect(posts[0]?.body).toMatchObject({ state: "success" });
         },
       );
     } finally {
@@ -2804,27 +2815,99 @@ describe("merge evidence", () => {
     }
   });
 
-  test("F12. documents fork signal/comment concurrency split and skips stale publish when pull.updated_at advances", async () => {
+  test("F12. documents fork signal/comment concurrency split", () => {
     const workflow = readFileSync(resolve(root, ".github/workflows/merge-evidence.yml"), "utf8");
     expect(workflow).toMatch(/issue_comment/i);
     expect(workflow).toMatch(/updated_at/i);
+  });
 
+  test.each([
+    { name: "same head then quiet", moves: 1, withdrawal: false, newHead: false, states: ["success"] },
+    { name: "approval withdrawn", moves: 1, withdrawal: true, newHead: false, states: ["failure"] },
+    { name: "three moves", moves: 3, withdrawal: false, newHead: false, states: [] },
+    { name: "new head", moves: 1, withdrawal: false, newHead: true, states: [] },
+  ])("F12. $name", async ({ moves, withdrawal, newHead, states }) => {
     let pullGets = 0;
+    const comments = [
+      { ...clone(fixture.comments[0]), body: gateLog(body => body.replace("Lane: core", "Lane: fast")) },
+      clone(fixture.comments[1]),
+    ];
+    const initial = defaultMockHandler({ commentsOverride: comments });
+    const changed = defaultMockHandler({ commentsOverride: [...comments, {
+      ...clone(fixture.comments[1]),
+      id: 7887349844,
+      created_at: "2026-12-20T22:00:05Z",
+      body: fixture.comments[1].body.replace("Approve at", "Changes requested at"),
+    }] });
     await withMockGitHub(
-      defaultMockHandler({
-        pullResponses: () => {
-          pullGets++;
-          return Response.json({
-            ...clone(fixture.pull),
-            updated_at: pullGets === 1 ? "2026-12-20T22:00:00Z" : "2026-12-20T22:00:05Z",
-          });
-        },
-      }),
+      (req, url) => {
+        if (!url.pathname.endsWith(`/pulls/${fixture.pull.number}`)) {
+          return (withdrawal && pullGets > 1 ? changed : initial)(req, url);
+        }
+        const revision = Math.min(Math.floor(++pullGets / 2), moves);
+        return Response.json({
+          ...clone(fixture.pull),
+          updated_at: `2026-12-20T22:00:0${revision}Z`,
+          head: { sha: newHead && revision ? fixture.oldHead : fixture.head },
+        });
+      },
       async (env, calls) => {
-        const code = await main(env);
-        expect(code).toBe(0);
-        expect(pullGets).toBe(2);
-        expect(calls.some(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`))).toBe(false);
+        expect(await main(env)).toBe(0);
+        const rounds = newHead ? 1 : Math.min(moves + 1, 3);
+        expect(pullGets).toBe(rounds * 2);
+        expect(calls.filter(c => c.path === "/graphql")).toHaveLength(rounds);
+        const posts = calls.filter(c => c.method === "POST" && c.path.includes("/statuses/"));
+        expect(posts.map(c => (c.body as { state: string }).state)).toEqual(states);
+        if (withdrawal) expect(posts[0]?.body).toMatchObject({ description: expect.stringContaining("changes needed") });
+      },
+    );
+  });
+
+  test("F12. a transient reread failure skips only the moving target", async () => {
+    const repo = { full_name: rules.repository };
+    const first = {
+      ...clone(fixture.pull),
+      number: 9999,
+      base: { ...fixture.pull.base, repo },
+      head: { sha: fixture.oldHead, ref: "fix/moved", repo },
+      updated_at: "2026-12-20T22:00:00Z",
+    };
+    const second = { ...clone(fixture.pull), base: first.base };
+    let reads = 0;
+    const fallback = defaultMockHandler();
+    await withMockGitHub(
+      (req, url) => {
+        if (url.pathname.endsWith("/pulls/9999")) {
+          if (++reads === 1) return Response.json(first);
+          if (reads === 2) return Response.json({ ...first, updated_at: "2026-12-20T22:00:05Z" });
+          return new Response(null, { status: 503 });
+        }
+        if (url.pathname.includes("/pulls/9999/")) return Response.json([]);
+        if (url.pathname.endsWith("/pulls")) return Response.json([first, second]);
+        if (url.pathname.endsWith("/actions/workflows/pr-policy-signal.yml/runs")) {
+          return Response.json({ workflow_runs: [{ head_repository: repo, head_branch: first.head.ref, head_sha: fixture.head }] });
+        }
+        return fallback(req, url);
+      },
+      async (env, calls) => {
+        writeFileSync(env.GITHUB_EVENT_PATH!, JSON.stringify({
+          workflow_run: {
+            event: "pull_request",
+            path: ".github/workflows/pr-policy-signal.yml",
+            conclusion: "success",
+            repository: repo,
+            head_repository: repo,
+            head_branch: first.head.ref,
+            head_sha: first.head.sha,
+            pull_requests: [{ number: first.number }],
+          },
+        }));
+        expect(await main({ ...env, GITHUB_EVENT_NAME: "workflow_run" })).toBe(0);
+        expect(reads).toBeGreaterThan(2);
+        const posts = calls.filter(c => c.method === "POST" && c.path.includes("/statuses/"));
+        expect(posts).toHaveLength(1);
+        expect(posts[0]?.path).toContain(`/statuses/${fixture.head}`);
+        expect(posts[0]?.body).toMatchObject({ state: "success" });
       },
     );
   });

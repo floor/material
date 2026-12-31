@@ -1,18 +1,48 @@
 {
-  "version": "3.23.22",
-  "date": "2026-12-29",
+  "version": "3.23.26",
+  "date": "2026-12-31",
   "entries": [
     {
       "type": "Fixed",
-      "component": "Progress",
-      "summary": "An unknown initial `shape` normalizes to `flat`, and `setShape()` keeps the `mtrl-progress--wavy` class in sync.",
-      "pr": 2406
+      "component": "Button group",
+      "summary": "Empty or invalid `variant` and `density` values now normalize to the configured default on creation and updates.",
+      "pr": 2397
     },
     {
       "type": "Fixed",
-      "component": "Dialog",
-      "summary": "The browser check of the divider lines waits until the dialog is visible. The published package is unchanged.",
-      "pr": 2484
+      "component": "Button",
+      "summary": "Changing or removing the `icon` attribute on `<m-button>` now updates the icon in place without dropping focus.",
+      "pr": 2387
+    },
+    {
+      "type": "Fixed",
+      "component": "Button",
+      "summary": "The icon side of a small filled, outlined, tonal, or elevated button has 16 px of padding, not 12 px, unless its parent sets its own.",
+      "pr": 2585
+    },
+    {
+      "type": "Fixed",
+      "component": "Icon button",
+      "summary": "Removing or emptying `icon` on `<m-icon-button>` now clears the icon while preserving a selected toggle icon (by @bydxy).",
+      "pr": 2451
+    },
+    {
+      "type": "Fixed",
+      "component": "Icon button",
+      "summary": "Empty or unknown `variant`, `size`, `shape`, and `width` values normalize to their defaults without leaving stray classes.",
+      "pr": 2453
+    },
+    {
+      "type": "Fixed",
+      "component": "Icon button",
+      "summary": "Updating or clearing `icon` while `toggle` and `selected` now updates toggle state without overwriting `selected-icon`.",
+      "pr": 2452
+    },
+    {
+      "type": "Fixed",
+      "component": "Button",
+      "summary": "Medium, large, and extra-large text buttons keep their size padding before and after upgrade, including with a trailing icon.",
+      "pr": 2587
     }
   ]
 }

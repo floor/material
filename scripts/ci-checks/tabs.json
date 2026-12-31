@@ -6,6 +6,7 @@
     "tabs-badge:check",
     "tabs-divider-hit-target:check",
     "tabs-fixed-row:check",
+    "tabs-indicator-scroll:check",
     "tabs-scrollable:check",
     "tabs:check",
     "upgrade-focus-rest:check"

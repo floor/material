@@ -367,7 +367,13 @@ Release candidates, the nightly main build and the tagged release verifier check
 `styles.css`, `elements/styles.js`, expanded Sass main and compressed Sass main.
 After `bun run build`, `bun run release:prepare` refreshes these four pins in
 the release commit, including when `--skip-measure` reuses size and heap reports.
-To refresh just these pins, run `bun run pins:update --combined` after building.
+Preparation also measures the listed build inputs, all remaining expanded Sass sources and the inline and link SSR
+fixtures. It prints each changed value as `old -> new`. The package check
+verifies the build inputs against the checkout and the other values against
+the packed tarball, with its own code. If a listed build input has a newer file
+time than the build, preparation stops and asks for `bun run build`.
+The release commit lists the renewed values above its trailers.
+To refresh just the four combined pins, run `bun run pins:update --combined` after building.
 Use `bun run combined-stylesheet-pins:check` to verify them without writing.
 The workflow also supports manual runs on `main`. Release preparation warns
 when GitHub Actions has no successful scheduled run on `main` in the previous
@@ -422,6 +428,18 @@ when GitHub Actions has no successful scheduled run on `main` in the previous
    so the checkout and the PR merge commit are comparable. The release
    tarball keeps its source commit. Record the packed total and change since
    the previous release in the release report.
+
+   Before merging, the reviewer takes the approved rules commit from the
+   review of the merge scripts and the current tip of `next`, independently
+   of the release record. Write the record from a checkout of exactly the
+   approved rules commit and leave the four scripts unchanged on `next` while
+   the record is open. From the clean rules checkout
+   run `bun scripts/release/forward-merge-resolutions.ts --verify --rules RULES_SHA --next NEXT_SHA --release RELEASE_SHA`
+   with all three full commit IDs. Record the command, IDs, output and exit
+   status in the gate log, including any rule changes or difference from
+   local `origin/next`. For a reviewed conflict, include the named test and
+   its failure with the base file and success with the resolved file.
+   The test must fail on an assertion, not because the file fails to load.
 2. Tag the merge commit `vx.y.z` and push the tag:
 
    ```bash

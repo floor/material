@@ -13,7 +13,13 @@ import { buttonElement } from "../../src/elements/button";
 import { checkboxElement } from "../../src/elements/checkbox";
 import { extendedFabElement } from "../../src/elements/extended-fab";
 import { switchElement } from "../../src/elements/switch";
+import { scrollFieldElement } from "../../src/elements/scroll-field";
+import { navigationRailElement } from "../../src/elements/navigation-rail";
+import { toolbarElement } from "../../src/elements/toolbar";
+import { cardElement } from "../../src/elements/card";
+import type { ComponentSpec } from "../../src/elements/adapter";
 import { componentSource } from "../../scripts/svelte-package";
+import { configuredProps } from "../../scripts/element-modules";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   url: "http://localhost/",
@@ -83,25 +89,84 @@ const components = [
   ["extended-fab", extendedFabElement.spec],
 ] as const;
 
-const renderComponent = async (name: string, spec: (typeof components)[number][1]): Promise<HTMLElement> => {
+const renderComponent = async (
+  name: string,
+  spec: ComponentSpec & { styles?: readonly string[] },
+  props: Record<string, unknown> = { label: "Accept terms" },
+  exercise?: (host: HTMLElement, update: () => void) => void,
+  hydrating = false,
+): Promise<HTMLElement> => {
   const live = Object.keys(spec.properties ?? {});
-  let source = componentSource(name, live, name, [...(spec.styles ?? [])], [...(spec.slots ?? [])]);
+  let source = componentSource(name, live, name, [...(spec.styles ?? [])], configuredProps(spec), spec.slots);
   source = source
     .replace(/^\s*import\s+"material\/elements\/css\/[^"]+";\s*$/gm, "")
     .replaceAll(`from "../elements/${name}.js"`, `from ${JSON.stringify(join(root, "src/elements", `${name}.ts`))}`)
+    .replaceAll('from "../elements/adapter.js"', `from ${JSON.stringify(join(root, "src/elements/adapter.ts"))}`)
+    .replaceAll('from "./slots.js"', `from ${JSON.stringify(join(root, "src/svelte/slots.ts"))}`)
     .replaceAll('from "./runtime.js"', `from ${JSON.stringify(join(root, "src/svelte/runtime.ts"))}`);
   const compiled = compile(source, { filename: `${name}.svelte`, generate: "client", dev: true });
+  // Each bundle has its own factory, so give each counted button a fresh tag.
+  const counted = name === "button" && props.toggle === true;
+  const cardHydration = name === "card" && hydrating;
+  const prefix = cardHydration ? "hydrated-card" : counted ? (hydrating ? "hydrated" : "mounted") : "m";
+  const server = hydrating ? compile(source, { filename: `${name}.svelte`, generate: "server" }) : undefined;
   const Pascal = name.split("-").map((part) => part[0]!.toUpperCase() + part.slice(1)).join("");
   const entry = `
 import Component from "virtual:${Pascal}.svelte";
-import { mount, unmount } from ${JSON.stringify(join(root, "node_modules/svelte/src/index-client.js"))};
+import { mount, hydrate, unmount, flushSync, createRawSnippet } from ${JSON.stringify(join(root, "node_modules/svelte/src/index-client.js"))};
+import { get, set, state } from "svelte/internal/client";
+${hydrating ? `
+import ServerComponent from "virtual:server";
+import { render as renderServer } from "svelte/server";
+` : ""}
+${counted ? `
+import { configure } from ${JSON.stringify(join(root, "src/elements/adapter.ts"))};
+import { buttonElement, defineButton } from ${JSON.stringify(join(root, "src/elements/button.ts"))};
+` : ""}
+${cardHydration ? `
+import { configure } from ${JSON.stringify(join(root, "src/elements/adapter.ts"))};
+import { setComponentDefaults } from ${JSON.stringify(join(root, "src/core/config/global.ts"))};
+` : ""}
+${exercise && name === "navigation-rail" ? `import { defineNavigationRail } from ${JSON.stringify(join(root, "src/elements/navigation-rail.ts"))};` : ""}
 import { registerStyles } from ${JSON.stringify(join(root, "src/elements/styles.ts"))};
 export function render(target, props) {
   registerStyles({
-    ripple: "", checkbox: "", switch: "", button: "", "extended-fab": "", progress: "", "text-field": "",
+    ripple: "", checkbox: "", switch: "", button: "", "extended-fab": "", progress: "", "text-field": "", "scroll-field": "", "navigation-rail": "",
+    toolbar: "", "icon-button": "", divider: "", card: "",
   });
-  const app = mount(Component, { target, props });
-  return () => unmount(app);
+  ${exercise && name === "navigation-rail" ? "defineNavigationRail();" : ""}
+  const id = state("before");
+  ${name === "toolbar" ? `
+  props.overflow = createRawSnippet(() => ({ render: () => "<span>More</span>" }));
+  props.onhide = () => flushSync(() => set(id, "hidden"));
+  ` : ""}
+  ${counted ? `
+  let builds = 0;
+  const create = buttonElement.spec.create;
+  buttonElement.spec.create = config => { builds++; return create(config); };
+  configure({ prefix: "${prefix}" });
+  defineButton({ prefix: "${prefix}" });
+  ` : ""}
+  ${cardHydration ? `
+  configure({ prefix: "${prefix}" });
+  setComponentDefaults("card", { fullWidth: true });
+  const fullWidth = state(false);
+  props = { get fullWidth() { return get(fullWidth); } };
+  target.innerHTML = renderServer(ServerComponent, { props: { fullWidth: false } }).body;
+  const host = target.querySelector("${prefix}-card");
+  const app = hydrate(Component, { target, props, recover: false });
+  return { host, update: () => flushSync(() => set(fullWidth, undefined)), dispose: () => unmount(app) };
+  ` : hydrating ? `
+  target.innerHTML = renderServer(ServerComponent, { props }).body;
+  const host = target.querySelector("${prefix}-button");
+  const initial = host.component;
+  const initialToggle = host.hasAttribute("toggle");
+  const app = hydrate(Component, { target, props, recover: false });
+  return { host, initial, initialToggle, get builds() { return builds; }, dispose: () => unmount(app) };
+  ` : `
+  const app = mount(Component, { target, props: ${exercise ? "{ ...props, get id() { return get(id); } }" : "props"} });
+  return { ${counted ? "get builds() { return builds; }," : ""} update: () => flushSync(() => set(id, "after")), dispose: () => unmount(app) };
+  `}
 }
 `;
   const built = await Bun.build({
@@ -110,11 +175,12 @@ export function render(target, props) {
       name: "svelte-empty-slot",
       setup(build) {
         build.onResolve({ filter: /^virtual:entry$/ }, () => ({ path: "entry", namespace: "v" }));
+        build.onResolve({ filter: /^virtual:server$/ }, () => ({ path: "server", namespace: "v" }));
         build.onResolve({ filter: new RegExp(`^virtual:${Pascal}\\.svelte$`) }, () => ({ path: `${Pascal}.svelte`, namespace: "v" }));
         build.onResolve({ filter: /^svelte\/internal\/client$/ }, () => ({ path: join(root, "node_modules/svelte/src/internal/client/index.js") }));
         build.onResolve({ filter: /^svelte\/internal\/disclose-version$/ }, () => ({ path: join(root, "node_modules/svelte/src/internal/disclose-version.js") }));
         build.onLoad({ filter: /.*/, namespace: "v" }, (args) => ({
-          contents: args.path === "entry" ? entry : compiled.js.code,
+          contents: args.path === "entry" ? entry : args.path === "server" ? server!.js.code : compiled.js.code,
           loader: "js",
           resolveDir: root,
         }));
@@ -129,13 +195,115 @@ export function render(target, props) {
     const mod = await import(file);
     const target = w.document.createElement("div");
     w.document.body.append(target);
-    mod.render(target, { label: "Accept terms" });
+    const app = mod.render(target, props);
     await new Promise((resolve) => setTimeout(resolve, 20));
-    return target.querySelector<HTMLElement>(`m-${name}`)!;
+    const host = target.querySelector<HTMLElement>(`${prefix}-${name}`)!;
+    if (counted) {
+      try {
+        if (hydrating) {
+          expect(host).toBe(app.host);
+          expect(app.initialToggle).toBe(true);
+          expect(Reflect.get(host, "component")).toBe(app.initial);
+        }
+        expect(host.hasAttribute("toggle")).toBe(true);
+        expect(app.builds).toBe(1);
+      } finally { await app.dispose(); }
+    }
+    if (exercise) {
+      try {
+        if (cardHydration) expect(host).toBe(app.host);
+        exercise(host, app.update);
+      }
+      finally { await app.dispose(); }
+    }
+    return host;
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
 };
+
+test("the generated toolbar forwards hide to a prop update and anchors its overflow slot", async () => {
+  await renderComponent("toolbar", toolbarElement.spec, {}, host => {
+    const toolbar = host as HTMLElementTagNameMap["m-toolbar"];
+    const overflow = toolbar.querySelector("[slot=overflow]") as HTMLElement & { anchor: HTMLElement };
+    expect(overflow.textContent).toBe("More");
+    expect(overflow.anchor).toBe(toolbar.component!.overflowButton);
+    toolbar.hide();
+    expect(toolbar.id).toBe("hidden");
+    expect(overflow.anchor).toBe(toolbar.component!.overflowButton);
+  });
+});
+
+test("the generated card hydrates explicit false and releases it to the app default", async () => {
+  await renderComponent("card", cardElement.spec, {}, (host, release) => {
+    const card = host as HTMLElementTagNameMap["m-card"];
+    expect(card.fullWidth).toBe(false);
+    expect(card.hasAttribute("full-width")).toBe(false);
+    release();
+    expect(card.fullWidth).toBe(true);
+    expect(card.hasAttribute("full-width")).toBe(false);
+  }, true);
+});
+
+test("the attribute-only action reads the current handler and removes it on destroy", async () => {
+  const { createPlainAdapter } = await import("../../src/svelte/runtime");
+  const { namedSlots } = await import("../../src/svelte/slots");
+  const { defineToolbar } = await import("../../src/elements/toolbar");
+  const { registerStyles } = await import("../../src/elements/styles");
+  registerStyles({ ripple: "", toolbar: "", "icon-button": "" });
+  const runtime = createPlainAdapter(toolbarElement.spec, defineToolbar, namedSlots(toolbarElement.spec.slots));
+  const calls: string[] = [];
+  const attachment = Symbol("attachment");
+  const overflow = () => "More";
+  const props = { overflow, onhide: () => calls.push("old"), [attachment]: overflow };
+  const attrs = runtime.attributes(props, {}, "shadow");
+  expect(Reflect.get(attrs, attachment)).toBe(overflow);
+  expect(attrs).not.toHaveProperty("overflow");
+  expect(attrs).not.toHaveProperty("onhide");
+  const host = document.createElement(runtime.tag);
+  document.body.append(host);
+  const action = runtime.action(host, { props });
+  if (!action) throw new Error("Missing action");
+  try {
+    action.update?.({ props: { ...props, onhide: () => calls.push("new") } });
+    host.dispatchEvent(new CustomEvent("hide"));
+  } finally {
+    action.destroy?.();
+    host.remove();
+  }
+  host.dispatchEvent(new CustomEvent("hide"));
+  expect(calls).toEqual(["new"]);
+});
+
+test("the generated button hydrates a true toggle on the server host with one build", async () => {
+  await renderComponent("button", buttonElement.spec, { toggle: true }, undefined, true);
+});
+
+test("the generated button mounts a true toggle on a defined tag with one build", async () => {
+  await renderComponent("button", buttonElement.spec, { toggle: true });
+});
+
+test.each([null, undefined, true])("a generated rail keeps the user's choice on an unrelated update (expanded=%p)", async initial => {
+  const props = initial === undefined ? {} : { expanded: initial };
+  await renderComponent("navigation-rail", navigationRailElement.spec, props, (host, update) => {
+    const rail = host as HTMLElementTagNameMap["m-navigation-rail"];
+    expect(rail.hasAttribute("expanded")).toBe(initial === true);
+    if (initial) rail.collapse();
+    else rail.expand();
+    expect(rail.hasAttribute("expanded")).toBe(!initial);
+    update();
+    expect(rail.id).toBe("after");
+    expect(rail.hasAttribute("expanded")).toBe(!initial);
+    expect(rail.component!.isExpanded()).toBe(!initial);
+  });
+});
+
+test("the generated ScrollField writes the choices before selecting a value", async () => {
+  const host = await renderComponent("scroll-field", scrollFieldElement.spec, {
+    value: 2, values: [{ value: 1, label: "One" }, { value: 2, label: "Two" }],
+  });
+  expect(Reflect.get(host, "value")).toBe(2);
+});
 
 describe("Svelte label-slot elements with an empty text node anchor", () => {
   for (const [name, spec] of components) {

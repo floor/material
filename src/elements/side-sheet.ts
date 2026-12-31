@@ -28,7 +28,7 @@
 import createSideSheet from "../components/side-sheet";
 import type { SideSheetComponent, SideSheetConfig } from "../components/side-sheet/types";
 import { PREFIX } from "../core/config";
-import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
+import { defineElement, offWhenPresent, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 import { headlineSlot, setHeadline, setSheetOpen, sheetSetup, syncSheet, type SheetParts } from "./sheet";
 
 const PARTS: SheetParts = {
@@ -46,13 +46,10 @@ interface SideSheetElementConfig extends SideSheetConfig {
   host?: HTMLElement;
   headline?: string;
   modal?: boolean;
-  noCloseButton?: boolean;
-  noCloseOnScrimClick?: boolean;
-  noCloseOnEscape?: boolean;
 }
 
 const create = (config: SideSheetElementConfig): SideSheetElementComponent => {
-  const { host, headline, modal, noCloseButton, noCloseOnScrimClick, noCloseOnEscape, ...rest } = config;
+  const { host, headline, modal, ...rest } = config;
   const isModal = modal || host?.getAttribute("variant") === "modal";
   const content = document.createElement("slot");
   const sheet = createSideSheet({
@@ -60,9 +57,6 @@ const create = (config: SideSheetElementConfig): SideSheetElementComponent => {
     // A placeholder the headline slot replaces, so the headline names the sheet
     title: " ",
     content,
-    closeButton: !noCloseButton,
-    closeOnScrimClick: !noCloseOnScrimClick,
-    closeOnEscape: !noCloseOnEscape,
     variant: isModal ? "modal" : "standard",
     layer: isModal ? "top" : undefined,
   });
@@ -83,7 +77,7 @@ const sideSheetSpec = {
   },
   attributes: {
     open: { type: "boolean", update: (c, v) => setSheetOpen(c, !!v) },
-    modal: { type: "boolean", config: "modal" },
+    modal: { type: "boolean", config: "modal", global: false },
     // Read in create from the host. No update, so a later change recreates the sheet.
     variant: { type: "string" },
     headline: {
@@ -98,9 +92,9 @@ const sideSheetSpec = {
     position: { type: "string", config: "position" },
     detached: { type: "boolean", config: "detached" },
     width: { type: "number", config: "width" },
-    "no-close-button": { type: "boolean", config: "noCloseButton" },
-    "no-close-on-scrim-click": { type: "boolean", config: "noCloseOnScrimClick" },
-    "no-close-on-escape": { type: "boolean", config: "noCloseOnEscape" },
+    "no-close-button": { type: "boolean" },
+    "no-close-on-scrim-click": { type: "boolean" },
+    "no-close-on-escape": { type: "boolean" },
     "aria-label": { type: "string", update: (c, _v, host) => syncSheet(host, c, PARTS) },
   },
   methods: ["show", "close"] as const,
@@ -108,7 +102,12 @@ const sideSheetSpec = {
     open: { detail: () => null, state: true },
     close: { detail: () => null, state: true },
   },
-  config: (host) => ({ host }),
+  config: (host) => ({
+    host,
+    ...offWhenPresent(host, "closeButton", "no-close-button"),
+    ...offWhenPresent(host, "closeOnScrimClick", "no-close-on-scrim-click"),
+    ...offWhenPresent(host, "closeOnEscape", "no-close-on-escape"),
+  }),
   setup: (host, component) =>
     sheetSetup(host, component, PARTS, (handler) => {
       component.on("open", handler);

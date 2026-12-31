@@ -931,14 +931,15 @@ const checkForm = async (page: Page, engine: string): Promise<void> => {
     const offEnabled = { data: read(), valid: form.checkValidity() };
     fs.disabled = false;
     await wait();
-    const fieldsetOn = { data: read(), valid: form.checkValidity() };
+    const fieldsetOn = { data: read(), valid: form.checkValidity(), disabled: f.disabled };
     return { initial, fieldsetOff, offEnabled, fieldsetOn };
   });
   check(!("off" in disabled.initial.data) && disabled.initial.data.f === "1" && !disabled.initial.valid, `${engine}: disabled element is omitted; required field inside makes the form invalid`);
   check(!("off" in disabled.fieldsetOff.data) && !("f" in disabled.fieldsetOff.data) && !("fe" in disabled.fieldsetOff.data) && disabled.fieldsetOff.valid && !disabled.fieldsetOff.fAttr,
     `${engine}: disabled fieldset omits its controls, clears their validity and does not touch their disabled attribute`);
   check(disabled.offEnabled.data.off === "1" && !("f" in disabled.offEnabled.data) && disabled.offEnabled.valid, `${engine}: removing disabled on the host submits it while the fieldset stays disabled and bars the rest`);
-  check(disabled.fieldsetOn.data.f === "1" && disabled.fieldsetOn.valid === false, `${engine}: enabling the fieldset restores submission and validity`);
+  check(disabled.fieldsetOn.data.f === "1" && disabled.fieldsetOn.valid === false && disabled.fieldsetOn.disabled === false,
+    `${engine}: enabling the fieldset restores submission, validity and the enabled property`);
 
   // <label for> activation focuses the element.
   const label = await page.evaluate(async () => {

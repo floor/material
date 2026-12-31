@@ -454,38 +454,51 @@ try {
 
     const gone = await page.evaluate(async () => {
       document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
-      const add = document.addEventListener;
-      const remove = document.removeEventListener;
-      let presses = 0;
-      document.addEventListener = ((name: string, listener: EventListener, options?: boolean | AddEventListenerOptions) => {
-        if (name === "pointerup") presses += 1;
-        add.call(document, name, listener, options);
-      }) as typeof document.addEventListener;
-      document.removeEventListener = ((name: string, listener: EventListener, options?: boolean | EventListenerOptions) => {
-        if (name === "pointerup") presses -= 1;
-        remove.call(document, name, listener, options);
-      }) as typeof document.removeEventListener;
-      const item = (window as unknown as { itemEls: () => HTMLElement[] }).itemEls()[0]!;
-      item.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 8, clientY: 8 }));
-      const during = presses;
+      const pressEvents = new Set(["pointerup", "pointercancel", "pointerdown", "mouseleave", "blur", "visibilitychange"]);
+      const listeners: { target: EventTarget; name: string; listener: EventListenerOrEventListenerObject; capture: boolean }[] = [];
+      const capture = (options?: boolean | EventListenerOptions) =>
+        typeof options === "boolean" ? options : !!options?.capture;
+      const targets: EventTarget[] = [window, document];
+      const restore = targets.map(target => {
+        const { addEventListener: add, removeEventListener: remove } = target;
+        target.addEventListener = (name, listener, options) => {
+          if (!listener) return;
+          add.call(target, name, listener, options);
+          if (pressEvents.has(name)) listeners.push({ target, name, listener, capture: capture(options) });
+        };
+        target.removeEventListener = (name, listener, options) => {
+          if (!listener) return;
+          remove.call(target, name, listener, options);
+          const index = listeners.findIndex(entry => entry.target === target && entry.name === name &&
+            entry.listener === listener && entry.capture === capture(options));
+          if (index >= 0) listeners.splice(index, 1);
+        };
+        return () => {
+          target.addEventListener = add;
+          target.removeEventListener = remove;
+        };
+      });
       const host = document.getElementById("stage")!.firstElementChild as HTMLElement;
-      const menu = (window as unknown as { menu?: { destroy: () => void } }).menu;
-      if (menu) menu.destroy();
-      else {
-        host.remove();
-        await new Promise<void>((done) => queueMicrotask(() => done()));
+      let during: number;
+      try {
+        const item = (window as unknown as { itemEls: () => HTMLElement[] }).itemEls()[0]!;
+        item.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 8, clientY: 8 }));
+        during = listeners.length;
+        const menu = (window as unknown as { menu?: { destroy: () => void } }).menu;
+        if (menu) menu.destroy();
+        else {
+          host.remove();
+          await new Promise<void>((done) => queueMicrotask(() => done()));
+        }
+      } finally {
+        for (const reset of restore) reset();
       }
-      document.addEventListener = add;
-      document.removeEventListener = remove;
       const left = document.querySelectorAll(".mtrl-ripple").length
         + (host.shadowRoot?.querySelectorAll(".mtrl-ripple").length ?? 0);
-      return { during, presses, left };
+      return { during, presses: listeners.length, left };
     });
     console.log(`MEASURE ${route} destroy presses=${gone.during}->${gone.presses} ripples=${gone.left}`);
-    // A second removeEventListener for a listener already gone still passes
-    // through the counter. What matters is that every listener the press added
-    // was removed, and no ripple element remains.
-    if (gone.during <= 0 || gone.presses > 0 || gone.left !== 0) {
+    if (gone.during <= 0 || gone.presses !== 0 || gone.left !== 0) {
       fail(`${route}: destroy left presses ${gone.during}->${gone.presses}, ripples ${gone.left}`);
     }
   }

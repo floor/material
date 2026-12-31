@@ -4,7 +4,7 @@ import { expect, test } from "bun:test";
 import { PassThrough } from "node:stream";
 import { createSSRApp, defineComponent, h, Suspense, type App } from "vue";
 import { pipeToNodeWritable, renderToString, renderToWebStream } from "@vue/server-renderer";
-import { buttonElement, cardElement, carouselElement, tabsElement } from "../../src/elements";
+import { buttonElement, cardElement, carouselElement, sliderElement, tabsElement } from "../../src/elements";
 import { createComponent } from "../../src/vue/create";
 import type { ComponentSpec } from "../../src/elements/adapter";
 import { assertGlobalHost, GLOBAL_ATTRS_WITH_IS } from "../../scripts/fixtures/ssr-global-host";
@@ -55,6 +55,13 @@ test("an unregistered server returns no template; registration renders one and o
   expect(plain).not.toContain("data-mtrl-ssr");
   expect(plain).toContain("disabled");
   expect(plain).toContain("Save");
+
+  const range = { range: true, modelValue: 20, secondValue: 80 };
+  const slider = await render(sliderElement.spec, range);
+  expect(slider).toContain('value="20"');
+  expect(slider).not.toContain("second-value");
+  const withDefault = await render(sliderElement.spec, { ...range, defaultSecondValue: 70 });
+  expect(withDefault).toContain('second-value="70"');
 
   await import("../../scripts/fixtures/ssr-css");
   await import("../../src/ssr/vue");
