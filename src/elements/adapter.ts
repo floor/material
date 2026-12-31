@@ -109,6 +109,8 @@ export interface Described {
   attributes: Map<string, AttributeProp>;
   /** Live-state property names. */
   properties: string[];
+  /** Assignment order, with a choice list before its selected value. */
+  writeOrder: string[];
   /** Event names, as the element dispatches them. */
   events: string[];
   /** The property two-way binding drives, if any. */
@@ -139,6 +141,9 @@ export const describe = (spec: ComponentSpec): Described => {
   return {
     attributes,
     properties,
+    // ScrollField validates value against its current choices. Only it shadows
+    // a values attribute. List.values is the selection, not a list of choices.
+    writeOrder: shadowedBy.has("values") ? ["values", ...properties.filter(key => key !== "values")] : properties,
     events: Object.keys(spec.events ?? {}),
     model: spec.model,
     form: !!spec.form,
@@ -177,10 +182,6 @@ export const writeDefaults = (element: HTMLElement, described: Described, props:
   }
 };
 
-const writeProperty = (target: Record<string, unknown>, property: string, value: unknown): void => {
-  if (value !== undefined && target[property] !== value) target[property] = value;
-};
-
 /** An early definition (even of a sibling) can make a host interactive before mount.
  * Only close the handoff after define() has also adopted any inert control's edit. */
 export const editedProperties = (element: HTMLElement, finish = true): readonly string[] | null | undefined => {
@@ -196,10 +197,13 @@ export const excludingEdits = (read: (property: string) => unknown, edited?: rea
     return edited.includes(property) ? undefined : value;
   } : read;
 
-/** Ordinary live properties follow spec order. Omitted values leave the element's own state. */
+/** Omitted values leave the element's own state. */
 export const writeOrdinaryLive = (element: HTMLElement, described: Described, read: (property: string) => unknown): void => {
   const target = element as unknown as Record<string, unknown>;
-  for (const property of described.properties) writeProperty(target, property, read(property));
+  for (const property of described.writeOrder) {
+    const value = read(property);
+    if (value !== undefined && target[property] !== value) target[property] = value;
+  }
 };
 
 /** Writes live-state props to the element, accounting for dependent properties. */
@@ -216,15 +220,7 @@ export const writeLive = (element: HTMLElement, described: Described, read: (pro
       return;
     }
   }
-  // ScrollField validates value against its current choices. Only it shadows
-  // a values attribute. List.values is the selection, not a list of choices.
-  const valuesFirst = described.shadowedBy.has("values");
-  if (!valuesFirst) return writeOrdinaryLive(element, described, read);
-  writeProperty(target, "values", read("values"));
-  for (const property of described.properties) {
-    if (property === "values") continue;
-    writeProperty(target, property, read(property));
-  }
+  writeOrdinaryLive(element, described, read);
 };
 
 /**
