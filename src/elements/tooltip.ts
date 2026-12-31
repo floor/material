@@ -29,7 +29,7 @@
 
 import createTooltip, { TOOLTIP_DEFAULTS } from "../components/tooltip";
 import type { TooltipAction, TooltipComponent, TooltipConfig, TooltipPosition } from "../components/tooltip/types";
-import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
+import { defineElement, offWhenPresent, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 import { shadowHost } from "../core/dom/shadow-host";
 import { addIdRef, removeIdRef } from "../core/dom/attributes";
 
@@ -120,13 +120,7 @@ const retarget = (component: TooltipComponent, force = false): void => {
 
 const tooltipSpec = {
   name: "tooltip",
-  create: (config) => {
-    const { noShowOnHover, noShowOnFocus, ...rest } = config as TooltipConfig & {
-      noShowOnHover?: boolean;
-      noShowOnFocus?: boolean;
-    };
-    return createTooltip({ ...rest, showOnHover: !noShowOnHover, showOnFocus: !noShowOnFocus, layer: "top" });
-  },
+  create: (config) => createTooltip({ ...config as TooltipConfig, layer: "top" }),
   styles: ["button", "tooltip"],
   // The host renders nothing itself: the surface is in the top layer
   hostStyles: ":host{display:contents}",
@@ -157,8 +151,8 @@ const tooltipSpec = {
     caret: { type: "boolean-value", config: "caret", default: TOOLTIP_DEFAULTS.CARET },
     "show-delay": { type: "number", config: "showDelay" },
     "hide-delay": { type: "number", config: "hideDelay" },
-    "no-show-on-hover": { type: "boolean", config: "noShowOnHover", global: false },
-    "no-show-on-focus": { type: "boolean", config: "noShowOnFocus", global: false },
+    "no-show-on-hover": { type: "boolean" },
+    "no-show-on-focus": { type: "boolean" },
   },
   properties: {
     target: {
@@ -180,7 +174,11 @@ const tooltipSpec = {
     },
   },
   methods: ["show", "hide"] as const,
-  config: (host) => (host.hasAttribute("text") ? {} : { text: textOf(host) }),
+  config: (host) => ({
+    ...(host.hasAttribute("text") ? {} : { text: textOf(host) }),
+    ...offWhenPresent(host, "showOnHover", "no-show-on-hover"),
+    ...offWhenPresent(host, "showOnFocus", "no-show-on-focus"),
+  }),
   setup: (host, component) => {
     // A recreated tooltip gets its target back through the property: the
     // one `for` names is not an explicit one
