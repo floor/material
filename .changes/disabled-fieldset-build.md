@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Components**: Form elements created inside a disabled fieldset, or rebuilt there, are disabled as the browser reports them.
+**Components**: Form elements created or rebuilt inside a disabled fieldset stay disabled, also when their own `disabled` is removed there.

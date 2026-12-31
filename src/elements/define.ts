@@ -863,6 +863,9 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       const attribute = spec.attributes?.disabled;
       const effective = disabled || !!(attribute && reflectsConfiguredBoolean("disabled", attribute) && Reflect.get(this, "disabled"));
       this.#quietly(() => form.disable?.(this.component as C, effective));
+      // Releasing a fieldset can restore a value or validity without an edit.
+      // A disabled build already syncs after applying the fieldset state.
+      if (!disabled) this.#syncForm();
     }
 
     getProperty(name: string): unknown {
