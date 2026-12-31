@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { runForwardMergeInRepo } from "../../scripts/release/forward-merge";
+import { writeResolutions } from "../../scripts/release/forward-merge-resolutions";
 import { changesIncludedInNext, nextCoversMainCiChecks } from "../../scripts/release/forward-merge-overlap";
 
 async function git(cwd: string, args: readonly string[]): Promise<string> {
@@ -181,13 +182,17 @@ async function reviewedFixture(kind: string) {
   if (kind === "deleted") await git(dir, ["rm", "--", conflictPath]);
   if (kind === "renamed") await git(dir, ["mv", conflictPath, "src/other.ts"]);
   if (kind === "no conflict") await writeFiles(dir, { [conflictPath]: next });
-  if (kind !== "no record") await writeFiles(dir, { [recordPath]: JSON.stringify(record) + "\n" });
+  if (kind === "writer") {
+    await mkdir(dirname(join(dir, recordPath)), { recursive: true });
+    await writeResolutions(dir, nextSha, [{ path: conflictPath, tests: [checkPath] }]);
+    expect(JSON.parse(await readFile(join(dir, recordPath), "utf8"))).toEqual(record);
+  } else if (kind !== "no record") await writeFiles(dir, { [recordPath]: JSON.stringify(record) + "\n" });
   await git(dir, ["add", "."]);
   if (kind !== "no record") await git(dir, ["commit", "-m", "record"]);
   return { dir, nextSha, mainSha: await git(dir, ["rev-parse", "HEAD"]) };
 }
 
-test.each(["valid", "named check"])("a reviewed rewrite keeps the exact next blob, runs the test and drops the record: %s", async kind => {
+test.each(["valid", "named check", "writer"])("a reviewed rewrite keeps the exact next blob, runs the test and drops the record: %s", async kind => {
   const { dir, mainSha, nextSha } = await reviewedFixture(kind);
   try {
     const result = await merge(dir, mainSha, nextSha);

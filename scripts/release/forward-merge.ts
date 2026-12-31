@@ -452,11 +452,11 @@ async function canKeepNextMatrixRecord(cwd: string, file: string): Promise<boole
     .every(value => typeof value === "string" && /^[0-9a-f]{64}$/.test(value));
 }
 
-async function resolveForwardFiles(cwd: string, mainRef: string, mergeFailed: boolean): Promise<{ readonly matrixRecords: readonly string[] } | null> {
-  const unmergedOut = await execGit(cwd, ["diff", "--name-only", "--diff-filter=U"]);
-  if (unmergedOut.code !== 0) return null;
-  const unmerged = unmergedOut.stdout.split("\n").map((s) => s.trim()).filter(Boolean);
-  if (mergeFailed && unmerged.length === 0) return null;
+async function resolveForwardFiles(cwd: string, mainRef: string, plan: {
+  remaining: string[];
+  apply: () => Promise<string[][]>;
+}): Promise<{ matrixRecords: string[]; checks: string[][] } | null> {
+  const unmerged = plan.remaining;
   const versionConflicts: string[] = [];
   const matrixConflicts: string[] = [];
   const baselineConflict = unmerged.includes(stylesheetBaseline);
@@ -479,20 +479,15 @@ async function resolveForwardFiles(cwd: string, mainRef: string, mergeFailed: bo
       stages.stdout.split("\n").map(line => /^100644 [0-9a-f]+ ([123])\t/.exec(line)?.[1]).join("") !== "123") {
       return null;
     }
-    await mustGit(cwd, ["checkout", "--ours", "--", stylesheetBaseline]);
-    await mustGit(cwd, ["add", "--", stylesheetBaseline]);
   }
 
-  if (!(await mergeReadme(cwd, mainRef, unmerged.includes("README.md")))) return null;
-  // SIZES.md is generated in full. README.md also contains hand-written text.
   const sizes = await execGit(cwd, ["cat-file", "-e", `${mainRef}:SIZES.md`]);
-  if (sizes.code === 0) await mustGit(cwd, ["checkout", mainRef, "--", "SIZES.md"]);
-  else if (unmerged.includes("SIZES.md")) return null;
+  if (sizes.code !== 0 && unmerged.includes("SIZES.md")) return null;
 
+  const resolvedContents = new Map<string, string>();
   if (versionConflicts.length > 0) {
     const scratch = await mkdtemp(join(tmpdir(), "mtrl-fm-resolve-"));
     try {
-      const resolvedContents = new Map<string, string>();
       for (const file of versionConflicts) {
         const key = VERSION_CONFLICT_FIELDS[file]!;
         const [baseRes, oursRes, theirsRes] = await Promise.all([
@@ -527,14 +522,21 @@ async function resolveForwardFiles(cwd: string, mainRef: string, mergeFailed: bo
         resolvedContents.set(file, merged.stdout + "\n");
       }
 
-      for (const [file, content] of resolvedContents) {
-        await writeFile(join(cwd, file), content, "utf8");
-      }
-      await mustGit(cwd, ["add", ...versionConflicts]);
     } finally {
       await rm(scratch, { recursive: true, force: true });
     }
   }
+
+  // All conflicts have now been planned. Apply the result only as a unit.
+  const checks = await plan.apply();
+  if (baselineConflict) {
+    await mustGit(cwd, ["checkout", "--ours", "--", stylesheetBaseline]);
+    await mustGit(cwd, ["add", "--", stylesheetBaseline]);
+  }
+  if (!(await mergeReadme(cwd, mainRef, false))) return null;
+  if (sizes.code === 0) await mustGit(cwd, ["checkout", mainRef, "--", "SIZES.md"]);
+  for (const [file, content] of resolvedContents) await writeFile(join(cwd, file), content, "utf8");
+  if (versionConflicts.length) await mustGit(cwd, ["add", ...versionConflicts]);
 
   if (matrixConflicts.length > 0) {
     // The records preserve main's measured content; keep next's bytes
@@ -550,7 +552,7 @@ async function resolveForwardFiles(cwd: string, mainRef: string, mergeFailed: bo
     }
   }
 
-  return { matrixRecords: matrixConflicts };
+  return { matrixRecords: matrixConflicts, checks };
 }
 
 export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): Promise<ForwardMergeResult> {
@@ -592,8 +594,15 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
   await mustGit(cwd, ["update-index", "--clear-resolve-undo"]);
 
   const mergeMessage = `chore(release): forward-merge v${version} from main into next\n\nAgent: GitHub Actions · release-forward-merge`;
-  const merge = await (await import("./forward-merge-overlap")).mergeWithOverlapResolutions(cwd, mainRef);
-  const resolution = await resolveForwardFiles(cwd, mainRef, merge.code !== 0);
+  const merge = await (await import("./forward-merge-overlap")).mergeWithOverlapResolutions(cwd, mainRef, version);
+  let resolution;
+  try {
+    resolution = merge.plan ? await resolveForwardFiles(cwd, mainRef, merge.plan) : null;
+  } catch (error) {
+    merge.code = 1;
+    merge.stderr = String(error);
+    resolution = null;
+  }
   if (!resolution) {
     const unmergedList = await execGit(cwd, ["diff", "--name-only", "--diff-filter=U"]);
     await execGit(cwd, ["merge", "--abort"]);
@@ -624,7 +633,7 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
       },
     };
   }
-  const { matrixRecords } = resolution;
+  const { matrixRecords, checks } = resolution;
 
   await removeShippedFragments(cwd, mainRef);
   const versionFiles = ["package.json", "conformance/matrix/index.json"];
@@ -661,6 +670,25 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
   // selected next's side of a conflict.
   if (await mustGit(cwd, ["ls-files", "--resolve-undo", "--", stylesheetBaseline])) {
     verification.push({ description: `pin checks after taking next's ${stylesheetBaseline}`, check: verifyForwardBaseline });
+  }
+  if (checks.length) {
+    const tree = await mustGit(cwd, ["write-tree"]);
+    if ((await execGit(cwd, ["ls-files", "bun.lock"])).stdout) {
+      verification.push({ description: "installing release test dependencies", check: (dir: string) => runBunCheck(dir, ["install", "--frozen-lockfile"]) });
+    }
+    for (const args of checks) {
+      verification.push({
+        description: `reviewed resolution: bun ${args.join(" ")}`,
+        check: async (dir: string) => {
+          const result = await runBunCheck(dir, args);
+          if (!result.ok) return result;
+          if ((await execGit(dir, ["diff", "--quiet"])).code !== 0 || await mustGit(dir, ["write-tree"]) !== tree) {
+            return { ok: false as const, reason: "A reviewed check changed the merged tree" };
+          }
+          return result;
+        },
+      });
+    }
   }
   for (const { description, check } of verification) {
     const verified = await check(cwd);

@@ -9,11 +9,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readmeSizeTable } from "../readme-sizes";
 import { stylesheetBaseline } from "../stylesheet-pins";
+import { resolutionPath, reviewedChecks, reviewedResolutions } from "./forward-merge-resolutions";
 
 interface GitResult {
   code: number;
   stdout: string;
   stderr: string;
+  plan?: { remaining: string[]; apply: () => Promise<string[][]> };
 }
 
 async function git(cwd: string, args: readonly string[], trim = true): Promise<GitResult> {
@@ -189,14 +191,22 @@ async function planCiChecks(cwd: string): Promise<boolean> {
   return nextCoversMainCiChecks(base.trimEnd(), next.trimEnd(), main.trimEnd());
 }
 
-export async function mergeWithOverlapResolutions(cwd: string, mainRef: string): Promise<GitResult> {
+export async function mergeWithOverlapResolutions(cwd: string, mainRef: string, version: string): Promise<GitResult> {
   const merge = await git(cwd, ["merge", "--no-ff", "--no-commit", mainRef]);
-  if (merge.code === 0) return merge;
-  const unmerged = await git(cwd, ["diff", "--name-only", "--diff-filter=U"]);
+  const unmerged = await git(cwd, ["diff", "--name-only", "--diff-filter=U", "-z"]);
   if (unmerged.code !== 0) return merge;
-  const files = unmerged.stdout.split("\n").map(line => line.trim()).filter(Boolean);
+  const files = unmerged.stdout.split("\0").filter(Boolean);
+  if (merge.code !== 0 && !files.length) return merge;
   const overlaps = new Set(["README.md", "package.json", "scripts/ci-checks.ts"]);
-  if (files.some(file => !overlaps.has(file) && !staysForForwardMerge(file))) return merge;
+  const unknown = files.filter(file => !overlaps.has(file) && !staysForForwardMerge(file));
+  const refusal = (error: unknown) => ({ ...merge, code: 1, stderr: String(error) });
+  let reviewed;
+  try {
+    reviewed = reviewedResolutions(cwd, mainRef, version, unknown);
+  } catch (error) {
+    return refusal(error);
+  }
+  if (unknown.length !== reviewed.length) return merge;
 
   const readme = files.includes("README.md") ? await planReadme(cwd) : undefined;
   if (readme === null) return merge;
@@ -205,20 +215,32 @@ export async function mergeWithOverlapResolutions(cwd: string, mainRef: string):
   const ciChecks = files.includes("scripts/ci-checks.ts") ? await planCiChecks(cwd) : true;
   if (!ciChecks) return merge;
 
-  if (readme !== undefined) {
-    await writeFile(join(cwd, "README.md"), readme);
-    if ((await git(cwd, ["add", "--", "README.md"])).code !== 0) return merge;
-  }
-  if (packageText !== undefined) {
-    await writeFile(join(cwd, "package.json"), packageText);
-    if ((await git(cwd, ["add", "--", "package.json"])).code !== 0) return merge;
-  }
-  if (files.includes("scripts/ci-checks.ts")) {
-    if ((await git(cwd, ["checkout", "--ours", "--", "scripts/ci-checks.ts"])).code !== 0) return merge;
-    if ((await git(cwd, ["add", "--", "scripts/ci-checks.ts"])).code !== 0) return merge;
-  }
-
-  const remaining = await git(cwd, ["diff", "--name-only", "--diff-filter=U"]);
-  if (remaining.code === 0 && remaining.stdout.trim() === "") return { ...merge, code: 0 };
-  return merge;
+  const apply = async () => {
+    const stage = async (...args: string[]) => {
+      const result = await git(cwd, args);
+      if (result.code !== 0) throw new Error(result.stderr || result.stdout);
+    };
+    for (const { path, mode, next } of reviewed) {
+      await stage("checkout", "--ours", "--", path);
+      await stage("add", "--", path);
+      if ((await git(cwd, ["ls-files", "--stage", "--", path])).stdout !== `${mode} ${next} 0\t${path}`) {
+        throw new Error("Could not preserve next's blob at " + path);
+      }
+    }
+    if (reviewed.length) await stage("restore", "--source=HEAD", "--staged", "--worktree", "--", resolutionPath);
+    if (readme !== undefined) {
+      await writeFile(join(cwd, "README.md"), readme);
+      await stage("add", "--", "README.md");
+    }
+    if (packageText !== undefined) {
+      await writeFile(join(cwd, "package.json"), packageText);
+      await stage("add", "--", "package.json");
+    }
+    if (files.includes("scripts/ci-checks.ts")) {
+      await stage("checkout", "--ours", "--", "scripts/ci-checks.ts");
+      await stage("add", "--", "scripts/ci-checks.ts");
+    }
+    return reviewedChecks(cwd, mainRef, reviewed);
+  };
+  return { ...merge, plan: { remaining: files.filter(staysForForwardMerge), apply } };
 }
