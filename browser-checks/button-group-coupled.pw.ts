@@ -122,6 +122,20 @@ window.groupFixture = {
     const duration = animation?.effect?.getTiming().duration;
     return typeof duration === "number" ? duration : null;
   },
+  pressAt(time) {
+    const animations = buttons.map(pressAnimation);
+    if (animations.some(animation => !animation)) throw new Error("Missing press animation");
+    const times = animations.map(animation => animation.currentTime);
+    try {
+      for (const animation of animations) {
+        animation.pause();
+        animation.currentTime = time;
+      }
+      return read();
+    } finally {
+      animations.forEach((animation, index) => { animation.currentTime = times[index]; });
+    }
+  },
   start() {
     const sample = frameTime => { record("frame", undefined, frameTime); tick = requestAnimationFrame(sample); };
     tick = requestAnimationFrame(sample);
@@ -241,6 +255,7 @@ declare global {
     width(index: number): number;
     pressTiming(index: number): { time: number | null; finished: boolean };
     pressDuration(index: number): number | null;
+    pressAt(time: number): Reading;
     start(): void;
     stop(): Frame[];
     update(kind: "label" | "font" | "font-family" | "resize" | "density"): Promise<void>;
@@ -376,10 +391,12 @@ async function rapid(page: Page, mode: string, setup: Setup, gap: number, logCol
 }
 
 async function expressivePressSpring(page: Page, engineName: string, mode: string): Promise<void> {
+  const limit = 145;
   const rest = await page.evaluate(mode => window.groupFixture.mount(mode, {}), mode);
   await page.evaluate(() => window.groupFixture.start());
   let durations: (number | null)[] = [];
   let settled: Reading | undefined;
+  let atLimit: Reading | undefined;
   let failure: unknown;
   try {
     await press(page, 1);
@@ -390,13 +407,17 @@ async function expressivePressSpring(page: Page, engineName: string, mode: strin
       const timing = window.groupFixture.pressTiming(1);
       return timing.finished || (timing.time !== null && timing.time >= targetDuration) || !window.groupFixture.resting().moving;
     }, targetDuration, motionTimeout);
-    settled = await page.evaluate(() => window.groupFixture.resting().box);
+    // Sample all three widths at one animation time, independent of painted frames.
+    ({ settled, atLimit } = await page.evaluate(time => ({
+      settled: window.groupFixture.resting().box,
+      atLimit: window.groupFixture.pressAt(time),
+    }), limit));
   } catch (error) {
     failure = error;
   }
   const frames = await page.evaluate(() => window.groupFixture.stop());
   await page.mouse.up();
-  if (failure || !settled) {
+  if (failure || !settled || !atLimit) {
     throw new Error(`${String(failure ?? "missing settled reading")}; durations ${JSON.stringify(durations)}; frames ${describeFrames(frames)}`);
   }
   const downIndex = frames.findIndex(frame => frame.phase === "pointerdown");
@@ -408,19 +429,18 @@ async function expressivePressSpring(page: Page, engineName: string, mode: strin
     const w0 = rest.buttons[index].width;
     const wSettled = settled!.buttons[index].width;
     const narrowing = w0 - wSettled;
-    const at95 = during.find(frame => narrowing > 0 && (w0 - frame.buttons[index].width) / narrowing >= 0.95);
-    const t95 = at95?.animationTimes[index] ?? null;
-    return { index, w0, wSettled, narrowing, t95 };
+    const fraction = (w0 - atLimit!.buttons[index].width) / narrowing;
+    return { index, w0, wSettled, narrowing, fraction };
   });
   console.log(
     `  expressive press spring (${engineName} ${mode}): durations=${JSON.stringify(durations)} ms, ` +
-    neighbours.map(n => `b${n.index} ${n.w0.toFixed(1)}->${n.wSettled.toFixed(1)} px (t95=${n.t95 === null ? "n/a" : n.t95.toFixed(1)} ms)`).join(", ") +
+    neighbours.map(n => `b${n.index} ${n.w0.toFixed(1)}->${n.wSettled.toFixed(1)} px (${(100 * n.fraction).toFixed(2)}% at ${limit} ms)`).join(", ") +
     `, drift=${drift.toFixed(2)} px, frames=${during.length}`,
   );
   assert.deepEqual(durations, [425, 425, 425], `standard press width must run on the 425 ms fast spatial spring (got ${JSON.stringify(durations)} ms)`);
   for (const n of neighbours) {
     assert.ok(n.narrowing > 1, `neighbour ${n.index} must narrow while button 1 is pressed (narrowing ${n.narrowing.toFixed(2)} px)`);
-    assert.ok(n.t95 !== null && n.t95 <= 145, `neighbour ${n.index} must reach 95% narrowing within 145 ms on the fast spatial spring (got t95=${n.t95 === null ? "n/a" : n.t95.toFixed(1)} ms)`);
+    assert.ok(n.fraction >= 0.95, `neighbour ${n.index} must reach 95% narrowing within ${limit} ms on the fast spatial spring (got ${(100 * n.fraction).toFixed(2)}%)`);
   }
   assert.ok(drift <= 0.5, `group width drifted by ${drift.toFixed(2)} px during expressive press`);
 }
