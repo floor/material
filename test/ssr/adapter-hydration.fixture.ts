@@ -123,6 +123,9 @@ test("Vue moves both slider handles above the old range", async () => {
   range.value = [60, 80];
   await nextTick();
   expect([slider.value, slider.secondValue]).toEqual([60, 80]);
+  range.value = [10, 20];
+  await nextTick();
+  expect([slider.value, slider.secondValue]).toEqual([10, 20]);
 });
 
 test("Vue writes new scroll field choices before their selected value", async () => {
