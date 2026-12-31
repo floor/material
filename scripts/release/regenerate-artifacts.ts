@@ -1,9 +1,8 @@
-import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
-import { measureSassSources, measureSsrModes } from "../measure-stylesheet-pins";
+import { measureBuildInputs, measureSassSources, measureSsrModes } from "../measure-stylesheet-pins";
 import { isRegenerableGeneratedFile, MATRIX_COMPONENT_PATTERN, SASS_BASELINE_PATH, STYLESHEET_SNAPSHOT_PATH } from "./generated-files";
 
 /** Extract stale component ids from `checkMatrixProvenance`'s failure reason. */
@@ -113,12 +112,7 @@ type Baseline = {
 async function refreshPackedMeasurements(cwd: string): Promise<void> {
   const file = join(cwd, SASS_BASELINE_PATH);
   const baseline = JSON.parse(await readFile(file, "utf8")) as Baseline;
-  for (const path of Object.keys(baseline.buildInputs ?? {})) {
-    if (!/^(?:bun\.lock|scripts\/[\w./-]+\.ts)$/.test(path) || path.split("/").includes("..")) {
-      throw new Error(`Invalid Sass build input ${path}`);
-    }
-    baseline.buildInputs![path] = createHash("sha256").update(await readFile(join(cwd, path))).digest("hex");
-  }
+  if (baseline.buildInputs) baseline.buildInputs = await measureBuildInputs(cwd, baseline);
   if (baseline.ssr) {
     const { createPackageFixture } = await import(pathToFileURL(join(cwd, "scripts/package-fixture.ts")).href) as typeof import("../package-fixture");
     const fixture = await createPackageFixture();
