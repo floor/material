@@ -216,7 +216,7 @@ export async function mergeWithOverlapResolutions(cwd: string, mainRef: string, 
       await stage("checkout", "--ours", "--", "scripts/ci-checks.ts");
       await stage("add", "--", "scripts/ci-checks.ts");
     }
-    return reviewedChecks(cwd, mainRef, reviewed);
+    return reviewedChecks(cwd, reviewed);
   };
   return { ...merge, plan: { remaining: files.filter(staysForForwardMerge), apply } };
 }

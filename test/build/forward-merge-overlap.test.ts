@@ -164,7 +164,9 @@ const conflictPath = "src/control.ts";
 const checkPath = "test/control.test.ts";
 const check = `import { expect, test } from "bun:test";
 import { values } from "../src/control";
-test("both release changes survive", () => expect(values).toEqual(["next", "fixed"]));\n`;
+test("both release changes survive", () => {
+  expect(values).toEqual(["next", "fixed"]);
+});\n`;
 
 test.each([false, true])("an inherited record grants no resolution, new conflict %p", async conflict => {
   const { dir, mainSha, nextSha } = await fixture(
@@ -191,7 +193,10 @@ test.each(["second release", "manual merge", "changed next record"])("a record a
     const first = await merge(dir, mainSha, nextSha);
     expect(first.status).toBe("merged");
     if (kind === "second release") {
-      await writeFiles(dir, { [conflictPath]: 'export const values = ["next", "fixed again"];\n' });
+      await writeFiles(dir, {
+        [conflictPath]: 'export const values = ["next", "fixed again"];\n',
+        [checkPath]: check.replace("fixed", "fixed again"),
+      });
     } else {
       await git(dir, ["checkout", mainSha, "--", recordPath]);
       if (kind === "changed next record") await writeFiles(dir, { [recordPath]: "{}\n" });
@@ -226,14 +231,20 @@ async function reviewedFixture(kind: string) {
   const next = source("next", kind === "partial revert" ? "old" : "fixed");
   const release = source("release", "fixed") + (kind === "release only" ? "export const extra = true;\n" : "");
   const scripts = { "control:check": "bun test test/control.test.ts" };
+  const testSource = kind === "release only" ? check + 'test("release-only line", async () => expect((await import("../src/control")).extra).toBe(true));\n' :
+    kind === "tokens" ? check + 'test("no token", () => expect(process.env.GH_TOKEN).toBeUndefined());\n' : check;
   const { dir, mainSha, nextSha } = await fixture(
-    { [conflictPath]: next, ...(kind === "unknown" ? { "shared.txt": "next\n" } : {}), "package.json": packageJson("3.22.0", scripts) },
-    { [conflictPath]: release, [checkPath]: kind === "release only" ? check + 'test("release-only line", async () => expect((await import("../src/control")).extra).toBe(true));\n' : check,
+    { [conflictPath]: next, ...(kind === "missing next" ? {} : { [checkPath]: testSource }),
+      ...(kind === "unknown" ? { "shared.txt": "next\n" } : {}), "package.json": packageJson("3.22.0", scripts) },
+    { [conflictPath]: release, [checkPath]: testSource,
       ...(kind === "unknown" ? { "shared.txt": "main\n" } : {}), "package.json": packageJson("3.21.1", scripts) },
-    { ...(kind === "added" ? {} : { [conflictPath]: base }), "package.json": packageJson("3.21.0", scripts) },
+    { ...(kind === "added" ? {} : { [conflictPath]: base }),
+      ...(kind === "untouched test" ? { [checkPath]: testSource } : kind === "writer" ? { [checkPath]: check + "// old\n" } : {}),
+      "package.json": packageJson("3.21.0", scripts) },
   );
   const common = await git(dir, ["merge-base", nextSha, mainSha]);
   const blob = (ref: string) => git(dir, ["rev-parse", ref + ":" + conflictPath]);
+  const testBlob = await git(dir, ["rev-parse", mainSha + ":" + checkPath]);
   const record = {
     version: kind === "wrong version" ? "3.21.0" : "3.21.1",
     resolutions: [{
@@ -241,8 +252,11 @@ async function reviewedFixture(kind: string) {
       mode: kind === "wrong mode" ? "100755" : "100644",
       base: kind === "added" ? "0".repeat(40) : await blob(common), next: await blob(nextSha),
       release: await blob(kind === "stale" ? common : mainSha),
-      tests: kind === "no test" ? [] : [kind === "missing test" ? "test/missing.test.ts" :
-        kind === "named check" ? "control:check" : kind === "unknown check" ? "missing:check" : checkPath],
+      tests: kind === "no test" ? [] : [{
+        path: kind === "missing test" ? "test/missing.test.ts" : kind === "named check" ? "control:check" :
+          kind === "unknown check" ? "missing:check" : checkPath,
+        mode: "100644", release: testBlob, next: testBlob, merged: kind === "stale result" ? "0".repeat(40) : testBlob,
+      }],
     }],
   };
   if (kind === "deleted") await git(dir, ["rm", "--", conflictPath]);
@@ -258,16 +272,27 @@ async function reviewedFixture(kind: string) {
   return { dir, nextSha, mainSha: await git(dir, ["rev-parse", "HEAD"]) };
 }
 
-test("reviewed checks do not inherit workflow tokens", async () => {
-  const { dir, mainSha, nextSha } = await reviewedFixture("valid");
+test("a return inserted on next after review invalidates the test", async () => {
+  const { dir, mainSha, nextSha } = await reviewedFixture("writer");
   try {
-    await writeFiles(dir, { [checkPath]: check + 'test("no token", () => expect(process.env.GH_TOKEN).toBeUndefined());\n' });
-    await git(dir, ["commit", "-m", "check the environment", "--", checkPath]);
-    const main = await git(dir, ["rev-parse", "HEAD"]);
+    await git(dir, ["checkout", "next"]);
+    await writeFiles(dir, { [checkPath]: check.replace("  expect", "  return;\n  expect") });
+    await git(dir, ["commit", "-am", "bypass the assertion"]);
+    const result = await merge(dir, mainSha, await git(dir, ["rev-parse", "HEAD"]));
+    expect(result.status).toBe("conflict");
+    if (result.status === "conflict") expect(result.detail).toContain(checkPath);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("reviewed checks do not inherit workflow tokens", async () => {
+  const { dir, mainSha, nextSha } = await reviewedFixture("tokens");
+  try {
     const program = `
       import { runForwardMergeInRepo } from "./scripts/release/forward-merge";
       const result = await runForwardMergeInRepo({
-        cwd: ${JSON.stringify(dir)}, remote: "origin", mainRef: "${main}", nextRef: "${nextSha}",
+        cwd: ${JSON.stringify(dir)}, remote: "origin", mainRef: "${mainSha}", nextRef: "${nextSha}",
         version: "3.21.1", npmLatestVersion: "3.21.1", push: false,
       });
       console.log(result.status);
@@ -281,7 +306,7 @@ test("reviewed checks do not inherit workflow tokens", async () => {
   }
 });
 
-test.each(["valid", "named check", "writer"])("a reviewed rewrite keeps the exact next blob, runs the test and drops the record: %s", async kind => {
+test.each(["valid", "writer"])("a reviewed rewrite keeps the exact next blob, runs the test and drops the record: %s", async kind => {
   const { dir, mainSha, nextSha } = await reviewedFixture(kind);
   try {
     const result = await merge(dir, mainSha, nextSha);
@@ -294,7 +319,8 @@ test.each(["valid", "named check", "writer"])("a reviewed rewrite keeps the exac
 });
 
 test.each(["partial revert", "release only", "stale", "no record", "unknown", "wrong version", "wrong mode", "outside",
-  "added", "deleted", "renamed", "no conflict", "no test", "missing test", "unknown check"])("refuses a reviewed merge with %s", async kind => {
+  "added", "deleted", "renamed", "no conflict", "no test", "missing test", "unknown check", "named check",
+  "untouched test", "missing next", "stale result"])("refuses a reviewed merge with %s", async kind => {
   const { dir, mainSha, nextSha } = await reviewedFixture(kind);
   try {
     const result = await merge(dir, mainSha, nextSha);

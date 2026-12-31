@@ -6,17 +6,17 @@ export const resolutionPath = "scripts/release/forward-merge-resolutions.json";
 const oid = /^[0-9a-f]{40}$/;
 const pathPattern = /^[\w.-]+(?:\/[\w.-]+)*$/;
 const testFile = /^test\/[\w./-]+\.test\.ts$/;
-const checkName = /^[a-zA-Z0-9][\w-]*:check(?::[\w-]+)*$/;
 const validPath = (path: string) => pathPattern.test(path) && !path.split("/").some(part =>
   part === "." || part === ".." || part.toLowerCase() === ".git");
 
+type TestPin = { path: string; mode: string; next: string; release: string; merged: string };
 type Resolution = {
   path: string;
   mode: string;
   base: string;
   next: string;
   release: string;
-  tests: string[];
+  tests: TestPin[];
 };
 
 function git(cwd: string, ...args: string[]): string {
@@ -38,21 +38,27 @@ function commonBase(cwd: string, next: string, release: string): string {
   return base;
 }
 
-function describe(cwd: string, base: string, next: string, release: string, path: string, tests: string[]): Resolution {
+function pinTest(cwd: string, base: string, next: string, release: string, path: string, merged?: string): TestPin {
+  if (!validPath(path) || !testFile.test(path)) throw new Error(`Expected a release test file: ${path}`);
+  const theirs = entry(cwd, release, path);
+  const ours = entry(cwd, next, path);
+  if (git(cwd, "ls-tree", base, "--", path) === git(cwd, "ls-tree", release, "--", path)) {
+    throw new Error(`The release did not change ${path}`);
+  }
+  const result = merged ? entry(cwd, merged, path) : undefined;
+  if (ours.mode !== theirs.mode || (result && result.mode !== theirs.mode)) throw new Error(`Mode changed: ${path}`);
+  return { path, mode: theirs.mode, next: ours.blob, release: theirs.blob, merged: result?.blob ?? "" };
+}
+
+function describe(cwd: string, base: string, next: string, release: string, path: string, tests: string[], merged?: string): Resolution {
   if (!validPath(path) || path === resolutionPath) throw new Error(`Invalid resolution path: ${path}`);
   const original = entry(cwd, base, path);
   const ours = entry(cwd, next, path);
   const theirs = entry(cwd, release, path);
   if (original.mode !== ours.mode || ours.mode !== theirs.mode) throw new Error(`Mode changed: ${path}`);
   if (!tests.length) throw new Error(`Missing release test: ${path}`);
-  const scripts = JSON.parse(git(cwd, "show", release + ":package.json")).scripts;
-  for (const test of tests) {
-    if (validPath(test) && testFile.test(test)) entry(cwd, release, test);
-    else if (!checkName.test(test) || typeof scripts?.[test] !== "string" || !scripts[test].trim()) {
-      throw new Error(`Unknown release check: ${test}`);
-    }
-  }
-  return { path, mode: original.mode, base: original.blob, next: ours.blob, release: theirs.blob, tests };
+  const pins = tests.map(test => pinTest(cwd, base, next, release, test, merged));
+  return { path, mode: original.mode, base: original.blob, next: ours.blob, release: theirs.blob, tests: pins };
 }
 
 /** The record is read from the release commit, never from the working copy. */
@@ -81,9 +87,9 @@ export function reviewedResolutions(cwd: string, main: string, version: string, 
   const seen = new Set<string>();
   const reviewed = record.resolutions.map((item: Resolution) => {
     if (typeof item.path !== "string" || !conflicts.includes(item.path) || seen.has(item.path) || !Array.isArray(item.tests) ||
-        item.tests.some(test => typeof test !== "string")) throw new Error(`Unexpected resolution: ${item.path}`);
+        item.tests.some(test => typeof test?.path !== "string")) throw new Error(`Unexpected resolution: ${item.path}`);
     seen.add(item.path);
-    const expected = describe(cwd, base, "HEAD", main, item.path, item.tests);
+    const expected = describe(cwd, base, "HEAD", main, item.path, item.tests.map(test => test.path));
     const stages = git(cwd, "ls-files", "-u", "-z", "--", item.path);
     const required = [expected.base, expected.next, expected.release].map((blob, i) =>
       `${expected.mode} ${blob} ${i + 1}\t${item.path}\0`).join("");
@@ -91,30 +97,25 @@ export function reviewedResolutions(cwd: string, main: string, version: string, 
         item.next !== expected.next || item.release !== expected.release) {
       throw new Error(`Stale resolution: ${item.path}`);
     }
-    return expected;
+    for (const [i, test] of expected.tests.entries()) {
+      const actual = item.tests[i]!;
+      if (test.mode !== actual.mode || test.next !== actual.next || test.release !== actual.release || !oid.test(actual.merged)) {
+        throw new Error(`Stale release test: ${test.path}`);
+      }
+    }
+    return item;
   });
   return { reviewed, consume: true };
 }
 
-/** Keep every released test line. Next may add cases of its own to the same file. */
-export function reviewedChecks(cwd: string, main: string, resolutions: readonly Resolution[]): string[][] {
-  const checks = [...new Set(resolutions.flatMap(item => item.tests))];
-  return checks.map(test => {
-    if (testFile.test(test)) {
-      const { mode } = entry(cwd, main, test);
-      const staged = git(cwd, "ls-files", "--stage", "-z", "--", test);
-      const changes = git(cwd, "diff", "--cached", "--no-ext-diff", "--no-textconv", "--numstat", main, "--", test);
-      if (!staged.startsWith(mode + " ") || !staged.endsWith(" 0\t" + test + "\0") ||
-          (changes && !/^\d+\t0\t/.test(changes))) {
-        throw new Error(`Missing or changed release test: ${test}`);
-      }
-      return ["test", "--isolate", test];
-    }
-    const released = JSON.parse(git(cwd, "show", main + ":package.json")).scripts;
-    const merged = JSON.parse(git(cwd, "show", ":package.json")).scripts;
-    if (released[test] !== merged?.[test]) throw new Error(`Missing or changed release check: ${test}`);
-    return ["run", test];
-  });
+export function reviewedChecks(cwd: string, resolutions: readonly Resolution[]): string[][] {
+  const paths = new Set<string>();
+  for (const { path, mode, merged } of resolutions.flatMap(item => item.tests)) {
+    const staged = git(cwd, "ls-files", "--stage", "-z", "--", path);
+    if (staged !== `${mode} ${merged} 0\t${path}\0`) throw new Error(`Stale merged test: ${path}`);
+    paths.add(path);
+  }
+  return [...paths].map(path => ["test", "--isolate", path]);
 }
 
 /** Run at the release head: --next SHA --file PATH --test NAME [--test NAME] [--file PATH ...]. */
@@ -128,13 +129,18 @@ export async function writeResolutions(cwd: string, next: string, files: { path:
   const base = commonBase(cwd, next, release);
   const preview = Bun.spawnSync(["git", "merge-tree", "--write-tree", "--name-only", "--no-messages", next, release], { cwd });
   if (preview.exitCode !== 1) throw new Error("Expected a conflicting merge");
-  const conflicts = preview.stdout.toString().trimEnd().split("\n").slice(1);
+  const [merged, ...conflicts] = preview.stdout.toString().trimEnd().split("\n");
   const resolutions = files.map(({ path, tests }) => {
     if (!conflicts.includes(path)) throw new Error(`No conflict at ${path}`);
-    const item = describe(cwd, base, next, release, path, tests);
+    const item = describe(cwd, base, next, release, path, tests, merged);
     for (const ref of [release, next]) {
       console.log(`\n${path}: ${base} to ${ref}`);
       process.stdout.write(git(cwd, "diff", "--no-ext-diff", "--no-textconv", "--full-index", base, ref, "--", path));
+    }
+    for (const test of item.tests) {
+      if (conflicts.includes(test.path)) throw new Error(`Conflicting release test: ${test.path}`);
+      console.log(`\n${test.path}: ${release} to ${merged}`);
+      process.stdout.write(git(cwd, "diff", "--no-ext-diff", "--no-textconv", "--full-index", release, merged!, "--", test.path));
     }
     return item;
   });
