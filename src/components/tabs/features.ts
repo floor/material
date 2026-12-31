@@ -418,7 +418,8 @@ export const withIndicator =
       updateIndicator(snap);
       observeTabs();
     }) : null;
-    resizeObserver?.observe(scrollContainer);
+    if (resizeObserver) resizeObserver.observe(scrollContainer);
+    else if (!component.element.isConnected) setTimeout(updateIndicator, 50);
     const measured = () => indicator.element.hasAttribute("data-measured");
     const observeTabs = () => {
       if (!resizeObserver || !measured()) return;
