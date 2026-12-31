@@ -188,6 +188,7 @@ const registerDialMotion = (host: HTMLElement): void => {
 
 const timepickerSpec = {
   name: "timepicker",
+  configName: "time-picker",
   create: (config) => create(config as TimepickerElementConfig),
   styles: ["progress", "button", "icon-button", "timepicker"],
   // The dialog opens in the top layer, so its wrapper needs no box in normal flow.
@@ -235,6 +236,7 @@ const timepickerSpec = {
     required: {
       type: "boolean",
       config: "required",
+      global: false,
       update: (c, v) => {
         c.required = !!v;
         validate(c);

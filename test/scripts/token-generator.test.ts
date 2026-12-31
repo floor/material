@@ -120,7 +120,7 @@ test("the pinned catalogue opens non-Button matrix components", () => {
 test("the two pins retain all catalogue tokens without double-counting the curated families", () => {
   const empty: ComponentTables = { parts: {}, cases: [] };
   const ids = pinnedComponentIds();
-  expect(ids).toEqual([...matrixIndex.components, "scroll-field"].sort());
+  expect(ids).toEqual([...matrixIndex.components, "scroll-field", "select"].sort());
   expect(ids.reduce((total, id) => total + generateComponentRows(id, empty).counts.total, 0)).toBe(4933);
   expect(generateComponentRows("text-field", empty).counts.total).toBe(427);
   expect(generateComponentRows("select", empty).counts.total).toBe(212);
@@ -476,9 +476,7 @@ test("select and autocomplete parse field paint separately from popup paint", ()
     case: "filled/coverage/rest", probe: { part: "input", style: "color" },
   });
   expect(find(field, "filled-autocomplete.menu.container.color")).toBeUndefined();
-  const publishedSelect = bindings.find(binding => binding.id === "select")!.rows;
-  expect(publishedSelect.some(row => row.key === "label-colour/filled/rest")).toBe(true);
-  expect(publishedSelect.some(row => row.m3Token === "md.comp.filled-select.text-field.label-text.color")).toBe(false);
+  expect(bindings.find(binding => binding.id === "select")).toBeUndefined();
 });
 
 test("nested picker and dialog tokens use the fixture for their actual family and state", () => {
@@ -774,6 +772,7 @@ test("input chip default state-layer tokens use the equivalent unselected case",
   });
   expect(notMeasurable.find(entry => entry.token === "md.comp.chips.input.padding.trailing")?.reason).toContain("8dp");
   expect(notMeasurable.find(entry => entry.token === "md.comp.chips.input.padding.trailing")?.reason).toContain("12dp");
+  expect(rows.some(row => row.m3Token === "md.comp.chips.input.padding.trailing")).toBe(false);
   expect(manual.some(entry => entry.token === "md.comp.chips.input.padding.trailing")).toBe(false);
   expect(bindings.find(binding => binding.id === "chips")!.rows
     .find(row => row.m3Token === "md.comp.chips.gap.horizontal")).toMatchObject({
@@ -783,6 +782,33 @@ test("input chip default state-layer tokens use the equivalent unselected case",
     .find(row => row.m3Token === "md.comp.chips.padding.vertical")).toMatchObject({
     case: "assist/rest", probe: { part: "label", inset: "top", relativeTo: "chip" },
   });
+  expect(bindings.find(binding => binding.id === "chips")!.rows
+    .find(row => row.m3Token === "md.comp.chips.padding.top")).toMatchObject({
+    case: "assist/rest", probe: { part: "label", inset: "top", relativeTo: "chip" },
+  });
+  expect(bindings.find(binding => binding.id === "chips")!.rows
+    .find(row => row.m3Token === "md.comp.chips.padding.bottom")).toMatchObject({
+    case: "assist/rest", probe: { part: "label", inset: "bottom", relativeTo: "chip" },
+  });
+  expect(rows.find(row => row.m3Token === "md.comp.chips.filter.elevated.unselected.container.color")).toMatchObject({
+    case: "filter/elevated/rest", probe: { part: "chip", style: "backgroundColor" }, spec: { value: "SurfaceContainerLow" },
+  });
+  expect(rows.find(row => row.m3Token === "md.comp.chips.unselected.state-layer.color")).toMatchObject({
+    case: "filter/rest", probe: { part: "chip ::after", style: "backgroundColor" }, spec: { value: "OnSurfaceVariant" },
+  });
+  expect(rows.find(row => row.m3Token === "md.comp.chips.selected.state-layer.color")).toMatchObject({
+    case: "filter/selected/rest", probe: { part: "chip ::after", style: "backgroundColor" }, spec: { value: "OnSecondaryContainer" },
+  });
+  for (const token of [
+    "md.comp.chips.padding.top",
+    "md.comp.chips.padding.bottom",
+    "md.comp.chips.filter.elevated.unselected.container.color",
+    "md.comp.chips.unselected.state-layer.color",
+    "md.comp.chips.selected.state-layer.color",
+  ]) {
+    expect(notMeasurable.some(entry => entry.token === token)).toBe(false);
+    expect(manual.some(entry => entry.token === token)).toBe(false);
+  }
   expect(bindings.find(binding => binding.id === "chips")!.rows
     .find(row => row.m3Token === "md.comp.chips.label-text.type")?.probe).toMatchObject({
     part: "label", style: "fontSize", typographyRole: "LabelLarge",

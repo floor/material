@@ -1,0 +1,45 @@
+name: Bun store cache
+description: Restore and save ~/.bun/install/cache via scripts/ci-cache-keys.ts
+
+inputs:
+  container-digest:
+    description: Full pinned container digest (sha256:...) when running inside a container job
+    required: false
+    default: ""
+
+outputs:
+  cache-hit:
+    description: Whether the Bun store cache hit
+    value: ${{ steps.bun-store.outputs.cache-hit || 'false' }}
+
+runs:
+  using: composite
+  steps:
+    - name: Compute Bun store cache key
+      id: keys
+      shell: bash
+      env:
+        RUNNER_OS: ${{ runner.os }}
+        RUNNER_ARCH: ${{ runner.arch }}
+        CONTAINER_DIGEST: ${{ inputs.container-digest }}
+      run: BUN_VERSION="$(bun --version)" bun scripts/ci-cache-keys.ts bun-store
+
+    - name: Bun store cache
+      id: bun-store
+      if: steps.keys.outputs.key != ''
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.bun/install/cache
+        key: ${{ steps.keys.outputs.key }}
+
+    - name: Report Bun store cache
+      shell: bash
+      env:
+        CACHE_HIT: ${{ steps.bun-store.outputs.cache-hit }}
+        CACHE_KEY: ${{ steps.keys.outputs.key }}
+      run: |
+        if [ -z "$CACHE_KEY" ]; then
+          echo "Bun store cache skipped (missing runner/container identity)"
+        else
+          echo "Bun store cache hit=${CACHE_HIT:-false}"
+        fi

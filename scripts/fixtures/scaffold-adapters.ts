@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { compile } from "svelte/compiler";
+import { scaffoldSpec } from "../../src/components/scaffold/element";
 import { componentSource } from "../svelte-package";
 
 export const frameworks = ["react", "vue", "solid", "svelte"] as const;
@@ -274,11 +275,13 @@ export async function buildAdapterFixture(framework: Framework, baseline: boolea
   if (framework === "svelte") {
     await Bun.write(join(dir, "App.svelte"), svelteApp(baseline));
     if (baseline) {
-      const source = componentSource("scaffold", ["pane"], "scaffold", ["scaffold"])
+      const source = componentSource("scaffold", ["pane"], "scaffold", ["scaffold"], [], scaffoldSpec.slots)
         .replace('import { scaffoldElement, defineScaffold } from "../elements/scaffold.js";',
           `import { scaffoldSpec, defineScaffold } from "material/components/scaffold/element";`)
         .replace('from "./runtime.js"', `from ${path("dist/svelte/runtime.js")}`)
-        .replace("scaffoldElement.spec", "scaffoldSpec");
+        .replace('from "./slots.js"', `from ${path("dist/svelte/slots.js")}`)
+        .replace('from "../elements/adapter.js"', `from ${path("dist/elements/adapter.js")}`)
+        .replaceAll("scaffoldElement.spec", "scaffoldSpec");
       await Bun.write(join(dir, "Baseline.svelte"), source);
     }
   }

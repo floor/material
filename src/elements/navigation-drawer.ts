@@ -35,8 +35,8 @@
 import { createShadowDrawer } from "../components/drawer/drawer";
 import type { NavigationDrawerComponent, NavigationDrawerConfig, NavigationDrawerItemConfig, NavigationDrawerSectionEvent } from "../components/drawer/types";
 import {
-  createDeclarationClass, defineElement, DEFAULT_PREFIX, type Config, type DefineOptions, type ElementAttributes,
-  type ElementHost, type ElementInstance, type ElementSpec,
+  createDeclarationClass, defineElement, DEFAULT_PREFIX, reflectConfiguredBoolean,
+  type Config, type DefineOptions, type ElementAttributes, type ElementHost, type ElementInstance, type ElementSpec,
 } from "./define";
 
 const collapsedDeclarations = new WeakSet<Element>();
@@ -92,6 +92,8 @@ const declaredItems = (host: Element, tag: string, active: string | null, sectio
       item.active = id === active;
       item.href = child.getAttribute("href") ?? undefined;
     }
+    const expandOnActive = child.getAttribute("expand-on-active");
+    if (expandOnActive !== null) item.expandOnActive = expandOnActive !== "false";
     items.push(item);
   }
   return items;
@@ -171,29 +173,39 @@ const create = ({ modal, ...config }: NavigationDrawerConfig & { modal?: boolean
   return createShadowDrawer({ ...config, width, ...(modal ? { variant: "modal", layer: "top" } : { variant: "standard" }) });
 };
 
+// The factory's headline setter only knows the label supplied at creation.
+const syncLabel = (component: NavigationDrawerComponent, host: HTMLElement, name: unknown = host.getAttribute("aria-label")): void => {
+  const label = String(name || "") || component.getHeadline() || "Navigation";
+  if (component.element.getAttribute("aria-label") !== label) component.element.setAttribute("aria-label", label);
+};
+
 /** The navigation drawer's one spec, under the tag name Material gives it. */
 export const createDrawerSpec = (name: string) => ({
   name,
+  configName: "drawer",
   create: (config) => create(config as NavigationDrawerConfig),
   styles: ["drawer"],
   hostStyles: ":host{display:block;flex-shrink:0}",
   attributes: {
     value: { type: "string", update: (c, v) => select(c, v) },
     open: { type: "boolean", config: "open", update: (c, v) => void (v ? c.open() : c.close()) },
-    modal: { type: "boolean", config: "modal" },
-    headline: { type: "string", config: "headline", update: (c, v) => void c.setHeadline(v === null ? "" : String(v)) },
+    modal: { type: "boolean", config: "modal", global: false },
+    headline: {
+      type: "string",
+      config: "headline",
+      update: (c, v, host) => {
+        c.setHeadline(v === null ? "" : String(v));
+        syncLabel(c, host);
+      },
+    },
     position: { type: "string", config: "position" },
     width: { type: "string", config: "width" },
     dense: { type: "boolean", config: "dense" },
+    "expand-on-active": { type: "boolean-value", config: "expandOnActive", default: false },
     // Read as the user asks to close (see `setup`): nothing to update
     "no-close-on-scrim-click": { type: "boolean", update: () => undefined },
     "no-close-on-escape": { type: "boolean", update: () => undefined },
-    "aria-label": {
-      type: "string",
-      config: "ariaLabel",
-      // The factory reads ariaLabel at creation only: write the landmark's name.
-      update: (c, v) => c.element.setAttribute("aria-label", v === null ? c.getHeadline() || "Navigation" : String(v)),
-    },
+    "aria-label": { type: "string", config: "ariaLabel", update: (c, v, host) => syncLabel(c, host, v) },
   },
   properties: {
     value: { get: (c) => c.getActive(), set: (c, v) => select(c, v) },
@@ -220,7 +232,7 @@ export const createDrawerSpec = (name: string) => ({
     };
     // A modal drawer closes itself (Escape, the backdrop): `open` reflects it.
     const reflect = (): void => {
-      if (host.hasAttribute("modal")) host.toggleAttribute("open", component.isOpen());
+      if (host.hasAttribute("modal")) reflectConfiguredBoolean(host, "open", component.isOpen());
     };
     // The factory's `dismissible` turns off the scrim and Escape together:
     // each is refused here on its own, before the factory's listener closes.
@@ -284,6 +296,8 @@ export const navigationDrawerItemDeclaration = {
     expanded: { type: "boolean" },
     /** On a parent item: its header is a destination of its own (see `selectable` on the item config). */
     selectable: { type: "boolean" },
+    /** Overrides the drawer's `expand-on-active` for this section. */
+    "expand-on-active": { type: "boolean-value" },
     disabled: { type: "boolean" },
   },
 } as const;

@@ -222,6 +222,8 @@ export const cases: PreupgradeCase[] = [
   c("top-app-bar", "default", `<m-top-app-bar>Title</m-top-app-bar>`),
   c("top-app-bar", "type=medium", `<m-top-app-bar type="medium">Title</m-top-app-bar>`),
   c("top-app-bar", "type=center", `<m-top-app-bar type="center">Title</m-top-app-bar>`),
+  c("app-bar", "headline-align=center", `<m-app-bar headline-align="center">Title</m-app-bar>`),
+  c("app-bar", "headline-align=center leading", `<m-app-bar headline-align="center"><m-icon-button slot="leading" icon="${ICON}" aria-label="Menu"></m-icon-button>Title</m-app-bar>`),
   c("top-app-bar", "type=large", `<m-top-app-bar type="large">Title</m-top-app-bar>`),
   c("bottom-app-bar", "default", `<m-bottom-app-bar><m-icon-button icon="${ICON}" aria-label="Search"></m-icon-button></m-bottom-app-bar>`),
   c("toolbar", "default", `<m-toolbar aria-label="Actions"><m-icon-button icon="${ICON}" aria-label="Archive"></m-icon-button><m-icon-button icon="${ICON}" aria-label="Delete"></m-icon-button><m-icon-button icon="${ICON}" aria-label="Label"></m-icon-button></m-toolbar>`),

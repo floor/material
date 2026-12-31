@@ -97,10 +97,10 @@ test.afterAll(() => server?.stop());
 const at = (page: Page, width: number) => page.setViewportSize({ width, height: 700 });
 const visit = async (page: Page, explicit = false) => {
   await page.goto(new URL(explicit ? "?explicit" : ".", server.url).href);
-  await page.waitForFunction(() => (window as Lab).ready);
+  await page.waitForFunction(() => (window as unknown as Lab).ready);
 };
 const focused = (page: Page, id: string) => page.waitForFunction(id => document.activeElement?.id === id, id);
-const choices = (page: Page) => page.evaluate(() => (window as Lab).choices);
+const choices = (page: Page) => page.evaluate(() => (window as unknown as Lab).choices);
 
 test("an open dialog changes anatomy in place and preserves its form and focus", async ({ page }) => {
   await at(page, 600);
@@ -129,11 +129,11 @@ test("an open dialog changes anatomy in place and preserves its form and focus",
   await basic.waitFor();
   assert.equal(await basic.locator("#original-icon").count(), 1);
   assert.equal(await input.inputValue(), "Unsubmitted input");
-  assert(await page.evaluate(() => (window as Lab).dialog.element === document.querySelector(".mtrl-dialog")));
+  assert(await page.evaluate(() => (window as unknown as Lab).dialog.element === document.querySelector(".mtrl-dialog")));
   await focused(page, "name");
   await page.keyboard.press("Escape");
   await focused(page, "dialog-opener");
-  await page.evaluate(() => (window as Lab).dialog.destroy());
+  await page.evaluate(() => (window as unknown as Lab).dialog.destroy());
   assert.equal(await page.locator(".mtrl-dialog").count(), 0);
 });
 
@@ -141,9 +141,9 @@ for (const initial of [false, true]) {
   test(`top-layer dialog is fullscreen when first shown at 599px (${initial ? "born open" : "triggered"})`, async ({ page }) => {
     await at(page, 599);
     await page.goto(new URL(initial ? "?top&initial" : "?top", server.url).href);
-    await page.waitForFunction(() => (window as Lab).ready);
+    await page.waitForFunction(() => (window as unknown as Lab).ready);
     if (!initial) await page.locator("#dialog-opener").press("Enter");
-    assert.deepEqual(await page.evaluate(() => (window as Lab).firstShow), {
+    assert.deepEqual(await page.evaluate(() => (window as unknown as Lab).firstShow), {
       fullscreen: true, role: "dialog", close: true, icon: false,
     });
     const firstPaint = page.getByRole("dialog", { name: "Edit profile" });
@@ -196,7 +196,7 @@ test("a live selection carries active focus in both directions and commits once"
   await page.keyboard.press("Enter");
   await focused(page, "selection-opener");
   assert.deepEqual(await choices(page), ["beta"]);
-  assert.equal(await page.evaluate(() => (window as Lab).selection.getValue()), "beta");
+  assert.equal(await page.evaluate(() => (window as unknown as Lab).selection.getValue()), "beta");
 });
 
 test("the sheet accepts one choice, Escape restores the opener, and destroy tears down", async ({ page }) => {
@@ -208,7 +208,7 @@ test("the sheet accepts one choice, Escape restores the opener, and destroy tear
   await sheet.getByText("Alpha", { exact: true }).click();
   await focused(page, "selection-opener");
   assert.deepEqual(await choices(page), ["alpha"]);
-  await page.evaluate(() => (window as Lab).selection.setValue("beta"));
+  await page.evaluate(() => (window as unknown as Lab).selection.setValue("beta"));
   await trigger.click();
   assert(await sheet.getByRole("radio", { name: "Beta" }).isChecked());
   await page.keyboard.press("Escape");
@@ -217,7 +217,7 @@ test("the sheet accepts one choice, Escape restores the opener, and destroy tear
   assert.deepEqual(await choices(page), ["alpha"]);
   await trigger.click();
   await sheet.waitFor();
-  await page.evaluate(() => (window as Lab).selection.destroy());
+  await page.evaluate(() => (window as unknown as Lab).selection.destroy());
   await at(page, 600);
   await trigger.click();
   assert.equal(await page.locator(".mtrl-menu, .mtrl-bottom-sheet").count(), 0);

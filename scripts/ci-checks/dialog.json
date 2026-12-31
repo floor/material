@@ -8,6 +8,7 @@
     "dialog-divider-paint:check",
     "dialog-reduced-motion:check",
     "dialog-small-viewport:check",
+    "search-ime:check",
     "sheet-closed-focus:check",
     "undefined-defaults:check"
   ]

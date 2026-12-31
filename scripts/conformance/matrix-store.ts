@@ -44,7 +44,6 @@ export function isIsoDate(value: unknown): value is string {
 export type ComponentRecord<Row = MatrixRowId> = {
   component: MatrixComponent<Row>;
   measured?: string;
-  provenance: { inputHash: string; measurementHash: string };
 };
 
 type MeasuredRow = MatrixRowId & { material?: unknown };
@@ -117,16 +116,13 @@ export async function readMatrix<Row = MatrixRowId>(root: string): Promise<Matri
   return composeMatrix(index, records.map(record => record.component), await sourceHash(root));
 }
 
-export function componentRecord<Row>(
-  component: MatrixComponent<Row>,
-  inputHash: string,
-  measured?: string,
-): ComponentRecord<Row> {
-  return {
-    component,
-    ...(measured !== undefined ? { measured } : {}),
-    provenance: { inputHash, measurementHash: matrixMeasurementHash([component], inputHash) },
-  };
+export function componentRecord<Row>(component: MatrixComponent<Row>, measured?: string): ComponentRecord<Row> {
+  return { component, ...(measured !== undefined ? { measured } : {}) };
+}
+
+/** Whether committed record bytes match the record produced by measurement. */
+export function sameComponentRecord<Row>(committed: string | undefined, measured: ComponentRecord<Row>): boolean {
+  return committed === matrixJson(measured);
 }
 
 /** A single record is published atomically, and a matching record keeps its bytes and timestamp. */

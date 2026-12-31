@@ -16,7 +16,7 @@ import { webkit, type Page } from "playwright";
 import { launchChromium } from "./browser-profile";
 import { checkDeclarativeUpgrade } from "./check-elements-ssr";
 import { checkPickers } from "./check-elements-pickers";
-import { checkRegistryEvents } from "./check-elements-registry";
+import { checkDisabledDefaults, checkRegistryEvents } from "./check-elements-registry";
 import { ICON_BUTTON_ICON_SIZES } from "../src/components/icon-button/constants";
 import { checkTextFieldLayout, checkTextFieldSearchCancel, checkTextFieldReducedMotion } from "./check-text-field-browser";
 import { checkTextFieldTrailing, trailingActivation, trailingFocus } from "./check-text-field-trailing";
@@ -34,7 +34,7 @@ import { checkButtonIconPosition } from "./check-button-icon-position";
 import { checkSheetVariant } from "./check-sheet-variant-browser";
 import { checkButtonToggle } from "./check-button-toggle";
 import { checkButtonGroupPress } from "./check-button-group-press-browser";
-import { checkFormButtonNames } from "./check-form-button-browser";
+import { checkDisabledFormButtons, checkFormButtonNames } from "./check-form-button-browser";
 import { checkFocusVisibility } from "./check-focus-visibility";
 import { checkMenuConsumerFocus, checkStalledMenuFocus } from "./check-menu-opening-focus";
 import { checkMenuDensePadding } from "./check-menu-dense-padding";
@@ -215,6 +215,7 @@ try {
   await checkRadiosLayout(page, "element", check);
   await checkCheckableValues(page, "element");
   await checkRegistryEvents(page, fresh, check);
+  await checkDisabledDefaults(page, check);
 
   // Each model payload agrees with the public getter during dispatch.
   await fresh(page, `<m-timepicker id="event-time"></m-timepicker>
@@ -1268,6 +1269,7 @@ try {
   }
 
   await checkFormButtonNames(page, check);
+  await checkDisabledFormButtons(page, check);
 
   // ---------------------------------------------------------------- fab corners
   // A FAB in a corner keeps that corner in every state. The state layer sets

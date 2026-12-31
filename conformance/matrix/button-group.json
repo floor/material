@@ -5007,8 +5007,5 @@
       }
     ]
   },
-  "provenance": {
-    "inputHash": "559b78360117782a3dd9726542727bd152687014ea92dbcd36cc17eccb374759",
-    "measurementHash": "5d49265ea62610f27ace340f94ad6164bb3696aca458ed9b23c9533f2091695b"
-  }
+  "measured": "2026-12-25"
 }

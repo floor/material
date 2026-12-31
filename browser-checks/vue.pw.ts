@@ -9,6 +9,7 @@
 
 import assert from "node:assert/strict";
 import { checkAdapterEventValues } from "../scripts/check-adapter-event-values";
+import type { ScrollFieldElement } from "../src/elements/scroll-field";
 import { engines, test } from "./fixtures";
 
 // Development builds, so Vue reports hydration mismatches and warnings.
@@ -28,6 +29,11 @@ const bundle = async (entry: string, target: "browser" | "bun"): Promise<string>
 type Win = Window & {
   hydrated?: boolean;
   api: {
+    activationModels: Array<string | null | undefined>;
+    releaseBindings: () => void;
+    sliderUpdates: number[];
+    activationUpdates: unknown[];
+    detachedChecked: () => boolean | undefined;
     log: Array<{ id: string; detail: unknown }>;
     submits: number;
     model: { value: boolean };
@@ -196,6 +202,9 @@ test("vue adapter SSR and hydration", async ({ page }) => {
     check("chips: v-model");
     await checkAdapterEventValues(page);
     check("change/input handlers read boolean, string and array detail.value equal to the host model");
+    await page.locator("#add-choice").click();
+    const choices = page.getByRole("grid", { name: "Both choices" });
+    assert.equal(await choices.getByRole("gridcell", { name: "Second choice", selected: true }).count(), 1);
 
     // ------------------------------------------------------------- navigation rail
     const rail = page.getByRole("navigation", { name: "Main" });
@@ -212,6 +221,140 @@ test("vue adapter SSR and hydration", async ({ page }) => {
     await page.waitForFunction(() => document.getElementById("fruit")?.textContent === "c");
     assert.equal(await fruits.getByRole("button", { name: "Cherry", pressed: true }).count(), 1);
     check("list: a click on an item updates v-model");
+    const action = page.getByRole("button", { name: "Run action" });
+    await action.click();
+    assert.equal(await page.locator("#action-value").textContent(), "null");
+    assert.equal(await action.getAttribute("aria-pressed"), "false");
+    const direct = page.getByRole("button", { name: "Run direct action" });
+    await direct.click();
+    assert.equal(await page.locator("#direct-action-value").textContent(), "null");
+    assert.equal(await direct.getAttribute("aria-pressed"), "false");
+    assert.deepEqual(await page.evaluate(() => (window as unknown as Win).api.activationModels), ["action", "direct"]);
+    check("list: activate sees the new model and can clear it through Vue or the host");
+    assert.deepEqual(await page.evaluate(() => (window as unknown as Win).api.activationUpdates), ["action"]);
+    const refused = page.getByRole("checkbox", { name: "Refused checkbox" });
+    await refused.click();
+    assert.equal(await refused.isDisabled(), true);
+    assert.equal(await refused.isChecked(), false);
+    const oneWay = page.getByRole("checkbox", { name: "One-way checkbox" });
+    await oneWay.click();
+    assert.equal(await oneWay.isChecked(), false);
+    const handlerReset = page.getByRole("switch", { name: "Handler reset" });
+    await handlerReset.click();
+    await page.waitForFunction(() => document.getElementById("switch-changes")?.textContent === "1");
+    assert.equal(await handlerReset.isChecked(), false);
+    const row = page.locator("#reset-row");
+    await row.getByRole("spinbutton").press("ArrowDown");
+    await page.waitForFunction(() => document.getElementById("row-choice")?.textContent === "2");
+    await page.waitForFunction(() => {
+      const field = document.querySelector<ScrollFieldElement>("#reset-row");
+      const selected = field?.shadowRoot?.querySelector("[data-selected]");
+      return field && selected && !field.isMoving() && new DOMMatrixReadOnly(getComputedStyle(selected).transform).m42 === 0;
+    });
+    assert.equal(await page.evaluate(() => document.querySelector<ScrollFieldElement>("#reset-row")?.value), 1);
+    assert.equal(await row.getAttribute("value"), "1");
+    assert.equal(await page.locator("#row-model").textContent(), "1");
+    assert.equal(await page.locator("#row-changes").textContent(), "1");
+    const deferred = page.getByRole("textbox", { name: "Deferred input" });
+    await deferred.fill("new");
+    await page.waitForFunction(() => document.getElementById("deferred-status")?.textContent === "loading");
+    assert.equal(await deferred.inputValue(), "new");
+    assert.deepEqual(await deferred.evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd]), [3, 3]);
+    assert.equal(await page.locator("#deferred-model").textContent(), "old");
+    const deferredSearch = page.getByRole("combobox", { name: "Deferred search" });
+    await deferredSearch.fill("xyz");
+    await page.waitForFunction(() => document.getElementById("deferred-search-status")?.textContent === "loading");
+    assert.equal(await deferredSearch.inputValue(), "xyz");
+    assert.equal(await page.locator("#deferred-search-model").textContent(), "init");
+    // Let the view's scheduled input focus finish before pressing another control.
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    // Escape clears a nonempty query. Go back closes the view without clearing it.
+    await page.locator("#deferred-search").getByRole("button", { name: "Go back" }).press("Enter");
+    await page.waitForFunction(() => document.getElementById("deferred-search")?.getAttribute("open") === null);
+    assert.equal(await deferredSearch.inputValue(), "xyz");
+    const deferredSlider = page.locator("#deferred-slider").getByRole("slider");
+    await deferredSlider.focus();
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(() => document.getElementById("deferred-slider-status")?.textContent === "loading");
+    assert.equal(await deferredSlider.getAttribute("aria-valuenow"), "40");
+    assert.equal(await page.locator("#deferred-slider-model").textContent(), "40");
+    const track = page.locator("#deferred-slider .mtrl-slider__track");
+    await deferredSlider.hover();
+    const box = await track.boundingBox();
+    assert.ok(box);
+    const y = box.y + box.height / 2;
+    await page.mouse.down();
+    assert.ok(await deferredSlider.evaluate(handle => handle.classList.contains("mtrl-slider__handle--pressed")),
+      "The deferred slider handle should be pressed before the drag");
+    await page.mouse.move(box.x + box.width * 0.6, y);
+    await page.waitForFunction(() => document.getElementById("deferred-slider-status")?.textContent === "moving");
+    assert.equal(await deferredSlider.getAttribute("aria-label"), "Deferred slider 1");
+    assert.equal(await deferredSlider.getAttribute("aria-valuenow"), "60");
+    assert.equal(await page.locator("#deferred-slider-model").textContent(), "40");
+    await page.mouse.up();
+    assert.equal(await deferredSlider.getAttribute("aria-label"), "Deferred slider 2");
+    assert.equal(await deferredSlider.getAttribute("aria-valuenow"), "40");
+    assert.equal(await page.locator("#deferred-slider-model").textContent(), "40");
+    assert.deepEqual(await page.evaluate(() => (window as unknown as Win).api.sliderUpdates), [50, 60]);
+    const resetSlider = page.getByRole("slider", { name: "Reset slider", exact: true });
+    await resetSlider.focus();
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(() => document.getElementById("reset-count")?.textContent === "1");
+    await page.waitForFunction(() => document.getElementById("reset-slider")?.shadowRoot
+      ?.querySelector('[role="slider"]')?.getAttribute("aria-valuenow") === "40");
+    assert.equal(await page.locator("#reset-slider-model").textContent(), "40");
+    const namedAction = page.getByRole("button", { name: "Run named action" });
+    await namedAction.click();
+    assert.equal(await page.locator("#named-action-value").textContent(), "null");
+    assert.equal(await namedAction.getAttribute("aria-pressed"), "false");
+    const unmounting = page.getByRole("checkbox", { name: "Unmounting checkbox" });
+    await unmounting.click();
+    assert.equal(await unmounting.count(), 0);
+    assert.equal(await page.evaluate(() => (window as unknown as Win).api.detachedChecked()), true);
+    check("model reconciliation follows parent renders and skips an unmounted element");
+    await page.evaluate(() => (window as unknown as Win).api.releaseBindings());
+    await action.click();
+    assert.equal(await page.locator("#action-value").textContent(), "undefined");
+    assert.equal(await action.getAttribute("aria-pressed"), "true");
+    const releaseCounts = await page.evaluate(() => {
+      const w = window as unknown as Win;
+      return { updates: w.api.activationUpdates.length, models: w.api.activationModels.length };
+    });
+    await action.click();
+    assert.deepEqual(
+      await page.evaluate(({ updates, models }) => {
+        const w = window as unknown as Win;
+        return {
+          updates: w.api.activationUpdates.slice(updates),
+          models: w.api.activationModels.slice(models),
+        };
+      }, releaseCounts),
+      { updates: [null], models: [null] }
+    );
+    await action.click();
+    assert.deepEqual(
+      await page.evaluate(({ updates, models }) => {
+        const w = window as unknown as Win;
+        return {
+          updates: w.api.activationUpdates.slice(updates),
+          models: w.api.activationModels.slice(models),
+        };
+      }, releaseCounts),
+      { updates: [null, "action"], models: [null, "action"] }
+    );
+    const releaseCheckbox = page.getByRole("checkbox", { name: "Release checkbox" });
+    await releaseCheckbox.click();
+    assert.equal(await page.locator("#released-checked").textContent(), "undefined");
+    assert.equal(await releaseCheckbox.isChecked(), true);
+    const releaseInput = page.getByRole("textbox", { name: "Release input" });
+    await releaseInput.fill("b");
+    assert.equal(await page.locator("#released-text").textContent(), "undefined");
+    await releaseInput.blur();
+    assert.equal(await page.locator("#released-text").textContent(), "undefined");
+    assert.equal(await releaseInput.inputValue(), "b");
+    await releaseInput.fill("c");
+    assert.equal(await page.locator("#released-text").textContent(), "c");
+    check("undefined assignments release models without blocking new edits");
     // ------------------------------------------------------------- select
     const pet = page.getByRole("combobox", { name: "Pet", exact: true });
     assert.equal(await pet.inputValue(), "Cat");

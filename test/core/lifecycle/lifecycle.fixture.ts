@@ -28,18 +28,26 @@ beforeEach(() => {
     replace(target, 'setTimeout', (fn: () => void) => { timers.set(++id, fn); return id; });
     replace(target, 'clearTimeout', (key: number) => timers.delete(key));
   }
-  const add = document.addEventListener.bind(document), remove = document.removeEventListener.bind(document);
-  replace(document, 'addEventListener', (type: string, fn: EventListener, options?: boolean | AddEventListenerOptions) => {
-    if (['pointerup', 'pointercancel', 'mouseleave'].includes(type)) { if (!listeners.has(type)) listeners.set(type, new Set()); listeners.get(type)!.add(fn); }
-    add(type, fn, options);
-  });
-  replace(document, 'removeEventListener', (type: string, fn: EventListener, options?: boolean | EventListenerOptions) => { listeners.get(type)?.delete(fn); remove(type, fn, options); });
+  for (const target of [document, window] as EventTarget[]) {
+    const add = target.addEventListener.bind(target), remove = target.removeEventListener.bind(target);
+    replace(target, 'addEventListener', (type: string, fn: EventListener, options?: boolean | AddEventListenerOptions) => {
+      if (['pointerup', 'pointercancel', 'pointerdown', 'mouseleave', 'blur', 'visibilitychange'].includes(type)) {
+        if (!listeners.has(type)) listeners.set(type, new Set());
+        listeners.get(type)!.add(fn);
+      }
+      add(type, fn, options);
+    });
+    replace(target, 'removeEventListener', (type: string, fn: EventListener, options?: boolean | EventListenerOptions) => {
+      listeners.get(type)?.delete(fn);
+      remove(type, fn, options);
+    });
+  }
 });
 afterEach(() => { restore.reverse().forEach(fn => fn()); dom.window.close(); });
 const press = (element: HTMLElement) => element.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 5, clientY: 5 }));
 const released = () => { for (const set of listeners.values()) expect(set.size).toBe(0); expect(frames.size).toBe(0); expect(timers.size).toBe(0); };
 
-test('40 pressed button destroys release document listeners and delayed work', () => {
+test('40 pressed button destroys release window and document listeners and delayed work', () => {
   for (let i = 0; i < 40; i++) {
     const button = createButton({ text: 'Save' }); document.body.append(button.element); press(button.element);
     if (i % 2) document.dispatchEvent(new MouseEvent('pointerup'));

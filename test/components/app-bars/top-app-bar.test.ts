@@ -104,6 +104,25 @@ describe('top app bar', () => {
     bar.destroy();
   });
 
+  test('a small bar centres its title and subtitle by type or alignment', () => {
+    const bar = createAppBar({ title: 'Inbox', subtitle: 'Latest', titleAlign: 'center' });
+    const centred = () => bar.element.hasAttribute('data-title-center');
+    const subtitle = bar.element.querySelector<HTMLElement>('.mtrl-top-app-bar__subtitle')!;
+    expect(centred()).toBe(true);
+    // A medium bar has no centred layout; the alignment is back on the small one.
+    expect([bar.setType('medium') && centred(), bar.setType('small') && centred()]).toEqual([false, true]);
+    bar.setTitleAlign('start');
+    expect(centred()).toBe(false);
+    bar.setType('center');
+    expect(centred()).toBe(true);
+    expect(bar.getHeadlineElement().nextElementSibling).toBe(subtitle);
+    expect(subtitle.hidden).toBe(false);
+    bar.setSubtitle('');
+    expect(subtitle.hidden).toBe(true);
+    expect(createAppBar({ title: 'Inbox' }).element.hasAttribute('data-title-center')).toBe(false);
+    bar.destroy();
+  });
+
   test('small, medium and large bars render a subtitle below the headline', () => {
     for (const type of ['small', 'medium', 'large'] as const) {
       const bar = createAppBar({ title: 'Inbox', type, subtitle: 'Latest' });
@@ -644,5 +663,25 @@ describe('app bar scroll target: one target, and nothing left behind', () => {
     expect(bySelector.element.classList.contains(SCROLLED)).toBe(false);
     byElement.destroy();
     bySelector.destroy();
+  });
+});
+
+describe('app bar type: unknown or empty values', () => {
+  const modifiers = (el: Element) => [...el.classList].filter((name) => name.startsWith('mtrl-top-app-bar--'));
+
+  test('unknown or empty type normalizes to small, at creation and on setType, with no stray modifier class', () => {
+    for (const bad of ['bogus', '']) {
+      const bar = createAppBar({ title: 'Inbox', type: bad as any });
+      expect(modifiers(bar.element)).toEqual([]);
+
+      bar.setType('large');
+      expect(modifiers(bar.element)).toEqual(['mtrl-top-app-bar--large', 'mtrl-top-app-bar--compressible']);
+
+      bar.setType(bad as any);
+      expect(modifiers(bar.element)).toEqual([]);
+      expect(bar.element.classList.contains('mtrl-top-app-bar--bogus')).toBe(false);
+      expect(bar.element.classList.contains('mtrl-top-app-bar--')).toBe(false);
+      bar.destroy();
+    }
   });
 });
