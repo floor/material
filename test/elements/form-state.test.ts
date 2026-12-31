@@ -182,7 +182,8 @@ describe("disabled fieldsets", () => {
 
   const release = (fieldset: HTMLFieldSetElement, host: HTMLElement): void => {
     fieldset.disabled = false;
-    (host as ProbeElement).formDisabledCallback(false);
+    // The browser only reports a change when the effective state changes.
+    if (!host.matches(":disabled")) (host as ProbeElement).formDisabledCallback(false);
   };
 
   test("release restores required validity without an edit", () => {
@@ -217,9 +218,22 @@ describe("disabled fieldsets", () => {
     const fieldset = inFieldset(host);
     host.disabled = false;
     expect(host.hasAttribute("disabled")).toBe(false);
-    expect(host.disabled).toBe(true);
+    expect(host.component!.isDisabled()).toBe(true);
     release(fieldset, host);
     expect(host.disabled).toBe(false);
+  });
+
+  test.each([false, true])("setting scroll field disabled through the component to %p", disabled => {
+    const host = document.createElement("m-scroll-field");
+    host.setAttribute("values", "1,2");
+    host.setAttribute("value", "1");
+    const fieldset = inFieldset(host);
+    host.component!.setDisabled(disabled);
+    expect(host.component!.isDisabled()).toBe(true);
+    expect(host.hasAttribute("disabled")).toBe(disabled);
+    release(fieldset, host);
+    expect(host.component!.isDisabled()).toBe(disabled);
+    expect(lastWrite(host)?.[0]).toBe(disabled ? null : "1");
   });
 
   test.each([false, true])("a rebuilt slider follows fieldset release with default %p", disabled => {
