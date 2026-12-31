@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Snackbar**: Setting `duration` to an empty string on a running snackbar now restores the app’s default duration. (#2634)
+**Snackbar**: An empty `duration` on an existing `<m-snackbar>` now follows the same default as a new one. (#2634)

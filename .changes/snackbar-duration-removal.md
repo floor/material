@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Snackbar**: Removing `duration` restores the default. With an action, the snackbar stays open by default. (#2407)
+**Snackbar**: Removing `duration` from `<m-snackbar>` restores its default, which with an action is to stay open. (#2407)
