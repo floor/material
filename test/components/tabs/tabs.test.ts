@@ -639,6 +639,25 @@ describe('tabs panel linking', () => {
 });
 
 
+// JSDOM does not lay out the row. Supply the changed geometry and check
+// whether the observer asks the indicator to animate or snap.
+for (const change of ['add', 'remove', 'replace']) {
+  test(`indicator follows a changed tab offset after ${change}`, async () => {
+    const tabs = mount({ scrollable: false });
+    const active = byValue(tabs, 'trips');
+    const indicator = tabs.getIndicator!();
+    const moves: boolean[] = [];
+    indicator.moveToTab = (tab, immediate = false) => {
+      if (tab === active) moves.push(immediate);
+    };
+    Object.defineProperty(active.element, 'offsetLeft', { value: 80 });
+    if (change !== 'add') tabs.removeTab('flights');
+    if (change !== 'remove') tabs.addTab({ text: 'Cars', value: 'cars' });
+    await Promise.resolve();
+    expect(moves).toEqual([change !== 'add']);
+  });
+}
+
 // The group passes its indicator options on; visible and color stopped short.
 describe('tabs indicator options', () => {
   test('indicator.visible and indicator.color reach the indicator', () => {

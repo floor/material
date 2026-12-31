@@ -41,6 +41,58 @@ test.beforeAll(async () => {
 
 for (const mode of ["anchored", "measured"] as const) {
   for (const dir of ["ltr", "rtl"]) {
+    for (const scrollable of [false, true]) {
+      test(`row changes during a slide in a ${scrollable ? "scrollable" : "fixed"} row, ${mode}, ${dir}`, async ({ page }) => {
+        await page.setContent(`<!doctype html><html data-theme="baseline" dir="${dir}"><body style="margin:0"></body></html>`);
+        await page.addStyleTag({ content: mode === "measured" ? css.replaceAll("(anchor-name: --a)", "(anchor-name-missing: --a)") : css });
+        await page.addScriptTag({ content: script });
+        const reading = await page.evaluate(async ({ mode, scrollable }) => {
+          if (mode === "measured") CSS.supports = () => false;
+          const wait = (ms: number) => new Promise(done => setTimeout(done, ms));
+          const frame = () => new Promise(done => requestAnimationFrame(done));
+          const { createTabs } = window as unknown as { createTabs: typeof import("../src/components/tabs").default };
+          const tabs = createTabs({
+            scrollable,
+            tabs: Array.from({ length: 4 }, (_, i) => ({ text: `Tab ${i}`, value: `s${i}`, state: i === 0 ? "active" : "inactive" })),
+          });
+          document.body.append(tabs.element);
+          await wait(300);
+          const indicator = tabs.getIndicator!().element;
+          const target = tabs.getTabs()[3]!.element;
+          const gap = () => {
+            const a = indicator.getBoundingClientRect(), b = target.getBoundingClientRect();
+            return Math.abs(a.left + a.width / 2 - b.left - b.width / 2);
+          };
+          const add = (value: string) => tabs.addTab({ text: value, value });
+          target.click();
+          const start = gap();
+          for (let i = 0; i < 60 && gap() > start - 5; i++) await frame();
+          const moving = gap();
+          add("during");
+          await frame();
+          const added = gap();
+          await wait(900);
+          const settled = gap();
+          add("rest");
+          await wait(900);
+          const atRest = gap();
+          tabs.removeTab("s0");
+          await frame();
+          const removed = gap();
+          tabs.removeTab("s1");
+          add("replacement");
+          await frame();
+          const mixed = gap();
+          return { start, moving, added, settled, atRest, removed, mixed };
+        }, { mode, scrollable });
+        console.log(JSON.stringify(reading));
+        assert(reading.moving <= reading.start - 5 && reading.moving > 5, "the indicator was not sliding before the addition");
+        assert(reading.added > 5, "adding a tab cut the slide short");
+        assert(reading.settled < 1 && reading.atRest < 1, "the indicator settled off its tab");
+        assert(reading.removed < 1 && reading.mixed < 1, "a removal did not correct the indicator at once");
+      });
+    }
+
     test(`a scrolled ${mode} indicator, ${dir}`, async ({ page }) => {
       await page.setContent(`<!doctype html><html data-theme="baseline" dir="${dir}"><body style="margin:0"><div id="row"></div></body></html>`);
       // Without anchor positioning: neither the @supports block nor supports().
