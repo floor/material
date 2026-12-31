@@ -7,8 +7,42 @@ import { callbacksFixture, wait } from "../callbacks.fixture";
 
 const mount = callbacksFixture();
 
+test("docked: closing the launching dialog restores its opener before the search takes focus", async () => {
+  const search = mount(createSearch({ viewMode: "docked" }));
+  const opener = document.body.appendChild(document.createElement("button"));
+  const dialog = document.body.appendChild(document.createElement("dialog"));
+  const launch = dialog.appendChild(document.createElement("button"));
+  await wait();
+  const frames: FrameRequestCallback[] = [];
+  const restoreDOM = installGlobals({
+    requestAnimationFrame: (callback: FrameRequestCallback) => frames.push(callback),
+  });
+  try {
+    opener.focus();
+    dialog.open = true;
+    launch.focus();
+    // Model native focus restoration on close, which JSDOM lacks.
+    dialog.close = () => {
+      dialog.open = false;
+      opener.focus();
+    };
+    launch.onclick = () => {
+      search.expand();
+      dialog.close();
+    };
+    launch.click();
+    expect(search.isExpanded()).toBe(true);
+    expect(document.activeElement).toBe(opener);
+    expect(frames).toHaveLength(1);
+    frames[0]!(0);
+    expect(document.activeElement).toBe(search.element.querySelector("input"));
+  } finally {
+    restoreDOM();
+  }
+});
+
 for (const viewMode of ["docked", "fullscreen"] as const) {
-  for (const opening of ["input", "leading icon", "initial view"] as const) {
+  for (const opening of ["input", "closed root", "leading icon", "initial view"] as const) {
     test(`${viewMode}: deferred focus after opening via ${opening}`, async () => {
       const frames: FrameRequestCallback[] = [];
       const restoreDOM = installGlobals({
@@ -16,6 +50,11 @@ for (const viewMode of ["docked", "fullscreen"] as const) {
       });
       try {
         const search = mount(createSearch({ viewMode, initialState: opening === "initial view" ? "view" : "bar" }));
+        const root = opening === "closed root"
+          ? document.body.appendChild(document.createElement("div")).attachShadow({ mode: "closed" })
+          : document;
+        if (root !== document) root.append(search.element);
+        const fromInput = opening === "input" || opening === "closed root";
         const input = search.element.querySelector<HTMLInputElement>("input")!;
         const back = search.element.querySelector<HTMLButtonElement>(".mtrl-search__leading-icon")!;
         const surface = search.element.querySelector("dialog")!;
@@ -29,18 +68,18 @@ for (const viewMode of ["docked", "fullscreen"] as const) {
           surface.showPopover = show;
         }
         await wait();
-        if (opening === "input") input.focus();
+        if (fromInput) input.focus();
         if (opening === "leading icon") back.click();
         expect(search.isExpanded()).toBe(true);
         expect(back.getAttribute("aria-label")).toBe("Go back");
         expect(frames).toHaveLength(1);
-        if (opening === "input") {
-          expect(document.activeElement).toBe(input);
+        if (fromInput) {
+          expect(root.activeElement).toBe(input);
           back.focus();
         }
-        expect(document.activeElement).toBe(back);
+        expect(root.activeElement).toBe(back);
         frames[0]!(0);
-        expect(document.activeElement === (opening === "input" ? back : input)).toBe(true);
+        expect(root.activeElement === (fromInput ? back : input)).toBe(true);
       } finally {
         restoreDOM();
       }
