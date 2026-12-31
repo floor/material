@@ -367,7 +367,7 @@ export const withIndicator =
     let frame: number | undefined;
     const sendTo = (tab: TabComponent, immediate = false): void => {
       // Bridge the frames before transitionrun, including a retarget's cancellation.
-      if (immediate) moving.delete("pending");
+      if (immediate) moving.clear();
       if (!immediate && (tab !== sent?.tab || moving.size) && typeof requestAnimationFrame === "function") {
         if (frame !== undefined) cancelAnimationFrame(frame);
         moving.add("pending");
