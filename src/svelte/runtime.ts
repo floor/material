@@ -122,24 +122,19 @@ export type PrepareDefaults = (node: HTMLElement, attributes: Described["attribu
 type LiveWriter = (element: HTMLElement, described: Described, read: (property: string) => unknown) => void;
 
 /** Write bounds before writeDefaults handles range and writeLive sets both handles. */
-export const prepareSliderDefaults: PrepareDefaults = (node, attributes) => {
+export const prepareSliderDefaults: PrepareDefaults = node => {
   const written = new Set<string>();
   return props => {
     for (const key of ["min", "max", "step"]) {
-      const value = toAttribute(attributes.get(key)!.type, props[key]);
-      if (value !== undefined) written.add(key);
+      const raw = props[key];
+      if (raw != null) written.add(key);
       else if (!written.delete(key)) continue;
-      writeAttribute(node, key, value);
+      writeAttribute(node, key, raw == null ? undefined : String(raw));
     }
   };
 };
 
-const hostAdapter = <B>(
-  spec: ComponentSpec,
-  described: Described,
-  slots: ReturnType<typeof namedSlots> | undefined,
-  action: Action<HTMLElement, B>,
-) => {
+const spread = (spec: ComponentSpec, described: Described, slots?: ReturnType<typeof namedSlots>) => {
   const { attributes, events, form } = described;
   // Generated components create a runtime per instance, not per module.
   let seed: ReturnType<typeof booleanSeed> | undefined;
@@ -173,7 +168,7 @@ const hostAdapter = <B>(
     return result;
   };
 
-  return { tag: `${getPrefix()}-${spec.name}`, attributes: hostAttributes, snippets: slots?.snippets ?? (() => []), action };
+  return hostAttributes;
 };
 
 /** Components without live properties have no hydration edits to publish. */
@@ -184,7 +179,7 @@ export const createPlainAdapter = (
 ) => {
   const described = describe(spec);
   const { events } = described;
-  return hostAdapter<Pick<Binding, "props">>(spec, described, slots, (node, binding) => {
+  const action: Action<HTMLElement, Pick<Binding, "props">> = (node, binding) => {
     const sync = () => writeDefaults(node, described, binding.props);
     const listener = (event: Event) => {
       const handler = binding.props[`on${event.type}`];
@@ -203,7 +198,8 @@ export const createPlainAdapter = (
         for (const event of events) node.removeEventListener(event, listener);
       },
     };
-  });
+  };
+  return { tag: `${getPrefix()}-${spec.name}`, attributes: spread(spec, described, slots), snippets: slots?.snippets ?? (() => []), action };
 };
 
 /**
@@ -281,8 +277,7 @@ export const createAdapter = (
       },
     };
   };
-
-  return hostAdapter(spec, described, slots, action);
+  return { tag: `${getPrefix()}-${spec.name}`, attributes: spread(spec, described, slots), snippets: slots?.snippets ?? (() => []), action };
 };
 
 /** The runtime of the Svelte component for a declaration child; its parent registers the tag. */
