@@ -215,10 +215,14 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
       &:is([type='medium'], [type='large']) > #{$title} {
         inset-block-start: auto;
         inset-block-end: 36px;
-        translate: none;
+        // Even an empty action row keeps its 20px top margin.
+        translate: 0 max(0px, 100% - 56px);
       }
 
-      &[type='large'] > #{$title} { inset-block-end: 44px; }
+      &[type='large'] > #{$title} {
+        inset-block-end: 44px;
+        translate: 0 max(0px, 100% - 88px);
+      }
 
       // Keep extra lines below the action row. The upgraded bar grows to fit.
       &[type='medium']:has(> #{$action}) > #{$title} { translate: 0 max(0px, 100% - 32px); }
