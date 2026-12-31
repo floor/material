@@ -25,14 +25,24 @@ const directions = [
 ] as const;
 
 // `plain` is a short title given as plain text, which no selector can place.
-type Title = "single" | "wrapped" | "text" | "plain";
-const markup = (tag: string, type: string, titleKind: Title, leading: boolean, trailing: number): string => {
-  const typeAttr = type ? ` type="${type}"` : "";
-  const button = (slot: string, label: string) =>
-    `<m-icon-button slot="${slot}" aria-label="${label}" icon="${ICON}"></m-icon-button>`;
+// `headline` is the attribute, with a subtitle.
+type Title = "single" | "wrapped" | "text" | "plain" | "headline";
+// A plain button after the actions: a text one, 24px high, or one that holds an
+// svg, which the upgrade makes 48px high unless it has the library's classes.
+// `hidden` is an icon button nobody sees; `link` and `count` are no buttons.
+type Plain = "" | "text" | "svg" | "library" | "hidden" | "link" | "count";
+const markup = (tag: string, type: string, titleKind: Title, leading: boolean, trailing: number, xs = 0, plain: Plain = ""): string => {
+  const typeAttr = (type ? ` type="${type}"` : "") + (titleKind === "headline" ? ' headline="Inbox" subtitle="Latest"' : "");
+  const button = (slot: string, label: string, size = "") =>
+    `<m-icon-button slot="${slot}"${size} aria-label="${label}" icon="${ICON}"></m-icon-button>`;
   const title = titleKind === "wrapped" ? `<span id="title" style="white-space:normal">${TITLE}</span>`
-    : titleKind === "single" ? '<span id="title">Inbox</span>' : titleKind === "plain" ? "Inbox" : TITLE;
-  const actions = Array.from({ length: trailing }, (_, index) => button("trailing", `Action ${index + 1}`)).join("");
+    : titleKind === "single" ? '<span id="title">Inbox</span>' : titleKind === "plain" ? "Inbox" : titleKind === "headline" ? "" : TITLE;
+  const actions = Array.from({ length: trailing }, (_, index) => button("trailing", `Action ${index + 1}`, index < xs ? ' size="xs"' : "")).join("")
+    + (plain === "text" ? '<button slot="trailing" style="height:24px">Edit</button>' : "")
+    + (plain === "svg" || plain === "library" ? `<button slot="trailing"${plain === "library" ? ' class="mtrl-icon-button mtrl-icon-button--xs"' : ""} aria-label="Edit"><svg width="24" height="24" viewBox="0 0 24 24"></svg></button>` : "")
+    + (plain === "hidden" ? `<m-icon-button slot="trailing" hidden aria-label="Hidden" icon="${ICON}"></m-icon-button>` : "")
+    + (plain === "link" ? '<a slot="trailing" href="#">Edit</a>' : "")
+    + (plain === "count" ? '<span slot="trailing">3</span>' : "");
   return `<${tag}${typeAttr}>${leading ? button("leading", "Menu") : ""}${title}${actions}</${tag}>`;
 };
 
@@ -67,12 +77,26 @@ const measure = (page: Page) => page.evaluate(() => {
   const node = [...host.childNodes].find((child) => child.nodeType === Node.TEXT_NODE && child.nodeValue!.trim());
   text.selectNodeContents(node ?? host);
   const words = text.getBoundingClientRect();
+  // Before the upgrade the headline is generated content, which has no box to
+  // read: it starts at the host's padding.
+  const headline = () => {
+    const upgraded = host.shadowRoot?.querySelector(".mtrl-top-app-bar__headline");
+    if (upgraded) {
+      text.selectNodeContents(upgraded);
+      const [words, line] = [text.getBoundingClientRect(), upgraded.getBoundingClientRect()];
+      return { x: words.x, y: line.y, w: words.width, h: line.height };
+    }
+    const [style, line, bar] = [getComputedStyle(host), getComputedStyle(host, "::after"), host.getBoundingClientRect()];
+    const w = parseFloat(line.width), h = parseFloat(line.height), start = parseFloat(style.paddingInlineStart);
+    return { x: style.direction === "rtl" ? bar.right - start - w : bar.left + start, y: bar.top + parseFloat(style.paddingBlockStart), w, h };
+  };
   return {
     host: box(host),
     surface: box(surface),
     following: box(document.querySelector("#following")!),
     title: host.querySelector("#title") ? box(host.querySelector("#title")!) : undefined,
     plain: { x: words.x, y: words.y, w: words.width, h: words.height },
+    headline: host.hasAttribute("headline") ? headline() : undefined,
     leading: leading ? box(leading) : undefined,
     trailing: [...host.querySelectorAll("[slot='trailing']")].map(box),
   };
@@ -112,19 +136,31 @@ const compare = (engine: string, direction: string, bar: string, action: string,
 };
 
 const checkActions = async (page: Page, engine: string) => {
-  const cases: { title: Title; leading: boolean; trailing: number }[] = [
+  // `xs` is how many of the trailing actions have that size.
+  const cases: { title: Title; leading: boolean; trailing: number; xs?: number; plain?: Plain; only?: string }[] = [
     { title: "text", leading: true, trailing: 2 },
-    ...[false, true].flatMap(leading => [0, 1].map(trailing => ({ title: "plain" as const, leading, trailing }))),
+    ...[false, true].flatMap(leading => [0, 1].flatMap(trailing => (["plain", "headline"] as const).map(title => ({ title, leading, trailing })))),
+    { title: "headline", leading: false, trailing: 1, xs: 1 },
+    { title: "headline", leading: false, trailing: 2, xs: 1 },
+    { title: "headline", leading: false, trailing: 1, xs: 1, plain: "text" },
+    { title: "headline", leading: false, trailing: 0, plain: "text" },
+    { title: "headline", leading: false, trailing: 1, xs: 1, plain: "svg" },
+    { title: "headline", leading: false, trailing: 0, plain: "svg" },
+    { title: "headline", leading: false, trailing: 1, xs: 1, plain: "library" },
+    { title: "headline", leading: false, trailing: 0, plain: "hidden", only: "medium" },
+    { title: "headline", leading: false, trailing: 1, xs: 1, plain: "hidden", only: "medium" },
+    { title: "headline", leading: false, trailing: 0, plain: "link", only: "medium" },
+    { title: "headline", leading: false, trailing: 0, plain: "count", only: "medium" },
     ...(["single", "wrapped"] as const).flatMap(title =>
       [false, true].flatMap(leading => [1, 2, 3].map(trailing => ({ title, leading, trailing })))),
   ];
   for (const [barIndex, bar] of bars.entries()) {
     for (const [dirIndex, direction] of directions.entries()) {
-      for (const { title, leading, trailing } of cases) {
-        // Medium and large bars do not reserve the place of a plain-text title yet.
-        if (title === "plain" && (bar.type === "medium" || bar.type === "large")) continue;
+      for (const { title, leading, trailing, xs = 0, plain = "", only } of cases) {
+        if (only && bar.type !== only) continue;
+        if (title === "headline" && bar.type !== "medium" && bar.type !== "large") continue;
         await page.setViewportSize({ width: title === "wrapped" ? 280 : 400, height: 800 });
-        const url = `${server.url.href}?bar=${barIndex}&dir=${dirIndex}&title=${title}&leading=${Number(leading)}&trailing=${trailing}`;
+        const url = `${server.url.href}?bar=${barIndex}&dir=${dirIndex}&title=${title}&leading=${Number(leading)}&trailing=${trailing}&xs=${xs}&plain=${plain}`;
         await page.goto(url, { waitUntil: "load" });
         const before = await measure(page);
         await page.addScriptTag({ url: "/elements.js", type: "module" });
@@ -132,7 +168,7 @@ const checkActions = async (page: Page, engine: string) => {
         await page.evaluate(() => new Promise<void>((resolve) => {
           requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
         }));
-        const row = `${bar.name} ${title}, ${leading ? "with" : "no"} leading, ${trailing} trailing`;
+        const row = `${bar.name} ${title}, ${leading ? "with" : "no"} leading, ${trailing} trailing${xs ? `, ${xs} of them xs` : ""}${plain ? `, beside: ${plain}` : ""}`;
         const after = await measure(page);
         if (leading) {
           assert(before.leading && after.leading, `${row} leading action`);
@@ -141,13 +177,20 @@ const checkActions = async (page: Page, engine: string) => {
         compare(engine, direction.name, row, "surface", before.surface, after.surface);
         compare(engine, direction.name, row, "following content", before.following, after.following);
         if (title === "plain") compare(engine, direction.name, row, "plain text", before.plain, after.plain);
-        else if (title !== "text") {
+        else if (title === "headline") {
+          assert(before.headline && after.headline, `${row} headline`);
+          compare(engine, direction.name, row, "headline", before.headline, after.headline);
+        } else if (title !== "text") {
           assert(before.title && after.title, `${row} title`);
           compare(engine, direction.name, row, "title", before.title, after.title);
         }
         assert.equal(before.trailing.length, after.trailing.length, `${row} trailing count`);
         before.trailing.forEach((prior, index) => {
-          compare(engine, direction.name, row, `trailing ${index + 1}`, prior, after.trailing[index]!);
+          const now = after.trailing[index]!;
+          // The places along the bar are those of 48px actions, so beside a
+          // plain button only the xs action's height in the bar is compared.
+          if (!plain) compare(engine, direction.name, row, `trailing ${index + 1}`, prior, now);
+          else if (index < xs) compare(engine, direction.name, row, `trailing ${index + 1}`, { ...prior, x: now.x }, now);
         });
       }
     }
@@ -243,7 +286,7 @@ test.beforeAll(async () => {
       const title = url.searchParams.get("title") as Title;
       const leading = url.searchParams.get("leading") === "1";
       const trailing = Number(url.searchParams.get("trailing"));
-      return new Response(pageHtml(markup(bar.tag, bar.type, title, leading, trailing), direction.dir, direction.css, title === "wrapped" ? 280 : 400), {
+      return new Response(pageHtml(markup(bar.tag, bar.type, title, leading, trailing, Number(url.searchParams.get("xs")), url.searchParams.get("plain") as Plain), direction.dir, direction.css, title === "wrapped" ? 280 : 400), {
         headers: { "Content-Type": "text/html" },
       });
     },
