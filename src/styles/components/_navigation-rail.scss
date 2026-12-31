@@ -489,6 +489,72 @@ $snap: 0s linear $midpoint;
   }
 }
 
+// Before upgrade. The label is not measured yet, so the served pill takes the
+// size of its content instead: 100% minus the item margins is then the label
+// plus 64px, up to the width of the item.
+@mixin served-pill {
+  .#{$component}__content {
+    display: block;
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    box-sizing: border-box;
+    inline-size: max-content;
+    max-inline-size: 100%;
+    block-size: 56px;
+    padding-inline: 68px 36px;
+  }
+  .#{$component}__indicator { inline-size: calc(100% - 40px); }
+  .#{$component}__label {
+    position: static;
+    display: block;
+    inline-size: auto;
+    margin-block-start: 18px;
+  }
+}
+
+:host(:not(:defined)) .#{$component}--expanded:not(.#{$component}--modal, .#{$component}--full-width-indicator) {
+  @include served-pill;
+}
+
+// A scaffold that chooses the navigation opens its rail in a large frame. The
+// served rail is still collapsed there: the scaffold makes the host this
+// container, and the rail is drawn in its expanded form until it is live.
+@container #{$component}-open (inline-size >= 0px) {
+  :host(:not(:defined)) .#{$component}:not(.#{$component}--modal) {
+    &, & *, & *::before, & *::after { transition: none; }
+    & { inline-size: var(--#{base.$prefix}-navigation-rail-expanded-width, 280px); }
+    .#{$component}__header {
+      --#{base.$prefix}-extended-fab-compact: initial;
+      --#{base.$prefix}-extended-fab-label-track: initial;
+      --#{base.$prefix}-extended-fab-resize: 0s;
+      --#{base.$prefix}-extended-fab-label-opacity-motion: 0s;
+      padding-inline-start: 20px;
+    }
+    .#{$component}__toggle { margin-inline-start: 0; }
+    .#{$component}__items { gap: 0; }
+    .#{$component}__item { block-size: 56px; }
+    .#{$component}__item--active { color: t.color('on-secondary-container'); }
+    .#{$component}__indicator {
+      inset-block-start: 0;
+      inset-inline: 20px auto;
+      block-size: 56px;
+      inline-size: calc(100% - 40px);
+    }
+    .#{$component}__icon { inset-block-start: 16px; inset-inline: 36px auto; }
+    .#{$component}__label {
+      inset-block-start: 18px;
+      inset-inline: 68px auto;
+      inline-size: calc(100% - 104px);
+      text-align: start;
+      @include m.typography('label-large');
+    }
+    .#{$component}__badge { inset-block-start: 14px; inset-inline: 48px auto; }
+    .#{$component}__badge--dot { inset-block-start: 16px; inset-inline: 54px auto; }
+    &:not(.#{$component}--full-width-indicator) { @include served-pill; }
+  }
+}
+
 @keyframes #{$component}-ripple {
   from { transform: scale(0); }
   to { transform: scale(1); }

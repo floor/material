@@ -783,6 +783,12 @@ $fixed-large: v.pane-fixed-width("large");
     @include preupgrade-expanded-rail-width;
   }
 
+  // The rail's own sheet reads this: it draws the served rail expanded, and a
+  // rail that is live before the scaffold starts expanded.
+  .#{$component}[data-navigation="auto"] > .#{$component}__leading > slot::slotted(#{c.tag('navigation-rail')}:not([layout="modal"], [hide-when-collapsed])) {
+    --#{base.$prefix}-navigation-rail-open: inline-size;
+  }
+
   .#{$component}[data-layout]:not([data-layout="feed"], [data-layout="single-pane"], [data-layout="split-pane"], [data-scaffold-widths]) > .#{$component}__area {
     #{$p}-fixed-360: initial;
     #{$p}-resized-360: initial;

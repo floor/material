@@ -150,12 +150,37 @@ const setAriaLabel = (component: NavigationRailComponent, value: unknown): void 
   component.element.setAttribute("aria-label", value === null || value === undefined ? "Primary navigation" : String(value));
 };
 
+const OPEN_SIGNAL = `--${PREFIX}-navigation-rail-open`;
+const started = /*#__PURE__*/ new WeakSet<HTMLElement>();
+
+/**
+ * A rail that is live before its scaffold starts in the form the scaffold's
+ * stylesheet already chose, so nothing changes when the scaffold connects.
+ * Read once per host: a rebuild keeps the state the person left.
+ */
+const startsOpen = (host: HTMLElement): boolean => {
+  if (started.has(host)) return false;
+  started.add(host);
+  const scaffold = host.parentElement;
+  const tag = host.localName.replace(/navigation-rail$/, "scaffold");
+  if (scaffold?.localName !== tag || scaffold.getAttribute("navigation") !== "auto" ||
+    typeof customElements === "undefined" || customElements.get(tag) ||
+    !Array.from(scaffold.children).some((child) => child.getAttribute("slot") === "bottom")) return false;
+  const style = host.ownerDocument.defaultView?.getComputedStyle?.(host);
+  return style?.getPropertyValue(OPEN_SIGNAL).trim() === "inline-size";
+};
+
 const navigationRailSpec = {
   name: "navigation-rail",
   slots: ["header"] as const,
   // `config` below supplies the host
   create: (config) => {
     const { layout, host, ...rest } = config as unknown as NavigationRailConfig & { host: HTMLElement };
+    // Written before the component exists, so the element reads it as given.
+    if (startsOpen(host) && !rest.expanded) {
+      rest.expanded = true;
+      host.setAttribute("expanded", "");
+    }
     const rail = createNavigationRail({ ...rest, layout: layout === "modal" ? "modal" : "standard" });
     // `expanded` reflects the state the menu button changes, before the
     // element dispatches `expand` or `collapse`, so a listener reads it.
@@ -166,7 +191,9 @@ const navigationRailSpec = {
     return rail;
   },
   styles: ["navigation-rail"],
-  hostStyles: ":host{display:block;flex-shrink:0}",
+  // Before upgrade the host is the container its sheet draws the open form by,
+  // where a scaffold's large frame says so.
+  hostStyles: `:host{display:block;flex-shrink:0}:host(:not(:defined)){container-name:${PREFIX}-navigation-rail-open;container-type:var(${OPEN_SIGNAL},normal)}`,
   // A destination focused in server markup is still focused after the upgrade,
   // and the rail, which scrolls its own destinations, stays where it was.
   keep: keeping({
