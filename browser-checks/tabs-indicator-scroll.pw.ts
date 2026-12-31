@@ -138,6 +138,44 @@ test("the served RTL row aligns after upgrade", async ({ page }) => {
   assert(Math.abs(first.distance) < 1 && Math.abs(settled.distance) < 1, "the upgraded indicator must align");
 });
 
+for (const scrollable of [false, true]) {
+  test(`measured element follows ancestor direction, scrollable=${scrollable}`, async ({ page }) => {
+    await page.setContent('<!doctype html><html dir="ltr" data-theme="baseline"><body style="margin:0"></body></html>');
+    await page.addScriptTag({ content: script });
+    const readings = await page.evaluate(async ({ served, scrollable }) => {
+      CSS.supports = () => false;
+      const { defineTabs } = window as unknown as { defineTabs: typeof import("../src/elements/tabs").defineTabs };
+      defineTabs();
+      document.body.innerHTML = served;
+      const host = document.querySelector("m-tabs")!;
+      host.setAttribute("scrollable", String(scrollable));
+      const read = async () => {
+        await window.waitForTabsGap();
+        await window.waitForTabsGap();
+        const root = host.shadowRoot!;
+        const indicator = root.querySelector(".mtrl-tabs__indicator")!;
+        const label = root.querySelector(".mtrl-tab--active .mtrl-button__text")!;
+        const center = (node: Element) => {
+          const box = node.getBoundingClientRect();
+          return box.left + box.width / 2;
+        };
+        return { measured: indicator.hasAttribute("data-measured"), center: center(label),
+          distance: center(indicator) - center(label) };
+      };
+      const initial = await read();
+      document.documentElement.dir = "rtl";
+      const flipped = await read();
+      host.remove();
+      await Promise.resolve();
+      document.body.append(host);
+      document.documentElement.dir = "ltr";
+      return [initial, flipped, await read()];
+    }, { served, scrollable });
+    for (const state of readings) assert(state.measured && Math.abs(state.distance) < 1, JSON.stringify(state));
+    assert(Math.abs(readings[0].center - readings[1].center) > 5, "the direction change must move the selected tab");
+  });
+}
+
 test("measured geometry follows labels, fonts, direction and zoom", async ({ page }) => {
   test.setTimeout(30_000);
   await page.setContent('<!doctype html><html data-theme="baseline"><body style="margin:0"></body></html>');
