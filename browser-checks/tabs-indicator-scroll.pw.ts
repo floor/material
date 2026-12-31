@@ -51,29 +51,35 @@ for (const mode of ["anchored", "measured"] as const) {
           const wait = (ms: number) => new Promise(done => setTimeout(done, ms));
           const frame = () => new Promise(done => requestAnimationFrame(done));
           const { createTabs } = window as unknown as { createTabs: typeof import("../src/components/tabs").default };
-          const tabs = createTabs({
-            scrollable,
-            tabs: Array.from({ length: 4 }, (_, i) => ({ text: `Tab ${i}`, value: `s${i}`, state: i === 0 ? "active" : "inactive" })),
-          });
-          document.body.append(tabs.element);
-          await wait(300);
-          const indicator = tabs.getIndicator!().element;
-          const target = tabs.getTabs()[3]!.element;
-          const gap = () => {
-            const a = indicator.getBoundingClientRect(), b = target.getBoundingClientRect();
-            return Math.abs(a.left + a.width / 2 - b.left - b.width / 2);
+          const row = async () => {
+            const tabs = createTabs({
+              scrollable,
+              tabs: Array.from({ length: 4 }, (_, i) => ({ text: `Tab ${i}`, value: `s${i}`, state: i === 0 ? "active" : "inactive" })),
+            });
+            document.body.append(tabs.element);
+            await wait(300);
+            const indicator = tabs.getIndicator!().element;
+            const target = tabs.getTabs()[3]!.element;
+            const gap = () => {
+              const a = indicator.getBoundingClientRect(), b = target.getBoundingClientRect();
+              return Math.abs(a.left + a.width / 2 - b.left - b.width / 2);
+            };
+            const add = (value: string) => tabs.addTab({ text: value, value });
+            target.click();
+            const start = gap();
+            for (let i = 0; i < 60 && gap() > start - 5; i++) await frame();
+            return { tabs, add, gap, start, moving: gap() };
           };
-          const add = (value: string) => tabs.addTab({ text: value, value });
-          target.click();
-          const start = gap();
-          for (let i = 0; i < 60 && gap() > start - 5; i++) await frame();
-          const moving = gap();
+          const { tabs, add, gap, start, moving } = await row();
           add("during");
           await frame();
           const added = gap();
           await wait(900);
           const settled = gap();
           add("rest");
+          await frame();
+          await frame();
+          const restAfterTwoFrames = gap();
           await wait(900);
           const atRest = gap();
           tabs.removeTab("s0");
@@ -83,7 +89,23 @@ for (const mode of ["anchored", "measured"] as const) {
           add("replacement");
           await frame();
           const mixed = gap();
-          return { start, moving, added, settled, atRest, removed, mixed };
+
+          // Start each measurement from the same layout, even on versions
+          // that leave the measured indicator behind after a row change.
+          const duringSlide = async (replace: boolean) => {
+            const slide = await row();
+            slide.tabs.removeTab("s0");
+            if (replace) slide.add("replacement");
+            await frame();
+            await frame();
+            return { start: slide.start, moving: slide.moving, afterTwoFrames: slide.gap() };
+          };
+          const removalDuringSlide = await duringSlide(false);
+          const replacementDuringSlide = await duringSlide(true);
+          return {
+            start, moving, added, settled, restAfterTwoFrames, atRest, removed, mixed,
+            removalDuringSlide, replacementDuringSlide,
+          };
         }, { mode, scrollable });
         console.log(JSON.stringify(reading));
         assert(reading.moving <= reading.start - 5 && reading.moving > 5, "the indicator was not sliding before the addition");
