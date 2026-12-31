@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Progress**: a value or buffer of `0 / 0`, and a `max` of 0, as an empty upload gives, are shown and announced as 0 instead of `NaN`. (#2593)
+**Progress**: a value or buffer of `0 / 0`, as an empty upload gives, is 0 instead of `NaN`. With a `max` of 0 the bar is empty and its label reads `0%`. (#2593)

@@ -2,6 +2,7 @@
 
 import { PREFIX } from "../../../core/config";
 import { ProgressConfig, ProgressShape, ProgressThickness } from "../types";
+import { fractionOf } from "../config";
 import { PROGRESS_CLASSES, PROGRESS_SHAPES } from "../constants";
 import { addClass } from "../../../core/dom/classes";
 
@@ -100,7 +101,7 @@ export const withState =
       shape: config.shape ?? PROGRESS_SHAPES.FLAT,
       labelFormatter:
         config.labelFormatter ??
-        ((v: number, m: number): string => `${Math.round((v / m) * 100)}%`),
+        ((v: number, m: number): string => `${Math.round(fractionOf(v, m) * 100)}%`),
       showLabel: config.showLabel,
     };
 

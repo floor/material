@@ -659,9 +659,7 @@ describe('progress', () => {
     const updated = createProgress({ value: 40, buffer: 60, showLabel: true });
     updated.setValue(empty, false);
     updated.setBuffer(empty);
-    // The total as `max` instead of a percentage.
-    const total = createProgress({ value: 0, max: 0, showLabel: true });
-    for (const progress of [created, updated, total]) {
+    for (const progress of [created, updated]) {
       expect(progress.getValue()).toBe(0);
       expect(progress.getBuffer()).toBe(0);
       expect(progress.getMax()).toBe(100);
@@ -672,6 +670,25 @@ describe('progress', () => {
       expect(progress.getValue()).toBe(50);
       progress.destroy();
     }
+  });
+
+  test('a total of 0 stays 0 and is shown as 0%', () => {
+    const progress = createProgress({ value: 0, buffer: 0, max: 0, showLabel: true });
+    const completed: unknown[] = [];
+    progress.on('complete', (detail: unknown) => completed.push(detail));
+    progress.setValue(50, false);
+    expect(progress.getMax()).toBe(0);
+    expect(progress.getValue()).toBe(0);
+    expect(completed).toEqual([{ value: 0, max: 0 }]);
+    expect(progress.element.textContent).toBe('0%');
+    expect(progress.element.innerHTML).not.toContain('NaN');
+    progress.destroy();
+
+    const files = createProgress({
+      value: 0, max: 0, showLabel: true, labelFormatter: (value, max) => `${value} of ${max}`,
+    });
+    expect(files.element.textContent).toBe('0 of 0');
+    files.destroy();
   });
 
   test('an immediate update announces the value before firing complete once', () => {

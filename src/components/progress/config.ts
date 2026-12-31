@@ -23,6 +23,9 @@ export const normalizeShape = (shape: unknown): ProgressShape =>
 /** The bar's fraction of nothing, 0 / 0, is not a number: it is drawn and announced as 0. */
 const numberOrZero = (value: number): number => (Number.isNaN(value) ? 0 : value);
 
+/** The part of the total that is done, 0…1. A total of 0 has none: it is 0, not NaN. */
+export const fractionOf = (value: number, max: number): number => (max ? value / max : 0);
+
 /**
  * Default configuration for the Progress component
  */
@@ -58,8 +61,6 @@ export const createBaseConfig = (
     ...base,
     value: base.value === undefined ? undefined : numberOrZero(base.value),
     buffer: base.buffer === undefined ? undefined : numberOrZero(base.buffer),
-    // A total of 0 has no fraction either. aria-valuemax was already 100 there.
-    max: base.max || 100,
     shape: normalizeShape(base.shape),
   };
 };
