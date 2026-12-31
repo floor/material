@@ -276,6 +276,43 @@ async function checkFieldset(page: Page, row: typeof fieldsetCases[number], deta
   assert.deepEqual(states.moved, enabled);
 }
 
+async function checkNestedLegend(page: Page, detached: boolean): Promise<void> {
+  const markup = `<fieldset disabled><fieldset disabled>
+    <legend><m-text-field name="field" value="Ada"></m-text-field></legend>
+  </fieldset></fieldset>`;
+  await setup(page, detached ? "" : markup);
+  const states = await page.evaluate(({ detached, markup }) => {
+    const form = document.querySelector("form")!;
+    if (detached) {
+      const container = document.createElement("div");
+      container.innerHTML = markup;
+      form.append(...container.children);
+    }
+    const outer = form.querySelector("fieldset")!;
+    const host = form.querySelector("m-text-field")!;
+    const read = () => ({
+      disabled: host.component!.isDisabled(),
+      willValidate: host.internals!.willValidate,
+      entry: new FormData(form).get("field"),
+    });
+    const initial = read();
+    const original = host.component;
+    host.setAttribute("label", "New label");
+    const rebuilt = host.component !== original;
+    const afterRebuild = read();
+    outer.disabled = false;
+    const released = read();
+    outer.disabled = true;
+    return { initial, rebuilt, afterRebuild, released, disabledAgain: read() };
+  }, { detached, markup });
+  const disabled = { disabled: true, willValidate: false, entry: null };
+  assert.deepEqual(states, {
+    initial: disabled, rebuilt: true, afterRebuild: disabled,
+    released: { disabled: false, willValidate: true, entry: "Ada" },
+    disabledAgain: disabled,
+  });
+}
+
 async function checkScrollDisabled(page: Page, disabled: boolean): Promise<void> {
   await setup(page, '<fieldset disabled><m-scroll-field name="choice" values="1,2" value="1"></m-scroll-field></fieldset>');
   const states = await page.evaluate(disabled => {
@@ -334,6 +371,9 @@ test("form control state", async ({ launchBrowser, browserName: name }) => {
       for (const detached of [false, true]) {
         await check(`${row[0]} in a fieldset, ${detached ? "detached" : "HTML"}`, page => checkFieldset(page, row, detached));
       }
+    }
+    for (const detached of [false, true]) {
+      await check(`nested disabled fieldsets with a first legend, ${detached ? "detached" : "HTML"}`, page => checkNestedLegend(page, detached));
     }
     for (const disabled of [false, true]) {
       await check(`scroll field setDisabled(${disabled}) in a disabled fieldset`, page => checkScrollDisabled(page, disabled));
