@@ -9,7 +9,6 @@ import {
   PROGRESS_THICKNESS,
   PROGRESS_SHAPES,
 } from "./constants";
-import { fractionOf } from "./config";
 import { addClass, removeClass } from "../../core/dom/classes";
 
 /**
@@ -72,7 +71,6 @@ interface ApiOptions {
     show?: () => void;
     hide?: () => void;
     format?: (formatter: (value: number, max: number) => string) => void;
-    formatter?: (value: number, max: number) => string;
   };
   thickness?: {
     getThickness: () => number;
@@ -177,15 +175,6 @@ export const withAPI =
         if (prevValue !== value) {
           if (!options.state.isIndeterminate()) {
             element.setAttribute("aria-valuenow", value.toString());
-          }
-
-          // Update label if present
-          const label = comp.label;
-          if (label) {
-            const formatter =
-              options.label?.formatter ||
-              ((v: number, m: number) => `${Math.round(fractionOf(v, m) * 100)}%`);
-            label.textContent = formatter(value, max);
           }
 
           const detail = { value, max };

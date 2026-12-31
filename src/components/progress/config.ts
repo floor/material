@@ -198,7 +198,6 @@ export const getApiConfig = (comp: ProgressApiHost) => {
       format: (formatter: (value: number, max: number) => string) => {
         comp.state.labelFormatter = formatter;
       },
-      formatter: comp.state.labelFormatter,
     },
     thickness: {
       getThickness: () => {

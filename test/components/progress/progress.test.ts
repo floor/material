@@ -818,6 +818,36 @@ describe('progress', () => {
     expect(progress.canvas.style.height).toBe('8px');
   });
 
+  test('a value change keeps the replacement label formatter', () => {
+    const progress = createProgress({ value: 10, showLabel: true, labelFormatter: value => `${value}%` });
+    progress.setLabelFormatter((value, max) => `${value} of ${max}`);
+    expect(progress.element.textContent).toBe('10 of 100');
+    progress.setValue(20, false);
+    expect(progress.element.textContent).toBe('20 of 100');
+    progress.destroy();
+  });
+
+  test('a formatter set while hidden survives showing the label and changing the value', () => {
+    const progress = createProgress({ value: 10, showLabel: true, labelFormatter: value => `${value}%` });
+    progress.hideLabel();
+    progress.setLabelFormatter(value => `${value} files`);
+    expect(progress.element.textContent).toBe('');
+    progress.showLabel();
+    expect(progress.element.textContent).toBe('10 files');
+    progress.setValue(20, false);
+    expect(progress.element.textContent).toBe('20 files');
+    progress.destroy();
+  });
+
+  test('the first custom formatter replaces the default percentage on later writes', () => {
+    const progress = createProgress({ value: 10, showLabel: true });
+    progress.setLabelFormatter(value => `${value} files`);
+    expect(progress.element.textContent).toBe('10 files');
+    progress.setValue(20, false);
+    expect(progress.element.textContent).toBe('20 files');
+    progress.destroy();
+  });
+
   test('the label is optional and sits outside the canvas', () => {
     const progress = createProgress({ value: 42, showLabel: true });
     const label = progress.element.querySelector('.mtrl-progress__label');
