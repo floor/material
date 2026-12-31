@@ -96,15 +96,8 @@ export const getApiConfig = (comp: {
     destroy: () => void;
   };
 }) => ({
-  visibility: {
-    show: () => comp.visibility.show(),
-    hide: () => comp.visibility.hide(),
-    toggle: (visible?: boolean) => comp.visibility.toggle(visible),
-    isVisible: () => comp.visibility.isVisible(),
-  },
-  lifecycle: {
-    destroy: () => comp.lifecycle.destroy(),
-  },
+  visibility: comp.visibility,
+  lifecycle: comp.lifecycle,
 });
 
 /**

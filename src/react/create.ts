@@ -22,6 +22,7 @@ import { RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
 import { shadow } from "./shadow";
 import type { DefineOptions, ElementEvents, ElementProps, ElementSlotProp } from "../elements";
 import {
+  booleanSeed,
   camel,
   describe,
   describeDeclaration,
@@ -124,7 +125,9 @@ export const createComponent = <S, E extends HTMLElement>(
 
   const Component = React.forwardRef<E, ComponentProps<S>>((props, forwardedRef) => {
     const element = React.useRef<E | null>(null);
-    const host: Record<string, unknown> = {};
+    const seed = React.useRef<ReturnType<typeof booleanSeed> | undefined>(undefined);
+    seed.current ??= booleanSeed(attributes, props as Record<string, unknown>);
+    const host: Record<string, unknown> = { ...seed.current };
     const live: Record<string, unknown> = {};
     const handlers: Record<string, (event: Event) => void> = {};
     const named: React.ReactNode[] = [];
@@ -143,13 +146,8 @@ export const createComponent = <S, E extends HTMLElement>(
         if (typeof value === "function") handlers[event] = value as (event: Event) => void;
       } else if (properties.has(key)) {
         live[key] = value;
-      } else if (attribute?.shadowed) {
-        // React 19 assigns a prop to a same-named element property in the
-        // browser, which here is the live state (`checked`), not the default.
-        // The server renders the attribute; the browser writes it below.
-        if (!isBrowser) host[attribute.name] = toAttribute(attribute.type, value);
       } else if (attribute) {
-        host[attribute.name] = toAttribute(attribute.type, value);
+        if (!attribute.written && !(isBrowser && attribute.shadowed)) host[attribute.name] = toAttribute(attribute.type, value);
       } else if (key === "className") {
         // React 18 renders className on a custom element as a literal
         // `className` attribute; React 19 as `class`. Pass `class` to both.
@@ -160,7 +158,7 @@ export const createComponent = <S, E extends HTMLElement>(
     }
 
     if (!isBrowser) {
-      for (const [name, value] of serverDefaults(described, (property) => live[property])) host[name] ??= value;
+      serverDefaults(described, live, host);
     }
 
     // The latest handlers and controlled values, read by listeners that are
@@ -170,9 +168,22 @@ export const createComponent = <S, E extends HTMLElement>(
       latest.current = { handlers, live };
     });
 
+    // An upgraded host may already reflect a user's dismissal. Record the
+    // initial props without replaying them over that state during hydration.
+    useIsomorphicLayoutEffect(() => {
+      const el = element.current;
+      if (el && "component" in el && el.component) {
+        // Activity replays mount effects. Keep any later change or release.
+        for (const name in seed.current) {
+          const written = attributes.get(camel(name))?.written;
+          if (written && !written.has(el)) written.set(el, true);
+        }
+      }
+    }, []);
+
     // Defaults first, so an element upgraded by define() is created from them.
     useIsomorphicLayoutEffect(() => {
-      if (element.current) writeDefaults(element.current, described, (key) => (props as Record<string, unknown>)[key]);
+      if (element.current) writeDefaults(element.current, described, props as Record<string, unknown>);
     });
 
     useIsomorphicLayoutEffect(() => {

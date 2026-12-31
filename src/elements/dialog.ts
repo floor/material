@@ -218,7 +218,7 @@ const dialogSpec = {
     subtitle: { type: "string", config: "subtitle", update: (c, v) => setSubtitle(c, v) },
     size: { type: "string", config: "size", update: setSize },
     animation: { type: "string", config: "animation" },
-    fullscreen: { type: "boolean", config: "fullscreen" },
+    fullscreen: { type: "boolean", config: "fullscreen", global: false },
     "close-button": { type: "boolean", config: "closeButton" },
     divider: { type: "boolean", config: "divider" },
     "footer-alignment": {
@@ -230,8 +230,8 @@ const dialogSpec = {
         if (footer) setFooterAlignment(footer, v);
       },
     },
-    "no-close-on-scrim-click": { type: "boolean", config: "noCloseOnScrimClick" },
-    "no-close-on-escape": { type: "boolean", config: "noCloseOnEscape" },
+    "no-close-on-scrim-click": { type: "boolean", config: "noCloseOnScrimClick", global: false },
+    "no-close-on-escape": { type: "boolean", config: "noCloseOnEscape", global: false },
     "aria-label": { type: "string", update: (c, _v, host) => syncRegions(host, c) },
   },
   methods: ["show", "close"] as const,

@@ -4,6 +4,7 @@
 // implementation, since Compose has no side sheet tokens.
 import { describe, test, expect, beforeAll } from 'bun:test';
 import { compileString } from 'sass';
+import { sideSheetElement } from '../../src/elements/side-sheet';
 
 let css = '';
 
@@ -51,6 +52,15 @@ describe('side sheet stylesheet', () => {
     expect(css).not.toContain('border-bottom-right-radius');
     expect(value('.mtrl-side-sheet--end', 'justify-content')).toBe('flex-end');
     expect(value('.mtrl-side-sheet--start', 'justify-content')).toBe('flex-start');
+  });
+
+  test('the host parks a closed sheet on its logical edge before upgrade', () => {
+    expect(sideSheetElement.spec.hostStyles).toContain(
+      ':host(:not(:defined)) .mtrl-side-sheet--end:not(.mtrl-side-sheet--open):not(.mtrl-side-sheet--detached) .mtrl-side-sheet__container{transform:none;inset-inline-end:calc(-1 * var(--mtrl-side-sheet-width,256px))}',
+    );
+    expect(sideSheetElement.spec.hostStyles).toContain(
+      ':host(:not(:defined)) .mtrl-side-sheet--start:not(.mtrl-side-sheet--open):not(.mtrl-side-sheet--detached) .mtrl-side-sheet__container{transform:none;inset-inline-start:calc(-1 * var(--mtrl-side-sheet-width,256px))}',
+    );
   });
 
   test('it stops at 400dp', () => {

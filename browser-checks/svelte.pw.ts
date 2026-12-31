@@ -38,6 +38,8 @@ const bundle = async (entry: string, target: "browser" | "bun"): Promise<string>
 type Win = Window & {
   hydrated?: boolean;
   api: {
+    bindingEvents: unknown[];
+    releaseBindings: () => void;
     log: Array<{ id: string; detail: unknown }>;
     submits: number;
     setBound: (v: boolean) => void;
@@ -92,7 +94,8 @@ test("svelte", async ({ page }) => {
       await Bun.file(serverPath).delete();
     }
     assert.match(html, /<m-switch id="u" name="u" checked="">/);
-    assert.match(html, /<m-switch id="d" disabled="" supporting-text="Unavailable">/);
+    const disabledSwitch = html.match(/<m-switch ([^>]*\bid="d"[^>]*)>/)?.[1];
+    assert.deepEqual(disabledSwitch?.split(" ").sort(), ['disabled=""', 'id="d"', 'supporting-text="Unavailable"']);
     assert.match(html, /<m-tabs id="t" value="t2">/);
     // `{#if shadow}` leaves an empty branch marker before children when no
     // renderer is registered. Comments are not elements.
@@ -232,6 +235,39 @@ test("svelte", async ({ page }) => {
       await page.waitForFunction(() => document.getElementById("fruit")?.textContent === "c");
       assert.equal(await fruits.getByRole("button", { name: "Cherry", pressed: true }).count(), 1);
       check("list: a click on an item updates bind:value");
+      const action = page.getByRole("button", { name: "Run action" });
+      await action.click();
+      assert.equal(await page.locator("#transient-value").textContent(), "null");
+      assert.equal(await action.getAttribute("aria-pressed"), "false");
+      const direct = page.getByRole("button", { name: "Run direct action" });
+      await direct.click();
+      assert.equal(await page.locator("#direct-value").textContent(), "null");
+      assert.equal(await direct.getAttribute("aria-pressed"), "false");
+      const resetCheckbox = page.getByRole("checkbox", { name: "Reset checkbox" });
+      await resetCheckbox.click();
+      assert.equal(await page.locator("#reset-checked").textContent(), "false");
+      assert.equal(await resetCheckbox.isChecked(), false);
+      const normalized = page.getByRole("textbox", { name: "Normalized input" });
+      await normalized.fill("a");
+      assert.equal(await page.locator("#normalized").textContent(), "A");
+      assert.equal(await normalized.inputValue(), "A");
+      assert.deepEqual(await page.evaluate(() => (window as unknown as Win).api.bindingEvents), ["action", "direct", true, "a"]);
+      check("handlers read fresh bindings and can override them through Svelte or the host");
+      await page.evaluate(() => (window as unknown as Win).api.releaseBindings());
+      await action.click();
+      assert.equal(await page.locator("#transient-value").textContent(), "undefined");
+      assert.equal(await action.getAttribute("aria-pressed"), "true");
+      await resetCheckbox.click();
+      assert.equal(await page.locator("#reset-checked").textContent(), "undefined");
+      assert.equal(await resetCheckbox.isChecked(), true);
+      await normalized.fill("b");
+      assert.equal(await page.locator("#normalized").textContent(), "undefined");
+      await normalized.blur();
+      assert.equal(await page.locator("#normalized").textContent(), "undefined");
+      assert.equal(await normalized.inputValue(), "b");
+      await normalized.fill("c");
+      assert.equal(await page.locator("#normalized").textContent(), "c");
+      check("undefined assignments release bindings without blocking new edits");
       // ------------------------------------------------------------- select
       const pet = page.getByRole("combobox", { name: "Pet", exact: true });
       assert.equal(await pet.inputValue(), "Cat");

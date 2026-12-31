@@ -73,7 +73,8 @@ $containers: (
     border: v.button('outline-width-s') solid t.color('outline-variant');
   }
 
-  &[variant='text'] {
+  // Larger text buttons keep the padding set by the size mixin.
+  &[variant='text']:where(:not([size='m'], [size='l'], [size='xl'])) {
     padding: 0 v.button('padding-horizontal-small');
   }
 
@@ -89,20 +90,6 @@ $containers: (
     content: none;
   }
 
-  // Same 12dp icon-side inset as the component, logical so the reserved box
-  // follows direction. With the icon at the end the inset swaps to that side,
-  // as the component's small icon rule does. The host is in light DOM until
-  // upgrade.
-  &[icon]:not([size]),
-  &[icon][size='s'] {
-    padding-inline-start: v.button('padding-icon');
-
-    &[icon-position='end'] {
-      padding-inline-start: v.button('padding-s');
-      padding-inline-end: v.button('padding-icon');
-    }
-  }
-
   // Match the text button's leading-icon insets at its small sizes, and swap
   // them for a trailing icon as the component's text rule does.
   &[variant='text'][icon]:not([size]),
@@ -112,13 +99,6 @@ $containers: (
 
     &[icon-position='end'] {
       padding-inline: v.button('padding-s') v.button('padding-horizontal-small');
-    }
-  }
-
-  // Larger text buttons use the size's spacing on both sides of the icon.
-  @each $size in m, l, xl {
-    &[variant='text'][icon][size='#{$size}'] {
-      padding: 0 v.button('padding-#{$size}');
     }
   }
 }

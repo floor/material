@@ -16,7 +16,7 @@ import { webkit, type Page } from "playwright";
 import { launchChromium } from "./browser-profile";
 import { checkDeclarativeUpgrade } from "./check-elements-ssr";
 import { checkPickers } from "./check-elements-pickers";
-import { checkRegistryEvents } from "./check-elements-registry";
+import { checkDisabledDefaults, checkRegistryEvents } from "./check-elements-registry";
 import { ICON_BUTTON_ICON_SIZES } from "../src/components/icon-button/constants";
 import { checkTextFieldLayout, checkTextFieldSearchCancel, checkTextFieldReducedMotion } from "./check-text-field-browser";
 import { checkTextFieldTrailing, trailingActivation, trailingFocus } from "./check-text-field-trailing";
@@ -34,7 +34,7 @@ import { checkButtonIconPosition } from "./check-button-icon-position";
 import { checkSheetVariant } from "./check-sheet-variant-browser";
 import { checkButtonToggle } from "./check-button-toggle";
 import { checkButtonGroupPress } from "./check-button-group-press-browser";
-import { checkFormButtonNames } from "./check-form-button-browser";
+import { checkDisabledFormButtons, checkFormButtonNames } from "./check-form-button-browser";
 import { checkFocusVisibility } from "./check-focus-visibility";
 import { checkMenuConsumerFocus, checkStalledMenuFocus } from "./check-menu-opening-focus";
 import { checkMenuDensePadding } from "./check-menu-dense-padding";
@@ -215,6 +215,7 @@ try {
   await checkRadiosLayout(page, "element", check);
   await checkCheckableValues(page, "element");
   await checkRegistryEvents(page, fresh, check);
+  await checkDisabledDefaults(page, check);
 
   // Each model payload agrees with the public getter during dispatch.
   await fresh(page, `<m-timepicker id="event-time"></m-timepicker>
@@ -850,10 +851,9 @@ try {
     }
   }
 
-  // Leading icon: the start inset and the end inset match in both directions
-  // (12 and 16 at size s; size xs keeps whatever left-to-right measures), and
-  // the extra-small icon-to-label gap is 4. The icon already follows direction
-  // into the shadow root; these numbers are the paddings and the gap.
+  // Measure logical insets in both directions. Small container styles keep
+  // 16px on both sides; small text buttons keep their asymmetric insets.
+  // Extra-small insets mirror, with a 4px icon-to-label gap.
   {
     const variants = ["filled", "elevated", "tonal", "outlined", "text"];
     const button = (variant: string, size: string) =>
@@ -941,9 +941,10 @@ try {
           const rtl = byKey.get(`${surface} ${variant} ${size} rtl`);
           assert.ok(ltr && rtl, `missing inset for ${surface} ${variant} ${size}`);
           if (size === "s") {
+            const start = variant === "text" ? 12 : 16;
             for (const row of [ltr, rtl]) {
-              if (row.start !== 12 || row.end !== 16) {
-                failures.push(`button inset A: ${surface} ${variant} s ${row.dir} start ${row.start} end ${row.end} (expected start 12 end 16)`);
+              if (row.start !== start || row.end !== 16) {
+                failures.push(`button inset A: ${surface} ${variant} s ${row.dir} start ${row.start} end ${row.end} (expected start ${start} end 16)`);
               }
             }
           } else if (rtl.start !== ltr.start || rtl.end !== ltr.end) {
@@ -958,8 +959,9 @@ try {
       }
     }
     for (const row of insets.trailing) {
-      if (row.start !== 16 || row.end !== 12) {
-        failures.push(`button inset end: ${row.surface} ${row.variant} s ${row.dir} start ${row.start} end ${row.end} (expected start 16 end 12)`);
+      const end = row.variant === "text" ? 12 : 16;
+      if (row.start !== 16 || row.end !== end) {
+        failures.push(`button inset end: ${row.surface} ${row.variant} s ${row.dir} start ${row.start} end ${row.end} (expected start 16 end ${end})`);
       }
     }
     for (const line of failures) console.log(line);
@@ -1267,6 +1269,7 @@ try {
   }
 
   await checkFormButtonNames(page, check);
+  await checkDisabledFormButtons(page, check);
 
   // ---------------------------------------------------------------- fab corners
   // A FAB in a corner keeps that corner in every state. The state layer sets
@@ -1827,23 +1830,33 @@ try {
       const d = document.getElementById("d") as Slider;
       const handle = (): HTMLElement => d.shadowRoot?.querySelector('[role="slider"]') as HTMLElement;
       const inForm = (): boolean => new FormData(document.getElementById("f") as HTMLFormElement).has("off");
-      const before = { aria: handle().getAttribute("aria-disabled"), tab: handle().tabIndex, inForm: inForm() };
+      d.setAttribute("show-value", "");
+      const state = () => ({
+        aria: handle().getAttribute("aria-disabled"), tab: handle().tabIndex, inForm: inForm(),
+        focused: d.shadowRoot?.activeElement === handle(),
+        bubble: !!d.shadowRoot?.querySelector(".mtrl-slider__value--visible"),
+      });
+      handle().focus();
+      const before = state();
       (document.getElementById("fs") as HTMLFieldSetElement).disabled = true;
-      const fieldset = { aria: handle().getAttribute("aria-disabled"), tab: handle().tabIndex, inForm: inForm() };
+      const fieldset = state();
       (document.getElementById("fs") as HTMLFieldSetElement).disabled = false;
+      handle().focus();
+      const refocused = state();
       d.setAttribute("disabled", "");
-      const attribute = { aria: handle().getAttribute("aria-disabled"), tab: handle().tabIndex, inForm: inForm() };
-      return { before, fieldset, attribute };
+      const attribute = state();
+      return { before, fieldset, refocused, attribute };
     });
     assert.deepEqual(disabled, {
-      before: { aria: "false", tab: 0, inForm: true },
-      fieldset: { aria: "true", tab: -1, inForm: false },
-      attribute: { aria: "true", tab: -1, inForm: false },
+      before: { aria: "false", tab: 0, inForm: true, focused: true, bubble: true },
+      fieldset: { aria: "true", tab: -1, inForm: false, focused: false, bubble: false },
+      refocused: { aria: "false", tab: 0, inForm: true, focused: true, bubble: true },
+      attribute: { aria: "true", tab: -1, inForm: false, focused: false, bubble: false },
     });
     await page.getByRole("slider", { name: "Off", exact: true }).focus();
     await page.keyboard.press("ArrowRight");
     assert.equal(await page.evaluate(() => (document.getElementById("d") as Slider).value), 50);
-    check("slider: disabled by attribute or fieldset, it leaves the form and ignores keys");
+    check("slider: disabled by attribute or fieldset, it loses focus, hides the bubble, leaves the form and ignores keys");
 
     const parity = await page.evaluate(async () => {
       const w = window as unknown as Win & { mtrl: { createSlider: (c: object) => { element: HTMLElement } } };

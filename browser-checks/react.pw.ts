@@ -88,7 +88,8 @@ const run = async (version: 18 | 19, host: Browser | BrowserContext): Promise<vo
     await Bun.file(serverPath).delete();
   }
   assert.match(html, /<m-switch id="u" name="u" checked="">Uncontrolled<\/m-switch>/);
-  assert.match(html, /<m-switch id="d" disabled="" supporting-text="Unavailable">/);
+  const disabledSwitch = html.match(/<m-switch ([^>]*\bid="d"[^>]*)>/)?.[1];
+  assert.deepEqual(disabledSwitch?.split(" ").sort(), ['disabled=""', 'id="d"', 'supporting-text="Unavailable"']);
   assert.match(html, /<m-tabs id="t" value="t2">/);
   assert.match(html, /<m-radios [^>]*value="m"[^>]*>.*<m-radio value="s">Small<\/m-radio>/s);
   assert.match(html, /<m-chips [^>]*value="veg"[^>]*>.*<m-chip value="veg">Vegetarian<\/m-chip>/s);

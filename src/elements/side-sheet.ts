@@ -27,6 +27,7 @@
 
 import createSideSheet from "../components/side-sheet";
 import type { SideSheetComponent, SideSheetConfig } from "../components/side-sheet/types";
+import { PREFIX } from "../core/config";
 import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 import { headlineSlot, setHeadline, setSheetOpen, sheetSetup, syncSheet, type SheetParts } from "./sheet";
 
@@ -74,10 +75,15 @@ const sideSheetSpec = {
   slots: ["headline"] as const,
   create: (config) => create(config as SideSheetElementConfig),
   styles: ["icon-button", "side-sheet"],
-  hostStyles: ":host{display:contents}",
+  get hostStyles(): string {
+    const sheet = `.${PREFIX}-side-sheet`;
+    return `:host{display:contents}` +
+      `:host(:not(:defined)) ${sheet}--end:not(${sheet}--open):not(${sheet}--detached) ${sheet}__container{transform:none;inset-inline-end:calc(-1 * var(--${PREFIX}-side-sheet-width,256px))}` +
+      `:host(:not(:defined)) ${sheet}--start:not(${sheet}--open):not(${sheet}--detached) ${sheet}__container{transform:none;inset-inline-start:calc(-1 * var(--${PREFIX}-side-sheet-width,256px))}`;
+  },
   attributes: {
     open: { type: "boolean", update: (c, v) => setSheetOpen(c, !!v) },
-    modal: { type: "boolean", config: "modal" },
+    modal: { type: "boolean", config: "modal", global: false },
     // Read in create from the host. No update, so a later change recreates the sheet.
     variant: { type: "string" },
     headline: {
@@ -92,9 +98,9 @@ const sideSheetSpec = {
     position: { type: "string", config: "position" },
     detached: { type: "boolean", config: "detached" },
     width: { type: "number", config: "width" },
-    "no-close-button": { type: "boolean", config: "noCloseButton" },
-    "no-close-on-scrim-click": { type: "boolean", config: "noCloseOnScrimClick" },
-    "no-close-on-escape": { type: "boolean", config: "noCloseOnEscape" },
+    "no-close-button": { type: "boolean", config: "noCloseButton", global: false },
+    "no-close-on-scrim-click": { type: "boolean", config: "noCloseOnScrimClick", global: false },
+    "no-close-on-escape": { type: "boolean", config: "noCloseOnEscape", global: false },
     "aria-label": { type: "string", update: (c, _v, host) => syncSheet(host, c, PARTS) },
   },
   methods: ["show", "close"] as const,

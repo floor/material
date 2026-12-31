@@ -31,6 +31,30 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.24] - 2026-12-31
+
+#### Thanks to our contributors
+
+- **@33GRIM33** — updates `position` on `<m-fab>` and `<m-extended-fab>` in place without dropping focus (#2388)
+
+### Fixed
+
+- **FAB**: `setPosition()` now clears the previous position class on both FABs, including logical corners, while preserving `placement`. (#2388)
+- **FAB**: Changing or removing `position` on both FABs now updates in place without dropping focus. Removal still restores the configured default. (#2388)
+- **Components**: Test repairs stabilize drawer, Solid streaming and datepicker checks (#2581, #2572). These repairs do not change the package. (#2047)
+
+## [3.23.23] - 2026-12-30
+
+#### Thanks to our contributors
+
+- **@diosmentiras** — updates or removes `trailing-label` and `group-label` on `<m-split-button>` in place without dropping focus (#2396)
+
+### Fixed
+
+- **Split button**: Updating or removing `trailing-label` or `group-label` on `<m-split-button>` now updates in place without dropping focus. (#2396)
+- **Components**: Outside pull request state checks coalesce to one running and one waiting run. The published package is unchanged. (#2560)
+- **Components**: Test repairs stabilize bottom sheet, timepicker, datepicker and dialog fixtures (#2551, #2492). The published package is unchanged. (#2563)
+
 ## [3.23.22] - 2026-12-29
 
 #### Thanks to our contributors
@@ -901,7 +925,9 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.22...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.24...HEAD
+[3.23.24]: https://github.com/floor/material/compare/v3.23.23...v3.23.24
+[3.23.23]: https://github.com/floor/material/compare/v3.23.22...v3.23.23
 [3.23.22]: https://github.com/floor/material/compare/v3.23.21...v3.23.22
 [3.23.21]: https://github.com/floor/material/compare/v3.23.20...v3.23.21
 [3.23.20]: https://github.com/floor/material/compare/v3.23.19...v3.23.20

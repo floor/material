@@ -353,6 +353,7 @@ const scrollFieldSpec = {
     required: {
       type: "boolean",
       config: "required",
+      global: false,
       update: (c, v) => {
         c.required = !!v;
         validate(c);
@@ -370,7 +371,7 @@ const scrollFieldSpec = {
       set: (c, v) => {
         const items = c.getValues();
         const resolved = typeof v === "string" ? resolveValueAttr(v, items) ?? v : v;
-        c.setValue(resolved as ScrollFieldValue);
+        c.setValue(resolved as ScrollFieldValue, { force: resolved !== c.getValue() && !c.isMoving() });
       },
       config: "value",
     },

@@ -91,6 +91,8 @@ $container: "#{base.$prefix}-tabs";
 
         .#{$container}__scroll {
             display: flex;
+            // The indicator's containing block, so that it scrolls with the tabs.
+            position: relative;
             // ScrollableTabRowEdgeStartPadding, applied at both edges: TabRow.kt:239
             // documents it as the padding between the starting and ending edge and the
             // tabs inside the row.

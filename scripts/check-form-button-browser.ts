@@ -2,6 +2,85 @@
 import assert from "node:assert/strict";
 import type { Page } from "playwright";
 
+/** A configured disabled button must not submit or reset through either click path. */
+export async function checkDisabledFormButtons(page: Page, check: (name: string) => void): Promise<void> {
+  const failures: string[] = [];
+  for (const { name, fieldset } of [
+    { name: "button", fieldset: false },
+    { name: "icon-button", fieldset: false },
+    { name: "button", fieldset: true },
+  ]) {
+    for (const type of ["submit", "reset"]) {
+      const form = page.locator("#disabled-form-button");
+      try {
+        const state = await page.evaluate(({ name, type, fieldset }) => {
+          const { setComponentDefaults } = (window as unknown as {
+            mtrl: { setComponentDefaults: (name: string, config: object) => void };
+          }).mtrl;
+          const form = document.createElement("form");
+          form.id = "disabled-form-button";
+          form.style.cssText = "position:fixed;top:20px;left:20px;z-index:10000";
+          const host = document.createElement(`m-${name}`);
+          host.setAttribute("type", type);
+          host.setAttribute("aria-label", "Action");
+          host.textContent = "Action";
+          const input = document.createElement("input");
+          input.defaultValue = "initial";
+          input.value = "edited";
+          if (fieldset) {
+            const group = document.createElement("fieldset");
+            group.disabled = true;
+            group.append(host);
+            form.append(group);
+          } else {
+            form.append(host);
+          }
+          form.append(input);
+          form.addEventListener(type, event => {
+            event.preventDefault();
+            form.dataset.actions = String(Number(form.dataset.actions ?? 0) + 1);
+          });
+          if (!fieldset) setComponentDefaults(name, { disabled: true });
+          document.body.append(form);
+          const button = host.shadowRoot?.querySelector("button");
+          const { left, top, width, height } = (button ?? host).getBoundingClientRect();
+          const x = left + width / 2;
+          const y = top + height / 2;
+          const shadowHit = host.shadowRoot?.elementFromPoint(x, y);
+          const documentHit = document.elementFromPoint(x, y);
+          return {
+            x, y, shadow: shadowHit?.localName ?? "none", document: documentHit?.localName ?? "none",
+            hitHost: documentHit === host, disabled: button?.disabled,
+            property: Reflect.get(host, "disabled"), attribute: host.hasAttribute("disabled"),
+            nativeDisabled: host.matches(":disabled"),
+          };
+        }, { name, type, fieldset });
+        await page.mouse.click(state.x, state.y);
+        const pointer = Number(await form.getAttribute("data-actions"));
+        await form.locator(`m-${name}`).evaluate(host => (host as HTMLElement).click());
+        const direct = Number(await form.getAttribute("data-actions")) - pointer;
+        const result = `m-${name} ${type} (${fieldset ? "disabled fieldset" : "app default"}): ` +
+          `shadow=${state.shadow}, document=${state.document}, hitHost=${state.hitHost}, disabled=${state.disabled}, ` +
+          `property=${state.property}, attribute=${state.attribute}, :disabled=${state.nativeDisabled}, pointer=${pointer}, host.click()=${direct}`;
+        const disabled = fieldset ? state.nativeDisabled : state.disabled && state.property && !state.attribute;
+        if (!state.hitHost || !disabled || pointer || direct) {
+          failures.push(result);
+          console.log(`  FAIL ${result}`);
+        } else check(result);
+      } finally {
+        await page.evaluate(name => {
+          const { setComponentDefaults } = (window as unknown as {
+            mtrl: { setComponentDefaults: (name: string, config: object) => void };
+          }).mtrl;
+          document.getElementById("disabled-form-button")?.remove();
+          setComponentDefaults(name, {});
+        }, name);
+      }
+    }
+  }
+  assert.equal(failures.length, 0, "Disabled form button checks failed");
+}
+
 /** Form controls can hide their own form's named methods after association. */
 export async function checkFormButtonNames(page: Page, check: (name: string) => void): Promise<void> {
   const rows = await page.evaluate(() => {

@@ -108,7 +108,7 @@ const sliderSpec = {
     range: { type: "boolean", config: "range" },
     centered: { type: "boolean", config: "centered" },
     ticks: { type: "boolean", config: "ticks", update: (c, v) => void c.showTicks(!!v) },
-    "show-value": { type: "boolean", config: "showValue", update: (c, v) => void c.showCurrentValue(!!v) },
+    "show-value": { type: "boolean", config: "showValue", global: false, update: (c, v) => void c.showCurrentValue(!!v) },
     color: { type: "string", config: "color", update: (c, v) => void c.setColor(color(v)) },
     size: { type: "string", config: "size", update: (c, v) => void c.setSize(size(v)) },
     orientation: { type: "string", config: "orientation" },
