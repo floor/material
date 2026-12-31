@@ -173,7 +173,11 @@ export const createComponent = <S, E extends HTMLElement>(
     useIsomorphicLayoutEffect(() => {
       const el = element.current;
       if (el && "component" in el && el.component) {
-        for (const name in seed.current) attributes.get(camel(name))?.written?.set(el, true);
+        // Activity replays mount effects. Keep any later change or release.
+        for (const name in seed.current) {
+          const written = attributes.get(camel(name))?.written;
+          if (written && !written.has(el)) written.set(el, true);
+        }
       }
     }, []);
 
