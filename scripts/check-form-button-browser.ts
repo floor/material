@@ -2,6 +2,52 @@
 import assert from "node:assert/strict";
 import type { Page } from "playwright";
 
+/** Compare cancellation after connection with the native button's default action. */
+export async function checkCancelledFormButtons(page: Page, check: (name: string) => void): Promise<void> {
+  const rows = await page.evaluate(() => {
+    const results = [];
+    for (const type of ["submit", "reset"]) {
+      for (const phase of ["host", "ancestor", "capture"]) {
+        for (const tag of ["button", "m-button"]) {
+          const form = document.createElement("form");
+          const button = document.createElement(tag);
+          button.setAttribute("type", type);
+          button.textContent = "Action";
+          form.append(button);
+          document.body.append(form);
+          try {
+            const actions: string[] = [];
+            for (const action of ["submit", "reset"]) {
+              form.addEventListener(action, event => {
+                actions.push(event.type);
+                event.preventDefault();
+              });
+            }
+            let cancelled = false;
+            const target = phase === "host" ? button : form;
+            target.addEventListener("click", event => {
+              event.preventDefault();
+              cancelled = event.defaultPrevented;
+            }, { capture: phase === "capture" });
+            button.click();
+            results.push({ tag, type, phase, cancelled, actions });
+          } finally {
+            form.remove();
+          }
+        }
+      }
+    }
+    return results;
+  });
+  const failures = [];
+  for (const { tag, type, phase, cancelled, actions } of rows) {
+    const result = `${tag} ${type} cancelled at ${phase}: prevented=${cancelled}, actions=${actions.join(",") || "none"}`;
+    if (!cancelled || actions.length) failures.push(result);
+    else check(result);
+  }
+  assert.deepEqual(failures, [], "Cancelled clicks must leave the form alone");
+}
+
 /** Form controls can hide their own form's named methods after association. */
 export async function checkFormButtonNames(page: Page, check: (name: string) => void): Promise<void> {
   const rows = await page.evaluate(() => {
