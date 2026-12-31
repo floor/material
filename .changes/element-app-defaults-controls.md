@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Components**: Search, menu, dialog and sheet elements no longer override an app default that turns off a control or automatic opening or closing. (#2625)
+**Components**: Search, menu, tooltip, dialog and sheet elements keep an app default that turns off a control or automatic opening or closing. (#2625)

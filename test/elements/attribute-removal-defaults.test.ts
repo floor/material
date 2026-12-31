@@ -19,6 +19,7 @@ import { sliderElement } from "../../src/elements/slider";
 import { textFieldElement } from "../../src/elements/text-field";
 import { topAppBarElement } from "../../src/elements/top-app-bar";
 import { toolbarElement } from "../../src/elements/toolbar";
+import { tooltipElement } from "../../src/elements/tooltip";
 
 const dom = new JSDOM("<!doctype html><body></body>", { pretendToBeVisual: true });
 const win = dom.window as unknown as Record<string, unknown>;
@@ -30,6 +31,7 @@ const element = {
   "drawer-alias": drawerElement,
   "navigation-rail": navigationRailElement,
   slider: sliderElement, "text-field": textFieldElement, "top-app-bar": topAppBarElement, toolbar: toolbarElement,
+  tooltip: tooltipElement,
 };
 type Name = keyof typeof element;
 type Host = HTMLElement & { component: { element: HTMLElement } & Record<string, () => unknown> };
@@ -47,7 +49,7 @@ beforeAll(() => {
   }
   Object.defineProperty(dom.window.HTMLElement.prototype, "attachInternals", { value: undefined });
   registerStyles({ ripple: "", progress: "", button: "", "icon-button": "", divider: "", dialog: "",
-    "bottom-sheet": "", "side-sheet": "", search: "", menu: "" });
+    "bottom-sheet": "", "side-sheet": "", search: "", menu: "", tooltip: "" });
   for (const [name, { spec }] of Object.entries(element)) {
     dom.window.customElements.define(`removal-${name}`, createElementClass(spec as typeof buttonElement.spec));
   }
@@ -274,6 +276,8 @@ describe("opt-out attributes", () => {
     ["search", "expandOnFocus", "no-expand-on-focus", "focus"],
     ["search", "collapseOnBlur", "no-collapse-on-blur", "blur"],
     ["menu", "closeOnSelect", "no-close-on-select", "select"],
+    ["tooltip", "showOnHover", "no-show-on-hover", "mouseenter"],
+    ["tooltip", "showOnFocus", "no-show-on-focus", "focus"],
     ["dialog", "closeOnOverlayClick", "no-close-on-scrim-click", "scrim"],
     ["dialog", "closeOnEscape", "no-close-on-escape", "escape"],
     ["bottom-sheet", "dragHandle", "no-drag-handle", ".mtrl-bottom-sheet__handle"],
@@ -286,10 +290,20 @@ describe("opt-out attributes", () => {
 
   for (const [name, key, attribute, action] of cases) {
     test(`${name}.${key}`, async () => {
-      const read = async (off = false): Promise<boolean> => {
+      const read = async (off = false, remove = false): Promise<boolean> => {
         dom.window.document.body.replaceChildren();
         const attrs: Record<string, string> = off ? { [attribute]: "" } : {};
         if (name.endsWith("-sheet")) attrs.modal = "";
+        if (name === "tooltip") {
+          const target = document.createElement("button");
+          target.id = "trigger";
+          document.body.append(target);
+          const host = mount(name, { ...attrs, for: target.id, text: "Help", "show-delay": "0" });
+          if (remove) host.removeAttribute(attribute);
+          target.dispatchEvent(new Event(action));
+          await new Promise(resolve => setTimeout(resolve, 0));
+          return !!host.component.isVisible();
+        }
         const host = mount(name, attrs);
         const root = host.shadowRoot!;
         const component = host.component;
@@ -318,8 +332,10 @@ describe("opt-out attributes", () => {
       if (name === "search") setGlobalDefaults({ search: { collapseDelay: 0 } } as Parameters<typeof setGlobalDefaults>[0]);
       expect(await read()).toBe(true);
       expect(await read(true)).toBe(false);
+      if (name === "tooltip") expect(await read(true, true)).toBe(true);
       setGlobalDefaults({ [name]: { [key]: false, ...(name === "search" ? { collapseDelay: 0 } : {}) } });
       expect(await read()).toBe(false);
+      if (name === "tooltip") expect(await read(true, true)).toBe(false);
     });
   }
 });
