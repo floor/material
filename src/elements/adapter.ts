@@ -162,6 +162,11 @@ export const booleanSeed = (attributes: Described["attributes"], props: Record<s
   return seed;
 };
 
+export const writeAttribute = (element: HTMLElement, name: string, markup: string | undefined): void => {
+  if (markup === undefined) element.removeAttribute(name);
+  else if (element.getAttribute(name) !== markup) element.setAttribute(name, markup);
+};
+
 /**
  * Applies defaults on the host. A shadowed attribute (such as defaultChecked)
  * is written as markup. A configured presence boolean is written as a property
@@ -180,9 +185,7 @@ export const writeDefaults = (element: HTMLElement, described: Described, props:
       written.set(element, value);
       target[key] = value;
     } else if (shadowed && props[key] !== undefined) {
-      const markup = toAttribute(type, props[key]);
-      if (markup === undefined) element.removeAttribute(name);
-      else if (element.getAttribute(name) !== markup) element.setAttribute(name, markup);
+      writeAttribute(element, name, toAttribute(type, props[key]));
     }
   }
 };

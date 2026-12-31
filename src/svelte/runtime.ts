@@ -36,6 +36,7 @@ import {
   isBrowser,
   serverDefaults,
   toAttribute,
+  writeAttribute,
   writeDefaults,
   type ComponentSpec,
   type DeclarationSpec,
@@ -126,10 +127,9 @@ export const prepareSliderDefaults: PrepareDefaults = (node, attributes) => {
   return props => {
     for (const key of ["min", "max", "step"]) {
       const value = toAttribute(attributes.get(key)!.type, props[key]);
-      if (value !== undefined) {
-        written.add(key);
-        if (node.getAttribute(key) !== value) node.setAttribute(key, value);
-      } else if (written.delete(key)) node.removeAttribute(key);
+      if (value !== undefined) written.add(key);
+      else if (!written.delete(key)) continue;
+      writeAttribute(node, key, value);
     }
   };
 };
