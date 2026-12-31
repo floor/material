@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Components**: Releasing a touch leaves a held mouse ripple active. If a release is lost, the next primary press of that pointer type ends it. (#1445)
+**Components**: Releasing a touch leaves a held mouse ripple active. A ripple whose release was lost ends at the next press of the same pointer type. (#1445)

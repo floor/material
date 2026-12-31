@@ -224,7 +224,8 @@ export const createRipple = (config: RippleConfig = {}): RippleController => {
           timer = view.setTimeout(dispose, options.duration);
         };
         // The press has already passed window capture when we add this listener,
-        // so only a later primary press of the same type can end this wave.
+        // so only a later primary press of the same type can interrupt it.
+        // Window blur or a hidden page also ends the wave.
         const interrupt = (event: Event): void => {
           const next = event as PointerEvent;
           if (event.target === view || (event.type === "visibilitychange" && doc.visibilityState === "hidden") ||
