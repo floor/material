@@ -33,6 +33,7 @@ test('where anchors exist the indicator follows the active label or tab', () => 
   expect(value(primary, 'transition')).toMatch(/^left \d+ms linear\(.+\), width \d+ms linear\(/);
   expect(value(secondary, 'left')).toBe('anchor(left)');
   expect(value(secondary, 'width')).toBe('anchor-size(width)');
+  expect(css).not.toMatch(/\.mtrl-tabs__indicator:where\(:not\(\[data-measured\]\)\)\.mtrl-tabs__indicator--/);
   for (const [, selectors, declarations] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     if (!declarations.includes('anchor(') && !declarations.includes('position-anchor:')) continue;
     for (const selector of selectors.split(',')) expect(selector).toContain(':where(:not([data-measured]))');

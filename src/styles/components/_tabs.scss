@@ -203,24 +203,24 @@ $container: "#{base.$prefix}-tabs";
             min-width: 0;
         }
 
-        // Strategy selectors have higher specificity than the variant rules and come later.
+        // Same specificity as the variant rules above, and later, so a strategy wins.
         // A primary tab with no label uses the dynamic half, centred on the tab.
         &--primary:has(.#{base.$prefix}-tab--active:not(:has(.#{base.$prefix}-button__text))) &__indicator:not(#{&}__indicator--fixed):not(#{&}__indicator--content):where(:not([data-measured])),
-        &--primary &__indicator:where(:not([data-measured])).#{$container}__indicator--dynamic,
-        &--secondary &__indicator:where(:not([data-measured])).#{$container}__indicator--dynamic {
+        &--primary &__indicator--dynamic:where(:not([data-measured])),
+        &--secondary &__indicator--dynamic:where(:not([data-measured])) {
             width: string.unquote("max(30px, calc(anchor-size(width) / 2))");
             left: string.unquote("calc(anchor(center) - 0.5 * max(30px, calc(anchor-size(width) / 2)))");
         }
 
-        &--primary &__indicator:where(:not([data-measured])).#{$container}__indicator--content,
-        &--secondary &__indicator:where(:not([data-measured])).#{$container}__indicator--content {
+        &--primary &__indicator--content:where(:not([data-measured])),
+        &--secondary &__indicator--content:where(:not([data-measured])) {
             width: string.unquote("max(30px, anchor-size(width))");
             left: string.unquote("calc(anchor(center) - 0.5 * max(30px, anchor-size(width)))");
         }
 
-        &:has(.#{base.$prefix}-tab--active:not(:has(.#{base.$prefix}-button__text))) &__indicator:where(:not([data-measured])).#{$container}__indicator--content,
-        &--primary &__indicator:where(:not([data-measured])).#{$container}__indicator--fixed,
-        &--secondary &__indicator:where(:not([data-measured])).#{$container}__indicator--fixed {
+        &:has(.#{base.$prefix}-tab--active:not(:has(.#{base.$prefix}-button__text))) &__indicator--content:where(:not([data-measured])),
+        &--primary &__indicator--fixed:where(:not([data-measured])),
+        &--secondary &__indicator--fixed:where(:not([data-measured])) {
             width: var(--#{base.$prefix}-tabs-indicator-width, 40px);
             left: string.unquote("calc(anchor(center) - 0.5 * var(--#{base.$prefix}-tabs-indicator-width, 40px))");
         }
