@@ -365,7 +365,8 @@ async function runBunCheck(cwd: string, args: string[], env?: Record<string, str
   try {
     const proc = Bun.spawn([process.execPath, ...args], {
       cwd, stdout: "pipe", stderr: "pipe",
-      env: env ? { ...process.env, ...env } : undefined,
+      // These commands execute code from the merged tree in jobs with write tokens.
+      env: { PATH: process.env.PATH, CI: process.env.CI, TMPDIR: tmpdir(), ...env },
     });
     const [stdout, stderr, code] = await Promise.all([
       new Response(proc.stdout).text(),

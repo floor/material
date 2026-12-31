@@ -57,15 +57,18 @@ function describe(cwd: string, base: string, next: string, release: string, path
 
 /** The record is read from the release commit, never from the working copy. */
 export function reviewedResolutions(cwd: string, main: string, version: string, conflicts: readonly string[]): Resolution[] {
-  if (!git(cwd, "ls-tree", main, "--", resolutionPath)) return [];
+  const released = git(cwd, "ls-tree", main, "--", resolutionPath);
+  if (!released) return [];
   if (git(cwd, "ls-tree", "HEAD", "--", resolutionPath)) throw new Error("Resolution record already exists on next");
+  const base = commonBase(cwd, "HEAD", main);
+  // Main keeps the previous record after next consumes it. Only a new or changed record can authorize a resolution.
+  if (released === git(cwd, "ls-tree", base, "--", resolutionPath)) return [];
   entry(cwd, main, resolutionPath);
   const record = JSON.parse(git(cwd, "show", main + ":" + resolutionPath));
   if (record.version !== version || JSON.parse(git(cwd, "show", main + ":package.json")).version !== version ||
       !Array.isArray(record.resolutions) || !record.resolutions.length) {
     throw new Error("Invalid forward-merge release or empty record");
   }
-  const base = commonBase(cwd, "HEAD", main);
   const seen = new Set<string>();
   return record.resolutions.map((item: Resolution) => {
     if (typeof item.path !== "string" || !conflicts.includes(item.path) || seen.has(item.path) || !Array.isArray(item.tests) ||

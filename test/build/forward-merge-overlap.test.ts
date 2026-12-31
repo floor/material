@@ -153,6 +153,25 @@ const check = `import { expect, test } from "bun:test";
 import { values } from "../src/control";
 test("both release changes survive", () => expect(values).toEqual(["next", "fixed"]));\n`;
 
+test.each([false, true])("an inherited record grants no resolution, new conflict %p", async conflict => {
+  const { dir, mainSha, nextSha } = await fixture(
+    { "shared.txt": "next\n" }, conflict ? { "shared.txt": "release\n" } : {},
+    { [recordPath]: JSON.stringify({ version: "3.21.0", resolutions: [] }) },
+  );
+  try {
+    await git(dir, ["checkout", "next"]);
+    await git(dir, ["rm", recordPath]);
+    await git(dir, ["commit", "-m", "consume the previous record"]);
+    const next = await git(dir, ["rev-parse", "HEAD"]);
+    const result = await merge(dir, mainSha, next);
+    expect(result.status).toBe(conflict ? "conflict" : "merged");
+    if (result.status === "conflict") expect(result.detail).toContain("shared.txt");
+    expect(await git(dir, ["ls-files", recordPath])).toBe("");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 async function reviewedFixture(kind: string) {
   const source = (first: string, last: string) =>
     `export const values = [\n  "${first}",\n  // untouched\n  // untouched\n  // untouched\n  // untouched\n  "${last}",\n];\n`;
@@ -191,6 +210,29 @@ async function reviewedFixture(kind: string) {
   if (kind !== "no record") await git(dir, ["commit", "-m", "record"]);
   return { dir, nextSha, mainSha: await git(dir, ["rev-parse", "HEAD"]) };
 }
+
+test("reviewed checks do not inherit workflow tokens", async () => {
+  const { dir, mainSha, nextSha } = await reviewedFixture("valid");
+  try {
+    await writeFiles(dir, { [checkPath]: check + 'test("no token", () => expect(process.env.GH_TOKEN).toBeUndefined());\n' });
+    await git(dir, ["commit", "-m", "check the environment", "--", checkPath]);
+    const main = await git(dir, ["rev-parse", "HEAD"]);
+    const program = `
+      import { runForwardMergeInRepo } from "./scripts/release/forward-merge";
+      const result = await runForwardMergeInRepo({
+        cwd: ${JSON.stringify(dir)}, remote: "origin", mainRef: "${main}", nextRef: "${nextSha}",
+        version: "3.21.1", npmLatestVersion: "3.21.1", push: false,
+      });
+      console.log(result.status);
+    `;
+    const child = Bun.spawnSync([process.execPath, "-e", program], {
+      cwd: join(import.meta.dir, "../.."), env: { ...process.env, GH_TOKEN: "test-only" },
+    });
+    expect(child.stdout.toString().trim()).toBe("merged");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
 
 test.each(["valid", "named check", "writer"])("a reviewed rewrite keeps the exact next blob, runs the test and drops the record: %s", async kind => {
   const { dir, mainSha, nextSha } = await reviewedFixture(kind);
