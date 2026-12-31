@@ -29,15 +29,15 @@ import type { DefineOptions, ElementEvents, ElementProperties, ElementProps, Ele
 import { RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
 import { finishHydration, hydrationEdits, sameModelValue } from "../elements/define";
 import {
-  camel,
+  booleanSeed,
   describe,
   describeDeclaration,
   getPrefix,
   isBrowser,
   serverDefaults,
   toAttribute,
+  writeAttribute,
   writeDefaults,
-  writeLive,
   type ComponentSpec,
   type DeclarationSpec,
   type DefaultProps,
@@ -45,8 +45,10 @@ import {
   type FormProps,
   type RetiredEvents,
 } from "../elements/adapter";
+import type { namedSlots } from "./slots";
 
 export { configure } from "../elements/adapter";
+export { adapter } from "./adapter";
 
 /** `change` → `onchange`, as Svelte 5 names event props, typed with the element's event. */
 export type EventProps<S> = {
@@ -116,18 +118,18 @@ export interface Adapter {
   action: Action<HTMLElement, Binding>;
 }
 
-type PrepareDefaults = (node: HTMLElement, attributes: Described["attributes"]) => (props: Binding["props"]) => void;
+export type PrepareDefaults = (node: HTMLElement, attributes: Described["attributes"]) => (props: Binding["props"]) => void;
+type LiveWriter = (element: HTMLElement, described: Described, read: (property: string) => unknown) => void;
 
-/** Write slider bounds before live values, since changing range rebuilds the handles. */
+/** Write bounds before writeDefaults handles range and writeLive sets both handles. */
 export const prepareSliderDefaults: PrepareDefaults = (node, attributes) => {
   const written = new Set<string>();
   return props => {
-    for (const key of ["min", "max", "step", "range"]) {
+    for (const key of ["min", "max", "step"]) {
       const value = toAttribute(attributes.get(key)!.type, props[key]);
-      if (value !== undefined) {
-        written.add(key);
-        if (node.getAttribute(key) !== value) node.setAttribute(key, value);
-      } else if (written.delete(key)) node.removeAttribute(key);
+      if (value !== undefined) written.add(key);
+      else if (!written.delete(key)) continue;
+      writeAttribute(node, key, value);
     }
   };
 };
@@ -137,37 +139,34 @@ export const prepareSliderDefaults: PrepareDefaults = (node, attributes) => {
  * @param spec - The element's spec (`switchElement.spec`)
  * @param define - Registers the element and anything it needs (`defineSwitch`)
  */
-export const adapter = (
+export const createAdapter = (
   spec: ComponentSpec,
   define: (options?: DefineOptions) => string,
+  writeLive: LiveWriter,
+  slots?: ReturnType<typeof namedSlots>,
   ownEventsOnly = false,
   prepareDefaults?: PrepareDefaults,
 ): Adapter => {
   const described = describe(spec);
   const { attributes, properties, events, form } = described;
-  // A named snippet is a function prop named after a slot the element
-  // declares (`headerAction` for `header-action`); any other function, a
-  // handler or a spread callback, is not rendered.
-  const slots = new Map(described.slots.map((slot) => [camel(slot), slot]));
-  const isSnippet = (key: string, value: unknown): boolean => typeof value === "function" && slots.has(key);
+  // Generated components create a runtime per instance, not per module.
+  let seed: ReturnType<typeof booleanSeed> | undefined;
 
   const hostAttributes = (props: Record<string, unknown>, live: Record<string, unknown>, shadow = ""): Record<string, unknown> => {
-    const result: Record<string, unknown> = {};
+    seed ??= booleanSeed(attributes, props);
+    const result: Record<string, unknown> = { ...seed };
     for (const [key, value] of Object.entries(props)) {
       const attribute = attributes.get(key);
       if (key.startsWith("on") && events.includes(key.slice(2))) continue; // the action listens
-      if (isSnippet(key, value)) continue; // rendered into its slot
+      if (slots?.isSnippet(key, value)) continue; // rendered into its slot
       if (attribute) {
-        // Svelte writes a key the element has as a property; a shadowed
-        // attribute (`checked`) shares its name with the live property, so
-        // the browser gets it as an attribute from the action instead.
-        if (attribute.shadowed && isBrowser) continue;
+        if (attribute.written || (isBrowser && attribute.shadowed)) continue;
         result[attribute.name] = toAttribute(attribute.type, value);
       } else if (key !== "name" || form) {
         result[key] = value;
       }
     }
-    if (!isBrowser) for (const [name, value] of serverDefaults(described, (p) => live[p])) result[name] ??= value;
+    if (!isBrowser) serverDefaults(described, live, result);
     // The spread is the opening tag. Svelte does not remove an attribute the
     // client spread omits, so the server-only value stays through hydration.
     // The marker is server HTML of the same kind: styles match the host
@@ -182,11 +181,6 @@ export const adapter = (
     return result;
   };
 
-  const snippets = (props: Record<string, unknown>): Array<[string, Snippet]> =>
-    Object.entries(props)
-      .filter(([key, value]) => isSnippet(key, value))
-      .map(([key, value]) => [slots.get(key) as string, value as Snippet]);
-
   const action: Action<HTMLElement, Binding> = (node, binding) => {
     const target = node as unknown as Record<string, unknown>;
 
@@ -194,7 +188,7 @@ export const adapter = (
     const sync = (live: Binding["live"]): void => {
       const { props } = binding;
       applyPreparedDefaults?.(props);
-      writeDefaults(node, described, (key) => props[key]);
+      writeDefaults(node, described, props);
       writeLive(node, described, (property) => live[property]);
     };
 
@@ -248,7 +242,7 @@ export const adapter = (
     };
   };
 
-  return { tag: `${getPrefix()}-${spec.name}`, attributes: hostAttributes, snippets, action };
+  return { tag: `${getPrefix()}-${spec.name}`, attributes: hostAttributes, snippets: slots?.snippets ?? (() => []), action };
 };
 
 /** The runtime of the Svelte component for a declaration child; its parent registers the tag. */

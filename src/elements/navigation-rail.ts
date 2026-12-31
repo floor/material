@@ -41,8 +41,8 @@ import type {
   NavigationRailComponent, NavigationRailConfig, NavigationRailItemConfig,
 } from "../components/navigation-rail/types";
 import {
-  createDeclarationClass, defineElement, DEFAULT_PREFIX, type Config, type DefineOptions, type ElementAttributes,
-  type ElementHost, type ElementInstance, type ElementSpec,
+  createDeclarationClass, defineElement, DEFAULT_PREFIX, reflectConfiguredBoolean,
+  type Config, type DefineOptions, type ElementAttributes, type ElementHost, type ElementInstance, type ElementSpec,
 } from "./define";
 
 const warnedMissingIcon = /*#__PURE__*/ new WeakMap<HTMLElement, 1 | 2>();
@@ -160,7 +160,7 @@ const navigationRailSpec = {
     // `expanded` reflects the state the menu button changes, before the
     // element dispatches `expand` or `collapse`, so a listener reads it.
     // Setting it back to the same value is a no-op for the factory.
-    const reflect = (): void => void host.toggleAttribute("expanded", rail.isExpanded());
+    const reflect = (): void => reflectConfiguredBoolean(host, "expanded", rail.isExpanded());
     rail.on("expand", reflect);
     rail.on("collapse", reflect);
     return rail;

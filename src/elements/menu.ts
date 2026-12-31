@@ -285,7 +285,7 @@ const menuSpec = {
     "context-menu": { type: "boolean", config: "contextMenu" },
     variant: { type: "string", config: "variant" },
     color: { type: "string", config: "color" },
-    "no-close-on-select": { type: "boolean", config: "noCloseOnSelect" },
+    "no-close-on-select": { type: "boolean", config: "noCloseOnSelect", global: false },
     ripple: { type: "boolean-value", config: "ripple", default: true },
     "no-ripple": { type: "boolean" },
     /** @deprecated See MenuConfig.dense; the dense variant is removed in 4.0. */
