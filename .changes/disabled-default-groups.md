@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Button group**: A button group or segmented button disabled by an app default stays disabled after edits and when `disabled = false` is cleared.
+**Button group**: An app default of `disabled` on a button group or segmented button survives edits and returns when `disabled = false` is cleared. (#2609)
