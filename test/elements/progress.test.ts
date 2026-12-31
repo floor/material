@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
+import { clearGlobalDefaults, setComponentDefaults } from "../../src/core/config/global";
 import { progressElement, type ProgressElement } from "../../src/elements/progress";
 import { createElementClass } from "../../src/elements/define";
 import type { ProgressInternals } from "../../src/components/progress/types";
@@ -42,6 +43,7 @@ beforeAll(() => {
 });
 
 afterEach(async () => {
+  clearGlobalDefaults();
   dom.window.document.body.replaceChildren();
   await Promise.resolve();
 });
@@ -234,6 +236,21 @@ describe("<m-progress>: show-label", () => {
 });
 
 describe("<m-progress>: hide-stop-indicator and showStopIndicator", () => {
+  test("a hidden stop indicator default survives attribute removal and a rebuild", () => {
+    const setDefaults = setComponentDefaults as (name: string, config: object) => void;
+    setDefaults("progress", { showStopIndicator: false });
+    const host = make({ value: "30" });
+    const initial = stopIndicator(host);
+    host.setAttribute("hide-stop-indicator", "");
+    const hidden = stopIndicator(host);
+    host.removeAttribute("hide-stop-indicator");
+    const restored = stopIndicator(host);
+    const component = host.component;
+    host.setAttribute("max", "200");
+    expect(host.component).not.toBe(component);
+    expect([initial, hidden, restored, stopIndicator(host)]).toEqual([false, false, false, false]);
+  });
+
   test("the attribute hides the stop indicator while present and the property controls it too", () => {
     const host = make({ value: "30", "hide-stop-indicator": "" });
     expect(stopIndicator(host)).toBe(false);

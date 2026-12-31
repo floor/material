@@ -13,16 +13,17 @@ import { progressElement } from "../../src/elements/progress";
 import { sliderElement } from "../../src/elements/slider";
 import { textFieldElement } from "../../src/elements/text-field";
 import { topAppBarElement } from "../../src/elements/top-app-bar";
+import { toolbarElement } from "../../src/elements/toolbar";
 
 const dom = new JSDOM("<!doctype html><body></body>", { pretendToBeVisual: true });
 const win = dom.window as unknown as Record<string, unknown>;
-const names = ["window", "document", "HTMLElement", "SVGElement", "Element", "Node", "Event", "CustomEvent", "MutationObserver", "getComputedStyle"];
+const names = ["window", "document", "HTMLElement", "SVGElement", "Element", "Node", "Event", "KeyboardEvent", "MouseEvent", "CustomEvent", "MutationObserver", "getComputedStyle"];
 const previous = new Map<string, PropertyDescriptor | undefined>();
 const element = {
   button: buttonElement, dialog: dialogElement, drawer: navigationDrawerElement, progress: progressElement,
   "drawer-alias": drawerElement,
   "navigation-rail": navigationRailElement,
-  slider: sliderElement, "text-field": textFieldElement, "top-app-bar": topAppBarElement,
+  slider: sliderElement, "text-field": textFieldElement, "top-app-bar": topAppBarElement, toolbar: toolbarElement,
 };
 type Name = keyof typeof element;
 type Host = HTMLElement & { component: { element: HTMLElement } & Record<string, () => unknown> };
@@ -74,6 +75,53 @@ const both = (name: Name, attribute: string, value: string, read: (host: Host) =
   return [read(mount(name)), read(host)];
 };
 const root = (host: Host): HTMLElement => host.component.element;
+
+for (const enabled of [false, true]) {
+  const source = enabled ? "library" : "app";
+  test(`navigation rail: no-ripple respects the ${source} default across rebuilds`, () => {
+    if (!enabled) setGlobalDefaults({ "navigation-rail": { ripple: false } });
+    const host = mount("navigation-rail");
+    const press = () => {
+      root(host).querySelector(".mtrl-navigation-rail__toggle")!.dispatchEvent(
+        new dom.window.MouseEvent("pointerdown", { bubbles: true }),
+      );
+      return !!root(host).querySelector(".mtrl-navigation-rail__ripple");
+    };
+    const initial = press();
+    host.setAttribute("no-ripple", "");
+    const suppressed = press();
+    host.removeAttribute("no-ripple");
+    const restored = press();
+    host.setAttribute("collapsed-width", "80");
+    expect([initial, suppressed, restored, press()]).toEqual([enabled, false, enabled, enabled]);
+  });
+
+  test(`navigation rail: no-toggle respects the ${source} default across rebuilds`, () => {
+    if (!enabled) setGlobalDefaults({ "navigation-rail": { showToggle: false } });
+    const host = mount("navigation-rail");
+    const toggle = () => !!root(host).querySelector(".mtrl-navigation-rail__toggle");
+    const initial = toggle();
+    host.setAttribute("no-toggle", "");
+    const suppressed = toggle();
+    host.removeAttribute("no-toggle");
+    const restored = toggle();
+    host.setAttribute("collapsed-width", "80");
+    expect([initial, suppressed, restored, toggle()]).toEqual([enabled, false, enabled, enabled]);
+  });
+
+  test(`floating toolbar: flat respects the ${source} default across rebuilds`, () => {
+    if (!enabled) setGlobalDefaults({ toolbar: { elevated: false } } as Parameters<typeof setGlobalDefaults>[0]);
+    const host = mount("toolbar", { variant: "floating" });
+    const elevated = () => root(host).classList.contains("mtrl-toolbar--elevated");
+    const initial = elevated();
+    host.setAttribute("flat", "");
+    const suppressed = elevated();
+    host.removeAttribute("flat");
+    const restored = elevated();
+    host.setAttribute("orientation", "vertical");
+    expect([initial, suppressed, restored, elevated()]).toEqual([enabled, false, enabled, enabled]);
+  });
+}
 
 describe("an attribute removed at runtime", () => {
   test("button: variant", () => {
