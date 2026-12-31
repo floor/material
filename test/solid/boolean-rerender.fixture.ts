@@ -82,7 +82,7 @@ test("configured boolean writes distinguish null, omission and changes", () => {
   const writes: unknown[] = [];
   Object.defineProperty(host, "expanded", { set: value => writes.push(value) });
   for (const value of [undefined, null, null, undefined, true, true, null, false, false, null, undefined, true, undefined, false, undefined]) {
-    writeDefaults(host, described, key => key === "expanded" ? value : undefined);
+    writeDefaults(host, described, { expanded: value });
   }
   expect(writes).toEqual([null, true, null, false, null, true, undefined, false, undefined]);
 });
@@ -130,8 +130,9 @@ for (const [rail, initial] of [[true, true], [false, true], [true, null]] as con
             if (value !== undefined) host.setAttribute(name, String(value));
           }
           const action = runtime.action(host, binding("a"));
-          update = () => action?.update?.(binding("b"));
-          dispose = () => action?.destroy?.();
+          if (!action) throw new Error("Expected a navigation action");
+          update = () => action.update?.(binding("b"));
+          dispose = () => action.destroy?.();
         }
         try {
           await Promise.resolve();

@@ -165,7 +165,7 @@ export const adapter = (
         result[key] = value;
       }
     }
-    if (!isBrowser) for (const [name, value] of serverDefaults(described, (p) => live[p])) result[name] ??= value;
+    if (!isBrowser) serverDefaults(described, live, result);
     // The spread is the opening tag. Svelte does not remove an attribute the
     // client spread omits, so the server-only value stays through hydration.
     // The marker is server HTML of the same kind: styles match the host
@@ -192,7 +192,7 @@ export const adapter = (
     const sync = (live: Binding["live"]): void => {
       const { props } = binding;
       applyPreparedDefaults?.(props);
-      writeDefaults(node, described, (key) => props[key]);
+      writeDefaults(node, described, props);
       writeLive(node, described, (property) => live[property]);
     };
 

@@ -379,7 +379,8 @@ export type ElementInstance<S, C extends ElementComponent> = ElementHost<C> & El
 
 // ---------------------------------------------------------------------------
 
-const camel = (name: string): string => name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
+/** @internal */
+export const camel = (name: string): string => name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
 const kebab = (name: string): string => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
 const read = (host: HTMLElement, name: string, type: AttributeType): AttributeValue => {

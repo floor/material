@@ -14,6 +14,7 @@ import { checkboxElement } from "../../src/elements/checkbox";
 import { extendedFabElement } from "../../src/elements/extended-fab";
 import { switchElement } from "../../src/elements/switch";
 import { componentSource } from "../../scripts/svelte-package";
+import { configuredProps } from "../../scripts/element-modules";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   url: "http://localhost/",
@@ -85,7 +86,7 @@ const components = [
 
 const renderComponent = async (name: string, spec: (typeof components)[number][1]): Promise<HTMLElement> => {
   const live = Object.keys(spec.properties ?? {});
-  let source = componentSource(name, live, name, [...(spec.styles ?? [])], [...(spec.slots ?? [])]);
+  let source = componentSource(name, live, name, [...(spec.styles ?? [])], configuredProps(spec), spec.slots);
   source = source
     .replace(/^\s*import\s+"material\/elements\/css\/[^"]+";\s*$/gm, "")
     .replaceAll(`from "../elements/${name}.js"`, `from ${JSON.stringify(join(root, "src/elements", `${name}.ts`))}`)
