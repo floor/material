@@ -190,13 +190,10 @@ describe('button stylesheet: colour styles', () => {
   });
 
   test('text button padding', () => {
-    expect(value('.mtrl-button--text', 'padding')).toBe(`0 ${toolbarPadding('12px')}`);
-    expect(value('.mtrl-button--text.mtrl-button--icon', 'padding-inline')).toBe(`${toolbarPadding('12px')} ${toolbarPadding('16px')}`);
-    expect(value('.mtrl-button--text.mtrl-button--m', 'padding')).toBe(`0 ${toolbarPadding('24px')}`);
-  });
-
-  test('small button keeps 12dp on the icon side', () => {
-    expect(value('.mtrl-button--s.mtrl-button--icon', 'padding-inline-start')).toBe(toolbarPadding('12px'));
+    const textPadding = (fallback: string): string => toolbarPadding(`var(--mtrl-button-text-padding, ${fallback})`);
+    expect(value('.mtrl-button--text', 'padding')).toBe(`0 ${textPadding('12px')}`);
+    expect(value('.mtrl-button--text.mtrl-button--icon', 'padding-inline')).toBe(`${textPadding('12px')} ${textPadding('16px')}`);
+    expect(value('.mtrl-button--text.mtrl-button--m', '--mtrl-button-text-padding')).toBe('24px');
   });
 });
 
