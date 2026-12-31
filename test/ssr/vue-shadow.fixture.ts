@@ -5,7 +5,7 @@ import { PassThrough } from "node:stream";
 import { createSSRApp, defineComponent, h, Suspense, type App } from "vue";
 import { pipeToNodeWritable, renderToString, renderToWebStream } from "@vue/server-renderer";
 import { buttonElement, cardElement, carouselElement, sliderElement, tabsElement } from "../../src/elements";
-import { createComponent } from "../../src/vue/create";
+import { createComponent, createPlainComponent } from "../../src/vue/create";
 import type { ComponentSpec } from "../../src/elements/adapter";
 import { assertGlobalHost, GLOBAL_ATTRS_WITH_IS } from "../../scripts/fixtures/ssr-global-host";
 
@@ -68,6 +68,21 @@ test("an unregistered server returns no template; registration renders one and o
   const bridge = (globalThis as unknown as Record<symbol, { shadow?: unknown; vue?: unknown }>)[Symbol.for("mtrl.ssr")];
   expect(typeof bridge.shadow).toBe("function");
   expect(typeof bridge.vue).toBe("function");
+
+  const plainCard = createPlainComponent(cardElement.spec, () => "m-card", "MCard");
+  const liveCard = createComponent(cardElement.spec, () => "m-card", "MCard");
+  const markup = (Card: typeof plainCard) => renderToString(createSSRApp({
+    render: () => h(Card, { fullWidth: true, clickable: false }, { headline: () => "Title", default: () => "Body" }),
+  }));
+  const normalize = (html: string) => {
+    const id = html.match(/id="(card-header-\d+-title)"/)?.[1];
+    expect(id).toBeDefined();
+    expect(html).toContain(`aria-labelledby="${id}"`);
+    return html.replaceAll(id!, "card-header-title");
+  };
+  const cardMarkup = normalize(await markup(plainCard));
+  expect(cardMarkup).toContain("shadowrootmode");
+  expect(cardMarkup).toEqual(normalize(await markup(liveCard)));
 
   const html = await render(buttonElement.spec, buttonProps, () => "Save");
   // Vue serializes an empty attribute as the name alone. The selector matches either form.

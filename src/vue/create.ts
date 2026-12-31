@@ -326,6 +326,70 @@ export const createComponent = <S, E extends HTMLElement>(
   return component as unknown as MComponent<S, E>;
 };
 
+/** Attribute-only elements have no live properties to publish or reconcile. */
+export const createPlainComponent = <S, E extends HTMLElement>(
+  spec: ComponentSpec,
+  define: (options?: DefineOptions) => string,
+  name: string,
+): MComponent<S, E> => {
+  const described = describe(spec);
+  const { attributes, events: emits, form } = described;
+  const props = [...attributes.keys(), ...(form ? ["name"] : [])];
+  const component = defineComponent(
+    (props: Record<string, unknown>, { emit, slots, expose }) => {
+      const element = ref<E | null>(null);
+      const seed = booleanSeed(attributes, props);
+      expose({ get element() { return element.value; } });
+
+      const host = (): Record<string, unknown> => {
+        const result: Record<string, unknown> = { ref: element, ...seed };
+        for (const [key, attribute] of attributes) {
+          if (attribute.written) continue;
+          const name = isBrowser && attribute.type === "boolean-value" ? `^${attribute.name}` : attribute.name;
+          result[name] = toAttribute(attribute.type, props[key]);
+        }
+        if (form && props.name !== undefined) result.name = props.name;
+        return result;
+      };
+
+      const sync = () => {
+        if (element.value) writeDefaults(element.value, described, props);
+      };
+      const listener = (event: Event) => emit(event.type, event);
+      onMounted(() => {
+        const el = element.value;
+        if (!el) return;
+        sync();
+        define({ prefix: getPrefix() });
+        editedProperties(el);
+        sync();
+        for (const event of emits) el.addEventListener(event, listener);
+      });
+      onUpdated(sync);
+      onBeforeUnmount(() => {
+        for (const event of emits) element.value?.removeEventListener(event, listener);
+      });
+
+      return () => {
+        const nodes = slotted(slots);
+        const tag = `${getPrefix()}-${spec.name}`;
+        const hostProps = host();
+        const inner = shadow(tag, hostProps, () => nodes);
+        const isStr = typeof inner === "string";
+        if (isStr ? inner.startsWith("<template shadowrootmode=") : (spec as { ssr?: unknown }).ssr !== false) {
+          hostProps[RENDERED_HOST_ATTRIBUTE] = "";
+          if (spec.marker) hostProps[spec.marker] = "";
+        }
+        const held = inner ? createStaticVNode(isStr ? inner : "", 1) : null;
+        if (held && !isStr) held.children = inner as unknown as string;
+        return h(tag, hostProps, held ? [held] : nodes);
+      };
+    },
+    { name, props, emits }
+  );
+  return component as unknown as MComponent<S, E>;
+};
+
 /** The Vue component for a declaration child; its parent registers the tag. */
 export const createDeclaration = <A>(spec: DeclarationSpec, name: string): MDeclaration<A> => {
   const attributes = describeDeclaration(spec);

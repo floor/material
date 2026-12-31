@@ -3,6 +3,6 @@
 import "material/elements/css/icon-button";
 import "material/elements/css/toolbar";
 import { toolbarElement, defineToolbar, type ToolbarSpec, type ToolbarElement } from "../elements/toolbar";
-import { createComponent, type MComponent } from "./create";
+import { createPlainComponent, type MComponent } from "./create";
 
-export const MToolbar: MComponent<ToolbarSpec, ToolbarElement> = /*#__PURE__*/ createComponent(toolbarElement.spec, defineToolbar, "MToolbar");
+export const MToolbar: MComponent<ToolbarSpec, ToolbarElement> = /*#__PURE__*/ createPlainComponent(toolbarElement.spec, defineToolbar, "MToolbar");

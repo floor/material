@@ -1,7 +1,20 @@
 import { expect, test } from "bun:test";
 import { fileURLToPath } from "node:url";
+import { elements } from "../../src/elements";
+import { elementModules, kebab, optInElements } from "../../scripts/element-modules";
 
 test("generated Vue wrappers select the range writer and text edit hook only where needed", async () => {
+  for (const { name } of elementModules) {
+    const spec = elements[name as keyof typeof elements].spec;
+    const plain = !spec.model && !Object.keys(spec.properties ?? {}).length;
+    const source = await Bun.file(`src/vue/${kebab(name)}.ts`).text();
+    expect(source, name).toContain(`/*#__PURE__*/ ${plain ? "createPlainComponent" : "createComponent"}(`);
+  }
+  for (const { name, generated, live } of optInElements) {
+    if (!generated) continue;
+    const source = await Bun.file(`src/vue/${name}.ts`).text();
+    expect(source, name).toContain(`/*#__PURE__*/ ${live.length ? "createComponent" : "createPlainComponent"}(`);
+  }
   const slider = await Bun.file("src/vue/slider.ts").text();
   const field = await Bun.file("src/vue/text-field.ts").text();
   expect(slider).toContain('createComponent(sliderElement.spec, defineSlider, "MSlider", false, writeLive)');

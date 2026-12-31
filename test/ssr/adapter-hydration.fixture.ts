@@ -109,6 +109,118 @@ test("Vue leaves default-only text uncontrolled", async () => {
   expect([input().value, input().selectionStart, updates]).toEqual(["Ada!!", 4, []]);
 });
 
+test("Vue attribute-only cards keep defaults, slots and hydration in step with live cards", async () => {
+  const { cardElement, defineCard } = await import("../../src/elements/card");
+  const { createPlainComponent } = await import("../../src/vue/create");
+  const { renderToString } = await import("@vue/server-renderer");
+  const { setComponentDefaults, clearGlobalDefaults } = await import("../../src/core/config/global");
+  configure({ prefix: "parity-card" });
+  registerStyles({ card: "", ripple: "" });
+  setComponentDefaults("card", { fullWidth: true });
+  const exercise = async (factory: typeof vue) => {
+    const Card = factory(cardElement.spec, defineCard, "MCard");
+    const fullWidth = ref<boolean | undefined>(false);
+    const title = ref("Before");
+    const app = createSSRApp({ render: () => h(Card, { fullWidth: fullWidth.value }, {
+      headline: () => title.value, default: () => h("p", "Body"),
+    }) });
+    const markup = await renderToString(app);
+    mount.innerHTML = markup;
+    const host = mount.firstElementChild as import("../../src/elements/card").CardElement;
+    app.mount(mount);
+    try {
+      expect(mount.firstElementChild).toBe(host);
+      const read = () => [host.fullWidth, host.hasAttribute("full-width"),
+        host.querySelector("[slot=headline]")?.textContent, host.querySelector("p")?.textContent];
+      const initial = read();
+      fullWidth.value = undefined;
+      title.value = "After";
+      await nextTick();
+      return { markup, initial, released: read() };
+    } finally {
+      app.unmount();
+    }
+  };
+  try {
+    const live = await exercise(vue);
+    expect(live.initial).toEqual([false, false, "Before", "Body"]);
+    expect(live.released).toEqual([true, false, "After", "Body"]);
+    expect(await exercise(createPlainComponent)).toEqual(live);
+  } finally {
+    clearGlobalDefaults();
+  }
+});
+
+test("Vue dialog dismissal survives a render and only the latest handler listens until unmount", async () => {
+  const { dialogElement, defineDialog } = await import("../../src/elements/dialog");
+  const { createPlainComponent } = await import("../../src/vue/create");
+  configure({ prefix: "parity-dialog" });
+  registerStyles({ dialog: "", progress: "", button: "", "icon-button": "", divider: "" });
+  const exercise = async (factory: typeof vue) => {
+    const Dialog = factory(dialogElement.spec, defineDialog, "MDialog");
+    const open = ref(true);
+    const label = ref("Before");
+    const events: string[] = [];
+    const app = createApp({ render: () => h(Dialog, {
+      open: open.value, id: label.value,
+      onClose: label.value === "Before" ? () => events.push("old") : () => events.push("new"),
+    }) });
+    app.mount(mount);
+    const host = mount.firstElementChild as import("../../src/elements/dialog").DialogElement;
+    try {
+      expect(host.component!.isOpen()).toBe(true);
+      label.value = "After";
+      await nextTick();
+      host.component!.element.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }));
+      await nextTick();
+      label.value = "Later";
+      await nextTick();
+      expect(host.component!.isOpen()).toBe(false);
+      expect(host.hasAttribute("open")).toBe(false);
+      open.value = false;
+      await nextTick();
+      open.value = true;
+      await nextTick();
+      expect(host.component!.isOpen()).toBe(true);
+    } finally {
+      app.unmount();
+    }
+    host.dispatchEvent(new CustomEvent("close"));
+    return events;
+  };
+  const live = await exercise(vue);
+  expect(live).toEqual(["new"]);
+  expect(await exercise(createPlainComponent)).toEqual(live);
+});
+
+test("Vue toolbar keeps the overflow anchor when a handler updates the label", async () => {
+  const { toolbarElement, defineToolbar } = await import("../../src/elements/toolbar");
+  const { createPlainComponent } = await import("../../src/vue/create");
+  configure({ prefix: "parity-toolbar" });
+  registerStyles({ toolbar: "", "icon-button": "", ripple: "" });
+  const exercise = async (factory: typeof vue) => {
+    const Toolbar = factory(toolbarElement.spec, defineToolbar, "MToolbar");
+    const label = ref("Before");
+    const app = createApp({ render: () => h(Toolbar, {
+      ariaLabel: label.value, onHide: () => { label.value = "After"; },
+    }, { overflow: () => h("span", "More") }) });
+    app.mount(mount);
+    const host = mount.firstElementChild as import("../../src/elements/toolbar").ToolbarElement;
+    try {
+      const overflow = host.querySelector("[slot=overflow]") as HTMLElement & { anchor: HTMLElement };
+      expect(overflow.anchor).toBe(host.component!.overflowButton);
+      host.hide();
+      await nextTick();
+      return [host.component!.bar.getAttribute("aria-label"), overflow.textContent, overflow.anchor === host.component!.overflowButton];
+    } finally {
+      app.unmount();
+    }
+  };
+  const live = await exercise(vue);
+  expect(live).toEqual(["After", "More", true]);
+  expect(await exercise(createPlainComponent)).toEqual(live);
+});
+
 test("Vue moves both slider handles above the old range", async () => {
   configure({ prefix: "range" });
   const MSlider = vue(sliderElement.spec, defineSlider, "MSlider", false, writeLive);

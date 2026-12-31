@@ -5,6 +5,6 @@ import "material/elements/css/fab";
 import "material/elements/css/menu";
 import "material/elements/css/fab-menu";
 import { fabMenuElement, defineFabMenu, type FabMenuSpec, type FabMenuElement } from "../elements/fab-menu";
-import { createComponent, type MComponent } from "./create";
+import { createPlainComponent, type MComponent } from "./create";
 
-export const MFabMenu: MComponent<FabMenuSpec, FabMenuElement> = /*#__PURE__*/ createComponent(fabMenuElement.spec, defineFabMenu, "MFabMenu");
+export const MFabMenu: MComponent<FabMenuSpec, FabMenuElement> = /*#__PURE__*/ createPlainComponent(fabMenuElement.spec, defineFabMenu, "MFabMenu");
