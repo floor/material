@@ -87,6 +87,17 @@ const root = (host: Host): HTMLElement => host.component.element;
 
 for (const enabled of [false, true]) {
   const source = enabled ? "library" : "app";
+  test(`bottom sheet: no-drag-handle respects the ${source} default across rebuilds`, () => {
+    if (!enabled) setGlobalDefaults({ "bottom-sheet": { dragHandle: false } } as Parameters<typeof setGlobalDefaults>[0]);
+    const host = mount("bottom-sheet");
+    const handle = () => !!root(host).querySelector(".mtrl-bottom-sheet__handle");
+    const initial = handle();
+    host.setAttribute("no-drag-handle", "");
+    const suppressed = handle();
+    host.removeAttribute("no-drag-handle");
+    expect([initial, suppressed, handle()]).toEqual([enabled, false, enabled]);
+  });
+
   test(`navigation rail: no-ripple respects the ${source} default across rebuilds`, () => {
     if (!enabled) setGlobalDefaults({ "navigation-rail": { ripple: false } });
     const host = mount("navigation-rail");
