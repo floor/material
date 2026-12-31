@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { elements } from "../../src/elements";
 import { configuredProps, declarationModules, dependentLive, elementModules, optInElements } from "../../scripts/element-modules";
 import { describe, writeLive, writeOrdinaryLive } from "../../src/elements/adapter";
+import { adapter } from "../../src/svelte/runtime";
 import { componentSource, declarationSource } from "../../scripts/svelte-package";
 
 const branch = "{#if shadow}{@html shadow}{/if}";
@@ -15,6 +16,8 @@ test("every generated Svelte element emits the server shadow branch, and declara
     const source = componentSource(name, live, module, styles, configuredProps(spec), spec.slots, dependentLive(spec));
     const writer = name === "slider" || name === "scrollField" ? "writeLive" : "writeOrdinaryLive";
     expect(source, name).toContain(`import { ${writer} } from "../elements/adapter.js"`);
+    expect(source.includes('from "./slots.js"'), name).toBe(!!spec.slots?.length);
+    if (!spec.slots?.length) expect(source, name).toContain("{#each [] as []}{/each}");
     expect(source, name).toContain(branch);
     expect(source, name).toContain("shadowMarkup");
     expect(source, name).toContain(", shadow)}");
@@ -24,6 +27,22 @@ test("every generated Svelte element emits the server shadow branch, and declara
     expect(source, name).not.toContain("shadowMarkup");
     expect(source, name).not.toContain("{@html");
   }
+});
+
+test("direct Svelte adapters distinguish named snippets, text and symbol attachments", () => {
+  const dialog = adapter(elements.dialog.spec, () => "m-dialog");
+  const headline = (): void => {};
+  const symbol = Symbol("attachment");
+  const props = { headline, [symbol]: headline };
+  const snippets = dialog.snippets(props);
+  expect(snippets.map(([slot]) => slot)).toEqual(["headline"]);
+  expect(snippets[0][1] === headline).toBe(true);
+  const attrs = dialog.attributes(props, {});
+  expect(attrs.headline).toBeUndefined();
+  expect(Reflect.get(attrs, symbol)).toBe(headline);
+  expect(dialog.attributes({ headline: "Title" }, {}).headline).toBe("Title");
+  expect(dialog.snippets({ headline: "Title" })).toEqual([]);
+  expect(adapter(elements.switch.spec, () => "m-switch").snippets(props)).toEqual([]);
 });
 
 test("the Svelte writers preserve dependent values and ordinary list order", () => {

@@ -1,0 +1,13 @@
+import type { Snippet } from "svelte";
+import { camel } from "../elements/adapter";
+
+/** Only declared slot functions are snippets; a string with the same name stays an attribute. */
+export const namedSlots = (names: readonly string[]) => {
+  const slots = new Map(names.map(slot => [camel(slot), slot] as const));
+  const isSnippet = (key: string, value: unknown): boolean => typeof value === "function" && slots.has(key);
+  const snippets = (props: Record<string, unknown>): Array<[string, Snippet]> =>
+    Object.entries(props)
+      .filter(([key, value]) => isSnippet(key, value))
+      .map(([key, value]) => [slots.get(key) as string, value as Snippet]);
+  return { isSnippet, snippets };
+};
