@@ -409,8 +409,9 @@ export const withIndicator =
       }
     };
 
-    // A row coming back from zero size has no visible slide to preserve.
+    // The server records this synchronous update before any resize delivery.
     updateIndicator();
+    // A row coming back from zero size has no visible slide to preserve.
     let sized = false;
     const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => {
       const snap = !sized;
