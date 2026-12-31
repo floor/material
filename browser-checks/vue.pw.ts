@@ -266,6 +266,8 @@ test("vue adapter SSR and hydration", async ({ page }) => {
     await page.waitForFunction(() => document.getElementById("deferred-search-status")?.textContent === "loading");
     assert.equal(await deferredSearch.inputValue(), "xyz");
     assert.equal(await page.locator("#deferred-search-model").textContent(), "init");
+    // Let the view's scheduled input focus finish before pressing another control.
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     // Escape clears a nonempty query. Go back closes the view without clearing it.
     await page.locator("#deferred-search").getByRole("button", { name: "Go back" }).press("Enter");
     await page.waitForFunction(() => document.getElementById("deferred-search")?.getAttribute("open") === null);

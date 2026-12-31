@@ -31,6 +31,45 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.26] - 2026-12-31
+
+#### Thanks to our contributors
+
+- **@33GRIM33** — keeps the focus on `<m-button>` when its icon changes (#2387)
+- **@lechu776** — gives a button group its default for an empty or invalid `variant` and `density` (#2397)
+- **@bydxy** — clears the icon of `<m-icon-button>` when `icon` is removed or emptied (#2451)
+- **@volkan-creator** — keeps `selected-icon` when `icon` changes on a toggle, and leaves no stray classes after an unknown value (#2452, #2453)
+- **@shanatheundead1127-cloud** — wrote the first unit tests for `<m-icon-button>` (#2450)
+
+### Fixed
+
+- **Button group**: Empty or invalid `variant` and `density` values now normalize to the configured default on creation and updates. (#2397)
+- **Button**: Changing or removing the `icon` attribute on `<m-button>` now updates the icon in place without dropping focus. (#2387)
+- **Button**: The icon side of a small filled, outlined, tonal, or elevated button has 16 px of padding, not 12 px, unless its parent sets its own. (#2585)
+- **Icon button**: Removing or emptying `icon` on `<m-icon-button>` now clears the icon while preserving a selected toggle icon (by @bydxy). (#2451)
+- **Icon button**: Empty or unknown `variant`, `size`, `shape`, and `width` values normalize to their defaults without leaving stray classes. (#2453)
+- **Icon button**: Updating or clearing `icon` while `toggle` and `selected` now updates toggle state without overwriting `selected-icon`. (#2452)
+- **Button**: Medium, large, and extra-large text buttons keep their size padding before and after upgrade, including with a trailing icon. (#2587)
+
+## [3.23.25] - 2026-12-31
+
+#### Thanks to our contributors
+
+- **@imanhaikal** — treats an empty `aria-label` on `<m-slider>` as none, so the handles keep their names (#2414)
+- **@tahakuzgun** — starts a slider inside `min` and `max`, lets an added radio follow its group and keeps the tabs indicator on its tab when the row scrolls or its tabs change (#2522, #2524, #2597)
+- **@fearlessbearman** — keeps `aria-disabled` on a radio group in step with `enable()` and `disable()` (#2600)
+- **@Valoux-sec** — wrote the first tests for `<m-radios>` (#2443)
+
+### Fixed
+
+- **Radios**: An option added after `enable()` or `disable()` follows the group as it is now, not as it was created. (#2524)
+- **Radios**: `aria-disabled` follows `enable()` and `disable()`, so assistive technology hears the group as it is now. (#2600)
+- **Slider**: Disabling a slider now hides its value bubble, clears focus from the handle and stops any drag. (#2608)
+- **Slider**: An empty `aria-label` on `<m-slider>` counts as none, so the handles take their name from the label again. (#2414)
+- **Slider**: A slider without a value, or with one outside `min` and `max`, starts at the nearer bound. (#2522)
+- **Tabs**: The indicator of a scrollable row stays on its tab while the row scrolls, and a scroll no longer cuts its slide short. (#2597)
+- **Tabs**: The indicator also stays on its tab when a tab is added or removed, and finds a tab that is selected right after it was added. (#2597)
+
 ## [3.23.24] - 2026-12-31
 
 #### Thanks to our contributors
@@ -925,7 +964,9 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.24...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.26...HEAD
+[3.23.26]: https://github.com/floor/material/compare/v3.23.25...v3.23.26
+[3.23.25]: https://github.com/floor/material/compare/v3.23.24...v3.23.25
 [3.23.24]: https://github.com/floor/material/compare/v3.23.23...v3.23.24
 [3.23.23]: https://github.com/floor/material/compare/v3.23.22...v3.23.23
 [3.23.22]: https://github.com/floor/material/compare/v3.23.21...v3.23.22

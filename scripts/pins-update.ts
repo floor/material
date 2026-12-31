@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // scripts/pins-update.ts
 //
-// Release preparation uses --combined to refresh the four aggregate pins:
+// The standalone --combined command refreshes the four aggregate pins:
 //
 //   bun run build && bun run pins:update --combined
 //
@@ -13,11 +13,11 @@
 // reports its byte pin. Nothing is written by the ordinary run.
 //
 // `--check` prints the same report and writes nothing.
-import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { isDeepStrictEqual } from "node:util";
-import { hashDistPayloads, stylesheetBaseline as FIXTURE } from "./stylesheet-pins";
+import { measureBuildInputs, measureSassSources, measureSsrModes } from "./measure-stylesheet-pins";
+import { combinedStylesheetPayloads, hashDistPayloads, stylesheetBaseline as FIXTURE } from "./stylesheet-pins";
 
 const LEGACY_CHECK = "scripts/check-bottom-app-bar-toolbar.ts";
 
@@ -98,23 +98,51 @@ export const updatePins = async (root: string, options: PinsOptions = {}): Promi
   return { moved: [], pinned, written: false, bytes, pinnedBytes };
 };
 
-export async function updateCombinedPins(root: string, check = false): Promise<boolean> {
+async function updateStylesheetPins(root: string, scope: "combined" | "release", check: boolean): Promise<string[]> {
   const { assertDistFromTree } = await import("./dist-stamp");
   await assertDistFromTree(root);
   const { measureCombinedPins } = await import("./check-combined-stylesheet-pins");
-  const { fixture, measured, pinned } = await measureCombinedPins(root);
-  const changed = !isDeepStrictEqual(measured, pinned);
-  if (changed) {
-    console.log(`Combined stylesheet measurements\n${JSON.stringify(measured, null, 2)}`);
-    if (!check) {
-      Object.assign(fixture.sources, measured.sources);
-      Object.assign(fixture.payloads, measured.payloads);
-      fixture.contrastSplit = measured.contrastSplit;
-      await writeFile(join(root, FIXTURE), `${JSON.stringify(fixture, null, 2)}\n`);
+  const { fixture, measured } = await measureCombinedPins(root);
+  const inputs = scope === "release"
+    ? await measureBuildInputs(root, fixture, (await stat(join(root, "dist/source-hash"))).mtimeMs)
+    : {};
+  const changes: string[] = [];
+  const update = <T extends string | number>(path: string, old: T, value: T): T => {
+    if (old !== value) {
+      const line = `${path}: ${old} -> ${value}`;
+      console.log("  " + line);
+      changes.push(line);
+    }
+    return value;
+  };
+  fixture.sources.main = update("sources.main", fixture.sources.main, measured.sources.main);
+  for (const path of combinedStylesheetPayloads) {
+    fixture.payloads[path] = update(`payloads.${path}`, fixture.payloads[path], measured.payloads[path]!);
+  }
+  fixture.contrastSplit.sha256 = update("contrastSplit.sha256", fixture.contrastSplit.sha256, measured.contrastSplit.sha256);
+  fixture.contrastSplit.length = update("contrastSplit.length", fixture.contrastSplit.length, measured.contrastSplit.length);
+  if (scope === "release") {
+    for (const [path, value] of Object.entries(inputs)) {
+      const key = path as keyof typeof fixture.buildInputs;
+      fixture.buildInputs[key] = update(`buildInputs.${path}`, fixture.buildInputs[key], value);
+    }
+    const sources = await measureSassSources(root, fixture);
+    const modes = await measureSsrModes(fixture, join(root, "dist/ssr/index.js"));
+    for (const [entry, value] of Object.entries(sources)) {
+      const key = entry as keyof typeof fixture.sources;
+      fixture.sources[key] = update(`sources.${entry}`, fixture.sources[key], value);
+    }
+    for (const mode of ["inline", "link"] as const) {
+      fixture.ssr.modes[mode] = update(`ssr.modes.${mode}`, fixture.ssr.modes[mode], modes[mode]);
     }
   }
-  return changed;
+  if (changes.length && !check) await writeFile(join(root, FIXTURE), `${JSON.stringify(fixture, null, 2)}\n`);
+  return changes;
 }
+
+export const updateCombinedPins = async (root: string, check = false) =>
+  (await updateStylesheetPins(root, "combined", check)).length > 0;
+export const updateReleasePins = (root: string) => updateStylesheetPins(root, "release", false);
 
 if (import.meta.main) {
   const check = process.argv.includes("--check");

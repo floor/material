@@ -6,7 +6,7 @@
  * pushes `forward-merge/vX.Y.Z`, and opens a PR into `next` labelled `full-ci`.
  */
 import assert from "node:assert/strict";
-import { lstat, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readmeSizeTable } from "../readme-sizes";
@@ -250,40 +250,12 @@ function readJsonVersionField(source: string, key: string): string | null {
   }
 }
 
-/** Deletes `.changes/*.md` fragments whose rendered bullet already shipped in the merged CHANGELOG. */
-async function removeShippedFragments(cwd: string): Promise<string[]> {
-  let changelog = "";
-  try {
-    changelog = await readFile(join(cwd, "CHANGELOG.md"), "utf8");
-  } catch {
-    return [];
-  }
-  const changelogLines = new Set(changelog.split(/\r?\n/).map((line) => line.trimEnd()));
-  const dir = join(cwd, ".changes");
-  let names: string[] = [];
-  try {
-    names = await readdir(dir);
-  } catch {
-    return [];
-  }
-  const { parseFragment, renderSection } = await import("../changelog-fragments");
-  const removed: string[] = [];
-  for (const name of names.sort()) {
-    if (!name.endsWith(".md") || name === "template.txt") continue;
-    const relative = `.changes/${name}`;
-    const source = await readFile(join(cwd, relative), "utf8");
-    try {
-      const rendered = renderSection([parseFragment(relative, source)]).trim();
-      const bullet = rendered.split("\n").find((line) => line.startsWith("- "));
-      if (bullet && changelogLines.has(bullet)) {
-        await mustGit(cwd, ["rm", "--", relative]);
-        removed.push(relative);
-      }
-    } catch {
-      // Malformed fragments are left for changelog:check to report.
-    }
-  }
-  return removed;
+/** Read the merged changelog from the index, before the merge commit exists. */
+async function removeShippedFragments(cwd: string, mainRef: string): Promise<void> {
+  const { shippedFragments } = await import("../changelog-fragments");
+  const paths = (await mustGit(cwd, ["ls-files", "-z", "--", ".changes"])).split("\0");
+  const shipped = await shippedFragments("HEAD", mainRef, "", cwd, paths);
+  for (const path of [...shipped].sort()) await mustGit(cwd, ["rm", "--", path]);
 }
 
 export function formatVersionRegressionIssue(version: string, detail: string): { title: string; body: string; labels: readonly ["bug"] } {
@@ -654,7 +626,7 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
   }
   const { matrixRecords } = resolution;
 
-  await removeShippedFragments(cwd);
+  await removeShippedFragments(cwd, mainRef);
   const versionFiles = ["package.json", "conformance/matrix/index.json"];
   const packagePath = join(cwd, "package.json");
   const packageRaw = await readFile(packagePath, "utf8");
