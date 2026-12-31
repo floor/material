@@ -323,15 +323,19 @@ async function checkDockedCloseIntent(page: Page, form: string, tab: string, eng
 async function checkOpeningFocus(browser: Browser, engine: string) {
   const page = await browser.newPage({ viewport: { width: 900, height: 650 } });
   try {
+    await page.clock.install();
     await page.goto("http://127.0.0.1:" + server.port);
     await page.waitForFunction(() => !!customElements.get("m-search"));
     for (const layout of ["docked", "fullscreen"]) {
-      for (const opening of ["input", "leading icon", "open attribute", "outside button"] as const) {
-        const label = `${engine} ${layout} opening by ${opening}`;
+      const cases = ["input", "leading icon", "open attribute", "outside button"];
+      if (layout === "docked") cases.push("body", "input to outside", "outside to outside");
+      else cases.push("second modal");
+      for (const opening of cases) for (const noCollapse of opening.endsWith("to outside") ? [false, true] : [false]) {
+        const label = `${engine} ${layout} opening by ${opening}, collapseOnBlur=${!noCollapse}`;
         try {
           await mount(page, {
             form: "element", variant: "contained", layout, mode: "open", theme: "light", pageRule: false,
-            withoutAvatar: true,
+            withoutAvatar: true, noCollapse,
           });
           const result = await page.evaluate(async opening => {
             const host = document.querySelector("m-search") as HTMLElement & { show(): void };
@@ -339,6 +343,11 @@ async function checkOpeningFocus(browser: Browser, engine: string) {
             const input = root.querySelector<HTMLInputElement>("input")!;
             const back = root.querySelector<HTMLButtonElement>(".mtrl-search__leading-icon")!;
             const outside = document.querySelector<HTMLButtonElement>("#before")!;
+            const other = document.querySelector<HTMLButtonElement>("#after")!;
+            const modal = document.createElement("dialog");
+            const modalButton = modal.appendChild(document.createElement("button"));
+            modalButton.textContent = "Next dialog";
+            modalButton.autofocus = true;
             const request = window.requestAnimationFrame;
             const cancel = window.cancelAnimationFrame;
             const frames = new Map<number, FrameRequestCallback>();
@@ -351,10 +360,10 @@ async function checkOpeningFocus(browser: Browser, engine: string) {
               if (!frames.delete(token)) cancel.call(window, token);
             };
             try {
-              if (opening === "input") input.focus();
+              if (opening === "input" || opening === "input to outside") input.focus();
               if (opening === "leading icon") back.click();
               if (opening === "open attribute") host.setAttribute("open", "");
-              if (opening === "outside button") {
+              if (["outside button", "outside to outside", "body", "second modal"].includes(opening)) {
                 outside.focus();
                 outside.addEventListener("click", () => host.show(), { once: true });
                 outside.click();
@@ -362,7 +371,17 @@ async function checkOpeningFocus(browser: Browser, engine: string) {
               const opened = host.hasAttribute("open") && back.getAttribute("aria-label") === "Go back";
               const restored = root.activeElement === input;
               if (opening === "input") back.focus();
-              const moved = root.activeElement === back;
+              if (opening.endsWith("to outside")) other.focus();
+              if (opening === "body") outside.blur();
+              if (opening === "second modal") {
+                document.body.append(modal);
+                modal.showModal();
+              }
+              const target = opening === "input" ? back : opening.endsWith("to outside") ? other
+                : opening === "second modal" ? modalButton : input;
+              const focused = () => (root.activeElement ?? document.activeElement) === target;
+              const moved = focused();
+              const lost = document.activeElement === document.body;
               const pending = frames.size;
               // Release the queued callbacks on a native frame, with later
               // requests back on the browser's own scheduler.
@@ -370,15 +389,24 @@ async function checkOpeningFocus(browser: Browser, engine: string) {
               window.cancelAnimationFrame = cancel;
               const time = await new Promise<number>(done => request.call(window, done));
               for (const callback of frames.values()) callback(time);
-              return { opened, restored, moved, pending, focused: root.activeElement === (opening === "input" ? back : input) };
+              return { opened, restored, moved, lost, pending, focused: focused() };
             } finally {
               window.requestAnimationFrame = request;
               window.cancelAnimationFrame = cancel;
+              if (modal.open) modal.close();
+              modal.remove();
             }
           }, opening);
           assert.ok(result.opened && result.pending > 0, "the open view scheduled a frame");
           if (opening === "input") assert.ok(result.restored && result.moved, "focus moved from input to Go back");
+          if (opening === "body") assert.ok(result.lost, "focus returned to the body before the frame");
+          if (opening.endsWith("to outside") || opening === "second modal") assert.ok(result.moved, "the later control took focus");
           assert.ok(result.focused, "focus after the opening frame");
+          if (opening.endsWith("to outside")) {
+            await page.clock.runFor(200);
+            assert.equal(await page.locator("m-search").getAttribute("open") !== null, noCollapse || opening === "outside to outside");
+            assert.ok(await page.locator("#after").evaluate(el => el.matches(":focus")), "focus stays outside after the delay");
+          }
           if (opening === "input") {
             await page.keyboard.press("Enter");
             assert.equal(await page.locator("m-search").getAttribute("open"), null, "Enter closes the view");

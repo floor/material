@@ -48,6 +48,75 @@ for (const viewMode of ["docked", "fullscreen"] as const) {
   }
 }
 
+for (const collapseOnBlur of [true, false]) {
+  for (const opening of ["input", "outside"] as const) {
+    test(`docked: ${opening} to outside before the frame, collapseOnBlur=${collapseOnBlur}`, async () => {
+      const search = mount(createSearch({ collapseOnBlur, collapseDelay: 0 }));
+      const root = document.body.appendChild(document.createElement("div")).attachShadow({ mode: "open" });
+      root.append(search.element);
+      const buttons = document.body.appendChild(document.createElement("div")).attachShadow({ mode: "open" });
+      const opener = buttons.appendChild(document.createElement("button"));
+      const other = buttons.appendChild(document.createElement("button"));
+      await wait(0);
+      const frames: FrameRequestCallback[] = [];
+      const restoreDOM = installGlobals({
+        requestAnimationFrame: (callback: FrameRequestCallback) => frames.push(callback),
+      });
+      try {
+        if (opening === "input") search.element.querySelector("input")!.focus();
+        else {
+          opener.focus();
+          search.expand();
+        }
+        expect(frames).toHaveLength(1);
+        other.focus();
+        expect(buttons.activeElement).toBe(other);
+        frames[0]!(0);
+        expect(buttons.activeElement === other).toBe(true);
+        await wait(0);
+        expect(search.isExpanded()).toBe(opening === "outside" || !collapseOnBlur);
+        expect(buttons.activeElement === other).toBe(true);
+      } finally {
+        restoreDOM();
+      }
+    });
+  }
+}
+
+for (const move of ["unchanged opener", "body", "second modal"] as const) {
+  test(`opening focus with ${move}`, async () => {
+    const search = mount(createSearch({ viewMode: move === "second modal" ? "fullscreen" : "docked" }));
+    const opener = document.body.appendChild(document.createElement("button"));
+    const input = search.element.querySelector("input")!;
+    const frames: FrameRequestCallback[] = [];
+    const restoreDOM = installGlobals({
+      requestAnimationFrame: (callback: FrameRequestCallback) => frames.push(callback),
+    });
+    try {
+      await wait(0);
+      opener.focus();
+      search.expand();
+      expect(frames).toHaveLength(1);
+      if (move === "body") opener.blur();
+      if (move === "second modal") {
+        const modal = document.body.appendChild(document.createElement("dialog"));
+        const button = modal.appendChild(document.createElement("button"));
+        modal.showModal = () => { modal.open = true; button.focus(); };
+        modal.showModal();
+        expect(document.activeElement).toBe(button);
+        frames[0]!(0);
+        expect(document.activeElement === button).toBe(true);
+      } else {
+        expect(document.activeElement).toBe(move === "body" ? document.body : opener);
+        frames[0]!(0);
+        expect(document.activeElement).toBe(input);
+      }
+    } finally {
+      restoreDOM();
+    }
+  });
+}
+
 test("dismissing a view before its opening frame leaves it closed", async () => {
   const search = mount(createSearch({ collapseOnBlur: false }));
   await wait(); // Install the input's focus handler.
