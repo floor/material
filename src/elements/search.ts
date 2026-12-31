@@ -236,9 +236,9 @@ const searchSpec = {
     // #263: the width range, in place; the `no-` switches recreate the search.
     "min-width": { type: "string", config: "widthMin", global: false, update: (c, v) => setWidth(c, "min", v) },
     "max-width": { type: "string", config: "widthMax", global: false, update: (c, v) => setWidth(c, "max", v) },
-    "no-clear-button": { type: "boolean", config: "noClearButton" },
-    "no-expand-on-focus": { type: "boolean", config: "noExpandOnFocus" },
-    "no-collapse-on-blur": { type: "boolean", config: "noCollapseOnBlur" },
+    "no-clear-button": { type: "boolean", config: "noClearButton", global: false },
+    "no-expand-on-focus": { type: "boolean", config: "noExpandOnFocus", global: false },
+    "no-collapse-on-blur": { type: "boolean", config: "noCollapseOnBlur", global: false },
     "full-width": {
       type: "boolean",
       config: "fullWidth",

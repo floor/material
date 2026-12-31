@@ -45,6 +45,7 @@ import {
 import type { DefineOptions, ElementEvents, ElementProperties, ElementProps, ElementSlots } from "../elements";
 import { sameModelValue } from "../elements/define";
 import {
+  booleanSeed,
   describe,
   describeDeclaration,
   editedProperties,
@@ -177,13 +178,15 @@ export const createComponent = <S, E extends HTMLElement>(
   const { attributes, properties, events, model, form } = described;
   const isTextField = spec.name === "text-field";
   const textEntry = isTextField || spec.name === "search";
-  const props = [...attributes.keys(), ...properties, ...(model ? ["modelValue"] : []), ...(form ? ["name"] : [])];
-  const emits = [...events, ...properties.map((p) => `update:${p}`), ...(model ? ["update:modelValue"] : [])];
+  const bindings = model ? [...properties, "modelValue"] : properties;
+  const props = [...attributes.keys(), ...bindings, ...(form ? ["name"] : [])];
+  const emits = [...events, ...bindings.map((p) => `update:${p}`)];
 
   const component = defineComponent(
     (props: Record<string, unknown>, { emit, slots, expose }) => {
       const instance = getCurrentInstance()!;
       const element = ref<E | null>(null);
+      const seed = booleanSeed(attributes, props);
       expose({ get element() { return element.value; } });
 
       /** The bound prop key for the model property (`modelValue` when set, else `model`). */
@@ -193,16 +196,12 @@ export const createComponent = <S, E extends HTMLElement>(
       const live = (property: string): unknown => props[property === model ? modelKey() : property];
 
       const host = (): Record<string, unknown> => {
-        const result: Record<string, unknown> = { ref: element };
+        const result: Record<string, unknown> = { ref: element, ...seed };
         for (const [key, attribute] of attributes) {
-          // Vue writes a key the element has as a property; a shadowed
-          // attribute (`checked`) shares its name with the live property, so
-          // the browser gets it as an attribute below instead.
-          if (isBrowser && attribute.shadowed) continue;
-          // Vue turns an absent prop into false when the element exposes a
-          // boolean property. Force an attribute write so undefined removes it.
+          if (attribute.written || (isBrowser && attribute.shadowed)) continue;
           const value = toAttribute(attribute.type, props[key]);
-          // Match serverDefaults' raw property lookup, including hyphenated names.
+          // Force boolean-value attributes so undefined removes them. Match
+          // serverDefaults' raw property lookup, including hyphenated names.
           result[isBrowser && attribute.type === "boolean-value" ? `^${attribute.name}` : attribute.name] =
             value ?? (attribute.shadowed ? toAttribute(attribute.type, live(attribute.name)) : undefined);
         }
@@ -213,7 +212,7 @@ export const createComponent = <S, E extends HTMLElement>(
       const sync = (edited?: readonly string[] | null): void => {
         const el = element.value;
         if (!el) return;
-        writeDefaults(el, described, (key) => props[key]);
+        writeDefaults(el, described, props);
         writeLive(el, described, isTextField ? excludingEdits(live, edited) : live);
         if (model) published = (el as unknown as Record<string, unknown>)[model];
       };

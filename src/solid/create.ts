@@ -24,6 +24,7 @@ import { $PROXY, createEffect, createMemo, mergeProps, onCleanup, onMount, split
 import { Dynamic, isServer } from "solid-js/web";
 import type { AttributeType, DefineOptions, ElementEvents, ElementProps, ElementSlotProp } from "../elements";
 import {
+  booleanSeed,
   camel,
   describe,
   describeDeclaration,
@@ -176,11 +177,13 @@ export const createComponent = <S, E extends HTMLElement>(
 
     // Every host attribute is a getter, so Solid keeps it reactive.
     const host: Props = {};
+    const seed = booleanSeed(attributes, props);
+    for (const name of Object.keys(seed)) {
+      if (isServer) host[name] = true;
+      else host[`attr:${name}`] = "";
+    }
     for (const [key, attribute] of attributes) {
-      // Solid writes a key the element has as a property; a shadowed attribute
-      // (`checked`) shares its name with the live property, so the browser
-      // gets it as an attribute from the effect below instead.
-      if (attribute.shadowed && !isServer) continue;
+      if (attribute.written || (!isServer && attribute.shadowed)) continue;
       Object.defineProperty(host, isServer ? attribute.name : `attr:${attribute.name}`, {
         enumerable: true,
         get: () => {
@@ -265,7 +268,7 @@ export const createComponent = <S, E extends HTMLElement>(
 
     const sync = (edited?: readonly string[] | null): void => {
       if (!element) return;
-      writeDefaults(element, described, (key) => props[key]);
+      writeDefaults(element, described, props);
       writeLive(element, described, excludingEdits(property => props[property], edited));
     };
 
@@ -273,6 +276,10 @@ export const createComponent = <S, E extends HTMLElement>(
     onMount(() => {
       const el = element;
       if (!el) return;
+      // An upgraded host may already reflect a user's dismissal before hydration.
+      if ("component" in el && el.component) {
+        for (const name in seed) attributes.get(camel(name))?.written?.set(el, true);
+      }
       sync(editedProperties(el, false));
       define({ prefix: getPrefix() });
       edited = editedProperties(el);
