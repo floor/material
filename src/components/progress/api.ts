@@ -9,6 +9,7 @@ import {
   PROGRESS_THICKNESS,
   PROGRESS_SHAPES,
 } from "./constants";
+import { fractionOf } from "./config";
 import { addClass, removeClass } from "../../core/dom/classes";
 
 /**
@@ -170,7 +171,7 @@ export const withAPI =
           if (label) {
             const formatter =
               options.label?.formatter ||
-              ((v: number, m: number) => `${Math.round((v / m) * 100)}%`);
+              ((v: number, m: number) => `${Math.round(fractionOf(v, m) * 100)}%`);
             label.textContent = formatter(value, max);
           }
 
