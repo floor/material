@@ -29,11 +29,12 @@ const pins = "scripts/fixtures/sass-config-baseline.json";
 const digest = (css: string) => new Bun.CryptoHasher("sha256").update(css).digest("hex");
 const releasePins = {
   elements: digest(".element {\n  color: blue;\n}"),
+  theme: digest(".theme {\n  color: green;\n}"),
   inline: digest("m-button\0Save:Save:0.123456:inline\0m-badge\0Count:5:0.123456:inline\0"),
   link: digest("m-button\0Save:Save:0.123456:link:/assets/css\0m-badge\0Count:5:0.123456:link:/assets/css\0"),
 };
 const expectedPins = {
-  sources: { main: digest(".field {\n  color: red;\n}"), menu: "unchanged" },
+  sources: { main: digest(".field {\n  color: red;\n}"), themes: digest(".theme {\n  color: black;\n}") },
   contrastSplit: { sha256: digest(".field{color:red}"), length: ".field{color:red}".length },
   payloads: { "styles.css": digest("built CSS"), "elements/styles.js": digest("built JS"), "menu.js": "unchanged" },
 };
@@ -71,6 +72,9 @@ const fixture = async (withStyles = false): Promise<string> => {
     await mkdir(join(root, "dist/ssr"));
     await writeFile(join(root, "src/styles/main.scss"), ".field { color: red; }");
     await writeFile(join(root, "src/styles/elements.scss"), ".element { color: blue; }");
+    await writeFile(join(root, "src/styles/themes.scss"), ".theme { color: black; }");
+    await mkdir(join(root, "src/styles/themes"));
+    await writeFile(join(root, "src/styles/themes/neutral.scss"), ".theme { color: green; }");
     await writeFile(join(root, "dist/ssr/index.js"), `
       export function renderElement(tag, attributes, children, options) {
         const style = options.styles === "link" ? "link:" + options.cssBase : "inline";
@@ -82,7 +86,8 @@ const fixture = async (withStyles = false): Promise<string> => {
     await writeFile(join(root, "dist/elements/styles.js"), "built JS");
     await writeFile(join(root, pins), JSON.stringify({
       bun: Bun.version, sass: sass.info, sourceOptions: { loadPaths: ["src/styles"] },
-      sources: { main: "old", elements: "old", menu: "unchanged" }, contrastSplit: { sha256: "old", length: 0 },
+      sources: { main: "old", elements: "old", themes: expectedPins.sources.themes, "themes/neutral": "old" },
+      contrastSplit: { sha256: "old", length: 0 },
       ssr: {
         rows: [
           { tag: "m-button", attributes: { label: "Save" }, children: "Save" },
@@ -409,7 +414,7 @@ describe("release:prepare refuses to write outside its own files", () => {
       expect(code).toBe(0);
       expect(stdout).toContain("(dry run)");
       expect(stdout).toContain("no file written");
-      expect(stdout).toContain("combined stylesheet, elements Sass and inline/link SSR pins");
+      expect(stdout).toContain("combined stylesheet, all Sass sources and inline/link SSR pins");
       expect(stderr).toBe("");
       expect(await readFile(join(root, "tmp/size/sentinel.txt"), "utf8")).toBe("survives a dry run\n");
       expect(await readFile(join(root, "size-ran.txt"), "utf8").catch(() => null)).toBeNull();
@@ -505,6 +510,12 @@ describe("release:prepare refuses to write outside its own files", () => {
       const committed = JSON.parse(await git(root, "show", `HEAD:${pins}`));
       expect(committed).toMatchObject(expectedPins);
       expect(committed.sources.elements).toBe(releasePins.elements);
+      expect(log).toContain("Renewed stored values:\n");
+      expect(committed.sources["themes/neutral"]).toBe(releasePins.theme);
+      expect(log).toContain(`sources.themes/neutral: old -> ${releasePins.theme}`);
+      expect(log).toContain(`ssr.modes.inline: old -> ${releasePins.inline}`);
+      expect(log.trimEnd().endsWith("\n\nAgent: fixture")).toBe(true);
+      expect(log).not.toContain("sources.themes:");
       expect(committed.ssr.modes).toEqual({ inline: releasePins.inline, link: releasePins.link });
       expect(stdout).toContain(`sources.elements: old -> ${releasePins.elements}`);
       expect(stdout).toContain(`ssr.modes.inline: old -> ${releasePins.inline}`);

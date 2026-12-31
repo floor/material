@@ -3,6 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
+import { measureSassSources, measureSsrModes } from "../measure-stylesheet-pins";
 import { isRegenerableGeneratedFile, MATRIX_COMPONENT_PATTERN, SASS_BASELINE_PATH, STYLESHEET_SNAPSHOT_PATH } from "./generated-files";
 
 /** Extract stale component ids from `checkMatrixProvenance`'s failure reason. */
@@ -76,21 +77,9 @@ export async function regenerateSassSourceDigests(cwd: string): Promise<boolean>
     [key: string]: unknown;
   };
   if (!baseline.sources) return false;
-  const sass = await import("sass");
-  let changed = false;
-  for (const [entry, digest] of Object.entries(baseline.sources)) {
-    if (entry === "main") continue;
-    const css = sass.compileString(`@use "${entry}";`, {
-      loadPaths: [join(cwd, "src/styles")],
-      style: "expanded",
-      logger: sass.Logger.silent,
-    }).css;
-    const measured = createHash("sha256").update(css).digest("hex");
-    if (measured !== digest) {
-      baseline.sources[entry] = measured;
-      changed = true;
-    }
-  }
+  const measured = await measureSassSources(cwd, baseline);
+  const changed = Object.entries(measured).some(([entry, value]) => baseline.sources?.[entry] !== value);
+  if (changed) Object.assign(baseline.sources, measured);
   if (changed) {
     await writeFile(baselinePath, `${JSON.stringify(baseline, null, 2)}\n`);
   }
@@ -131,23 +120,11 @@ async function refreshPackedMeasurements(cwd: string): Promise<void> {
     baseline.buildInputs![path] = createHash("sha256").update(await readFile(join(cwd, path))).digest("hex");
   }
   if (baseline.ssr) {
-    const { rows, modes } = baseline.ssr;
     const { createPackageFixture } = await import(pathToFileURL(join(cwd, "scripts/package-fixture.ts")).href) as typeof import("../package-fixture");
     const fixture = await createPackageFixture();
-    const random = Math.random;
     try {
-      const { renderElement } = await import(pathToFileURL(join(fixture.installed, "dist/ssr/index.js")).href) as typeof import("../../src/ssr");
-      Math.random = () => 0.123456;
-      for (const mode of ["inline", "link"] as const) {
-        const hash = createHash("sha256");
-        for (const row of rows) {
-          const options = mode === "link" ? { styles: "link", cssBase: "/assets/css" } as const : {};
-          hash.update(row.tag + "\0").update(renderElement(row.tag, row.attributes, row.children, options)).update("\0");
-        }
-        modes[mode] = hash.digest("hex");
-      }
+      baseline.ssr.modes = await measureSsrModes(baseline, join(fixture.installed, "dist/ssr/index.js"));
     } finally {
-      Math.random = random;
       await fixture.cleanup();
     }
   }

@@ -17,7 +17,7 @@
  * the size commands write scratch under the checkout. It needs the analysis a
  * previous `bun run size` and `bun run size:check` left in `analysis/`, or
  * `--analysis <dir>`. `--skip-measure` reuses size and heap reports. Every
- * real run measures the combined stylesheet, elements Sass and SSR pins.
+ * real run measures the combined stylesheet, all Sass sources and SSR pins.
  */
 import assert from "node:assert/strict";
 import { readdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -97,9 +97,11 @@ export async function commitPreparedRelease(
   staged: readonly string[],
   version: string,
   trailer: string,
+  renewed: readonly string[] = [],
 ): Promise<void> {
   await run(["git", "add", "--", ...staged], root);
-  await run(["git", "commit", "-m", releaseCommitSubject(version), "-m", trailer], root);
+  const body = renewed.length ? ["-m", ["Renewed stored values:", ...renewed].join("\n")] : [];
+  await run(["git", "commit", "-m", releaseCommitSubject(version), ...body, "-m", trailer], root);
 }
 
 /** The fragments of `root`, parsed, in the assembler's order. */
@@ -241,7 +243,7 @@ async function main(): Promise<void> {
     `CHANGELOG.md: a ${options.version} section from ${fragments.length - changelog.skipped.length} fragment(s)${changelog.skipped.length ? ` (${changelog.skipped.length} already released and skipped: ${changelog.skipped.join(", ")})` : ""}, and ${fragments.map((fragment) => fragment.path).join(", ")} deleted`,
     ...(changelog.json === undefined ? [] : [`${CHANGELOG_JSON}: generated from the same release entries`]),
     `${matrixFile}: material ${matrix.material} → ${options.version}`,
-    `${stylesheetBaseline}: combined stylesheet, elements Sass and inline/link SSR pins from the build`,
+    `${stylesheetBaseline}: combined stylesheet, all Sass sources and inline/link SSR pins from the build`,
     ...Object.keys(tables).map((path) => `${path}: ${committed[path] === undefined ? "created" : diffs.some((diff) => diff.startsWith(`${path}:`)) ? "changed" : "unchanged"} from the local measurement`),
     ...(hasHeapCheck ? [`${HEAP_MARKDOWN} and ${HEAP_JSON}: release heap measurements`] : []),
   ];
@@ -255,7 +257,7 @@ async function main(): Promise<void> {
   }
 
   const { updateReleasePins } = await import("./pins-update");
-  const pinsChanged = await updateReleasePins(options.root);
+  const renewed = await updateReleasePins(options.root);
   const nextManifest = `${JSON.stringify({ ...manifest, version: options.version }, null, 2)}\n`;
   await writeFile(paths.manifest, nextManifest);
   await writeFile(paths.changelog, changelog.changelog);
@@ -267,9 +269,9 @@ async function main(): Promise<void> {
 
   const staged = ["package.json", "CHANGELOG.md", matrixFile, ...Object.keys(tables), ...fragments.map((fragment) => fragment.path)];
   staged.push(...Object.keys(heapReports));
-  if (pinsChanged) staged.push(stylesheetBaseline);
+  if (renewed.length) staged.push(stylesheetBaseline);
   if (changelog.json !== undefined) staged.push(CHANGELOG_JSON);
-  await commitPreparedRelease(options.root, staged, options.version, options.trailer!);
+  await commitPreparedRelease(options.root, staged, options.version, options.trailer!, renewed);
   const head = (await new Command("git", ["log", "-1", "--oneline"], options.root).text()).trim();
   console.log(`\nrelease:prepare wrote ${head}`);
 }
