@@ -161,6 +161,8 @@ const checkActions = async (page: Page, engine: string) => {
     { title: "subtitle", leading: false, trailing: 0, plain: "hidden", only: "medium" },
     { title: "two-line", leading: false, trailing: 1, only: "medium" },
     { title: "two-line", leading: false, trailing: 1, xs: 1, only: "medium" },
+    { title: "two-line", leading: false, trailing: 0, only: "medium" },
+    { title: "two-line", leading: false, trailing: 0, plain: "hidden", only: "medium" },
     { title: "two-line", leading: false, trailing: 1, only: "large" },
     { title: "two-line", leading: false, trailing: 0, only: "large" },
     { title: "headline", leading: false, trailing: 0, plain: "library", only: "medium" },
