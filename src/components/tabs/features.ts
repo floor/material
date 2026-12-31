@@ -446,16 +446,8 @@ export const withIndicator =
       }
     });
 
-    mutationObserver.observe(scrollContainer, { subtree: true, attributeFilter: ["data-has-badge"] });
-
-    // Observe all tabs for class changes
-    if (Array.isArray(component.tabs)) {
-      component.tabs.forEach((tab) => {
-        if (tab.element) {
-          mutationObserver.observe(tab.element, { attributes: true });
-        }
-      });
-    }
+    // The whole row, so that tabs added later are watched too.
+    mutationObserver.observe(scrollContainer, { subtree: true, attributeFilter: ["class", "data-has-badge"] });
 
     // Enhance component's destroy method
     const originalDestroy = component.destroy || (() => {});
