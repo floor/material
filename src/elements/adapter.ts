@@ -196,7 +196,13 @@ export const excludingEdits = (read: (property: string) => unknown, edited?: rea
     return edited.includes(property) ? undefined : value;
   } : read;
 
-/** Writes live-state props to the element. A prop that is not given leaves the element's own state. */
+/** Ordinary live properties follow spec order. Omitted values leave the element's own state. */
+export const writeOrdinaryLive = (element: HTMLElement, described: Described, read: (property: string) => unknown): void => {
+  const target = element as unknown as Record<string, unknown>;
+  for (const property of described.properties) writeProperty(target, property, read(property));
+};
+
+/** Writes live-state props to the element, accounting for dependent properties. */
 export const writeLive = (element: HTMLElement, described: Described, read: (property: string) => unknown): void => {
   const target = element as unknown as Record<string, unknown>;
   // Each slider handle stops at the other. When the new range lies wholly
@@ -213,9 +219,10 @@ export const writeLive = (element: HTMLElement, described: Described, read: (pro
   // ScrollField validates value against its current choices. Only it shadows
   // a values attribute. List.values is the selection, not a list of choices.
   const valuesFirst = described.shadowedBy.has("values");
-  if (valuesFirst) writeProperty(target, "values", read("values"));
+  if (!valuesFirst) return writeOrdinaryLive(element, described, read);
+  writeProperty(target, "values", read("values"));
   for (const property of described.properties) {
-    if (valuesFirst && property === "values") continue;
+    if (property === "values") continue;
     writeProperty(target, property, read(property));
   }
 };

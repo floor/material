@@ -37,7 +37,6 @@ import {
   serverDefaults,
   toAttribute,
   writeDefaults,
-  writeLive,
   type ComponentSpec,
   type DeclarationSpec,
   type DefaultProps,
@@ -47,6 +46,7 @@ import {
 } from "../elements/adapter";
 
 export { configure } from "../elements/adapter";
+export { adapter } from "./adapter";
 
 /** `change` → `onchange`, as Svelte 5 names event props, typed with the element's event. */
 export type EventProps<S> = {
@@ -116,7 +116,8 @@ export interface Adapter {
   action: Action<HTMLElement, Binding>;
 }
 
-type PrepareDefaults = (node: HTMLElement, attributes: Described["attributes"]) => (props: Binding["props"]) => void;
+export type PrepareDefaults = (node: HTMLElement, attributes: Described["attributes"]) => (props: Binding["props"]) => void;
+type LiveWriter = (element: HTMLElement, described: Described, read: (property: string) => unknown) => void;
 
 /** Write bounds before writeDefaults handles range and writeLive sets both handles. */
 export const prepareSliderDefaults: PrepareDefaults = (node, attributes) => {
@@ -137,9 +138,10 @@ export const prepareSliderDefaults: PrepareDefaults = (node, attributes) => {
  * @param spec - The element's spec (`switchElement.spec`)
  * @param define - Registers the element and anything it needs (`defineSwitch`)
  */
-export const adapter = (
+export const createAdapter = (
   spec: ComponentSpec,
   define: (options?: DefineOptions) => string,
+  writeLive: LiveWriter,
   ownEventsOnly = false,
   prepareDefaults?: PrepareDefaults,
 ): Adapter => {

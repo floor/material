@@ -90,6 +90,7 @@ const renderComponent = async (name: string, spec: (typeof components)[number][1
   source = source
     .replace(/^\s*import\s+"material\/elements\/css\/[^"]+";\s*$/gm, "")
     .replaceAll(`from "../elements/${name}.js"`, `from ${JSON.stringify(join(root, "src/elements", `${name}.ts`))}`)
+    .replaceAll('from "../elements/adapter.js"', `from ${JSON.stringify(join(root, "src/elements/adapter.ts"))}`)
     .replaceAll('from "./runtime.js"', `from ${JSON.stringify(join(root, "src/svelte/runtime.ts"))}`);
   const compiled = compile(source, { filename: `${name}.svelte`, generate: "client", dev: true });
   const Pascal = name.split("-").map((part) => part[0]!.toUpperCase() + part.slice(1)).join("");
