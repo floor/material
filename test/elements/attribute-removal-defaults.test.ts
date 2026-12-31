@@ -96,6 +96,19 @@ for (const enabled of [false, true]) {
     expect([initial, suppressed, restored, press()]).toEqual([enabled, false, enabled, enabled]);
   });
 
+  test(`navigation rail: no-toggle respects the ${source} default across rebuilds`, () => {
+    if (!enabled) setGlobalDefaults({ "navigation-rail": { showToggle: false } });
+    const host = mount("navigation-rail");
+    const toggle = () => !!root(host).querySelector(".mtrl-navigation-rail__toggle");
+    const initial = toggle();
+    host.setAttribute("no-toggle", "");
+    const suppressed = toggle();
+    host.removeAttribute("no-toggle");
+    const restored = toggle();
+    host.setAttribute("collapsed-width", "80");
+    expect([initial, suppressed, restored, toggle()]).toEqual([enabled, false, enabled, enabled]);
+  });
+
   test(`floating toolbar: flat respects the ${source} default across rebuilds`, () => {
     if (!enabled) setGlobalDefaults({ toolbar: { elevated: false } } as Parameters<typeof setGlobalDefaults>[0]);
     const host = mount("toolbar", { variant: "floating" });

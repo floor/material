@@ -89,6 +89,42 @@ for (const enabled of [false, true]) {
   }
 }
 
+const flexibleBar = () => {
+  const target = document.createElement("div");
+  target.id = "list";
+  document.body.append(target);
+  const host = mount();
+  host.setAttribute("type", "medium-flexible");
+  host.setAttribute("scroll-target", target.id);
+  const scroll = (position: number) => {
+    target.scrollTop = position;
+    target.dispatchEvent(new dom.window.Event("scroll"));
+    return host.component.element.classList.contains("mtrl-top-app-bar--scrolled");
+  };
+  return { host, scroll };
+};
+
+test("an explicit scroll target overrides scrollable: false", () => {
+  const setDefaults = setComponentDefaults as (name: string, config: object) => void;
+  setDefaults("top-app-bar", { scrollable: false });
+  const { scroll } = flexibleBar();
+  expect([scroll(100), scroll(0)]).toEqual([true, false]);
+});
+
+test("a scroll target respects a default of compressible: false", () => {
+  const setDefaults = setComponentDefaults as (name: string, config: object) => void;
+  setDefaults("top-app-bar", { compressible: false });
+  const { scroll } = flexibleBar();
+  expect([scroll(100), scroll(1), scroll(0)]).toEqual([true, false, false]);
+});
+
+test("a compressible flexible bar stays small until its scroll target reaches zero", () => {
+  const { host, scroll } = flexibleBar();
+  expect([scroll(100), scroll(1), scroll(0)]).toEqual([true, true, false]);
+  host.setAttribute("no-compress", "");
+  expect([scroll(100), scroll(1), scroll(0)]).toEqual([true, false, false]);
+});
+
 test("the factory renders the level, and h1 without one or with an invalid one", () => {
   expect(headings(createTopAppBar({ title: "Inbox" }).element)).toEqual(expected(1));
   for (const level of [1, 2, 3, 4, 5, 6] as const) {

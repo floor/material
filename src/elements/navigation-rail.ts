@@ -121,7 +121,7 @@ const headerSlot = (host: HTMLElement): HTMLSlotElement | undefined => {
 const readRail = (host: HTMLElement): Config =>
   ({
     items: declaredItems(host, host.getAttribute("value")),
-    showToggle: !host.hasAttribute("no-toggle"),
+    ...(host.hasAttribute("no-toggle") ? { showToggle: false } : {}),
     ...(host.hasAttribute("no-ripple") ? { ripple: false } : {}),
     header: headerSlot(host),
   }) satisfies NavigationRailConfig;

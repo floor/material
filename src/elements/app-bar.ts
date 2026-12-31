@@ -162,9 +162,10 @@ const followScrollTarget = (host: HTMLElement, component: TopAppBarComponent): (
   if (!id || host.hasAttribute("no-scroll")) return () => undefined;
   const update = (target: Element): void => {
     const position = target.scrollTop;
+    const bar = component.getClass("top-app-bar");
     const staysSmall = position > 0 && isFlexibleAppBar(host.getAttribute("type")) &&
-      !host.hasAttribute("no-compress") &&
-      component.element.classList.contains(`${component.getClass("top-app-bar")}--scrolled`);
+      component.element.classList.contains(`${bar}--compressible`) &&
+      component.element.classList.contains(`${bar}--scrolled`);
     component.setScrollState(position > threshold(host) || staysSmall);
   };
   const onScroll = (event: Event): void => {
