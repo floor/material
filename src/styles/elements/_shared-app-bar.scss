@@ -106,7 +106,7 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
 @mixin fixed {
   $leading: ':nth-last-child(1 of [slot="leading"])';
   $trailing: ':nth-last-child(-n+3 of [slot="trailing"])';
-  $action: ':is([slot="leading"], [slot="trailing"])';
+  $action: ':is([slot="leading"], [slot="trailing"]):not([hidden])';
   $title: ':not([slot])';
 
   &:not([inset-layout='wide'], [type$='-flexible']) {
@@ -232,16 +232,18 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
     // A subtitle below the headline moves it up. Under the actions of a medium
     // bar there is no room for that, and the bar grows instead.
     &[subtitle]:not([subtitle='']) {
-      &[type='medium'] { height: 136px; }
-      // Without actions, or with short text buttons only, there is room.
-      &[type='medium']:not(:has(> #{$action}:not(button), > #{$bare-button}#{$action} > svg)) {
-        height: 112px;
-        padding-block-start: 44px;
-      }
-      // An action row whose icon buttons are all xs is 32px high, not 48px.
-      &[type='medium']:has(> #{tags.$tag-prefix}-icon-button[size='xs']#{$action}):not(:has(> #{tags.$tag-prefix}-icon-button#{$action}:not([size='xs']), > #{$bare-button}#{$action} > svg)) {
+      // Under short actions there is room for the subtitle.
+      &[type='medium'] { padding-block-start: 44px; }
+      // An xs icon button makes the action row 32px high, and the bar grows.
+      &[type='medium']:has(> #{tags.$tag-prefix}-icon-button[size='xs']#{$action}) {
         height: 120px;
         padding-block-start: 52px;
+      }
+      // With any other icon button, or a plain button that holds an svg, the bar
+      // is 136px high.
+      &[type='medium']:has(> #{tags.$tag-prefix}-icon-button#{$action}:not([size='xs']), > #{$bare-button}#{$action} > svg) {
+        height: 136px;
+        padding-block-start: 68px;
       }
       &[type='large'] { padding-block-start: 72px; }
     }

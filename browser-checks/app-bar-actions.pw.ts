@@ -29,7 +29,8 @@ const directions = [
 type Title = "single" | "wrapped" | "text" | "plain" | "headline";
 // A plain button after the actions: a text one, 24px high, or one that holds an
 // svg, which the upgrade makes 48px high unless it has the library's classes.
-type Plain = "" | "text" | "svg" | "library";
+// `hidden` is an icon button nobody sees; `link` and `count` are no buttons.
+type Plain = "" | "text" | "svg" | "library" | "hidden" | "link" | "count";
 const markup = (tag: string, type: string, titleKind: Title, leading: boolean, trailing: number, xs = 0, plain: Plain = ""): string => {
   const typeAttr = (type ? ` type="${type}"` : "") + (titleKind === "headline" ? ' headline="Inbox" subtitle="Latest"' : "");
   const button = (slot: string, label: string, size = "") =>
@@ -38,7 +39,10 @@ const markup = (tag: string, type: string, titleKind: Title, leading: boolean, t
     : titleKind === "single" ? '<span id="title">Inbox</span>' : titleKind === "plain" ? "Inbox" : titleKind === "headline" ? "" : TITLE;
   const actions = Array.from({ length: trailing }, (_, index) => button("trailing", `Action ${index + 1}`, index < xs ? ' size="xs"' : "")).join("")
     + (plain === "text" ? '<button slot="trailing" style="height:24px">Edit</button>' : "")
-    + (plain === "svg" || plain === "library" ? `<button slot="trailing"${plain === "library" ? ' class="mtrl-icon-button mtrl-icon-button--xs"' : ""} aria-label="Edit"><svg width="24" height="24" viewBox="0 0 24 24"></svg></button>` : "");
+    + (plain === "svg" || plain === "library" ? `<button slot="trailing"${plain === "library" ? ' class="mtrl-icon-button mtrl-icon-button--xs"' : ""} aria-label="Edit"><svg width="24" height="24" viewBox="0 0 24 24"></svg></button>` : "")
+    + (plain === "hidden" ? `<m-icon-button slot="trailing" hidden aria-label="Hidden" icon="${ICON}"></m-icon-button>` : "")
+    + (plain === "link" ? '<a slot="trailing" href="#">Edit</a>' : "")
+    + (plain === "count" ? '<span slot="trailing">3</span>' : "");
   return `<${tag}${typeAttr}>${leading ? button("leading", "Menu") : ""}${title}${actions}</${tag}>`;
 };
 
@@ -133,7 +137,7 @@ const compare = (engine: string, direction: string, bar: string, action: string,
 
 const checkActions = async (page: Page, engine: string) => {
   // `xs` is how many of the trailing actions have that size.
-  const cases: { title: Title; leading: boolean; trailing: number; xs?: number; plain?: Plain }[] = [
+  const cases: { title: Title; leading: boolean; trailing: number; xs?: number; plain?: Plain; only?: string }[] = [
     { title: "text", leading: true, trailing: 2 },
     ...[false, true].flatMap(leading => [0, 1].flatMap(trailing => (["plain", "headline"] as const).map(title => ({ title, leading, trailing })))),
     { title: "headline", leading: false, trailing: 1, xs: 1 },
@@ -143,12 +147,17 @@ const checkActions = async (page: Page, engine: string) => {
     { title: "headline", leading: false, trailing: 1, xs: 1, plain: "svg" },
     { title: "headline", leading: false, trailing: 0, plain: "svg" },
     { title: "headline", leading: false, trailing: 1, xs: 1, plain: "library" },
+    { title: "headline", leading: false, trailing: 0, plain: "hidden", only: "medium" },
+    { title: "headline", leading: false, trailing: 1, xs: 1, plain: "hidden", only: "medium" },
+    { title: "headline", leading: false, trailing: 0, plain: "link", only: "medium" },
+    { title: "headline", leading: false, trailing: 0, plain: "count", only: "medium" },
     ...(["single", "wrapped"] as const).flatMap(title =>
       [false, true].flatMap(leading => [1, 2, 3].map(trailing => ({ title, leading, trailing })))),
   ];
   for (const [barIndex, bar] of bars.entries()) {
     for (const [dirIndex, direction] of directions.entries()) {
-      for (const { title, leading, trailing, xs = 0, plain = "" } of cases) {
+      for (const { title, leading, trailing, xs = 0, plain = "", only } of cases) {
+        if (only && bar.type !== only) continue;
         if (title === "headline" && bar.type !== "medium" && bar.type !== "large") continue;
         await page.setViewportSize({ width: title === "wrapped" ? 280 : 400, height: 800 });
         const url = `${server.url.href}?bar=${barIndex}&dir=${dirIndex}&title=${title}&leading=${Number(leading)}&trailing=${trailing}&xs=${xs}&plain=${plain}`;
@@ -159,7 +168,7 @@ const checkActions = async (page: Page, engine: string) => {
         await page.evaluate(() => new Promise<void>((resolve) => {
           requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
         }));
-        const row = `${bar.name} ${title}, ${leading ? "with" : "no"} leading, ${trailing} trailing${xs ? `, ${xs} of them xs` : ""}${plain ? `, a plain ${plain} button` : ""}`;
+        const row = `${bar.name} ${title}, ${leading ? "with" : "no"} leading, ${trailing} trailing${xs ? `, ${xs} of them xs` : ""}${plain ? `, beside: ${plain}` : ""}`;
         const after = await measure(page);
         if (leading) {
           assert(before.leading && after.leading, `${row} leading action`);
