@@ -179,12 +179,16 @@ window.groupFixture = {
       running: buttons[0].getAnimations().some(animation => animation.transitionProperty === "width" && animation.playState === "running") };
   },
   pointer(type, id, index) {
-    const destination = type === "pointerdown" ? buttons[index] : document;
+    const destination = type === "pointerdown" || type === "lostpointercapture" ? buttons[index] : document;
     destination.dispatchEvent(new PointerEvent(type, { button: 0, pointerId: id, pointerType: "touch", bubbles: true, composed: true }));
     return read();
   },
   resting() {
     return { box: read(), moving: buttons.some(button => button.getAnimations().some(isTransfer)) };
+  },
+  destroy() {
+    component.destroy();
+    return buttons.some(button => button.getAnimations().some(isTransfer));
   },
   roundingBox() {
     this.mount("factory", { zoom: 0.84109 });
@@ -254,6 +258,7 @@ declare global {
     callerWidthState(): { style: string; running: boolean; width: string };
     pointer(type: string, id: number, index?: number): Reading;
     resting(): { box: Reading; moving: boolean };
+    destroy(): boolean;
     roundingBox(): { delta: number | null; integerClip: number; overflow: number; clip: number };
     forceClip(): number;
   } }
@@ -576,6 +581,40 @@ test("button group coupled release", async ({ launchBrowser, browserName }) => {
     }
     await check("percentage width during release", () => measureChangedLayout(page, "resize", true));
     await check("padded host during release", () => measureChangedLayout(page, "resize", false, "element"));
+    for (const end of ["pointerup", "pointercancel", "lostpointercapture", "destroy"]) {
+      await check("failed motion import: " + end, async () => {
+        const failed = await browser.newPage({ viewport: { width: 1200, height: 600 }, reducedMotion: "no-preference" });
+        try {
+          await failed.route(/press-motion/, route => route.abort());
+          await failed.goto(server.url.href);
+          await failed.waitForFunction(() => window.groupFixture);
+          const refused = failed.waitForEvent("requestfailed", request => request.url().includes("press-motion"));
+          const rest = await failed.evaluate(() => {
+            const fixture = window.groupFixture;
+            const rest = fixture.mount("factory", {});
+            fixture.pointer("pointerdown", 7, 1);
+            return rest;
+          });
+          await refused;
+          await failed.waitForFunction(() => window.groupFixture.pressTiming(1).finished, undefined, motionTimeout);
+          const held = await failed.evaluate(() => window.groupFixture.resting());
+          assert.ok(held.box.buttons[1].width > rest.buttons[1].width + 1, "the failed import leaves a visible cue while held");
+          if (end === "destroy") {
+            assert.equal(await failed.evaluate(() => window.groupFixture.destroy()), false);
+          } else {
+            await failed.evaluate(type => window.groupFixture.pointer(type, 7, 1), end);
+            const released = await failed.evaluate(() => window.groupFixture.resting());
+            console.log(JSON.stringify({ browserName, end, rest, held, released }));
+            assert.equal(released.moving, false, "the cue must be cancelled");
+            for (const [index, button] of released.box.buttons.entries()) {
+              assert.ok(Math.abs(button.width - rest.buttons[index].width) <= 0.5, "button " + index + " returns to rest");
+            }
+          }
+        } finally {
+          await failed.close();
+        }
+      });
+    }
     if (browserName === "chromium") {
       await check("delayed motion chunk: the first press animates on its first frame", async () => {
         const delayed = await browser.newPage({ viewport: { width: 1200, height: 600 } });
