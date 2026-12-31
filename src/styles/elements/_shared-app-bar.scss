@@ -210,6 +210,11 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
     // A subtitle below the headline moves it up. Under the actions of a medium
     // bar there is no room for that, and the bar grows instead.
     &[subtitle]:not([subtitle='']) {
+      // The subtitle and its bottom margin take 36px on medium bars and 44px
+      // on large ones. Anchor the slotted title above them, like the headline.
+      &[type='medium']:not(:has(> #{$action})) > #{$title} { inset-block-start: 76px; }
+      &[type='large']:not(:has(> #{$action})) > #{$title} { inset-block-start: 108px; }
+
       // Under short actions there is room for the subtitle.
       &[type='medium'] { padding-block-start: 44px; }
       // An xs icon button makes the action row 32px high, and the bar grows.
