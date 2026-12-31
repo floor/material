@@ -313,12 +313,15 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
           // CSS restore them once the pointer is gone.
           for (const motion of firstFrameMotions) motion.cancel();
           firstFrameMotions = [];
+          if (!pendingPointers.size) clearPendingPress();
         };
         owner.addEventListener("pointerup", drop);
         owner.addEventListener("pointercancel", drop);
+        owner.addEventListener("lostpointercapture", drop, true);
         clearPendingListeners = () => {
           owner.removeEventListener("pointerup", drop);
           owner.removeEventListener("pointercancel", drop);
+          owner.removeEventListener("lostpointercapture", drop, true);
         };
       }
       if (pressMotionLoading) return;
@@ -339,7 +342,8 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
         // The button group continues to work if its optional press-motion chunk cannot load.
       }).finally(() => {
         pressMotionLoading = false;
-        clearPendingPress();
+        // A failed import leaves the cue in charge until the pointer ends.
+        if (pressMotionFactory || !pendingPointers.size) clearPendingPress();
       });
     };
 
@@ -364,7 +368,7 @@ const createButtonGroup = (config: ButtonGroupConfig = {}): ButtonGroupComponent
         // The button group continues to work if its optional press-motion chunk cannot load.
       }).finally(() => {
         pressMotionLoading = false;
-        clearPendingPress();
+        if (pressMotionFactory || !pendingPointers.size) clearPendingPress();
       });
     };
     // Client only: never schedule during SSR or a non-DOM import. WebKit has
