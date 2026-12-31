@@ -185,9 +185,11 @@ describe("the selector, with each check named by its spec instead of its script"
       .filter((check) => JSON.stringify(sorted(before.get(check))) !== JSON.stringify(afterOf(check)))
       .map((check) => `${check}: ${sorted(before.get(check)).join(",") || "-"} -> ${afterOf(check).join(",") || "-"}`);
     // After the switch, #2322 added keyboard and pointer cases for submenu and listbox selects.
+    // The fieldset cases now cover the scroll field too (#2620).
     expect(differ).toEqual([
       "menu-pending-keys:check: fab-menu,menu -> fab-menu,menu,select",
       "timepicker-inline-targets:check: timepicker -> scroll-field,timepicker",
+      "form-control-state:check: button,search,select,text-field -> button,scroll-field,search,select,text-field",
     ]);
   }, 120_000);
 
