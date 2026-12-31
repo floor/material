@@ -126,7 +126,7 @@ function sizeBlock(text: string): string | undefined {
 const MATRIX_RECORD_FILE = /^conformance\/matrix\/[^/]+\.json$/;
 
 function staysForForwardMerge(file: string): boolean {
-  return file === "SIZES.md" ||
+  return file === "package.json" || file === "SIZES.md" ||
     file === "conformance/matrix/index.json" ||
     file === stylesheetBaseline ||
     (MATRIX_RECORD_FILE.test(file) && file !== "conformance/matrix/index.json");
@@ -165,25 +165,6 @@ async function planReadme(cwd: string): Promise<string | null> {
   }
 }
 
-async function planPackage(cwd: string): Promise<string | null> {
-  const stages = await readStages(cwd, "package.json");
-  if (!stages) return null;
-  const [baseRaw, nextRaw, mainRaw] = stages;
-  try {
-    const base = JSON.parse(baseRaw) as unknown;
-    const next = JSON.parse(nextRaw) as unknown;
-    const main = JSON.parse(mainRaw) as unknown;
-    if (!isJsonObject(base) || !isJsonObject(next) || !isJsonObject(main)) return null;
-    delete base.version;
-    delete next.version;
-    delete main.version;
-    if (!changesIncludedInNext(base, next, main)) return null;
-  } catch {
-    return null;
-  }
-  return `${nextRaw.trimEnd()}\n`;
-}
-
 async function planCiChecks(cwd: string): Promise<boolean> {
   const stages = await readStages(cwd, "scripts/ci-checks.ts");
   if (!stages) return false;
@@ -197,7 +178,7 @@ export async function mergeWithOverlapResolutions(cwd: string, mainRef: string, 
   if (unmerged.code !== 0) return merge;
   const files = unmerged.stdout.split("\0").filter(Boolean);
   if (merge.code !== 0 && !files.length) return merge;
-  const overlaps = new Set(["README.md", "package.json", "scripts/ci-checks.ts"]);
+  const overlaps = new Set(["README.md", "scripts/ci-checks.ts"]);
   const unknown = files.filter(file => !overlaps.has(file) && !staysForForwardMerge(file));
   const refusal = (error: unknown) => ({ ...merge, code: 1, stderr: String(error) });
   let reviewed;
@@ -210,8 +191,6 @@ export async function mergeWithOverlapResolutions(cwd: string, mainRef: string, 
 
   const readme = files.includes("README.md") ? await planReadme(cwd) : undefined;
   if (readme === null) return merge;
-  const packageText = files.includes("package.json") ? await planPackage(cwd) : undefined;
-  if (packageText === null) return merge;
   const ciChecks = files.includes("scripts/ci-checks.ts") ? await planCiChecks(cwd) : true;
   if (!ciChecks) return merge;
 
@@ -231,10 +210,6 @@ export async function mergeWithOverlapResolutions(cwd: string, mainRef: string, 
     if (readme !== undefined) {
       await writeFile(join(cwd, "README.md"), readme);
       await stage("add", "--", "README.md");
-    }
-    if (packageText !== undefined) {
-      await writeFile(join(cwd, "package.json"), packageText);
-      await stage("add", "--", "package.json");
     }
     if (files.includes("scripts/ci-checks.ts")) {
       await stage("checkout", "--ours", "--", "scripts/ci-checks.ts");

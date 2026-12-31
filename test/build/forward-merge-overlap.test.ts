@@ -316,6 +316,23 @@ test("a README prose conflict stops the forward merge with nothing staged", asyn
   }
 });
 
+test("a version conflict preserves independent scripts from both parents", async () => {
+  const scripts = { a: "base", b: "base", c: "base", d: "base", e: "base", f: "base" };
+  const { dir, mainSha, nextSha } = await fixture(
+    { "package.json": packageJson("3.22.0", { ...scripts, a: "next" }) },
+    { "package.json": packageJson("3.21.1", { ...scripts, f: "release" }) },
+    { "package.json": packageJson("3.21.0", scripts) },
+  );
+  try {
+    expect((await merge(dir, mainSha, nextSha)).status).toBe("merged");
+    expect(await git(dir, ["show", "HEAD:package.json"])).toBe(packageJson("3.22.0", {
+      ...scripts, a: "next", f: "release",
+    }).trim());
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("a package overlap where main removed a key next still has refuses", async () => {
   const base = packageJson("3.21.0", { "changelog:check": "bun -e 'process.exit(0)'", a: "base", b: "base" });
   const next = packageJson("3.22.0", { "changelog:check": "bun -e 'process.exit(0)'", a: "base", b: "next" });
