@@ -855,7 +855,12 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
 
     formDisabledCallback(disabled: boolean): void {
       const form = spec.form;
-      if (this.component && form?.disable) this.#quietly(() => form.disable?.(this.component as C, disabled));
+      if (!this.component || !form?.disable) return;
+      // The browser reports the attribute and fieldset, not an app default.
+      // A live property can still reflect the fieldset we are leaving.
+      const attribute = spec.attributes?.disabled;
+      const effective = disabled || !!(attribute && reflectsConfiguredBoolean("disabled", attribute) && Reflect.get(this, "disabled"));
+      this.#quietly(() => form.disable?.(this.component as C, effective));
     }
 
     getProperty(name: string): unknown {
