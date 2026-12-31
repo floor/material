@@ -124,6 +124,12 @@ test("the served RTL row aligns after upgrade", async ({ page }) => {
   }));
   const before = await read("served");
   await page.addScriptTag({ content: script });
+  await page.evaluate(() => {
+    const { defineTabs } = window as unknown as { defineTabs: typeof import("../src/elements/tabs").defineTabs };
+    defineTabs();
+  });
+  await page.waitForFunction(() => document.querySelector("m-tabs")?.matches(":defined"), null, { timeout: 2000 });
+  assert(await page.evaluate(() => document.querySelector("m-tabs") instanceof customElements.get("m-tabs")!));
   await page.evaluate(() => window.waitForTabsGap());
   const first = await read("first");
   await page.waitForTimeout(900);
