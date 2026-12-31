@@ -4,6 +4,11 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test
 import { JSDOM } from "jsdom";
 import { clearGlobalDefaults, setGlobalDefaults } from "../../src/core/config/global";
 import { buttonElement } from "../../src/elements/button";
+import { bottomSheetElement } from "../../src/elements/bottom-sheet";
+import { menuElement } from "../../src/elements/menu";
+import { searchElement } from "../../src/elements/search";
+import { sideSheetElement } from "../../src/elements/side-sheet";
+import { registerStyles } from "../../src/elements/styles";
 import { createElementClass } from "../../src/elements/define";
 import { dialogElement } from "../../src/elements/dialog";
 import { drawerElement } from "../../src/elements/drawer";
@@ -20,6 +25,7 @@ const win = dom.window as unknown as Record<string, unknown>;
 const names = ["window", "document", "HTMLElement", "SVGElement", "Element", "Node", "Event", "KeyboardEvent", "MouseEvent", "CustomEvent", "MutationObserver", "getComputedStyle"];
 const previous = new Map<string, PropertyDescriptor | undefined>();
 const element = {
+  "bottom-sheet": bottomSheetElement, menu: menuElement, search: searchElement, "side-sheet": sideSheetElement,
   button: buttonElement, dialog: dialogElement, drawer: navigationDrawerElement, progress: progressElement,
   "drawer-alias": drawerElement,
   "navigation-rail": navigationRailElement,
@@ -40,6 +46,8 @@ beforeAll(() => {
     Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
   }
   Object.defineProperty(dom.window.HTMLElement.prototype, "attachInternals", { value: undefined });
+  registerStyles({ ripple: "", progress: "", button: "", "icon-button": "", divider: "", dialog: "",
+    "bottom-sheet": "", "side-sheet": "", search: "", menu: "" });
   for (const [name, { spec }] of Object.entries(element)) {
     dom.window.customElements.define(`removal-${name}`, createElementClass(spec as typeof buttonElement.spec));
   }
@@ -62,6 +70,7 @@ afterAll(() => {
 const mount = (name: Name, attributes: Record<string, string> = {}): Host => {
   const host = dom.window.document.createElement(`removal-${name}`) as unknown as Host;
   for (const [attribute, value] of Object.entries(attributes)) host.setAttribute(attribute, value);
+  if (name === "menu") host.innerHTML = "<removal-menu-item>Cut</removal-menu-item>";
   dom.window.document.body.append(host as unknown as Node);
   return host;
 };
@@ -247,3 +256,59 @@ for (const fixture of reflectedStates) {
       .toEqual([false, false, false, [[fixture.on, fixture.reflectsBeforeEvent], [fixture.off, !fixture.reflectsBeforeEvent]]]);
   });
 }
+
+describe("opt-out attributes", () => {
+  const cases = [
+    ["search", "showClearButton", "no-clear-button", ".mtrl-search__clear-button"],
+    ["search", "expandOnFocus", "no-expand-on-focus", "focus"],
+    ["search", "collapseOnBlur", "no-collapse-on-blur", "blur"],
+    ["menu", "closeOnSelect", "no-close-on-select", "select"],
+    ["dialog", "closeOnOverlayClick", "no-close-on-scrim-click", "scrim"],
+    ["dialog", "closeOnEscape", "no-close-on-escape", "escape"],
+    ["bottom-sheet", "dragHandle", "no-drag-handle", ".mtrl-bottom-sheet__handle"],
+    ["bottom-sheet", "closeOnScrimClick", "no-close-on-scrim-click", "scrim"],
+    ["bottom-sheet", "closeOnEscape", "no-close-on-escape", "escape"],
+    ["side-sheet", "closeButton", "no-close-button", ".mtrl-side-sheet__close"],
+    ["side-sheet", "closeOnScrimClick", "no-close-on-scrim-click", "scrim"],
+    ["side-sheet", "closeOnEscape", "no-close-on-escape", "escape"],
+  ] as const;
+
+  for (const [name, key, attribute, action] of cases) {
+    test(`${name}.${key}`, async () => {
+      const read = async (off = false): Promise<boolean> => {
+        dom.window.document.body.replaceChildren();
+        const attrs: Record<string, string> = off ? { [attribute]: "" } : {};
+        if (name.endsWith("-sheet")) attrs.modal = "";
+        const host = mount(name, attrs);
+        const root = host.shadowRoot!;
+        const component = host.component;
+        if (action.startsWith(".")) return !!root.querySelector(action);
+        if (name === "search") await new Promise(resolve => setTimeout(resolve, 0));
+        if (action === "focus") {
+          root.querySelector("input")!.dispatchEvent(new Event("focus"));
+          return !!component.isExpanded();
+        }
+        component.show();
+        if (action === "blur") {
+          root.querySelector("input")!.dispatchEvent(new Event("focusout", { bubbles: true }));
+          await new Promise(resolve => setTimeout(resolve, 0));
+          return !component.isExpanded();
+        }
+        if (action === "select") root.querySelector<HTMLElement>(".mtrl-menu__item")!.click();
+        if (action === "escape") document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        if (action === "scrim") {
+          const target = root.querySelector<HTMLElement>(`.mtrl-${name}__scrim`) ?? document.querySelector<HTMLElement>(".mtrl-dialog__overlay") ?? component.element;
+          target.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, composed: true, clientX: -1 }));
+          target.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, composed: true, clientX: -1 }));
+          target.click();
+        }
+        return !component.isOpen();
+      };
+      if (name === "search") setGlobalDefaults({ search: { collapseDelay: 0 } });
+      expect(await read()).toBe(true);
+      expect(await read(true)).toBe(false);
+      setGlobalDefaults({ [name]: { [key]: false, ...(name === "search" ? { collapseDelay: 0 } : {}) } });
+      expect(await read()).toBe(false);
+    });
+  }
+});
