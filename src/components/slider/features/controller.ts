@@ -898,7 +898,7 @@ export const withController =
     bubbleElement: HTMLElement | null | undefined,
     show: boolean,
   ): void => {
-    if (!bubbleElement || !config.showValue) return;
+    if (!bubbleElement || (show && !config.showValue)) return;
 
     bubbleElement.classList.toggle(valueVisibleClass, show);
   };
@@ -1212,7 +1212,7 @@ export const withController =
    * Handle mouse/touch move during drag
    */
   const handleMouseMove = (e: SliderPointerEvent) => {
-    if (!state.activeHandle || !container) return;
+    if (!state.pressed || !state.activeHandle || !container) return;
     e.preventDefault();
 
     try {
@@ -1258,20 +1258,22 @@ export const withController =
     }
   };
 
+  const resetPress = () => {
+    state.dragging = false;
+    state.pressed = false;
+    hasActualDragStarted = false;
+    component.element.classList.remove(
+      `${component.getClass("slider")}--dragging`,
+    );
+  };
+
   /**
    * Handle mouse/touch up after drag
    */
   const handleMouseUp = (e: SliderPointerEvent) => {
     if (!state.activeHandle) return;
     e.preventDefault();
-
-    // Reset drag states
-    state.dragging = false;
-    state.pressed = false; // Clear pressed state
-    hasActualDragStarted = false;
-    component.element.classList.remove(
-      `${component.getClass("slider")}--dragging`,
-    );
+    resetPress();
 
     // Hide bubble with delay
     hideActiveBubble(state.activeBubble, 1000);
@@ -1679,6 +1681,12 @@ export const withController =
 
     disable() {
       component.disabled?.disable();
+      // Stop movement now, but keep the pending release for change and end.
+      resetPress();
+      clearKeyboardFocus();
+      hideAllBubbles();
+      state.activeBubble = null;
+      render();
       return this;
     },
 
