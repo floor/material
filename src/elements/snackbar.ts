@@ -35,6 +35,7 @@ import createSnackbar from "../components/snackbar";
 import type {
   SnackbarComponent, SnackbarConfig, SnackbarDuration, SnackbarEvent, SnackbarPosition,
 } from "../components/snackbar/types";
+import { getComponentDefaults, type ComponentConfigMap } from "../core/config/global";
 import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 
 const messageOf = (host: HTMLElement): string => host.getAttribute("message") ?? (host.textContent ?? "").trim();
@@ -65,7 +66,17 @@ const snackbarSpec = {
     dismissible: { type: "boolean", config: "dismissible" },
     "compact-close": { type: "boolean-value", config: "compactClose", default: false },
     "close-label": { type: "string", config: "closeLabel" },
-    duration: { type: "string", config: "duration", update: (c, v) => void c.setDuration(duration(v) ?? (c.getAction() ? "indefinite" : "short")) },
+    duration: {
+      type: "string",
+      config: "duration",
+      update: (c, v, host) => {
+        // An empty attribute leaves the factory's app default intact at creation.
+        const fallback = v === "" && host.hasAttribute("duration")
+          ? (getComponentDefaults("snackbar" as keyof ComponentConfigMap) as Partial<SnackbarConfig>).duration
+          : undefined;
+        c.setDuration(duration(v) ?? fallback ?? (c.getAction() ? "indefinite" : "short"));
+      },
+    },
     position: {
       type: "string",
       config: "position",
