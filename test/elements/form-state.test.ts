@@ -11,6 +11,8 @@ import {
   createElementClass, type ElementComponent, type ElementSpec, type FormSpec,
 } from "../../src/elements/define";
 import { sliderElement, type SliderElement } from "../../src/elements/slider";
+import { defineScrollField } from "../../src/elements/scroll-field";
+import { defineTextField } from "../../src/elements/text-field";
 import { clearGlobalDefaults, setComponentDefaults } from "../../src/core/config/global";
 import { registerStyles } from "../../src/elements/styles";
 import { installGlobals } from "../dom-globals";
@@ -33,6 +35,7 @@ type ProbeElement = HTMLElement & {
 let dom: JSDOM;
 let restore: () => void;
 let writes: Write[] = [];
+const validity = new WeakMap<HTMLElement, ValidityStateFlags>();
 let tagSeq = 0;
 
 beforeAll(() => {
@@ -60,12 +63,14 @@ beforeAll(() => {
       const host = this;
       return {
         setFormValue(...args: unknown[]) { writes.push({ host, args }); },
-        setValidity() {},
+        setValidity(flags: ValidityStateFlags) { validity.set(host, flags); },
         validity: { valid: true, customError: false },
       };
     },
   });
-  registerStyles({ ripple: "", slider: "" });
+  registerStyles({ ripple: "", slider: "", "scroll-field": "", "text-field": "" });
+  defineScrollField();
+  defineTextField();
   const SliderClass = createElementClass(sliderElement.spec);
   w.customElements.define("fs-slider", SliderClass);
 });
@@ -163,7 +168,7 @@ const slider = (attrs: Record<string, string>): SliderElement & ProbeElement => 
 
 describe("disabled fieldsets", () => {
   // JSDOM does not match :disabled on form-associated custom elements.
-  const inFieldset = (host: SliderElement & ProbeElement) => {
+  const inFieldset = (host: HTMLElement) => {
     const fieldset = document.createElement("fieldset");
     fieldset.disabled = true;
     fieldset.append(host);
@@ -174,6 +179,46 @@ describe("disabled fieldsets", () => {
     document.body.append(fieldset);
     return fieldset;
   };
+
+  test("release restores required validity without an edit", () => {
+    const host = document.createElement("m-text-field");
+    host.setAttribute("required", "");
+    const fieldset = inFieldset(host);
+    expect(host.component!.input.disabled).toBe(true);
+    fieldset.disabled = false;
+    host.formDisabledCallback(false);
+    expect(host.component!.input.disabled).toBe(false);
+    expect(validity.get(host)?.valueMissing).toBe(true);
+  });
+
+  test("release restores the scroll field's entry without an edit", () => {
+    const host = document.createElement("m-scroll-field");
+    host.setAttribute("values", "1,2");
+    host.setAttribute("value", "1");
+    const fieldset = inFieldset(host);
+    expect(lastWrite(host)?.[0]).toBeNull();
+    const events: string[] = [];
+    for (const type of ["input", "change"]) host.addEventListener(type, event => events.push(event.type));
+    const count = writesFor(host).length;
+    fieldset.disabled = false;
+    host.formDisabledCallback(false);
+    expect(lastWrite(host)?.[0]).toBe("1");
+    expect(writesFor(host)).toHaveLength(count + 1);
+    expect(events).toEqual([]);
+    expect(host.dirty).toBe(false);
+  });
+
+  test.each([false, true])("clearing scroll field disabled under a fieldset, own attribute %p", own => {
+    const host = document.createElement("m-scroll-field");
+    host.toggleAttribute("disabled", own);
+    const fieldset = inFieldset(host);
+    host.disabled = false;
+    expect(host.hasAttribute("disabled")).toBe(false);
+    expect(host.disabled).toBe(true);
+    fieldset.disabled = false;
+    host.formDisabledCallback(false);
+    expect(host.disabled).toBe(false);
+  });
 
   test.each([false, true])("a rebuilt slider follows fieldset release with default %p", disabled => {
     if (disabled) setComponentDefaults("slider", { disabled: true });

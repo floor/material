@@ -8,7 +8,7 @@ const root = resolve(import.meta.dir, "..");
 let client: string;
 
 test.beforeAll(async () => {
-  const styles = Object.fromEntries(["ripple", "text-field", "search", "menu", "select", "button", "progress"].map(name => [name,
+  const styles = Object.fromEntries(["ripple", "text-field", "search", "menu", "select", "button", "progress", "checkbox", "scroll-field"].map(name => [name,
     sass.compileString(`@use "${name === "ripple" ? "utilities/" : "components/"}${name}";`, {
       loadPaths: [resolve(root, "src/styles")], style: "compressed", logger: sass.Logger.silent,
     }).css,
@@ -18,9 +18,11 @@ import { defineTextField } from "./elements/text-field";
 import { defineButton } from "./elements/button";
 import { defineSearch } from "./elements/search";
 import { defineSelect } from "./elements/select";
+import { defineCheckbox } from "./elements/checkbox";
+import { defineScrollField } from "./elements/scroll-field";
 import { registerStyles } from "./elements/styles";
 registerStyles(${JSON.stringify(styles)});
-window.defineControls = () => { defineTextField(); defineSearch(); defineSelect(); defineButton(); };
+window.defineControls = () => { defineTextField(); defineSearch(); defineSelect(); defineButton(); defineCheckbox(); defineScrollField(); };
 `;
   const path = resolve(root, "src/form-control-state-fixture.ts");
   const build = await Bun.build({
@@ -203,6 +205,73 @@ async function checkEnter(page: Page, row: EnterCase): Promise<void> {
   if (row.name.startsWith("Enter on textarea")) assert.match(await keyTarget.inputValue(), /\n/);
 }
 
+const fieldsetCases = [
+  ["text-field", "", 'value="Ada"', "Ada"],
+  ["checkbox", "", 'checked value="yes"', "yes"],
+  ["select", '<m-select-option value="apple">Apple</m-select-option>', 'value="apple"', "apple"],
+  ["scroll-field", "", 'values="1,2" value="1"', "1"],
+] as const;
+
+async function checkFieldset(page: Page, row: typeof fieldsetCases[number], detached: boolean): Promise<void> {
+  const [name, children, filled, value] = row;
+  const tag = `m-${name}`;
+  const markup = `<fieldset disabled>
+    <legend><${tag} name="legend" ${filled}>${children}</${tag}></legend>
+    <${tag} name="empty" required>${children}</${tag}>
+    <${tag} name="filled" required ${filled}>${children}</${tag}>
+    <${tag} name="own" disabled ${filled}>${children}</${tag}>
+  </fieldset><fieldset></fieldset>`;
+  await setup(page, detached ? "" : markup);
+  const states = await page.evaluate(({ detached, markup }) => {
+    const form = document.querySelector("form")!;
+    if (detached) {
+      const container = document.createElement("div");
+      container.innerHTML = markup;
+      form.append(...container.children);
+    }
+    const [off, on] = Array.from(form.querySelectorAll("fieldset"));
+    const controls = Array.from(form.querySelectorAll("[name]")) as (HTMLElement & {
+      disabled: boolean; internals: ElementInternals;
+    })[];
+    const [, empty, filled, own] = controls;
+    const read = () => ({
+      valid: form.checkValidity(),
+      missing: empty!.internals.validity.valueMissing,
+      enabled: controls.map(host => host.internals.willValidate),
+      data: Object.fromEntries(new FormData(form)),
+      live: filled!.localName === "m-scroll-field" ? controls.map(host => host.disabled) : null,
+    });
+    const initial = read();
+    own!.disabled = false;
+    filled!.disabled = false;
+    const cleared = read();
+    const ownAttribute = own!.hasAttribute("disabled");
+    off!.disabled = false;
+    const released = read();
+    off!.disabled = true;
+    on!.append(empty!, filled!, own!);
+    const moved = read();
+    off!.append(empty!, filled!, own!);
+    return { initial, cleared, ownAttribute, released, moved, returned: read() };
+  }, { detached, markup });
+  const barred = {
+    valid: true, enabled: [true, false, false, false], data: { legend: value },
+    live: name === "scroll-field" ? [false, true, true, true] : null,
+  };
+  const enabled = {
+    valid: false, missing: true, enabled: [true, true, true, true],
+    data: { legend: value, ...(name === "text-field" ? { empty: "" } : {}), filled: value, own: value },
+    live: name === "scroll-field" ? [false, false, false, false] : null,
+  };
+  for (const state of [states.initial, states.cleared, states.returned]) {
+    const { missing: _, ...rest } = state;
+    assert.deepEqual(rest, barred);
+  }
+  assert.equal(states.ownAttribute, false);
+  assert.deepEqual(states.released, enabled);
+  assert.deepEqual(states.moved, enabled);
+}
+
 test("form control state", async ({ launchBrowser, browserName: name }) => {
   const failures: string[] = [];
   let passed = 0;
@@ -222,6 +291,11 @@ test("form control state", async ({ launchBrowser, browserName: name }) => {
   };
   try {
     for (const row of implicitCases) await check(row.name, page => checkEnter(page, row));
+    for (const row of fieldsetCases) {
+      for (const detached of [false, true]) {
+        await check(`${row[0]} in a fieldset, ${detached ? "detached" : "HTML"}`, page => checkFieldset(page, row, detached));
+      }
+    }
   await check("an edited value changes before submit", async page => {
     for (const native of [true, false]) {
       const markup = native ? '<input id="field" name="query" value="Ada">' : field;
