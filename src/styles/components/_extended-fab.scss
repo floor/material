@@ -164,7 +164,7 @@ $sizes: (
     margin: 0;
     transition:
       grid-template-columns var(--#{base.$prefix}-extended-fab-resize, 0.3s v.motion('easing-standard')),
-      opacity 0.2s v.motion('easing-standard'),
+      opacity var(--#{base.$prefix}-extended-fab-label-opacity-motion, 0.2s v.motion('easing-standard')),
       margin 0.3s v.motion('easing-standard');
   }
   

@@ -1022,25 +1022,21 @@ const createScaffoldClass = (): CustomElementConstructor => {
 
       shown.inert = false;
       shown.removeAttribute("inert");
+      const railInner = wantRail && !this.#navInitialized
+        ? rail.shadowRoot?.querySelector<HTMLElement>(`.${PREFIX}-navigation-rail`) : null;
+      railInner?.setAttribute("data-scaffold-initial", "");
       this.#navSyncing = true;
       try {
         if (activeVal !== null && shown.value !== activeVal) shown.value = activeVal;
         this.#setHiddenNavAriaCurrent(shown, false, activeVal);
+        if (wantRail) rail.toggleAttribute("expanded", wantExpanded);
+        if (railInner) void railInner.offsetWidth;
       } finally {
         this.#navSyncing = false;
+        railInner?.removeAttribute("data-scaffold-initial");
       }
-
-      if (wantRail) {
-        const railInner = !this.#navInitialized ? rail.shadowRoot?.querySelector<HTMLElement>(`.${PREFIX}-navigation-rail`) : null;
-        if (railInner) railInner.style.transition = "none";
-        if (wantExpanded) rail.setAttribute("expanded", "");
-        else rail.removeAttribute("expanded");
-        if (railInner) {
-          void railInner.offsetWidth;
-          railInner.style.transition = "";
-        }
-      }
-      this.#navInitialized = true;
+      // A hidden or zero-width frame has yet to make its first layout decision.
+      if (!this.#navInitialized && this.getClientRects().length && frameLayoutWidth(this) > 0) this.#navInitialized = true;
 
       if (moveFocusId) {
         this.#focusNavDest(shown, moveFocusId);
