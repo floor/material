@@ -779,6 +779,7 @@ $fixed-large: v.pane-fixed-width("large");
 }
 
 @container #{$component}-frame (width >= #{$bp-large}) {
+  :host(:not(:defined)) > .#{$component}[data-navigation="auto"] > .#{$component}__leading > slot::slotted(*),
   .#{$component}[data-navigation="auto"] > .#{$component}__leading > slot::slotted(:not(:defined)) {
     @include preupgrade-expanded-rail-width;
   }
@@ -1328,6 +1329,7 @@ $fixed-large: v.pane-fixed-width("large");
       }
 
       @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-large}) {
+        &:not(:defined)[navigation='auto'] > #{c.tag('navigation-rail')}[slot='leading'],
         &[navigation='auto'] > #{c.tag('navigation-rail')}[slot='leading']:not(:defined) {
           @include preupgrade-expanded-rail-width;
         }
@@ -1437,6 +1439,7 @@ $fixed-large: v.pane-fixed-width("large");
       }
 
       @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-large}) {
+        &:not(:defined)[navigation='auto'] > #{c.tag('navigation-rail')}[slot='leading'],
         &[navigation='auto'] > #{c.tag('navigation-rail')}[slot='leading']:not(:defined) {
           @include preupgrade-expanded-rail-width;
         }

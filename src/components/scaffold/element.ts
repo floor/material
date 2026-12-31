@@ -1315,7 +1315,10 @@ const createScaffoldClass = (): CustomElementConstructor => {
       this.#applyRulerAttrs();
       this.#syncPaneBars();
       if (!this.#childObserver && typeof MutationObserver === "function") {
-        this.#childObserver = new MutationObserver(() => this.#syncPaneBars());
+        this.#childObserver = new MutationObserver(() => {
+          this.#syncPaneBars();
+          if (this.navigation === "auto" && !this.#navInitialized) this.#syncNavSwap(this.size);
+        });
         // A slot attribute change on a direct child moves it between regions as
         // surely as adding or removing it does, so both are observed.
         this.#childObserver.observe(this, { childList: true, attributes: true, attributeFilter: ["slot"], subtree: true });
