@@ -340,7 +340,8 @@ test("form control state", async ({ launchBrowser, browserName: name }) => {
     }
     await check("removing scroll field disabled keeps the inner control disabled by the fieldset", async page => {
       await setup(page, '<fieldset disabled><m-scroll-field disabled values="1,2"></m-scroll-field></fieldset>');
-      const state = await page.locator("m-scroll-field").evaluate(host => {
+      const state = await page.evaluate(() => {
+        const host = document.querySelector("m-scroll-field")!;
         host.removeAttribute("disabled");
         return {
           own: host.disabled, effective: host.isDisabled(),
@@ -351,7 +352,8 @@ test("form control state", async ({ launchBrowser, browserName: name }) => {
     });
     await check("writing back scroll field disabled does not copy the fieldset state", async page => {
       await setup(page, '<fieldset disabled><m-scroll-field values="1,2"></m-scroll-field></fieldset>');
-      const state = await page.locator("m-scroll-field").evaluate(host => {
+      const state = await page.evaluate(() => {
+        const host = document.querySelector("m-scroll-field")!;
         const read = () => ({ attribute: host.hasAttribute("disabled"), effective: host.isDisabled() });
         const own = host.disabled;
         host.disabled = own;
