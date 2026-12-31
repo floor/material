@@ -27,6 +27,7 @@ const restore = installGlobals({
 const { setComponentDefaults, clearGlobalDefaults } = await import("../../src/core/config/global");
 const { buttonElement, defineButton } = await import("../../src/elements/button");
 const { checkboxElement, defineCheckbox } = await import("../../src/elements/checkbox");
+const { defineSlider } = await import("../../src/elements/slider");
 const { registerStyles } = await import("../../src/elements/styles");
 const { createComponent } = await import("../../src/react/create");
 const { act, createElement } = await import("react");
@@ -35,9 +36,10 @@ const { createApp, createSSRApp, h, nextTick, ref } = await import("vue");
 const { createComponent: vueComponent } = await import("../../src/vue/create");
 const { configure } = await import("../../src/elements/adapter");
 
-registerStyles({ ripple: "", progress: "", button: "", checkbox: "" });
+registerStyles({ ripple: "", progress: "", button: "", checkbox: "", slider: "" });
 defineButton();
 defineCheckbox();
+defineSlider();
 
 const mount = w.document.body.appendChild(w.document.createElement("div"));
 afterEach(async () => {
@@ -239,6 +241,31 @@ for (const fixture of cases) {
     expect(fixture.readBehavior(host)).toBe(true);
   });
 }
+
+test.each([undefined, null])("slider show-value remains opt-in when released with %p", async released => {
+  setComponentDefaults("slider", { showValue: true });
+  const host = mount.appendChild(document.createElement("m-slider"));
+  const check = (expected: boolean) => {
+    expect(Reflect.get(host, "showValue")).toBe(expected);
+    const root = host.shadowRoot!;
+    const handle = root.querySelector('[role="slider"]')!;
+    handle.dispatchEvent(new w.FocusEvent("focus"));
+    expect(root.querySelector(".mtrl-slider__value--visible") !== null).toBe(expected);
+  };
+  check(false);
+  Reflect.set(host, "showValue", true);
+  check(true);
+  // Let the indicator finish its normal linger after blur before the next focus.
+  host.shadowRoot!.querySelector('[role="slider"]')!.dispatchEvent(new w.FocusEvent("blur"));
+  await new Promise<void>(resolve => setTimeout(resolve, 200));
+  expect(host.shadowRoot!.querySelector(".mtrl-slider__value--visible")).toBeNull();
+  Reflect.set(host, "showValue", released);
+  check(false);
+  const original = host.component;
+  host.setAttribute("range", "");
+  expect(host.component).not.toBe(original);
+  check(false);
+});
 
 test("form reset preserves an explicit false over a true disabled default", () => {
   setComponentDefaults("checkbox", { disabled: true });
