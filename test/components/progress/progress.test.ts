@@ -707,6 +707,13 @@ describe('progress', () => {
     progress.destroy();
   });
 
+  test('an empty total uses the formatter even without a visible label', () => {
+    const progress = createProgress({ max: 0, labelFormatter: (value, max) => `${value} of ${max}` });
+    expect(progress.element.textContent).toBe('');
+    expect(progress.element.getAttribute('aria-valuetext')).toBe('0 of 0');
+    progress.destroy();
+  });
+
   test('a repeated write to an empty total still announces the clamped value', () => {
     const progress = createProgress({ value: 50, max: 0 });
     progress.setValue(50, false);
