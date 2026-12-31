@@ -129,8 +129,7 @@ const select = (c: SegmentedButtonComponent, value: unknown): void => {
  * creation, not the ones disabled now: every segment's state is applied from
  * the declared items instead.
  */
-const applyDisabled = (host: HTMLElement, c: SegmentedButtonComponent, items: Item[]): void => {
-  const all = host.hasAttribute("disabled");
+const applyDisabled = (c: SegmentedButtonComponent, items: Item[], all: boolean): void => {
   if (all) c.disable();
   else c.enable();
   for (const item of items) {
@@ -179,7 +178,7 @@ const updateSegments = (host: ElementHost<SegmentedButtonComponent>, component: 
       if (label && label.textContent !== item.text) label.textContent = item.text;
     }
   }
-  applyDisabled(host, component, items);
+  applyDisabled(component, items, component.isDisabled());
   applyAriaLabels(component, items);
   if (focusedIndex >= 0 && component.segments[focusedIndex]?.isDisabled()) {
     const next = component.segments.find((segment, at) => at > focusedIndex && !segment.isDisabled())
@@ -254,7 +253,7 @@ const segmentedButtonSpec = {
     disabled: {
       type: "boolean",
       config: "disabled",
-      update: (c, _v, host) => applyDisabled(host, c, applied.get(host) ?? []),
+      update: (c, value, host) => applyDisabled(c, applied.get(host) ?? [], value === true),
     },
     "aria-label": {
       type: "string",
