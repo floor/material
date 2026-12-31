@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
+import { clearGlobalDefaults, setComponentDefaults } from "../../src/core/config/global";
 import { buttonElement } from "../../src/elements/button";
 import { iconButtonElement } from "../../src/elements/icon-button";
 import { fabElement } from "../../src/elements/fab";
@@ -12,6 +13,7 @@ const globals = {
   window: dom.window,
   document: dom.window.document,
   HTMLElement: dom.window.HTMLElement,
+  HTMLFormElement: dom.window.HTMLFormElement,
   Element: dom.window.Element,
   Node: dom.window.Node,
   Event: dom.window.Event,
@@ -37,6 +39,7 @@ beforeAll(() => {
   register(splitButtonElement.spec);
 });
 afterEach(async () => {
+  clearGlobalDefaults();
   dom.window.document.body.replaceChildren();
   await Promise.resolve();
 });
@@ -47,6 +50,37 @@ afterAll(() => {
   }
   dom.window.close();
 });
+
+const setDefaults = setComponentDefaults as (name: string, config: object) => void;
+for (const name of ["button", "icon-button", "fab", "extended-fab"]) {
+  for (const type of ["submit", "reset"]) {
+    for (const scenario of ["disabled default", "explicit false", "no default"]) {
+      test(`${name} ${type} via host.click() with ${scenario}`, () => {
+        if (scenario !== "no default") setDefaults(name, { disabled: true });
+        const form = document.createElement("form");
+        const host = document.createElement(`test-${name}`);
+        host.setAttribute("type", type);
+        host.setAttribute("aria-label", "Action");
+        // JSDOM lacks form association for custom elements.
+        Object.defineProperty(host, "internals", { value: { form, setFormValue() {} } });
+        if (scenario === "explicit false") Reflect.set(host, "disabled", false);
+        form.append(host);
+        document.body.append(form);
+        const events: string[] = [];
+        for (const action of ["submit", "reset"]) {
+          form.addEventListener(action, event => {
+            event.preventDefault();
+            events.push(event.type);
+          });
+        }
+        expect(host.hasAttribute("disabled")).toBe(false);
+        expect(Reflect.get(host, "disabled")).toBe(scenario === "disabled default");
+        host.click();
+        expect(events).toEqual(scenario === "disabled default" ? [] : [type]);
+      });
+    }
+  }
+}
 
 const states = {
   "aria-expanded": ["false", "true"],
