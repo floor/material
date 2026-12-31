@@ -385,6 +385,9 @@ describe('slider pressed state', () => {
   const bubble = '.mtrl-slider__value--visible';
   const active = '.mtrl-slider__handle--focused, .mtrl-slider__handle--pressed';
   const mouse = (type: string, clientX: number) => new dom.window.MouseEvent(type, { clientX, bubbles: true });
+  const touch = (type: string, clientX: number) => new dom.window.TouchEvent(type, {
+    bubbles: true, touches: type === 'touchend' ? [] : [{ clientX } as Touch],
+  });
 
   test('disabling hides a visible bubble even after showCurrentValue(false)', async () => {
     const slider = await mount();
@@ -395,9 +398,14 @@ describe('slider pressed state', () => {
     expect(slider.element.querySelector(bubble)).toBeNull();
   });
 
-  for (const range of [false, true]) {
-    test(`an input listener stops a ${range ? 'range' : 'single'} track press before it can drag`, async () => {
-      const slider = await mount({ range, value: 20, secondValue: 80 });
+  for (const [label, config, byTouch, expected] of [
+    ['single', { value: 20 }, false, 50],
+    ['range', { range: true, value: 20, secondValue: 80 }, false, 50],
+    ['centered', { centered: true, min: -50, max: 50, value: -20 }, false, 0],
+    ['touch', { value: 20 }, true, 50],
+  ] as const) {
+    test(`an input listener stops a ${label} track press before it can drag`, async () => {
+      const slider = await mount(config);
       layout(slider);
       const changes: number[] = [];
       let starts = 0, ends = 0;
@@ -405,23 +413,23 @@ describe('slider pressed state', () => {
       slider.on('start', () => { starts++; });
       slider.on('change', event => changes.push(event.value));
       slider.on('end', () => { ends++; });
-      containerOf(slider).dispatchEvent(mouse('mousedown', 150));
+      containerOf(slider).dispatchEvent(byTouch ? touch('touchstart', 150) : mouse('mousedown', 150));
       try {
         expect(slider.isDisabled()).toBe(true);
-        expect(slider.getValue()).toBe(50);
+        expect(slider.getValue()).toBe(expected);
         const pressed = slider.element.querySelector(active) !== null;
-        document.dispatchEvent(mouse('mousemove', 240));
-        expect(slider.getValue()).toBe(50);
+        document.dispatchEvent(byTouch ? touch('touchmove', 240) : mouse('mousemove', 240));
+        expect(slider.getValue()).toBe(expected);
         expect(pressed).toBe(false);
-        if (range) expect(slider.getSecondValue()).toBe(80);
+        if ('range' in config) expect(slider.getSecondValue()).toBe(80);
         expect(slider.element.querySelector(bubble)).toBeNull();
         expect(slider.element.querySelector(active)).toBeNull();
         expect(slider.element.classList.contains('mtrl-slider--dragging')).toBe(false);
         expect(changes).toEqual([]);
       } finally {
-        document.dispatchEvent(mouse('mouseup', 240));
+        document.dispatchEvent(byTouch ? touch('touchend', 240) : mouse('mouseup', 240));
       }
-      expect(changes).toEqual([50]);
+      expect(changes).toEqual([expected]);
       expect(starts).toBe(1);
       expect(ends).toBe(starts);
     });
@@ -480,9 +488,6 @@ describe('slider pressed state', () => {
   test('an input listener disabling during touch movement ends the drag and keeps its last value', async () => {
     const slider = await mount({ value: 20 });
     layout(slider);
-    const touch = (type: string, clientX: number) => new dom.window.TouchEvent(type, {
-      bubbles: true, touches: type === 'touchend' ? [] : [{ clientX } as Touch],
-    });
     const changes: number[] = [];
     let ends = 0;
     slider.on('input', () => slider.disable());
