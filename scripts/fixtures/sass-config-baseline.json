@@ -13,7 +13,7 @@
     ]
   },
   "buildInputs": {
-    "bun.lock": "033364af43cf1d5da19165dee96346a1b9b80b651953204df78ac6bef5fa4ac0",
+    "bun.lock": "3ab97dcddbce0a2d2853f4e094fab86210c3c59b3547b7d75c47977691dbc297",
     "scripts/build.ts": "7f18322c11ed853dc30f4378bb8d0f6e4b8b5a47dc181151a7c42b68b5552001",
     "scripts/build-styles.ts": "70c08b57f16a723921ec822745b0f9cbc80dcedb0c5c49c018601e3600fc594f",
     "scripts/style-manifest.ts": "5de56529e2516268c26b7c70b0afe3744a30755c14e8f16ee2c0832dbadc3ad3",
