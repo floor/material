@@ -234,8 +234,13 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
     &[subtitle]:not([subtitle='']) {
       // The subtitle and its bottom margin take 36px on medium bars and 44px
       // on large ones. Anchor the slotted title above them, like the headline.
-      &[type='medium']:not(:has(> #{$action})) > #{$title} { inset-block-start: 76px; }
-      &[type='large']:not(:has(> #{$action})) > #{$title} { inset-block-start: 108px; }
+      &:is([type='medium'], [type='large']) > #{$title} {
+        inset-block-start: auto;
+        inset-block-end: 36px;
+        translate: none;
+      }
+
+      &[type='large'] > #{$title} { inset-block-end: 44px; }
 
       // Under short actions there is room for the subtitle.
       &[type='medium'] { padding-block-start: 44px; }
