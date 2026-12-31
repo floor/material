@@ -789,6 +789,8 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     #applyAttribute(name: string, attribute: AttributeSpec<C>, value: AttributeValue): void {
       // A default no longer moves a dirty state; a reset reads it again.
       if (!this.component || (this.#dirty && backing.has(name))) return;
+      // Removing the host's disabled attribute need not change the fieldset's state.
+      if (name === "disabled" && value === false && spec.form?.disable && this.matches(":disabled")) value = true;
       if (attribute.update) {
         let updated: unknown;
         this.#quietly(() => {
@@ -1091,7 +1093,11 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       // The first build over server markup: back on the new nodes what was noted.
       const kept = this.#kept;
       this.#kept = null;
-      if (kept?.(root)) this.#keepHydrationEdit();
+      const restored = kept?.(root);
+      // The browser may have reported a disabled fieldset before creation, or
+      // the host may have rebuilt while its disabled state stayed the same.
+      if (spec.form?.disable && this.matches(":disabled")) this.formDisabledCallback(true);
+      if (restored) this.#keepHydrationEdit();
       else this.#syncForm();
       kept?.focus?.(root);
     }

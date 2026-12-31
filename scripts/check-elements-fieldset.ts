@@ -23,7 +23,7 @@ async function exercise(page: Page, control: Control) {
     const inner = host.shadowRoot!.querySelector<HTMLElement>(selector)!;
     const disabled = inner.matches(":disabled") || inner.getAttribute("aria-disabled") === "true";
     inner.focus();
-    return { host: host.matches(":disabled"), inner: disabled, value: Reflect.get(host, model) };
+    return { host: host.matches(":disabled"), property: Reflect.get(host, "disabled"), inner: disabled, value: Reflect.get(host, model) };
   }, control);
   // If the disabled select accepted the first action, choose the other option on release.
   const keys = control.tag === "m-select" && before.value === "b" ? ["Home", "Enter"] : control.keys;
@@ -99,9 +99,9 @@ export async function checkDisabledFieldsets(page: Page, check: (name: string) =
           document.querySelector<HTMLFieldSetElement>("fieldset:has(> [data-probe])")!.disabled = false;
         });
         const on = await exercise(probe, control);
-        const result = `${label}: disabled host=${off.host} inner=${off.inner} changed=${off.changed}, ` +
-          `enabled host=${on.host} inner=${on.inner} changed=${on.changed}`;
-        if (off.host && off.inner && !off.changed && !on.host && !on.inner && on.changed) check(result);
+        const result = `${label}: disabled host=${off.host} property=${off.property} inner=${off.inner} changed=${off.changed}, ` +
+          `enabled host=${on.host} property=${on.property} inner=${on.inner} changed=${on.changed}`;
+        if (off.host && !off.property && off.inner && !off.changed && !on.host && !on.property && !on.inner && on.changed) check(result);
         else fail(result);
       } catch (error) {
         fail(`${label}: ${String(error).replace(/\s+/g, " ")}`);

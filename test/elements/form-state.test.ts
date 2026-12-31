@@ -11,6 +11,7 @@ import {
   createElementClass, type ElementComponent, type ElementSpec, type FormSpec,
 } from "../../src/elements/define";
 import { sliderElement, type SliderElement } from "../../src/elements/slider";
+import { clearGlobalDefaults, setComponentDefaults } from "../../src/core/config/global";
 import { registerStyles } from "../../src/elements/styles";
 import { installGlobals } from "../dom-globals";
 
@@ -80,6 +81,7 @@ afterAll(() => {
 });
 
 afterEach(async () => {
+  clearGlobalDefaults();
   document.body.replaceChildren();
   await flush();
 });
@@ -158,6 +160,52 @@ const slider = (attrs: Record<string, string>): SliderElement & ProbeElement => 
   document.body.append(host);
   return host;
 };
+
+describe("disabled fieldsets", () => {
+  // JSDOM does not match :disabled on form-associated custom elements.
+  const inFieldset = (host: SliderElement & ProbeElement) => {
+    const fieldset = document.createElement("fieldset");
+    fieldset.disabled = true;
+    fieldset.append(host);
+    const matches = host.matches.bind(host);
+    host.matches = selector => selector === ":disabled"
+      ? fieldset.disabled || host.hasAttribute("disabled")
+      : matches(selector);
+    document.body.append(fieldset);
+    return fieldset;
+  };
+
+  test.each([false, true])("a rebuilt slider follows fieldset release with default %p", disabled => {
+    if (disabled) setComponentDefaults("slider", { disabled: true });
+    const host = sliderHost({ value: "30" });
+    const fieldset = inFieldset(host);
+    const events: string[] = [];
+    for (const type of ["input", "change"]) host.addEventListener(type, event => events.push(event.type));
+    const previous = host.component;
+    host.setAttribute("orientation", "vertical");
+    expect(host.component).not.toBe(previous);
+    expect(host.component!.isDisabled()).toBe(true);
+    expect(host.disabled).toBe(disabled);
+    host.formDisabledCallback(true);
+    expect(host.component!.isDisabled()).toBe(true);
+    fieldset.disabled = false;
+    host.formDisabledCallback(false);
+    expect(host.component!.isDisabled()).toBe(disabled);
+    expect(host.disabled).toBe(disabled);
+    expect(events).toEqual([]);
+  });
+
+  test.each(["attribute", "fieldset"])("removing only the %s keeps the slider disabled", removed => {
+    const host = sliderHost({ disabled: "" });
+    const fieldset = inFieldset(host);
+    host.formDisabledCallback(true);
+    if (removed === "attribute") host.removeAttribute("disabled");
+    else fieldset.disabled = false;
+    expect(host.matches(":disabled")).toBe(true);
+    expect(host.component!.isDisabled()).toBe(true);
+    expect(host.disabled).toBe(removed === "fieldset");
+  });
+});
 
 describe("form state envelope", () => {
   test("sync wraps only a non-null state, including empty, and keeps value/null/1-arg calls", () => {
