@@ -240,7 +240,7 @@ for (const fixture of cases) {
   });
 }
 
-test("form reset clears a reflected false override", () => {
+test("form reset preserves an explicit false over a true disabled default", () => {
   setComponentDefaults("checkbox", { disabled: true });
   const host = document.createElement("m-checkbox");
   mount.append(host);
@@ -248,6 +248,26 @@ test("form reset clears a reflected false override", () => {
   expect(host.component!.input.disabled).toBe(false);
   Reflect.get(host, "formResetCallback").call(host);
   expect(host.hasAttribute("disabled")).toBe(false);
-  expect(host.disabled).toBe(true);
-  expect(host.component!.input.disabled).toBe(true);
+  expect(host.disabled).toBe(false);
+  expect(host.component!.input.disabled).toBe(false);
+});
+
+test("Vue keeps explicit false through form reset and a later render", async () => {
+  setComponentDefaults("checkbox", { disabled: true });
+  const Checkbox = vueComponent(checkboxElement.spec, defineCheckbox, "Checkbox");
+  const id = ref("before");
+  const app = createApp({ render: () => h(Checkbox, { disabled: false, id: id.value }) });
+  app.mount(mount);
+  try {
+    const host = mount.querySelector("m-checkbox")!;
+    expect(host.component!.input.disabled).toBe(false);
+    Reflect.get(host, "formResetCallback").call(host);
+    expect(host.component!.input.disabled).toBe(false);
+    id.value = "after";
+    await nextTick();
+    expect(host.id).toBe("after");
+    expect(host.component!.input.disabled).toBe(false);
+  } finally {
+    app.unmount();
+  }
 });

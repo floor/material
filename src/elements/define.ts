@@ -833,7 +833,6 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       // Attributes are the defaults: rebuilding from them is the reset.
       this.#dirty = false;
       this.#pending = null;
-      booleanOff.delete(this);
       if (this.component) this.#quietly(() => spec.form?.reset?.(this.component as C, this));
       this.#rebuild(false);
     }

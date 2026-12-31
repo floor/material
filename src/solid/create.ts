@@ -179,7 +179,7 @@ export const createComponent = <S, E extends HTMLElement>(
     for (const [key, attribute] of attributes) {
       // Shadowed and configured boolean defaults use the client bridge, which
       // can record explicit false. Other browser values are host attributes.
-      if ((attribute.shadowed || attribute.configuredBoolean) && !isServer) continue;
+      if ((attribute.shadowed || attribute.written) && !isServer) continue;
       Object.defineProperty(host, isServer ? attribute.name : `attr:${attribute.name}`, {
         enumerable: true,
         get: () => {

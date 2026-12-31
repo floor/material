@@ -111,8 +111,6 @@ export interface Adapter {
   tag: string;
   /** What to spread on the element. `shadow` is the server template, or "". */
   attributes: (props: Record<string, unknown>, live: Record<string, unknown>, shadow?: string) => Record<string, unknown>;
-  /** Reads the reflected defaults in the action's reactive context. */
-  actionProps: (props: Record<string, unknown>) => Record<string, unknown>;
   /** The named snippets, each with the slot it renders into (`headerAction` → `header-action`). */
   snippets: (props: Record<string, unknown>) => Array<[slot: string, snippet: Snippet]>;
   action: Action<HTMLElement, Binding>;
@@ -147,12 +145,6 @@ export const adapter = (
 ): Adapter => {
   const described = describe(spec);
   const { attributes, properties, events, form } = described;
-  const actionProps = (props: Record<string, unknown>): Record<string, unknown> => {
-    // The rest-props proxy itself is stable. Read the keys the client attribute
-    // spread omits so the action runs again when one of them changes.
-    for (const [key, attribute] of attributes) if (attribute.configuredBoolean) void props[key];
-    return props;
-  };
   // A named snippet is a function prop named after a slot the element
   // declares (`headerAction` for `header-action`); any other function, a
   // handler or a spread callback, is not rendered.
@@ -167,7 +159,7 @@ export const adapter = (
       if (isSnippet(key, value)) continue; // rendered into its slot
       if (attribute) {
         // The client applies these through writeDefaults, including explicit false.
-        if ((attribute.shadowed || attribute.configuredBoolean) && isBrowser) continue;
+        if ((attribute.shadowed || attribute.written) && isBrowser) continue;
         result[attribute.name] = toAttribute(attribute.type, value);
       } else if (key !== "name" || form) {
         result[key] = value;
@@ -254,7 +246,7 @@ export const adapter = (
     };
   };
 
-  return { tag: `${getPrefix()}-${spec.name}`, attributes: hostAttributes, actionProps, snippets, action };
+  return { tag: `${getPrefix()}-${spec.name}`, attributes: hostAttributes, snippets, action };
 };
 
 /** The runtime of the Svelte component for a declaration child; its parent registers the tag. */
