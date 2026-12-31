@@ -480,7 +480,26 @@ describe("a main release import into next", () => {
   const oldPath = ".changes/old.md";
   const oldNote = "Section: Fixed\n\nStable fix.\nSecond line.\n";
   const oldLog = older.replace("- Stable fix.", "- Stable fix.\n  Second line.");
+  test.each(["\n\n  Second paragraph.", "\n\tTabbed.", "\nUnindented."])("refuses a truncated entry before %p", tail => {
+    fixture(({ commit, check, base, main }) => {
+      const merged = commit("remove note", { [oldPath]: null }, [base, main]);
+      expect(check(merged).stderr.toString()).toContain(`${oldPath}: fragments are deleted by the release assembler`);
+    }, {
+      common: { "CHANGELOG.md": older.replace("- Stable fix.", "- Stable fix." + tail) },
+      base: { [oldPath]: "Section: Fixed\n\nStable fix.\n" },
+      main: { "main.txt": "release" },
+    });
+  });
+
+  test.each(["one parent", "already merged main"])("refuses a released deletion with %s", kind => {
+    fixture(({ commit, check, base, common }) => {
+      const head = commit("remove note", { [oldPath]: null }, kind === "one parent" ? [base] : [base, common]);
+      expect(check(head).stderr.toString()).toContain(`${oldPath}: fragments are deleted by the release assembler`);
+    }, { common: { "CHANGELOG.md": oldLog }, base: { [oldPath]: oldNote }, main: { "main.txt": "release" } });
+  });
+
   test.each([
+    ["duplicate version", oldLog + "\n" + oldLog.slice(oldLog.indexOf("## [3.14.2]")), null, null, oldNote, false],
     ["wrong section", oldLog, oldLog, oldLog, oldNote.replace("Fixed", "Added"), false],
     ["different continuation", oldLog, oldLog, oldLog, oldNote.replace("Second", "Other"), false],
     ["still on main", oldLog, oldLog, oldLog, oldNote, true],

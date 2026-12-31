@@ -696,8 +696,8 @@ export async function shippedFragments(
     for (const group of section.content.split(/(?=^### )/m)) {
       if (!group.startsWith("### ")) continue;
       const heading = group.slice(0, group.indexOf("\n"));
-      for (const bullet of group.matchAll(/^- [^\n]*(?:\n  [^\n]*)*/gm)) {
-        entries.add(heading + "\n\n" + bullet[0]);
+      for (const bullet of group.split(/(?=^(?:- |#{1,6} ))/m)) {
+        if (bullet.startsWith("- ")) entries.add(heading + "\n\n" + bullet.replace(/\n+$/, ""));
       }
     }
   }
@@ -749,6 +749,7 @@ async function verifyMainSync(
     imported = importsReleasedSections(before!, proposed!, released!);
   }
   const common = (await git(["merge-base", base, mainParent], { cwd })).trim();
+  if (common === mainParent) return "the second parent is already contained in the PR base";
   const [consumedFragments, sourceImports] = await Promise.all([
     imported === undefined ? new Set<string>() : shippedFragments(base, mainParent, head, cwd,
       changes.filter(change => change.status.startsWith("D") && isFragment(change.path)).map(change => change.path)),
