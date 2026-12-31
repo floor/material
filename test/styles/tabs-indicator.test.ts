@@ -26,8 +26,8 @@ test('where anchors exist the indicator follows the active label or tab', () => 
   expect(css).toContain('anchor-scope: --mtrl-tabs-indicator');
   expect(css).toContain('position-anchor: --mtrl-tabs-indicator');
   expect(css).toContain('anchor-name: --mtrl-tabs-indicator');
-  const primary = '.mtrl-tabs--primary .mtrl-tabs__indicator:not([data-measured])';
-  const secondary = '.mtrl-tabs--secondary .mtrl-tabs__indicator:not([data-measured])';
+  const primary = '.mtrl-tabs--primary .mtrl-tabs__indicator:where(:not([data-measured]))';
+  const secondary = '.mtrl-tabs--secondary .mtrl-tabs__indicator:where(:not([data-measured]))';
   expect(value(primary, 'width')).toBe('max(24px, calc(anchor-size(width) - 4px))');
   expect(value(primary, 'left')).toBe('calc(anchor(center) - 0.5 * max(24px, anchor-size(width) - 4px))');
   expect(value(primary, 'transition')).toMatch(/^left \d+ms linear\(.+\), width \d+ms linear\(/);
@@ -35,7 +35,7 @@ test('where anchors exist the indicator follows the active label or tab', () => 
   expect(value(secondary, 'width')).toBe('anchor-size(width)');
   for (const [, selectors, declarations] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     if (!declarations.includes('anchor(') && !declarations.includes('position-anchor:')) continue;
-    for (const selector of selectors.split(',')) expect(selector).toContain(':not([data-measured])');
+    for (const selector of selectors.split(',')) expect(selector).toContain(':where(:not([data-measured]))');
   }
 });
 
