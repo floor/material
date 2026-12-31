@@ -53,7 +53,7 @@ export interface RippleComponent extends BaseComponent {
  * @param config - Ripple configuration
  * @returns Ripple controller
  */
-const RELEASE = ["pointerup", "pointercancel", "mouseleave"] as const;
+const RELEASE = ["pointerup", "pointercancel"] as const;
 
 type RippleBatch = {
   kind: "frame" | "timer" | "microtask";
@@ -190,7 +190,11 @@ export const createRipple = (config: RippleConfig = {}): RippleController => {
         let timer: number | undefined;
         let released = false;
         const removeListeners = (): void => {
-          for (const type of RELEASE) doc.removeEventListener(type, release);
+          for (const type of RELEASE) view.removeEventListener(type, release, true);
+          doc.removeEventListener("mouseleave", release);
+          view.removeEventListener("pointerdown", interrupt, true);
+          view.removeEventListener("blur", interrupt);
+          doc.removeEventListener("visibilitychange", interrupt);
         };
         const dispose = (): void => {
           if (!released) removeListeners();
@@ -200,6 +204,7 @@ export const createRipple = (config: RippleConfig = {}): RippleController => {
         };
         const release = (event?: Event): void => {
           if (released) return;
+          if (!element.isConnected) return dispose();
           if (event && pointerType) {
             const type = (event as PointerEvent).pointerType;
             // A synthetic PointerEvent defaults to an empty type and id 0.
@@ -218,8 +223,20 @@ export const createRipple = (config: RippleConfig = {}): RippleController => {
           wave.classList.add("fade-out");
           timer = view.setTimeout(dispose, options.duration);
         };
+        // The press has already passed window capture when we add this listener,
+        // so only a later primary press of the same type can end this wave.
+        const interrupt = (event: Event): void => {
+          const next = event as PointerEvent;
+          if (event.target === view || (event.type === "visibilitychange" && doc.visibilityState === "hidden") ||
+              (next.isPrimary && pointerType && next.pointerType === pointerType)) release();
+        };
         (waves ||= new Set()).add(dispose);
-        for (const type of RELEASE) doc.addEventListener(type, release);
+        for (const type of RELEASE) view.addEventListener(type, release, true);
+        // Only leaving the document ends the mouse press, not leaving a child.
+        doc.addEventListener("mouseleave", release);
+        view.addEventListener("pointerdown", interrupt, true);
+        view.addEventListener("blur", interrupt);
+        doc.addEventListener("visibilitychange", interrupt);
         container.appendChild(wave);
       };
       element.addEventListener("pointerdown", press);
