@@ -10,7 +10,7 @@ const g = globalThis as Record<string, unknown>;
 for (const key of [
   "window", "document", "navigator", "HTMLElement", "HTMLInputElement",
   "HTMLDivElement", "Element", "Node", "Event",
-  "MouseEvent", "KeyboardEvent", "FocusEvent", "CustomEvent",
+  "MouseEvent", "KeyboardEvent", "FocusEvent", "CustomEvent", "MutationObserver",
 ]) {
   g[key] = (dom.window as unknown as Record<string, unknown>)[key];
 }
@@ -19,6 +19,8 @@ g.requestAnimationFrame = (cb: FrameRequestCallback) => setTimeout(() => cb(Date
 g.cancelAnimationFrame = (id: ReturnType<typeof setTimeout>) => clearTimeout(id);
 
 import { createScrollField, type ScrollFieldConfig, type ScrollFieldComponent } from "../../../src/components/scroll-field";
+import { createElementClass } from "../../../src/elements/define";
+import { scrollFieldElement, type ScrollFieldElement } from "../../../src/elements/scroll-field";
 
 const mount = (config: ScrollFieldConfig): ScrollFieldComponent => {
   const sf = createScrollField(config);
@@ -36,6 +38,53 @@ beforeEach(() => {
 
 afterAll(() => {
   dom.window.close();
+});
+
+test("the element can reset a keyboard step without interrupting an equal step or a drag", async () => {
+  Object.defineProperty(dom.window.HTMLElement.prototype, "attachInternals", { value: undefined });
+  dom.window.customElements.define("test-scroll-field", createElementClass(scrollFieldElement.spec));
+  const field = document.createElement("test-scroll-field") as ScrollFieldElement;
+  field.setAttribute("values", "1,2,3");
+  field.setAttribute("value", "1");
+  document.body.append(field);
+  await Promise.resolve();
+  const container = field.shadowRoot!.querySelector('[role="spinbutton"]')!;
+  const selected = () => field.shadowRoot!.querySelector("[data-selected]")?.textContent;
+  const changes: unknown[] = [];
+  field.addEventListener("change", () => {
+    changes.push(field.value);
+    field.value = changes.length === 1 ? 1 : field.value;
+  });
+  key(container, "ArrowDown");
+  const reset = [field.value, field.getAttribute("value"), selected()];
+  field.setValue(1, { force: true });
+  key(container, "ArrowDown");
+  expect(field.value).toBe(2);
+  expect(selected()).toBe("1");
+  const deadline = Date.now() + 2000;
+  const settled = () => field.shadowRoot!.querySelector<HTMLElement>("[data-selected]")?.style.transform === "translate3d(0, 0.00px, 0)";
+  while ((selected() !== "2" || !settled()) && Date.now() < deadline) {
+    await new Promise<void>(resolve => dom.window.requestAnimationFrame(() => resolve()));
+  }
+  expect(selected()).toBe("2");
+  expect(settled()).toBe(true);
+  expect(changes).toEqual([2, 2]);
+  const pointer = (type: string, clientY: number) => {
+    const event = new MouseEvent(type, { bubbles: true, button: 0, buttons: 1, clientY });
+    Object.defineProperties(event, {
+      isPrimary: { value: true },
+      pointerId: { value: 1 },
+      pointerType: { value: "mouse" },
+    });
+    container.dispatchEvent(event);
+  };
+  pointer("pointerdown", 100);
+  pointer("pointermove", 90);
+  expect(field.isMoving()).toBe(true);
+  field.value = 3;
+  expect(field.value).toBe(2);
+  field.remove();
+  expect(reset).toEqual([1, "1", "1"]);
 });
 
 describe("createScrollField", () => {

@@ -89,19 +89,14 @@ export const withError =
     };
 
     // Apply initial error state if configured
-    if (errorState) {
-      component.element.classList.add(`${PREFIX}-${COMPONENT}--error`);
-    }
+    if (errorState) component.element.classList.add(`${PREFIX}-${COMPONENT}--error`);
     markInvalid(errorState);
 
     const applyError = (error: boolean, message?: string): void => {
       errorState = error;
 
       // Toggle error class on the component
-      component.element.classList.toggle(
-        `${PREFIX}-${COMPONENT}--error`,
-        error
-      );
+      component.element.classList.toggle(`${PREFIX}-${COMPONENT}--error`, error);
       markInvalid(error);
 
       // If message is provided and component has supporting text capability

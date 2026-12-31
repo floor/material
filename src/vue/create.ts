@@ -51,7 +51,6 @@ import {
   excludingEdits,
   getPrefix,
   isBrowser,
-  serverDefaults,
   toAttribute,
   writeDefaults,
   writeLive,
@@ -146,21 +145,19 @@ export type VueSlots<S> = SlotsType<{ default?: () => VNodeChild } & { [K in Ele
 
 /** A named slot's nodes, each carrying `slot="<name>"` for the element; text is wrapped to carry it. */
 const tag = (nodes: VNode[], slot: string): VNode[] =>
-  nodes.flatMap((node) =>
-    node.type === Fragment ? tag(node.children as VNode[], slot)
-      : node.type === Comment ? []
-        : node.type === Text ? [h("span", { slot, style: "display: contents" }, node.children as string)]
-          : [cloneVNode(node, { slot })]);
+  nodes.flatMap((node) => {
+    if (node.type === Fragment) return tag(node.children as VNode[], slot);
+    if (node.type === Comment) return [];
+    if (node.type === Text) return [h("span", { slot, style: "display: contents" }, node.children as string)];
+    return [cloneVNode(node, { slot })];
+  });
 
 /** The default slot's nodes, then every named slot's, tagged. */
-const slotted = (slots: Slots): VNode[] => {
-  const out = [...(slots.default?.() ?? [])];
-  for (const name in slots) {
-    const render = slots[name];
-    if (name !== "default" && name[0] !== "_" && typeof render === "function") out.push(...tag(render(), name));
-  }
-  return out;
-};
+const slotted = (slots: Slots): VNode[] => [
+  ...(slots.default?.() ?? []),
+  ...Object.entries(slots).flatMap(([name, render]) =>
+    name === "default" || name.startsWith("_") || typeof render !== "function" ? [] : tag(render(), name)),
+];
 
 /** A generated declaration component: its attributes, plus any HTML attribute for the host. */
 export type MDeclaration<A> = FunctionalComponent<A & Omit<VueHostAttributes, keyof A>>;
@@ -179,12 +176,12 @@ export const createComponent = <S, E extends HTMLElement>(
   const described = describe(spec);
   const { attributes, properties, events, model, form } = described;
   const isTextField = spec.name === "text-field";
-  const discrete = !/field|search/.test(spec.name);
+  const textEntry = isTextField || spec.name === "search";
   const props = [...attributes.keys(), ...properties, ...(model ? ["modelValue"] : []), ...(form ? ["name"] : [])];
   const emits = [...events, ...properties.map((p) => `update:${p}`), ...(model ? ["update:modelValue"] : [])];
 
   const component = defineComponent(
-    (props: Record<string, unknown>, { emit, slots, expose, attrs }) => {
+    (props: Record<string, unknown>, { emit, slots, expose }) => {
       const instance = getCurrentInstance()!;
       const element = ref<E | null>(null);
       expose({ get element() { return element.value; } });
@@ -202,10 +199,11 @@ export const createComponent = <S, E extends HTMLElement>(
           if ((attribute.shadowed || attribute.configuredBoolean) && isBrowser) continue;
           // Vue turns an absent prop into false when the element exposes a
           // boolean property. Force an attribute write so undefined removes it.
+          const value = toAttribute(attribute.type, props[key]);
+          // Match serverDefaults' raw property lookup, including hyphenated names.
           result[isBrowser && attribute.type === "boolean-value" ? `^${attribute.name}` : attribute.name] =
-            toAttribute(attribute.type, props[key]);
+            value ?? (attribute.shadowed ? toAttribute(attribute.type, live(attribute.name)) : undefined);
         }
-        if (!isBrowser) for (const [name, value] of serverDefaults(described, live)) result[name] ??= value;
         if (form && props.name !== undefined) result.name = props.name;
         return result;
       };
@@ -220,21 +218,28 @@ export const createComponent = <S, E extends HTMLElement>(
 
       let pending = 0;
       let published: unknown;
-      const publishModel = (target: Record<string, unknown>, canReconcile: boolean): void => {
+      const publishModel = (target: Record<string, unknown>): void => {
         if (!model) return;
         const value = target[model];
-        const prop = live(model);
-        if (sameModelValue(pending || prop === undefined ? published : prop, value)) {
-          if (pending && canReconcile) pending = 2;
-          return;
-        }
-        const was = pending;
-        const vnode = instance.vnode;
-        pending |= canReconcile ? 2 : 1;
+        if (sameModelValue(published, value)) return;
+        pending ||= 1;
         published = value;
         emit(`update:${model}`, value);
         emit("update:modelValue", value);
-        if (!was) {
+      };
+      const listener = (event: Event): void => {
+        const target = event.currentTarget as unknown as Record<string, unknown>;
+        if (ownEventsOnly && (event.target as unknown) !== target) return;
+        const { type } = event;
+        const was = pending;
+        const vnode = instance.vnode;
+        publishModel(target);
+        emit(type, event);
+        publishModel(target);
+        // A change can finish an input batch without changing its value again.
+        if (pending && !textEntry && type !== "input" && instance.vnode.props?.[toHandlerKey(type)]) pending = 2;
+        // The event handler itself may be the first to schedule a parent render.
+        if (model && !was && pending) {
           void nextTick(() => {
             const mode = pending;
             pending = 0;
@@ -254,15 +259,6 @@ export const createComponent = <S, E extends HTMLElement>(
             }
           });
         }
-      };
-      const listener = (event: Event): void => {
-        const target = event.currentTarget as unknown as Record<string, unknown>;
-        if (ownEventsOnly && (event.target as unknown) !== target) return;
-        const { type } = event;
-        const canReconcile = discrete && type !== "input" && !!instance.vnode.props?.[toHandlerKey(type)];
-        publishModel(target, canReconcile);
-        emit(type, event);
-        publishModel(target, canReconcile);
         for (const property of properties) {
           const value = target[property];
           if (property !== model && value !== live(property)) emit(`update:${property}`, value);
@@ -297,7 +293,7 @@ export const createComponent = <S, E extends HTMLElement>(
         // stay `nodes`. The parser consumes a template, so the client must not
         // render one of its own. On the server the bridge has already rendered
         // `nodes` once; rendering them again would run an async child twice.
-        const inner = shadow(tag, hostProps, attrs, () => nodes);
+        const inner = shadow(tag, hostProps, () => nodes);
         const isStr = typeof inner === "string";
         // Vue compares the client's props with the DOM and ignores a `data-*`
         // the client does not render, and it does not strip that attribute.

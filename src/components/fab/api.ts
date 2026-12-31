@@ -1,5 +1,6 @@
 // src/components/fab/api.ts
-import { FabComponent, FabEvents } from './types';
+import { FabComponent, FabConfig, FabEvents } from './types';
+import { normalizeClasses } from '../../core/dom/classes';
 import type { EventCallback } from '../../core/state/emitter';
 import type { IconManager } from '../../core/compose/features/icon';
 
@@ -87,8 +88,10 @@ interface ComponentWithElements
  * @category Components
  * @internal
  */
-export const withAPI = ({ disabled, lifecycle, className }: ApiOptions) => 
-  (component: ComponentWithElements): FabComponent => ({
+export const withAPI = ({ disabled, lifecycle, className }: ApiOptions, config: FabConfig) => {
+  const placement = config.placement === "none" ? undefined : config.placement;
+  let previousPosition = config.placement === undefined ? config.position : undefined;
+  return (component: ComponentWithElements): FabComponent => ({
     ...component,
     element: component.element as HTMLButtonElement,
     
@@ -126,7 +129,10 @@ export const withAPI = ({ disabled, lifecycle, className }: ApiOptions) =>
     },
     
     setPosition(position: string) {
-      // First remove any existing position classes
+      if (previousPosition && previousPosition !== placement) {
+        component.element.classList.remove(...normalizeClasses(`${className}--${previousPosition}`));
+      }
+      // Also clear the four physical classes for callers that set them directly.
       const positions = ['top-right', 'top-left', 'bottom-right', 'bottom-left'];
       positions.forEach(pos => {
         component.element.classList.remove(`${className}--${pos}`);
@@ -134,6 +140,7 @@ export const withAPI = ({ disabled, lifecycle, className }: ApiOptions) =>
       
       // An empty position only clears the previous class.
       if (position) component.element.classList.add(`${className}--${position}`);
+      previousPosition = position;
       return this;
     },
     
@@ -177,3 +184,4 @@ export const withAPI = ({ disabled, lifecycle, className }: ApiOptions) =>
       lifecycle.destroy();
     }
   });
+};
