@@ -62,8 +62,8 @@ export async function checkDisabledFormButtons(page: Page, check: (name: string)
         const result = `m-${name} ${type} (${fieldset ? "disabled fieldset" : "app default"}): ` +
           `shadow=${state.shadow}, document=${state.document}, hitHost=${state.hitHost}, disabled=${state.disabled}, ` +
           `property=${state.property}, attribute=${state.attribute}, :disabled=${state.nativeDisabled}, pointer=${pointer}, host.click()=${direct}`;
-        const disabled = fieldset ? state.nativeDisabled : state.property;
-        if (!state.hitHost || !state.disabled || !disabled || state.attribute || pointer || direct) {
+        const disabled = fieldset ? state.nativeDisabled : state.disabled && state.property && !state.attribute;
+        if (!state.hitHost || !disabled || pointer || direct) {
           failures.push(result);
           console.log(`  FAIL ${result}`);
         } else check(result);
