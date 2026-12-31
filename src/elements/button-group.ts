@@ -105,8 +105,8 @@ const select = (c: ButtonGroupComponent, value: unknown): void => {
  * creation, not the ones disabled now: every button's state is applied from
  * the declared items instead.
  */
-const applyDisabled = (host: HTMLElement, c: ButtonGroupComponent, items: Item[]): void => {
-  const group = host.hasAttribute("disabled");
+const applyDisabled = (c: ButtonGroupComponent, items: Item[]): void => {
+  const group = c.isDisabled();
   items.forEach((item, index) => void (group || item.disabled ? c.disableButton(index) : c.enableButton(index)));
 };
 
@@ -137,7 +137,7 @@ const updateGroup = (host: ElementHost<ButtonGroupComponent>, component: ButtonG
     if (item.ariaLabel !== undefined && item.ariaLabel !== before.ariaLabel) button.setAriaLabel(item.ariaLabel);
   }
   applied.set(host, items);
-  applyDisabled(host, component, items);
+  applyDisabled(component, items);
   return true;
 };
 
@@ -168,7 +168,7 @@ const buttonGroupSpec = {
       update: (c, v, host) => {
         if (v) c.disable();
         else c.enable();
-        applyDisabled(host, c, applied.get(host) ?? []);
+        applyDisabled(c, applied.get(host) ?? []);
       },
     },
     "aria-label": {
