@@ -53,7 +53,7 @@ export const Scaffold = React.forwardRef<ScaffoldElement, ScaffoldProps<Scaffold
       for (const [key, attribute] of described.attributes) {
         attributes[attribute.name] = toAttribute(attribute.type, values[key]);
       }
-      for (const [name, value] of serverDefaults(described, key => values[key])) attributes[name] ??= value;
+      serverDefaults(described, values, attributes);
       template = React.createElement("template", {
         shadowrootmode: "open",
         dangerouslySetInnerHTML: { __html: writer.root(attributes) },

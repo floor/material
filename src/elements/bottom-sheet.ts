@@ -134,7 +134,7 @@ const bottomSheetSpec = {
   attributes: {
     open: { type: "boolean", update: (c, v, host) => setOpen(c, !!v, host) },
     expanded: { type: "boolean", update: (c, v) => setExpanded(c, !!v) },
-    modal: { type: "boolean", config: "modal" },
+    modal: { type: "boolean", config: "modal", global: false },
     // Read in create from the host. No update, so a later change recreates the sheet.
     variant: { type: "string" },
     headline: {
@@ -148,9 +148,9 @@ const bottomSheetSpec = {
     },
     "peek-height": { type: "number", config: "peekHeight" },
     "max-width": { type: "number", config: "maxWidth" },
-    "no-drag-handle": { type: "boolean", config: "noDragHandle" },
-    "no-close-on-scrim-click": { type: "boolean", config: "noCloseOnScrimClick" },
-    "no-close-on-escape": { type: "boolean", config: "noCloseOnEscape" },
+    "no-drag-handle": { type: "boolean", config: "noDragHandle", global: false },
+    "no-close-on-scrim-click": { type: "boolean", config: "noCloseOnScrimClick", global: false },
+    "no-close-on-escape": { type: "boolean", config: "noCloseOnEscape", global: false },
     "aria-label": { type: "string", update: (c, _v, host) => syncSheet(host, c, PARTS) },
   },
   methods: ["show", "close", "expand", "collapse"] as const,

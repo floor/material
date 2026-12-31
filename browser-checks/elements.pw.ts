@@ -10,7 +10,7 @@ import { checkCheckableValues } from "../scripts/check-checkable-values";
 import assert from "node:assert/strict";
 import { checkDeclarativeUpgrade } from "../scripts/check-elements-ssr";
 import { checkPickers } from "../scripts/check-elements-pickers";
-import { checkRegistryEvents } from "../scripts/check-elements-registry";
+import { checkDisabledDefaults, checkRegistryEvents } from "../scripts/check-elements-registry";
 import { ICON_BUTTON_ICON_SIZES } from "../src/components/icon-button/constants";
 import { checkTextFieldLayout, checkTextFieldSearchCancel, checkTextFieldReducedMotion } from "../scripts/check-text-field-browser";
 import { checkTextFieldTrailing, trailingActivation, trailingFocus } from "../scripts/check-text-field-trailing";
@@ -216,6 +216,7 @@ try {
   await checkRadiosLayout(page, "element", check);
   await checkCheckableValues(page, "element");
   await checkRegistryEvents(page, fresh, check);
+  await checkDisabledDefaults(page, check);
 
   // Each model payload agrees with the public getter during dispatch.
   await fresh(page, `<m-timepicker id="event-time"></m-timepicker>
