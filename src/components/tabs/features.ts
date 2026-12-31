@@ -407,15 +407,24 @@ export const withIndicator =
 
     resizeObserver?.observe(scrollContainer);
 
-    // Let additions retarget a slide. A removal, even alongside an addition,
-    // corrects the position at once.
+    // Reading layout after an insertion can itself start an anchor transition.
+    // Only transitions already running before the row changed count as a slide.
+    const moving = new Set<string>();
+    const trackMotion = (event: TransitionEvent): void => {
+      if (event.target !== indicator.element || !["left", "transform", "width"].includes(event.propertyName)) return;
+      if (event.type === "transitionrun") moving.add(event.propertyName);
+      else moving.delete(event.propertyName);
+    };
+    const motionEvents = ["transitionrun", "transitionend", "transitioncancel"] as const;
+    for (const type of motionEvents) indicator.element.addEventListener(type, trackMotion);
+
     const rowObserver = new MutationObserver((mutations) => {
       const tab = component.tabs.find((tab) => tab.isActive());
       if (!tab) return;
       const { offsetLeft, offsetWidth } = tab.element;
       if (tab !== sent?.tab) sendTo(tab);
       else if (offsetLeft !== sent.left || offsetWidth !== sent.width) {
-        sendTo(tab, mutations.some(mutation => mutation.removedNodes.length > 0));
+        sendTo(tab, !moving.size || mutations.some(mutation => mutation.removedNodes.length > 0));
       }
     });
     rowObserver.observe(scrollContainer, { childList: true });
@@ -456,6 +465,7 @@ export const withIndicator =
 
     // Override destroy to clean up resources
     component.destroy = function () {
+      for (const type of motionEvents) indicator.element.removeEventListener(type, trackMotion);
       indicator.destroy();
       resizeObserver?.disconnect();
       rowObserver.disconnect();

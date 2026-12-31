@@ -76,10 +76,16 @@ for (const mode of ["anchored", "measured"] as const) {
           const added = gap();
           await wait(900);
           const settled = gap();
-          add("rest");
+          // Insert a fresh node directly before the active tab. Moving an
+          // existing node would also report a removal and force a snap.
+          const target = tabs.getTabs()[3]!.element;
+          const before = target.offsetLeft;
+          const inserted = tabs.getTabs()[0]!.element.cloneNode(true) as HTMLElement;
+          inserted.removeAttribute("id");
+          target.before(inserted);
           await frame();
-          await frame();
-          const restAfterTwoFrames = gap();
+          const restAfterFrame = gap();
+          const shift = Math.abs(target.offsetLeft - before);
           await wait(900);
           const atRest = gap();
           tabs.removeTab("s0");
@@ -103,13 +109,15 @@ for (const mode of ["anchored", "measured"] as const) {
           const removalDuringSlide = await duringSlide(false);
           const replacementDuringSlide = await duringSlide(true);
           return {
-            start, moving, added, settled, restAfterTwoFrames, atRest, removed, mixed,
+            start, moving, added, settled, shift, restAfterFrame, atRest, removed, mixed,
             removalDuringSlide, replacementDuringSlide,
           };
         }, { mode, scrollable });
         console.log(JSON.stringify(reading));
         assert(reading.moving <= reading.start - 5 && reading.moving > 5, "the indicator was not sliding before the addition");
         assert(reading.added > 5, "adding a tab cut the slide short");
+        assert(reading.shift > 5, "the insertion did not move the selected tab");
+        assert(reading.restAfterFrame < 1, "an addition at rest left the indicator behind");
         assert(reading.settled < 1 && reading.atRest < 1, "the indicator settled off its tab");
         assert(reading.removed < 1 && reading.mixed < 1, "a removal did not correct the indicator at once");
       });
