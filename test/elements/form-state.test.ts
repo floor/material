@@ -267,6 +267,26 @@ describe("disabled fieldsets", () => {
   });
 });
 
+test("writing back the scroll field's own disabled state does not carry the fieldset's state", () => {
+  const fieldset = document.createElement("fieldset");
+  const host = document.createElement("m-scroll-field");
+  fieldset.append(host);
+  document.body.append(fieldset);
+  // JSDOM does not deliver form-associated callbacks.
+  const notify = (host as typeof host & Pick<ProbeElement, "formDisabledCallback">).formDisabledCallback.bind(host);
+  fieldset.disabled = true;
+  notify(true);
+  expect(host.isDisabled()).toBe(true);
+  host.disabled = host.disabled;
+  expect(host.disabled).toBe(false);
+  expect(host.isDisabled()).toBe(true);
+  fieldset.disabled = false;
+  if (!host.hasAttribute("disabled")) notify(false);
+  expect(host.isDisabled()).toBe(false);
+  expect(host.hasAttribute("disabled")).toBe(false);
+  expect(host.disabled).toBe(false);
+});
+
 describe("form state envelope", () => {
   test("sync wraps only a non-null state, including empty, and keeps value/null/1-arg calls", () => {
     const rawTag = defineProbe({ state: () => "raw", value: () => "value" });
