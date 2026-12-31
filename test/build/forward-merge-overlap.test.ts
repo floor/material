@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -120,7 +120,7 @@ test("the bot treats a wildcard in a released fragment name literally", async ()
 
 test("the bot leaves an already merged fragment deletion alone", async () => {
   const path = ".changes/shared.md";
-  const { dir, mainSha, nextSha } = await fixture({}, {}, { [path]: "Section: Fixed\n\nRelease fix.\n" });
+  const { dir, nextSha } = await fixture({}, {}, { [path]: "Section: Fixed\n\nRelease fix.\n" });
   try {
     await git(dir, ["rm", path]);
     await git(dir, ["commit", "--amend", "--no-edit"]);
@@ -173,7 +173,7 @@ test("both release changes survive", () => {
 });\n`;
 
 test.each([false, true])("an inherited record grants no resolution, new conflict %p", async conflict => {
-  const { dir, mainSha, nextSha } = await fixture(
+  const { dir, mainSha } = await fixture(
     { "shared.txt": "next\n" }, conflict ? { "shared.txt": "release\n" } : {},
     { [recordPath]: JSON.stringify({ version: "3.21.0", resolutions: [] }) },
   );
@@ -308,6 +308,44 @@ test.each([true, false])("the verifier rejects a new unrelated conflict with a r
   }
 });
 
+test("without a record the rules checkout can be ahead of next on main", async () => {
+  const { dir, nextSha } = await reviewedFixture("no record");
+  try {
+    await git(dir, ["checkout", nextSha, "--", conflictPath]);
+    await writeFiles(dir, { [ruleFiles[0]!]: "// main only\n" });
+    await git(dir, ["commit", "-am", "update the rules on main"]);
+    const rules = await git(dir, ["rev-parse", "HEAD"]);
+    const result = Bun.spawnSync([process.execPath, ruleFiles[2]!, "--verify", "--rules", rules,
+      "--next", nextSha, "--release", rules], { cwd: dir });
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout.toString()).toContain("Release rule changes since base: " + ruleFiles[0]);
+    expect(result.stdout.toString()).toContain("No resolution record.");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("a failed restore aborts the merge", async () => {
+  const { dir, mainSha, nextSha } = await reviewedFixture("writer");
+  const spawn = Bun.spawn;
+  const mock = spyOn(Bun, "spawn").mockImplementation(new Proxy(spawn, {
+    apply(target, receiver, args) {
+      if (args[0]?.[2] === "restore") throw new Error("restore failed");
+      return Reflect.apply(target, receiver, args);
+    },
+  }));
+  try {
+    const result = await merge(dir, mainSha, nextSha);
+    expect(result.status).toBe("conflict");
+    if (result.status === "conflict") expect(result.detail).toContain("restore failed");
+    expect(await Bun.file(join(dir, ".git/MERGE_HEAD")).exists()).toBe(false);
+    expect(await git(dir, ["status", "--porcelain"])).toBe("");
+  } finally {
+    mock.mockRestore();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("the release verifier checks both parents from the pinned rules checkout", async () => {
   const { dir, mainSha, nextSha } = await reviewedFixture("writer");
   const trusted = join(dir, "trusted");
@@ -353,7 +391,7 @@ test("the release verifier checks both parents from the pinned rules checkout", 
 });
 
 test("a return inserted on next after review invalidates the test", async () => {
-  const { dir, mainSha, nextSha } = await reviewedFixture("writer");
+  const { dir, mainSha } = await reviewedFixture("writer");
   try {
     await git(dir, ["checkout", "next"]);
     await writeFiles(dir, { [checkPath]: check.replace("  expect", "  return;\n  expect") });

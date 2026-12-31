@@ -14,7 +14,7 @@ interface GitResult {
   code: number;
   stdout: string;
   stderr: string;
-  plan?: { remaining: string[]; apply: () => Promise<string[][]> };
+  plan?: { remaining: string[]; apply: () => Promise<ReturnType<typeof reviewedChecks>> };
 }
 
 async function git(cwd: string, args: readonly string[], trim = true): Promise<GitResult> {

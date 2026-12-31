@@ -35,7 +35,7 @@ type Resolution = {
 
 function git(cwd: string, ...args: string[]): string {
   const result = Bun.spawnSync(["git", "--literal-pathspecs", ...args], { cwd });
-  if (result.exitCode !== 0) throw new Error(result.stderr.toString().trim());
+  if (result.exitCode !== 0) throw new Error(String(result.stderr ?? "git failed").trim());
   return result.stdout.toString();
 }
 
@@ -133,7 +133,7 @@ export function reviewedResolutions(
     throw new Error("Invalid forward-merge release or empty record");
   }
   const seen = new Set<string>();
-  const reviewed = record.resolutions.map((item: Resolution) => {
+  const reviewed: Resolution[] = record.resolutions.map((item: Resolution) => {
     if (typeof item.path !== "string" || !conflicts.includes(item.path) || seen.has(item.path) || !Array.isArray(item.tests) ||
         item.tests.some(test => typeof test?.path !== "string")) throw new Error(`Unexpected resolution: ${item.path}`);
     seen.add(item.path);
@@ -177,7 +177,6 @@ function verifyResolutions(cwd: string, next: string, release: string, rules: st
   if (!oid.test(rules) || rulesCheckout() !== rules || git(cwd, "rev-parse", "HEAD").trim() !== rules) {
     throw new Error("Wrong rules checkout, stop and ask");
   }
-  if (!ancestor(cwd, rules, next)) throw new Error("Rules are outside next's history, stop and ask");
   const remote = git(cwd, "for-each-ref", "--format=%(refname) %(objectname)", "refs/remotes/origin/next")
     .split("\n").find(line => line.startsWith("refs/remotes/origin/next "))?.split(" ")[1];
   console.log(`Next ${next}${remote ? remote === next ? " matches origin/next" : " differs from origin/next" : ""}.`);
@@ -189,8 +188,10 @@ function verifyResolutions(cwd: string, next: string, release: string, rules: st
   if (conflicts.includes(resolutionPath) && !reviewed.length) missing.push(resolutionPath);
   if (missing.length) throw new Error("Unreviewed conflicts: " + missing.join(", "));
   if (!reviewed.length) {
-    const changed = git(cwd, "diff", "--no-renames", "--name-only", commonBase(cwd, next, release), release, "--", ...ruleFiles);
-    console.log("Release rule changes since base: " + (changed.trim().split("\n").join(", ") || "none"));
+    const bases = git(cwd, "merge-base", "--all", next, release).trim().split("\n");
+    const changed = new Set(bases.flatMap(base =>
+      git(cwd, "diff", "--no-renames", "--name-only", base, release, "--", ...ruleFiles).trim().split("\n").filter(Boolean)));
+    console.log("Release rule changes since base: " + ([...changed].join(", ") || "none"));
   }
   console.log(reviewed.length ? `Verified ${reviewed.length} resolution(s) against ${next}.` : "No resolution record.");
 }

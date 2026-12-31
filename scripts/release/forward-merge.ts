@@ -682,15 +682,16 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
       verification.push({
         description: `reviewed resolution: bun ${args.join(" ")}`,
         check: async (dir: string) => {
-          const restore = ["--literal-pathspecs", "restore", "--worktree", "--", file];
-          await mustGit(dir, ["--literal-pathspecs", "restore", "--source", base, "--worktree", "--", file]);
+          const restore = (source: string) =>
+            mustGit(dir, ["--literal-pathspecs", "restore", "--source", source, "--worktree", "--", file]);
           try {
+            await restore(base);
             const original = await runBunCheck(dir, args);
             if (original.ok || !original.reason.includes(" exited 1:") || !original.reason.includes("(fail)")) {
-              return { ok: false as const, reason: `Expected a failing test with ${file} at the merge base` };
+              return { ok: false as const, reason: `Expected an assertion failure with ${file} at the merge base, not a load error` };
             }
           } finally {
-            await mustGit(dir, restore);
+            await restore(testedTree);
           }
           if ((await execGit(dir, ["diff", "--quiet"])).code !== 0 || await mustGit(dir, ["write-tree"]) !== testedTree) {
             return { ok: false as const, reason: "A reviewed check changed the merged tree" };
@@ -706,7 +707,7 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
     }
   }
   for (const { description, check } of verification) {
-    const verified = await check(cwd);
+    const verified = await check(cwd).catch((error: unknown) => ({ ok: false as const, reason: String(error) }));
     if (verified.ok === false) {
       await execGit(cwd, ["merge", "--abort"]);
       const detail = `Failed ${description} on the merged tree:\n${verified.reason}`;
