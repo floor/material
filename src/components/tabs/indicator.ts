@@ -1,6 +1,7 @@
 // src/components/tabs/indicator.ts
 import { TabComponent } from './types';
 import { PREFIX } from "../../core/config";
+import { effectiveZoom } from "../../core/dom/zoom";
 
 /**
  * Configuration for tab indicator
@@ -65,6 +66,48 @@ const SECONDARY_HEIGHT = 2;
 const PRIMARY_INSET = 2;
 const MIN_LENGTH = 24;
 
+const anchors = new WeakMap<Document, boolean>();
+
+// Syntax alone misses engines that use the wrong RTL scroll origin or jump
+// when an anchor changes hands. Sample the middle of a long transition now.
+function anchorSupport(doc: Document): boolean | null {
+  const cached = anchors.get(doc);
+  if (cached !== undefined) return cached;
+  const css = doc.defaultView?.CSS;
+  if (!css?.supports || !doc.body) return null;
+  if (!css.supports("anchor-name: --a")) return false;
+  const host = doc.createElement("div");
+  host.style.cssText = "position:fixed;top:0;left:0;visibility:hidden";
+  const row = doc.createElement("div");
+  row.style.cssText = "display:flex;position:relative;direction:rtl;overflow:auto;scrollbar-width:none;width:100px;height:24px";
+  const a = doc.createElement("div");
+  const b = doc.createElement("div");
+  const indicator = doc.createElement("div");
+  a.style.cssText = "flex:none;width:40px;anchor-name:--tabs-probe";
+  b.style.cssText = "flex:none;width:80px";
+  indicator.style.cssText = "position:absolute;top:0;height:3px;position-anchor:--tabs-probe;" +
+    "width:max(24px,calc(anchor-size(width) - 4px));left:calc(anchor(center) - 0.5 * max(24px,anchor-size(width) - 4px));" +
+    "transition:left 100s linear -50s,width 100s linear -50s";
+  row.append(a, b, indicator);
+  host.attachShadow({ mode: "closed" }).append(row);
+  try {
+    doc.body.append(host);
+    const initial = row.getBoundingClientRect();
+    if (!initial.width) return null;
+    a.style.removeProperty("anchor-name");
+    b.style.setProperty("anchor-name", "--tabs-probe");
+    const middle = indicator.getBoundingClientRect();
+    // The target centres are 80 and 20, and their inset widths are 36 and 76.
+    const scale = initial.width / 100;
+    const supported = Math.abs(middle.left + middle.width / 2 - initial.left - 50 * scale) < scale &&
+      Math.abs(middle.width - 56 * scale) < scale;
+    anchors.set(doc, supported);
+    return supported;
+  } finally {
+    host.remove();
+  }
+}
+
 /**
  * Creates a tab indicator component
  * @param config - Indicator configuration
@@ -80,24 +123,18 @@ export const createTabIndicator = (config: TabIndicatorConfig = {}): TabIndicato
   element.className = `${prefix}-tabs__indicator`;
   // The stylesheet moves the indicator on the default spatial spring. An app that
   // passes a duration or an easing gets that instead.
-  // null when the document has no CSS API (a server): the stylesheet anchor is
-  // what both sides record, and nothing is measured. false is an older browser,
-  // which still measures.
-  const anchorSupport = (): boolean | null => {
-    const host = (element.ownerDocument.defaultView ?? globalThis) as { CSS?: { supports?: (property: string, value: string) => boolean } };
-    const supports = host.CSS?.supports;
-    return typeof supports === 'function' ? supports('anchor-name', 'none') : null;
-  };
-  const anchor = anchorSupport();
+  // An unlaid-out document and the server keep the stylesheet's first paint.
+  let anchor = anchorSupport(element.ownerDocument);
   const strategy = mergedConfig.widthStrategy ?? 'auto';
   const custom = mergedConfig.animationDuration !== undefined || mergedConfig.animationTiming !== undefined;
   const motion = (property: string): string =>
     `${property} ${mergedConfig.animationDuration ?? 250}ms ${mergedConfig.animationTiming ?? 'cubic-bezier(0.4, 0, 0.2, 1)'}`;
-  // Anchors slide `left`. Older browsers slide `transform`.
-  const transition = custom ? `${motion(anchor === false ? 'transform' : 'left')}, ${motion('width')}` : '';
-  element.style.transition = transition;
+  const setPath = () => {
+    if (anchor === false) element.setAttribute("data-measured", "");
+    element.style.transition = custom ? `${motion(anchor === false ? 'transform' : 'left')}, ${motion('width')}` : '';
+  };
+  setPath();
   element.style.height = `${mergedConfig.height ?? (mergedConfig.variant === 'secondary' ? SECONDARY_HEIGHT : PRIMARY_HEIGHT)}px`;
-  if (anchor === false) element.style.width = `${mergedConfig.fixedWidth}px`;
   if (strategy !== 'auto') element.classList.add(`${prefix}-tabs__indicator--${strategy}`);
   if (strategy === 'fixed' || strategy === 'content') {
     element.style.setProperty(`--${prefix}-tabs-indicator-width`, `${mergedConfig.fixedWidth || 40}px`);
@@ -127,7 +164,7 @@ export const createTabIndicator = (config: TabIndicatorConfig = {}): TabIndicato
    * @param tab - Target tab
    * @returns Width in pixels
    */
-  const calculateWidth = (tab: TabComponent): number => {
+  const calculateWidth = (tab: TabComponent, zoom: number): number => {
     // Use auto strategy to determine based on variant
     if (mergedConfig.widthStrategy === 'auto') {
       // For secondary tabs, use full tab width
@@ -139,7 +176,7 @@ export const createTabIndicator = (config: TabIndicatorConfig = {}): TabIndicato
       const textElement = indicatorContent(tab);
       
       if (textElement) {
-        return Math.max(textElement.getBoundingClientRect().width - 2 * PRIMARY_INSET, MIN_LENGTH);
+        return Math.max(textElement.getBoundingClientRect().width / zoom - 2 * PRIMARY_INSET, MIN_LENGTH);
       }
       
       // Fallback to dynamic if text element not found
@@ -170,7 +207,7 @@ export const createTabIndicator = (config: TabIndicatorConfig = {}): TabIndicato
    * @param tabElement - The tab element
    * @returns {Object} Position information
    */
-  const getTabPosition = (tabElement: HTMLElement): { left: number, width: number } => {
+  const getTabPosition = (tabElement: HTMLElement, zoom: number): { left: number, width: number } => {
     // Find the scroll container (should be the parent of the tab)
     const scrollContainer = tabElement.parentElement;
     if (!scrollContainer) {
@@ -184,8 +221,8 @@ export const createTabIndicator = (config: TabIndicatorConfig = {}): TabIndicato
     
     // Calculate position in the scrolled content, which carries the indicator
     return {
-      left: tabRect.left - containerRect.left + scrollContainer.scrollLeft,
-      width: tabRect.width
+      left: (tabRect.left - containerRect.left) / zoom + scrollContainer.scrollLeft,
+      width: tabRect.width / zoom
     };
   };
   
@@ -195,8 +232,8 @@ export const createTabIndicator = (config: TabIndicatorConfig = {}): TabIndicato
    * @param indicatorWidth - Width of the indicator
    * @returns {Object} Position information
    */
-  const calculatePosition = (tab: TabComponent, indicatorWidth: number): { left: number } => {
-    const { left, width: tabWidth } = getTabPosition(tab.element);
+  const calculatePosition = (tab: TabComponent, indicatorWidth: number, zoom: number): { left: number } => {
+    const { left, width: tabWidth } = getTabPosition(tab.element, zoom);
     
     // For primary tabs with text label width, center under the label group
     if (mergedConfig.variant !== 'secondary' && 
@@ -207,12 +244,12 @@ export const createTabIndicator = (config: TabIndicatorConfig = {}): TabIndicato
         // Get text element position relative to tab
         const textRect = textElement.getBoundingClientRect();
         const tabRect = tab.element.getBoundingClientRect();
-        const textLeft = textRect.left - tabRect.left;
+        const textLeft = (textRect.left - tabRect.left) / zoom;
         
         // Centred under the label group: the 2dp inset on each side, or a short label's
         // 24dp minimum overhanging it evenly.
         return {
-          left: left + textLeft + (textRect.width - indicatorWidth) / 2
+          left: left + textLeft + (textRect.width / zoom - indicatorWidth) / 2
         };
       }
     }
@@ -243,6 +280,11 @@ export const createTabIndicator = (config: TabIndicatorConfig = {}): TabIndicato
     // Store current tab for later updates
     currentTab = tab;
 
+    if (anchor === null && element.isConnected) {
+      anchor = anchorSupport(element.ownerDocument);
+      setPath();
+    }
+
     // The stylesheet anchors the indicator to the active label or tab and
     // springs `left`. A resize has already moved that anchor, so an immediate
     // update snaps instead of gliding. Nothing here is measured.
@@ -250,35 +292,28 @@ export const createTabIndicator = (config: TabIndicatorConfig = {}): TabIndicato
       if (anchor === true && immediate) {
         element.style.transition = 'none';
         void element.offsetHeight;
-        element.style.transition = transition;
+        setPath();
       }
       return;
     }
     
-    // Calculate indicator width based on strategy and variant
-    const width = calculateWidth(tab);
-    
-    // Calculate position based on width and variant
-    const { left } = calculatePosition(tab, width);
-    
-    // Apply position immediately if requested
+    // Leave an unlaid-out tab alone. Its first real position must snap, even
+    // if the selection changed before the row became visible.
+    if (!tab.element.offsetWidth) return;
+    const zoom = effectiveZoom(tab.element);
+    const width = calculateWidth(tab, zoom);
+    const { left } = calculatePosition(tab, width, zoom);
+    const transform = `translateX(${left}px)`;
+    const size = `${width}px`;
+    const style = element.style;
+    if (style.width === size && style.transform === transform) return;
+    if (!style.transform) immediate = true;
+    if (immediate) style.transition = 'none';
+    style.width = size;
+    style.transform = transform;
     if (immediate) {
-      element.style.transition = 'none';
-      
-      // Force reflow to ensure transition is skipped
-      element.offsetHeight; // eslint-disable-line no-unused-expressions
-    }
-    
-    // Update position and width
-    element.style.width = `${width}px`;
-    element.style.transform = `translateX(${left}px)`;
-    
-    // Restore transition after immediate update
-    if (immediate) {
-      // Need to use timeout to ensure browser processes the style change
-      setTimeout(() => {
-        element.style.transition = transition;
-      }, 10);
+      void element.offsetHeight;
+      setPath();
     }
   };
   

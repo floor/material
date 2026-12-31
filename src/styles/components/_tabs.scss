@@ -161,7 +161,7 @@ $container: "#{base.$prefix}-tabs";
         anchor-scope: string.unquote("--#{base.$prefix}-tabs-indicator");
         $anchor: string.unquote("--#{base.$prefix}-tabs-indicator");
 
-        &__indicator {
+        &__indicator:not([data-measured]) {
             position-anchor: $anchor;
         }
 
@@ -187,17 +187,17 @@ $container: "#{base.$prefix}-tabs";
             }
         }
 
-        &--primary &__indicator,
-        &--secondary &__indicator {
+        &--primary &__indicator:not([data-measured]),
+        &--secondary &__indicator:not([data-measured]) {
             transition: m.spring(left, default-spatial), m.spring(width, default-spatial);
         }
 
-        &--primary &__indicator {
+        &--primary &__indicator:not([data-measured]) {
             width: string.unquote("max(24px, calc(anchor-size(width) - 4px))");
             left: string.unquote("calc(anchor(center) - 0.5 * max(24px, anchor-size(width) - 4px))");
         }
 
-        &--secondary &__indicator {
+        &--secondary &__indicator:not([data-measured]) {
             left: anchor(left);
             width: anchor-size(width);
             min-width: 0;
@@ -205,22 +205,22 @@ $container: "#{base.$prefix}-tabs";
 
         // Same specificity as the variant rules above, and later, so a strategy wins.
         // A primary tab with no label uses the dynamic half, centred on the tab.
-        &--primary:has(.#{base.$prefix}-tab--active:not(:has(.#{base.$prefix}-button__text))) &__indicator:not(#{&}__indicator--fixed):not(#{&}__indicator--content),
-        &--primary &__indicator--dynamic,
-        &--secondary &__indicator--dynamic {
+        &--primary:has(.#{base.$prefix}-tab--active:not(:has(.#{base.$prefix}-button__text))) &__indicator:not(#{&}__indicator--fixed):not(#{&}__indicator--content):not([data-measured]),
+        &--primary &__indicator:not([data-measured]).#{$container}__indicator--dynamic,
+        &--secondary &__indicator:not([data-measured]).#{$container}__indicator--dynamic {
             width: string.unquote("max(30px, calc(anchor-size(width) / 2))");
             left: string.unquote("calc(anchor(center) - 0.5 * max(30px, calc(anchor-size(width) / 2)))");
         }
 
-        &--primary &__indicator--content,
-        &--secondary &__indicator--content {
+        &--primary &__indicator:not([data-measured]).#{$container}__indicator--content,
+        &--secondary &__indicator:not([data-measured]).#{$container}__indicator--content {
             width: string.unquote("max(30px, anchor-size(width))");
             left: string.unquote("calc(anchor(center) - 0.5 * max(30px, anchor-size(width)))");
         }
 
-        &:has(.#{base.$prefix}-tab--active:not(:has(.#{base.$prefix}-button__text))) &__indicator--content,
-        &--primary &__indicator--fixed,
-        &--secondary &__indicator--fixed {
+        &:has(.#{base.$prefix}-tab--active:not(:has(.#{base.$prefix}-button__text))) &__indicator:not([data-measured]).#{$container}__indicator--content,
+        &--primary &__indicator:not([data-measured]).#{$container}__indicator--fixed,
+        &--secondary &__indicator:not([data-measured]).#{$container}__indicator--fixed {
             width: var(--#{base.$prefix}-tabs-indicator-width, 40px);
             left: string.unquote("calc(anchor(center) - 0.5 * var(--#{base.$prefix}-tabs-indicator-width, 40px))");
         }

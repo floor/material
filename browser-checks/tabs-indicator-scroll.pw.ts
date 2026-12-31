@@ -9,11 +9,16 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { compile, Logger } from "sass";
+import { registerStyles } from "../src/elements/styles";
+import { renderElement } from "../src/ssr";
 import { engines, test, type Page } from "./fixtures";
 
 const root = resolve(import.meta.dir, "..");
 let script: string;
 let css: string;
+let served: string;
+// Synthetic wide glyphs, as in the coupled button group fixture.
+const wideFont = "d09GMgABAAAAAAFgAAoAAAAAAtgAAAEZAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAgQYKHDcBNgIkAwgLBgAEIAVvBysbOAIgngPuzgZDhKKAPJZhav35/uYW8Xz8vXnuzNuW1nE9VrU0jHg04GGPcBf8I3O7eElff4jPVu9NxEtRPLIOlREj65Dpf4BfsgnOiaOT41bigWIetbaA7KQtoMADSW+4c8+KiEt5HDbqTrOZGagB3Y7Gg67pf/Qa+BQAWINC40gLjgzvACf2tLkHIpXNF8uUGt0kJXalOHdvD/dMN+dMq7kA2AmMuIFQYCAYmAMGIEPfR/dcUnqVAACC8Pbx09xlf0TDH/F/gbCh+lUGQCsQphLGl4VpgAQAUPmiERBlCCgAAAw3AmILAWVhS8sggThzmHrZcX7Uqlw8dX3j/6L6A6CLeXy0F7FJp9fwSXyhXsbWgFgqUsjSAA==";
 
 engines("chromium", "firefox", "webkit");
 test.use({ contextOptions: { viewport: { width: 420, height: 300 }, reducedMotion: "no-preference" } });
@@ -52,6 +57,14 @@ declare global {
 }
 
 test.beforeAll(async () => {
+  const sheets = Object.fromEntries(["ripple", "badge", "progress", "button", "tabs"].map(name => [
+    name, compile(resolve(root, "src/styles", name === "ripple" ? "utilities" : "components", `_${name}.scss`), {
+      loadPaths: [resolve(root, "src/styles")], logger: Logger.silent,
+    }).css,
+  ]));
+  registerStyles(sheets);
+  served = renderElement("m-tabs", { value: "s3" },
+    Array.from({ length: 4 }, (_, i) => `<m-tab value="s${i}">Tab ${i}</m-tab>`).join(""));
   const bundle = await Bun.build({
     entrypoints: ["tabs-scroll-entry.ts"],
     target: "browser",
@@ -63,7 +76,10 @@ test.beforeAll(async () => {
         build.onLoad({ filter: /tabs-scroll-entry\.ts$/ }, () => ({
           loader: "ts",
           contents: `import createTabs from ${JSON.stringify(resolve(root, "src/components/tabs/index.ts"))};
-            Object.assign(window, { createTabs, waitForTabsGap: ${waitForGap.toString()} });`,
+            import { registerStyles } from "./src/elements/styles";
+            import { defineTabs } from "./src/elements/tabs";
+            registerStyles(${JSON.stringify(sheets)});
+            Object.assign(window, { createTabs, defineTabs, waitForTabsGap: ${waitForGap.toString()} });`,
         }));
       },
     }],
@@ -73,12 +89,6 @@ test.beforeAll(async () => {
   css = compile(resolve(root, "src/styles/main.scss"), { loadPaths: [resolve(root, "src/styles")], logger: Logger.silent }).css;
 });
 
-const requireAnchor = async (page: Page, browserName: string) => {
-  const supported = await page.evaluate(() => CSS.supports("anchor-name", "none"));
-  if (browserName === "chromium") assert(supported, "Chromium must support CSS anchor positioning");
-  else test.skip(!supported, "CSS anchor positioning is unavailable");
-};
-
 // Keep measurements visible even if a later step in page.evaluate fails.
 const logReadings = (page: Page) => {
   page.on("console", message => {
@@ -86,18 +96,221 @@ const logReadings = (page: Page) => {
   });
 };
 
-for (const mode of ["anchored", "measured"] as const) {
+test("the served RTL row aligns after upgrade", async ({ page }) => {
+  test.setTimeout(30_000);
+  await page.route("http://127.0.0.1/tabs", route => route.fulfill({
+    contentType: "text/html",
+    body: `<!doctype html><html dir="rtl" data-theme="baseline"><body style="margin:0">${served}</body></html>`,
+  }));
+  await page.goto("http://127.0.0.1/tabs");
+  const read = async (phase: string) => {
+    const state = await page.evaluate(() => {
+      const root = document.querySelector("m-tabs")!.shadowRoot!;
+      const indicator = root.querySelector(".mtrl-tabs__indicator")!;
+      const label = root.querySelector(".mtrl-tab--active .mtrl-button__text")!;
+      const center = (node: Element) => {
+        const box = node.getBoundingClientRect();
+        return box.left + box.width / 2;
+      };
+      return { distance: center(indicator) - center(label), measured: indicator.hasAttribute("data-measured"),
+        transition: getComputedStyle(indicator).transitionProperty };
+    });
+    console.log(phase, JSON.stringify(state));
+    return state;
+  };
+  await page.evaluate(() => new Promise<void>(resolve => {
+    const timer = setTimeout(resolve, 2000);
+    requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(timer); resolve(); }));
+  }));
+  const before = await read("served");
+  await page.addScriptTag({ content: script });
+  await page.evaluate(() => window.waitForTabsGap());
+  const first = await read("first");
+  await page.waitForTimeout(900);
+  const settled = await read("settled");
+  assert(!before.measured, "the server must leave the anchor path intact");
+  assert(Math.abs(first.distance) < 1 && Math.abs(settled.distance) < 1, "the upgraded indicator must align");
+});
+
+test("measured geometry follows labels, fonts, direction and zoom", async ({ page }) => {
+  test.setTimeout(30_000);
+  await page.setContent('<!doctype html><html data-theme="baseline"><body style="margin:0"></body></html>');
+  await page.addStyleTag({ content: css });
+  await page.addScriptTag({ content: script });
+  logReadings(page);
+  const states = await page.evaluate(async font => {
+    CSS.supports = () => false;
+    const { createTabs } = window as unknown as { createTabs: typeof import("../src/components/tabs").default };
+    const tabs = createTabs({ tabs: [
+      { text: "One", value: "a" }, { text: "Two", value: "b", state: "active" },
+      { text: "Three", value: "c" }, { text: "Four", value: "d" },
+    ] });
+    const [preceding, active] = tabs.getTabs();
+    const indicator = tabs.getIndicator!().element;
+    document.documentElement.style.zoom = "1.5";
+    document.body.style.display = "none";
+    document.body.append(tabs.element);
+    const hidden = indicator.style.transform;
+    const read = async (phase: string) => {
+      await window.waitForTabsGap();
+      await window.waitForTabsGap();
+      const label = active!.element.querySelector(".mtrl-button__text")!.getBoundingClientRect();
+      const box = indicator.getBoundingClientRect();
+      const state = { phase, distance: box.left + box.width / 2 - label.left - label.width / 2,
+        width: box.width, label: label.width, center: label.left + label.width / 2,
+        measured: indicator.hasAttribute("data-measured"), transition: getComputedStyle(indicator).transitionProperty };
+      console.log("tabs: " + JSON.stringify(state));
+      return state;
+    };
+    document.body.style.display = "";
+    const shown = await read("revealed");
+    preceding!.setText("A much wider preceding tab that moves the selection");
+    const moved = await read("preceding label");
+    active!.setText("A much wider selected tab");
+    const wider = await read("selected label");
+    const face = new FontFace("LateTabs", `url(data:font/woff2;base64,${font})`);
+    document.fonts.add(face);
+    active!.element.querySelector<HTMLElement>(".mtrl-button__text")!.style.fontFamily = "LateTabs, sans-serif";
+    await Promise.race([face.load(), new Promise<void>((_, reject) => setTimeout(() => reject(new Error("late font timed out")), 2000))]);
+    const loaded = await read("font");
+    document.documentElement.dir = "rtl";
+    return { hidden, readings: [shown, moved, wider, loaded, await read("rtl")] };
+  }, wideFont);
+  assert.equal(states.hidden, "", "a hidden row must not store a zero position");
+  for (const state of states.readings) {
+    assert(state.measured && state.transition.includes("transform"), JSON.stringify(state));
+    assert(Math.abs(state.distance) < 1, JSON.stringify(state));
+    assert(Math.abs(state.width - Math.max(36, state.label - 6)) < 1, JSON.stringify(state));
+  }
+  const [shown, moved, wider, loaded, flipped] = states.readings;
+  assert(Math.abs(moved.center - shown.center) > 5, "the preceding label must move the selected one");
+  assert(wider.label > moved.label + 5, "the selected label must grow");
+  assert(Math.abs(loaded.label - wider.label) > 1, "the late font must change the label width");
+  assert(Math.abs(flipped.center - loaded.center) > 5, "the direction change must move the selected tab");
+});
+
+for (const mode of ["auto", "measured"] as const) {
+  test(`indicator variants, timing and reduced motion, ${mode}`, async ({ page }) => {
+    test.setTimeout(30_000);
+    await page.setContent('<!doctype html><html data-theme="baseline"><body style="margin:0"></body></html>');
+    await page.addStyleTag({ content: css });
+    await page.addScriptTag({ content: script });
+    logReadings(page);
+    for (const kind of ["badge", "secondary", "custom", "zero", "reduced"] as const) {
+      await page.emulateMedia({ reducedMotion: kind === "reduced" ? "reduce" : "no-preference" });
+      const state = await page.evaluate(async ({ mode, kind }) => {
+        if (mode === "measured") CSS.supports = () => false;
+        const { createTabs } = window as unknown as { createTabs: typeof import("../src/components/tabs").default };
+        const tabs = createTabs({
+          scrollable: false, variant: kind === "secondary" ? "secondary" : "primary",
+          indicator: kind === "custom" || kind === "zero"
+            ? { animationDuration: kind === "zero" ? 0 : 300, animationTiming: "linear" } : undefined,
+          tabs: [{ text: "One", value: "a", state: "active" }, {
+            text: "Destination", value: "b", badge: kind === "badge" ? 3 : undefined,
+          }],
+        });
+        document.body.append(tabs.element);
+        const indicator = tabs.getIndicator!().element;
+        const target = tabs.getTabs()[1]!.element;
+        const label = target.querySelector(".mtrl-button__text")!;
+        const reference = kind === "secondary" ? target : label.closest(".mtrl-badge__wrapper") ?? label;
+        const read = () => {
+          const box = indicator.getBoundingClientRect();
+          const ref = reference.getBoundingClientRect();
+          return { distance: box.left + box.width / 2 - ref.left - ref.width / 2, width: box.width, reference: ref.width };
+        };
+        await window.waitForTabsGap();
+        await window.waitForTabsGap();
+        const style = getComputedStyle(indicator);
+        const motion = { measured: indicator.hasAttribute("data-measured"), property: style.transitionProperty,
+          duration: style.transitionDuration, easing: style.transitionTimingFunction };
+        target.click();
+        await window.waitForTabsGap();
+        const first = read();
+        console.log("tabs: " + JSON.stringify({ kind, motion, first }));
+        await new Promise<void>(resolve => setTimeout(resolve, 900));
+        const settled = read();
+        tabs.destroy();
+        return { motion, first, settled };
+      }, { mode, kind });
+      const { motion, first, settled } = state;
+      assert(Math.abs(settled.distance) < 1, JSON.stringify(state));
+      const expected = kind === "secondary" ? settled.reference : Math.max(24, settled.reference - 4);
+      assert(Math.abs(settled.width - expected) < 1, JSON.stringify(state));
+      if (mode === "measured") assert(motion.measured);
+      if (kind === "custom") {
+        assert(motion.property.includes(motion.measured ? "transform" : "left"));
+        assert(motion.duration.includes("0.3s") && motion.easing.includes("linear"));
+      }
+      if (kind === "reduced" || kind === "zero") assert(Math.abs(first.distance) < 1, JSON.stringify(state));
+    }
+  });
+
+  test(`four tabs in an overflowing RTL row, ${mode}`, async ({ page }) => {
+    test.setTimeout(30_000);
+    await page.setContent('<!doctype html><html dir="rtl" data-theme="baseline"><body style="margin:0"></body></html>');
+    await page.addStyleTag({ content: css });
+    await page.addScriptTag({ content: script });
+    logReadings(page);
+    const readings = await page.evaluate(async mode => {
+      if (mode === "measured") CSS.supports = () => false;
+      const { createTabs } = window as unknown as { createTabs: typeof import("../src/components/tabs").default };
+      const tabs = createTabs({ tabs: Array.from({ length: 4 }, (_, i) => ({
+        text: `Tab ${i}`, value: `s${i}`, state: i === 0 ? "active" : "inactive",
+      })) });
+      document.body.append(tabs.element);
+      const indicator = tabs.getIndicator!().element;
+      const row = tabs.element.querySelector<HTMLElement>(".mtrl-tabs__scroll")!;
+      row.style.scrollBehavior = "auto";
+      const target = tabs.getTabs()[3]!.element;
+      const center = (node: Element) => {
+        const box = node.getBoundingClientRect();
+        return box.left + box.width / 2;
+      };
+      const read = (phase: string) => {
+        const label = tabs.element.querySelector(".mtrl-tab--active .mtrl-button__text")!;
+        const distance = center(indicator) - center(label);
+        const overflow = row.scrollWidth - row.clientWidth;
+        indicator.style.display = "none";
+        const without = row.scrollWidth - row.clientWidth;
+        indicator.style.display = "";
+        const state = { phase, distance, overflow, without, scrollLeft: row.scrollLeft,
+          measured: indicator.hasAttribute("data-measured"), transition: getComputedStyle(indicator).transitionProperty };
+        console.log("tabs: " + JSON.stringify(state));
+        return state;
+      };
+      const settle = () => new Promise<void>(resolve => setTimeout(resolve, 900));
+      await settle();
+      const initial = read("initial");
+      target.click();
+      await settle();
+      const selected = read("selected");
+      const added = tabs.getTabs()[0]!.element.cloneNode(true) as HTMLElement;
+      added.removeAttribute("id");
+      target.before(added);
+      await settle();
+      const inserted = read("inserted");
+      row.scrollLeft = -20;
+      await window.waitForTabsGap();
+      return [initial, selected, inserted, read("scrolled")];
+    }, mode);
+    for (const state of readings) {
+      assert(Math.abs(state.distance) < 1, JSON.stringify(state));
+      assert.equal(state.overflow, state.without, "the indicator must not enlarge the scroll range");
+      if (mode === "measured") assert(state.measured && state.transition.includes("transform"));
+    }
+    assert.equal(readings[3].scrollLeft, -20);
+  });
+
   for (const dir of ["ltr", "rtl"]) {
     for (const scrollable of [false, true]) {
-      test(`row changes during a slide in a ${scrollable ? "scrollable" : "fixed"} row, ${mode}, ${dir}`, async ({ page, browserName }) => {
+      test(`row changes during a slide in a ${scrollable ? "scrollable" : "fixed"} row, ${mode}, ${dir}`, async ({ page }) => {
         test.setTimeout(30_000);
-        if (mode === "anchored") await requireAnchor(page, browserName);
         await page.setContent(`<!doctype html><html data-theme="baseline" dir="${dir}"><body style="margin:0"></body></html>`);
-        await page.addStyleTag({ content: mode === "measured" ? css.replaceAll("(anchor-name: --a)", "(anchor-name-missing: --a)") : css });
+        await page.addStyleTag({ content: css });
         await page.addScriptTag({ content: script });
         logReadings(page);
-        const restingOnly = mode === "anchored" && browserName === "firefox";
-        const reading = await page.evaluate(async ({ mode, scrollable, restingOnly }) => {
+        const reading = await page.evaluate(async ({ mode, scrollable }) => {
           const report = (values: object) => console.log("tabs: " + JSON.stringify(values));
           if (mode === "measured") CSS.supports = () => false;
           const wait = (ms: number) => new Promise(done => setTimeout(done, ms));
@@ -111,6 +324,8 @@ for (const mode of ["anchored", "measured"] as const) {
             document.body.append(tabs.element);
             await wait(300);
             const indicator = tabs.getIndicator!().element;
+            const style = getComputedStyle(indicator);
+            report({ measured: indicator.hasAttribute("data-measured"), transition: style.transitionProperty, left: style.left, transform: style.transform });
             const target = tabs.getTabs()[3]!.element;
             const gap = () => {
               const a = indicator.getBoundingClientRect(), b = target.getBoundingClientRect();
@@ -134,17 +349,10 @@ for (const mode of ["anchored", "measured"] as const) {
               // Let the selection observer record the new tab before the row
               // changes, without yielding to a frame or a transition event.
               await Promise.resolve();
-            } else if (!restingOnly) await window.waitForTabsGap(gap, start - 5);
+            } else await window.waitForTabsGap(gap, start - 5);
             return { tabs, measureShift, add, insert, gap, start, moving: gap() };
           };
           const { tabs, add, insert, gap, start, moving } = await row();
-          if (restingOnly) {
-            await wait(900);
-            const clicked = gap();
-            const shift = insert();
-            await wait(900);
-            return { restingOnly: true as const, clicked, shift, inserted: gap() };
-          }
           report({ start, moving });
           const firstShift = insert();
           report({ firstShift });
@@ -223,21 +431,11 @@ for (const mode of ["anchored", "measured"] as const) {
           const detached = await afterInterrupt(true);
           report({ detached });
           return {
-            restingOnly: false as const, start, moving, firstShift, added, beforeSecond, secondShift, addedAgain, settled, shift, restAfterFrame, atRest, removed, mixed,
+            start, moving, firstShift, added, beforeSecond, secondShift, addedAgain, settled, shift, restAfterFrame, atRest, removed, mixed,
             removalDuringSlide, replacementDuringSlide, earlyShift, earlyGap, earlySettled, hidden, detached,
           };
-        }, { mode, scrollable, restingOnly });
+        }, { mode, scrollable });
         console.log(JSON.stringify(reading));
-        if (reading.restingOnly) {
-          // #2646: Firefox's anchored scrollable RTL indicator rests off its tab.
-          if (scrollable && dir === "rtl") {
-            console.log("Firefox anchored scrollable RTL (#2646), diagnostic only: " + JSON.stringify(reading));
-            return;
-          }
-          assert(reading.shift > 5, "the insertion did not move the selected tab");
-          assert(reading.clicked < 1 && reading.inserted < 1, "the indicator rested off its tab");
-          return;
-        }
         assert(reading.moving <= reading.start - 5 && reading.moving > 5, "the indicator was not sliding before the addition");
         assert(reading.firstShift > 5 && reading.secondShift > 5, "the additions did not move the selected tab");
         assert(reading.beforeSecond > 5, "the slide ended before the second addition");
@@ -258,13 +456,10 @@ for (const mode of ["anchored", "measured"] as const) {
       });
     }
 
-    test(`a scrolled ${mode} indicator, ${dir}`, async ({ page, browserName }) => {
+    test(`a scrolled ${mode} indicator, ${dir}`, async ({ page }) => {
       test.setTimeout(30_000);
-      test.skip(mode === "anchored" && browserName === "firefox", "Firefox's anchored indicator has no slide to scroll through");
-      if (mode === "anchored") await requireAnchor(page, browserName);
       await page.setContent(`<!doctype html><html data-theme="baseline" dir="${dir}"><body style="margin:0"><div id="row"></div></body></html>`);
-      // Without anchor positioning: neither the @supports block nor supports().
-      await page.addStyleTag({ content: mode === "measured" ? css.replaceAll("(anchor-name: --a)", "(anchor-name-missing: --a)") : css });
+      await page.addStyleTag({ content: css });
       await page.addScriptTag({ content: script });
       logReadings(page);
       const reading = await page.evaluate(async ({ mode, dir }) => {

@@ -4,6 +4,7 @@ import { TabConfig, TabComponent } from "./types";
 import { allocateTabsGroupId, updateTabPanels } from "./utils";
 import { createTabIndicator, TabIndicator } from "./indicator";
 import { TABS_DEFAULTS } from "./constants";
+import { onDirectionChange } from "../../core/dom/direction";
 
 // All component interfaces that are extended
 interface ComponentBase {
@@ -404,19 +405,31 @@ export const withIndicator =
     const updateIndicator = () => {
       const activeTab = component.tabs.find((tab) => tab.isActive());
       if (activeTab) {
-        sendTo(activeTab, true);
+        sendTo(activeTab, !moving.size);
       }
     };
 
-    // The synchronous call is what a server records. The timeout still covers
-    // the first layout in a browser; measurement only runs when anchors are absent.
+    // The first resize delivery covers connection and reveal. A delayed snap
+    // would interrupt a selection made just after mounting.
     updateIndicator();
-    setTimeout(updateIndicator, 50);
-
-    // Watch for window resize to update indicator
-    const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateIndicator) : null;
-
+    const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => {
+      updateIndicator();
+      observeTabs();
+    }) : null;
     resizeObserver?.observe(scrollContainer);
+    const measured = () => indicator.element.hasAttribute("data-measured");
+    const observeTabs = () => {
+      if (!resizeObserver || !measured()) return;
+      for (const tab of component.tabs) {
+        resizeObserver.observe(tab.element);
+        const label = tab.element.querySelector(`.${config.prefix}-button__text`);
+        if (label) resizeObserver.observe(label);
+      }
+    };
+    observeTabs();
+    const offDirection = onDirectionChange(component.element, () => {
+      if (measured()) updateIndicator();
+    });
 
     // Reading layout after an insertion can itself start an anchor transition.
     // Only transitions already running before the row changed count as a slide.
@@ -429,6 +442,18 @@ export const withIndicator =
     for (const type of motionEvents) indicator.element.addEventListener(type, trackMotion);
 
     const rowObserver = new MutationObserver((mutations) => {
+      if (measured()) {
+        for (const mutation of mutations) {
+          for (const node of mutation.removedNodes) {
+            if (node instanceof Element) {
+              resizeObserver?.unobserve(node);
+              const label = node.querySelector(`.${config.prefix}-button__text`);
+              if (label) resizeObserver?.unobserve(label);
+            }
+          }
+        }
+        observeTabs();
+      }
       const tab = component.tabs.find((tab) => tab.isActive());
       if (!tab) return;
       const { offsetLeft, offsetWidth } = tab.element;
@@ -478,6 +503,7 @@ export const withIndicator =
       if (frame !== undefined) cancelAnimationFrame(frame);
       for (const type of motionEvents) indicator.element.removeEventListener(type, trackMotion);
       indicator.destroy();
+      offDirection();
       resizeObserver?.disconnect();
       rowObserver.disconnect();
       mutationObserver.disconnect();
