@@ -134,21 +134,13 @@ export const prepareSliderDefaults: PrepareDefaults = (node, attributes) => {
   };
 };
 
-/**
- * The runtime of the Svelte component for an element.
- * @param spec - The element's spec (`switchElement.spec`)
- * @param define - Registers the element and anything it needs (`defineSwitch`)
- */
-export const createAdapter = (
+const hostAdapter = <B>(
   spec: ComponentSpec,
-  define: (options?: DefineOptions) => string,
-  writeLive: LiveWriter,
-  slots?: ReturnType<typeof namedSlots>,
-  ownEventsOnly = false,
-  prepareDefaults?: PrepareDefaults,
-): Adapter => {
-  const described = describe(spec);
-  const { attributes, properties, events, form } = described;
+  described: Described,
+  slots: ReturnType<typeof namedSlots> | undefined,
+  action: Action<HTMLElement, B>,
+) => {
+  const { attributes, events, form } = described;
   // Generated components create a runtime per instance, not per module.
   let seed: ReturnType<typeof booleanSeed> | undefined;
 
@@ -181,6 +173,54 @@ export const createAdapter = (
     return result;
   };
 
+  return { tag: `${getPrefix()}-${spec.name}`, attributes: hostAttributes, snippets: slots?.snippets ?? (() => []), action };
+};
+
+/** Components without live properties have no hydration edits to publish. */
+export const createPlainAdapter = (
+  spec: ComponentSpec,
+  define: (options?: DefineOptions) => string,
+  slots?: ReturnType<typeof namedSlots>,
+) => {
+  const described = describe(spec);
+  const { events } = described;
+  return hostAdapter<Pick<Binding, "props">>(spec, described, slots, (node, binding) => {
+    const sync = () => writeDefaults(node, described, binding.props);
+    const listener = (event: Event) => {
+      const handler = binding.props[`on${event.type}`];
+      if (typeof handler === "function") handler(event);
+    };
+    sync();
+    define({ prefix: getPrefix() });
+    sync();
+    for (const event of events) node.addEventListener(event, listener);
+    return {
+      update(next) {
+        binding = next;
+        sync();
+      },
+      destroy() {
+        for (const event of events) node.removeEventListener(event, listener);
+      },
+    };
+  });
+};
+
+/**
+ * The runtime of the Svelte component for an element.
+ * @param spec - The element's spec (`switchElement.spec`)
+ * @param define - Registers the element and anything it needs (`defineSwitch`)
+ */
+export const createAdapter = (
+  spec: ComponentSpec,
+  define: (options?: DefineOptions) => string,
+  writeLive: LiveWriter,
+  slots?: ReturnType<typeof namedSlots>,
+  ownEventsOnly = false,
+  prepareDefaults?: PrepareDefaults,
+): Adapter => {
+  const described = describe(spec);
+  const { attributes, properties, events } = described;
   const action: Action<HTMLElement, Binding> = (node, binding) => {
     const target = node as unknown as Record<string, unknown>;
 
@@ -242,7 +282,7 @@ export const createAdapter = (
     };
   };
 
-  return { tag: `${getPrefix()}-${spec.name}`, attributes: hostAttributes, snippets: slots?.snippets ?? (() => []), action };
+  return hostAdapter(spec, described, slots, action);
 };
 
 /** The runtime of the Svelte component for a declaration child; its parent registers the tag. */
@@ -281,7 +321,7 @@ export type SvelteShadowRenderer = (
  * Generated components emit it with `{#if shadow}{@html shadow}{/if}`.
  */
 export const shadowMarkup = (
-  runtime: Adapter,
+  runtime: Pick<Adapter, "tag" | "attributes" | "snippets">,
   props: Record<string, unknown>,
   children: Snippet | undefined,
   live: Record<string, unknown>,
