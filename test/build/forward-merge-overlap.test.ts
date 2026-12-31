@@ -160,6 +160,10 @@ test("the bot removes complete released entries only, including older duplicates
 });
 
 const recordPath = "scripts/release/forward-merge-resolutions.json";
+const ruleFiles = [
+  "scripts/release/forward-merge.ts", "scripts/release/forward-merge-overlap.ts",
+  "scripts/release/forward-merge-resolutions.ts", "scripts/changelog-fragments.ts",
+];
 const conflictPath = "src/control.ts";
 const checkPath = "test/control.test.ts";
 const check = `import { expect, test } from "bun:test";
@@ -213,7 +217,7 @@ test.each(["second release", "manual merge", "changed next record"])("a record a
     }
     await git(dir, ["commit", "-am", "second release"]);
     if (kind === "second release") {
-      await writeResolutions(dir, next, [{ path: conflictPath, tests: [checkPath] }]);
+      await writeResolutions(dir, next, [{ path: conflictPath, tests: [checkPath] }], mainSha);
       await git(dir, ["commit", "-am", "second record"]);
     }
     const result = await merge(dir, await git(dir, ["rev-parse", "HEAD"]), next, "3.21.2");
@@ -233,12 +237,14 @@ async function reviewedFixture(kind: string) {
   const scripts = { "control:check": "bun test test/control.test.ts" };
   const testSource = kind === "release only" ? check + 'test("release-only line", async () => expect((await import("../src/control")).extra).toBe(true));\n' :
     kind === "tokens" ? check + 'test("no token", () => expect(process.env.GH_TOKEN).toBeUndefined());\n' : check;
+  const rules = Object.fromEntries(await Promise.all(ruleFiles.map(async path =>
+    [path, await readFile(join(import.meta.dir, "../..", path), "utf8")])));
   const { dir, mainSha, nextSha } = await fixture(
     { [conflictPath]: next, ...(kind === "missing next" ? {} : { [checkPath]: testSource }),
       ...(kind === "unknown" ? { "shared.txt": "next\n" } : {}), "package.json": packageJson("3.22.0", scripts) },
     { [conflictPath]: release, [checkPath]: testSource,
       ...(kind === "unknown" ? { "shared.txt": "main\n" } : {}), "package.json": packageJson("3.21.1", scripts) },
-    { ...(kind === "added" ? {} : { [conflictPath]: base }),
+    { ...rules, ...(kind === "added" ? {} : { [conflictPath]: base }),
       ...(kind === "untouched test" ? { [checkPath]: testSource } : kind === "writer" ? { [checkPath]: check + "// old\n" } : {}),
       "package.json": packageJson("3.21.0", scripts) },
   );
@@ -246,6 +252,7 @@ async function reviewedFixture(kind: string) {
   const blob = (ref: string) => git(dir, ["rev-parse", ref + ":" + conflictPath]);
   const testBlob = await git(dir, ["rev-parse", mainSha + ":" + checkPath]);
   const record = {
+    rules: common,
     version: kind === "wrong version" ? "3.21.0" : "3.21.1",
     resolutions: [{
       path: kind === "outside" ? "../control.ts" : conflictPath,
@@ -264,7 +271,7 @@ async function reviewedFixture(kind: string) {
   if (kind === "no conflict") await writeFiles(dir, { [conflictPath]: next });
   if (kind === "writer") {
     await mkdir(dirname(join(dir, recordPath)), { recursive: true });
-    await writeResolutions(dir, nextSha, [{ path: conflictPath, tests: [checkPath] }]);
+    await writeResolutions(dir, nextSha, [{ path: conflictPath, tests: [checkPath] }], common);
     expect(JSON.parse(await readFile(join(dir, recordPath), "utf8"))).toEqual(record);
   } else if (kind !== "no record") await writeFiles(dir, { [recordPath]: JSON.stringify(record) + "\n" });
   await git(dir, ["add", "."]);
@@ -272,13 +279,21 @@ async function reviewedFixture(kind: string) {
   return { dir, nextSha, mainSha: await git(dir, ["rev-parse", "HEAD"]) };
 }
 
-test("the release verifier detects a later change on next without writing a record", async () => {
+test("the release verifier checks both parents from the pinned rules checkout", async () => {
   const { dir, mainSha, nextSha } = await reviewedFixture("writer");
-  const verify = (next: string) => Bun.spawnSync([
-    process.execPath, join(import.meta.dir, "../../scripts/release/forward-merge-resolutions.ts"), "--verify", "--next", next,
-  ], { cwd: dir });
+  const trusted = join(dir, "trusted");
+  const verify = (next: string, release = mainSha) => Bun.spawnSync([
+    process.execPath, ruleFiles[2]!, "--verify", "--next", next, "--release", release,
+  ], { cwd: trusted });
   try {
+    const rules = await git(dir, ["merge-base", mainSha, nextSha]);
+    await git(dir, ["worktree", "add", "--detach", trusted, rules]);
     expect(verify(nextSha).exitCode).toBe(0);
+    await writeFiles(dir, { [ruleFiles[2]!]: "process.exit(0);\n" });
+    await git(dir, ["commit", "-am", "weaken the release verifier"]);
+    const weakened = verify(nextSha, await git(dir, ["rev-parse", "HEAD"]));
+    expect(weakened.exitCode).toBe(1);
+    expect(weakened.stderr.toString()).toContain(ruleFiles[2]!);
     await git(dir, ["checkout", "next"]);
     await writeFiles(dir, { [checkPath]: check + "// changed\n" });
     await git(dir, ["commit", "-am", "change the test after review"]);
@@ -287,11 +302,12 @@ test("the release verifier detects a later change on next without writing a reco
     const result = verify(moved);
     expect(result.exitCode).toBe(1);
     expect(result.stderr.toString()).toContain(checkPath);
-    expect(await git(dir, ["status", "--porcelain"])).toBe("");
-    await git(dir, ["checkout", "--detach", mainSha + "^"]);
-    const empty = verify(nextSha);
+    expect(await git(trusted, ["status", "--porcelain"])).toBe("");
+    const empty = verify(nextSha, await git(dir, ["rev-parse", mainSha + "^"]));
     expect(empty.exitCode).toBe(0);
     expect(empty.stdout.toString().trim()).toBe("No resolution record.");
+    await git(trusted, ["checkout", "--detach", nextSha]);
+    expect(verify(nextSha).exitCode).toBe(1);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

@@ -3,6 +3,10 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 export const resolutionPath = "scripts/release/forward-merge-resolutions.json";
+const ruleFiles = [
+  "scripts/release/forward-merge.ts", "scripts/release/forward-merge-overlap.ts",
+  "scripts/release/forward-merge-resolutions.ts", "scripts/changelog-fragments.ts",
+];
 const oid = /^[0-9a-f]{40}$/;
 const pathPattern = /^[\w.-]+(?:\/[\w.-]+)*$/;
 const testFile = /^test\/[\w./-]+\.test\.ts$/;
@@ -38,6 +42,23 @@ function commonBase(cwd: string, next: string, release: string): string {
   return base;
 }
 
+function checkRules(cwd: string, rules: string, release: string) {
+  if (!oid.test(rules) || rules === release) throw new Error("Expected a separate rules commit");
+  for (const path of ruleFiles) {
+    const expected = entry(cwd, rules, path);
+    const actual = entry(cwd, release, path);
+    if (expected.blob !== actual.blob || expected.mode !== actual.mode) throw new Error(`Release changed ${path}`);
+  }
+}
+
+function rulesCheckout() {
+  const root = join(import.meta.dir, "../..");
+  for (const path of ruleFiles) {
+    if (git(root, "diff", "HEAD", "--", path)) throw new Error(`Uncommitted rule: ${path}`);
+  }
+  return git(root, "rev-parse", "HEAD").trim();
+}
+
 function pinTest(cwd: string, base: string, next: string, release: string, path: string, merged?: string): TestPin {
   if (!validPath(path) || !testFile.test(path)) throw new Error(`Expected a release test file: ${path}`);
   const theirs = entry(cwd, release, path);
@@ -63,7 +84,7 @@ function describe(cwd: string, base: string, next: string, release: string, path
 
 /** The record is read from the release commit, never from the working copy. */
 export function reviewedResolutions(
-  cwd: string, main: string, version: string, conflicts: readonly string[], preview?: { next: string; merged: string },
+  cwd: string, main: string, version: string, conflicts: readonly string[], preview?: { next: string; merged: string; rules: string },
 ) {
   const nextRef = preview?.next ?? "HEAD";
   const released = git(cwd, "ls-tree", main, "--", resolutionPath);
@@ -83,6 +104,8 @@ export function reviewedResolutions(
     if (stages !== expected) throw new Error("Expected a modify/delete conflict on the previous record");
   }
   const record = JSON.parse(git(cwd, "show", main + ":" + resolutionPath));
+  if (preview && record.rules !== preview.rules) throw new Error(`Wrong rules checkout: expected ${record.rules}`);
+  checkRules(cwd, record.rules, main);
   if (record.version !== version || JSON.parse(git(cwd, "show", main + ":package.json")).version !== version ||
       !Array.isArray(record.resolutions) || !record.resolutions.length) {
     throw new Error("Invalid forward-merge release or empty record");
@@ -129,20 +152,27 @@ function previewMerge(cwd: string, next: string, release: string) {
   return { merged, conflicts };
 }
 
-function verifyResolutions(cwd: string, next: string) {
-  if (!oid.test(next)) throw new Error("Expected a full next SHA");
-  const { merged, conflicts } = previewMerge(cwd, next, "HEAD");
-  const version = JSON.parse(git(cwd, "show", "HEAD:package.json")).version;
-  const { reviewed } = reviewedResolutions(cwd, "HEAD", version, conflicts, { next, merged });
+function verifyResolutions(cwd: string, next: string, release: string) {
+  if (!oid.test(next) || !oid.test(release)) throw new Error("Expected full next and release SHAs");
+  const rules = rulesCheckout();
+  if (git(cwd, "rev-parse", "HEAD").trim() !== rules) throw new Error("Run verification from the rules checkout");
+  if (!git(cwd, "ls-tree", release, "--", resolutionPath)) {
+    console.log("No resolution record.");
+    return;
+  }
+  const { merged, conflicts } = previewMerge(cwd, next, release);
+  const version = JSON.parse(git(cwd, "show", release + ":package.json")).version;
+  const { reviewed } = reviewedResolutions(cwd, release, version, conflicts, { next, merged, rules });
   console.log(reviewed.length ? `Verified ${reviewed.length} resolution(s) against ${next}.` : "No resolution record.");
 }
 
 /** Run at the release head: --next SHA --file PATH --test PATH [--test PATH] [--file PATH ...]. */
-export async function writeResolutions(cwd: string, next: string, files: { path: string; tests: string[] }[]) {
+export async function writeResolutions(cwd: string, next: string, files: { path: string; tests: string[] }[], rules = rulesCheckout()) {
   if (!oid.test(next) || !files.length || new Set(files.map(file => file.path)).size !== files.length) {
     throw new Error("Expected a full next SHA and distinct resolution paths");
   }
   const release = git(cwd, "rev-parse", "HEAD").trim();
+  checkRules(cwd, rules, release);
   const version = JSON.parse(git(cwd, "show", release + ":package.json")).version;
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error("Expected a stable release");
   const base = commonBase(cwd, next, release);
@@ -161,12 +191,13 @@ export async function writeResolutions(cwd: string, next: string, files: { path:
     }
     return item;
   });
-  await writeFile(join(cwd, resolutionPath), JSON.stringify({ version, resolutions }, null, 2) + "\n");
+  await writeFile(join(cwd, resolutionPath), JSON.stringify({ version, rules, resolutions }, null, 2) + "\n");
 }
 
 if (import.meta.main) {
   const { values, tokens } = parseArgs({ options: {
-    verify: { type: "boolean" }, next: { type: "string" }, file: { type: "string", multiple: true }, test: { type: "string", multiple: true },
+    verify: { type: "boolean" }, next: { type: "string" }, release: { type: "string" },
+    file: { type: "string", multiple: true }, test: { type: "string", multiple: true },
   }, tokens: true });
   const files: { path: string; tests: string[] }[] = [];
   for (const token of tokens) {
@@ -179,7 +210,10 @@ if (import.meta.main) {
     }
   }
   if (values.verify) {
-    if (files.length) throw new Error("--verify only accepts --next");
-    verifyResolutions(process.cwd(), values.next ?? "");
-  } else await writeResolutions(process.cwd(), values.next ?? "", files);
+    if (files.length) throw new Error("--verify only accepts --next and --release");
+    verifyResolutions(process.cwd(), values.next ?? "", values.release ?? "");
+  } else {
+    if (values.release) throw new Error("Use --release only with --verify");
+    await writeResolutions(process.cwd(), values.next ?? "", files);
+  }
 }
