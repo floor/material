@@ -177,8 +177,9 @@ export const createComponent = <S, E extends HTMLElement>(
   const { attributes, properties, events, model, form } = described;
   const isTextField = spec.name === "text-field";
   const textEntry = isTextField || spec.name === "search";
-  const props = [...attributes.keys(), ...properties, ...(model ? ["modelValue"] : []), ...(form ? ["name"] : [])];
-  const emits = [...events, ...properties.map((p) => `update:${p}`), ...(model ? ["update:modelValue"] : [])];
+  const bindings = model ? [...properties, "modelValue"] : properties;
+  const props = [...attributes.keys(), ...bindings, ...(form ? ["name"] : [])];
+  const emits = [...events, ...bindings.map((p) => `update:${p}`)];
 
   const component = defineComponent(
     (props: Record<string, unknown>, { emit, slots, expose }) => {
@@ -211,7 +212,7 @@ export const createComponent = <S, E extends HTMLElement>(
       const sync = (edited?: readonly string[] | null): void => {
         const el = element.value;
         if (!el) return;
-        writeDefaults(el, described, (key) => props[key]);
+        writeDefaults(el, described, props);
         writeLive(el, described, isTextField ? excludingEdits(live, edited) : live);
         if (model) published = (el as unknown as Record<string, unknown>)[model];
       };

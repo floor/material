@@ -264,7 +264,7 @@ export const createComponent = <S, E extends HTMLElement>(
 
     const sync = (edited?: readonly string[] | null): void => {
       if (!element) return;
-      writeDefaults(element, described, (key) => props[key]);
+      writeDefaults(element, described, props);
       writeLive(element, described, excludingEdits(property => props[property], edited));
     };
 

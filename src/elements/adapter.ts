@@ -10,6 +10,7 @@
 
 import {
   DEFAULT_PREFIX,
+  camel,
   finishHydration,
   hydrationEdits,
   isConfiguredBoolean,
@@ -74,7 +75,7 @@ export type FormProps<S> = S extends { form: unknown } ? { name?: string } : Rec
 /** The live property a framework's two-way binding (`v-model`, `bind:`) drives. */
 export type ModelOf<S> = S extends { model: infer M extends keyof ElementProperties<S> & string } ? M : never;
 
-export const camel = (name: string): string => name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
+export { camel };
 export const pascal = (name: string): string => camel(name).replace(/^./, (c) => c.toUpperCase());
 
 /**
@@ -84,8 +85,10 @@ export const pascal = (name: string): string => camel(name).replace(/^./, (c) =>
  */
 export const toAttribute = (type: AttributeType, value: unknown): string | undefined => {
   if (value === undefined || value === null) return undefined;
-  if (type === "boolean") return value === false || value === "false" ? undefined : "";
-  if (type === "boolean-value") return value === false || value === "false" ? "false" : "";
+  if (type === "boolean" || type === "boolean-value") {
+    if (value !== false && value !== "false") return "";
+    return type === "boolean" ? undefined : "false";
+  }
   if (type === "tokens" && Array.isArray(value)) return value.join(" ");
   return String(value);
 };
@@ -150,16 +153,16 @@ export const describe = (spec: ComponentSpec): Described => {
  * so explicit false survives without an attribute. An omitted prop leaves
  * server markup alone unless it clears an earlier reflected prop.
  */
-export const writeDefaults = (element: HTMLElement, described: Described, read: (prop: string) => unknown): void => {
+export const writeDefaults = (element: HTMLElement, described: Described, props: Record<string, unknown>): void => {
   const target = element as unknown as Record<string, unknown>;
   for (const [key, attribute] of described.attributes) {
     if (!attribute.shadowed && !attribute.written) continue;
-    const raw = read(key);
+    const raw = props[key];
     const written = attribute.written;
     if (written) {
       // A user can dismiss a reflected panel between renders. Only a changed
       // prop should override that state, even if the host now reads differently.
-      const value = raw == null ? raw : toAttribute(attribute.type, raw) !== undefined;
+      const value = raw == null ? raw as null | undefined : toAttribute(attribute.type, raw) !== undefined;
       const last = written.get(element);
       if (value === last) continue;
       if (value === undefined) written.delete(element);
@@ -222,14 +225,13 @@ export const writeLive = (element: HTMLElement, described: Described, read: (pro
  * that state before it hydrates: the attribute each given live property
  * shadows, with its value.
  */
-export const serverDefaults = (described: Described, read: (property: string) => unknown): Array<[string, string]> => {
-  const result: Array<[string, string]> = [];
+export const serverDefaults = (described: Described, live: Record<string, unknown>, result: Record<string, unknown>): void => {
   for (const property of described.properties) {
     const attribute = described.shadowedBy.get(property);
-    const value = attribute ? toAttribute(attribute.type, read(property)) : undefined;
-    if (attribute && value !== undefined) result.push([attribute.name, value]);
+    if (!attribute || result[attribute.name] != null) continue;
+    const value = toAttribute(attribute.type, live[property]);
+    if (value !== undefined) result[attribute.name] = value;
   }
-  return result;
 };
 
 export const describeDeclaration = (spec: DeclarationSpec): Map<string, AttributeProp> =>

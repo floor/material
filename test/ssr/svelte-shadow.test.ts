@@ -2,15 +2,16 @@
 import { expect, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 import { elements } from "../../src/elements";
-import { declarationModules, elementModules } from "../../scripts/element-modules";
+import { configuredProps, declarationModules, elementModules } from "../../scripts/element-modules";
 import { componentSource, declarationSource } from "../../scripts/svelte-package";
 
 const branch = "{#if shadow}{@html shadow}{/if}";
 
 test("every generated Svelte element emits the server shadow branch, and declarations do not", () => {
   for (const { name, module, styles } of elementModules) {
-    const live = Object.keys(elements[name as keyof typeof elements].spec.properties ?? {});
-    const source = componentSource(name, live, module, styles);
+    const spec = elements[name as keyof typeof elements].spec;
+    const live = Object.keys(spec.properties ?? {});
+    const source = componentSource(name, live, module, styles, configuredProps(spec), spec.slots);
     expect(source, name).toContain(branch);
     expect(source, name).toContain("shadowMarkup");
     expect(source, name).toContain(", shadow)}");

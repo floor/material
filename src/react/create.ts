@@ -159,7 +159,7 @@ export const createComponent = <S, E extends HTMLElement>(
     }
 
     if (!isBrowser) {
-      for (const [name, value] of serverDefaults(described, (property) => live[property])) host[name] ??= value;
+      serverDefaults(described, live, host);
     }
 
     // The latest handlers and controlled values, read by listeners that are
@@ -171,7 +171,7 @@ export const createComponent = <S, E extends HTMLElement>(
 
     // Defaults first, so an element upgraded by define() is created from them.
     useIsomorphicLayoutEffect(() => {
-      if (element.current) writeDefaults(element.current, described, (key) => (props as Record<string, unknown>)[key]);
+      if (element.current) writeDefaults(element.current, described, props as Record<string, unknown>);
     });
 
     useIsomorphicLayoutEffect(() => {
