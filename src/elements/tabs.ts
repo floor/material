@@ -117,7 +117,7 @@ const tabsSpec = {
       update: (c, v) => v === null ? c.element.removeAttribute("aria-label") : c.element.setAttribute("aria-label", String(v)),
     },
     variant: { type: "string", config: "variant" },
-    value: { type: "string" },
+    value: { type: "string", update: (c, v) => void (v === null || v === undefined ? undefined : c.setActiveTab(String(v))) },
     // The factory's `scrollable`, true by default: `scrollable="false"` builds the
     // fixed row (no scroll container, the tabs dividing the row evenly). No
     // update, so a change rebuilds, as the two forms differ in structure.
