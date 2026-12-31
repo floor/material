@@ -1,5 +1,6 @@
 import { afterAll, afterEach, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
+import { clearGlobalDefaults, setComponentDefaults } from "../../src/core/config/global";
 import { checkboxElement } from "../../src/elements/checkbox";
 import { selectElement } from "../../src/elements/select";
 import { sliderElement } from "../../src/elements/slider";
@@ -7,7 +8,7 @@ import { switchElement } from "../../src/elements/switch";
 import { defineElement } from "../../src/elements/define";
 import { registerStyles } from "../../src/elements/styles";
 import { textFieldElement } from "../../src/elements/text-field";
-import { adapter } from "../../src/svelte/runtime";
+import { adapter, prepareSliderDefaults } from "../../src/svelte/runtime";
 import { installGlobals } from "../dom-globals";
 
 const dom = new JSDOM("", { url: "http://localhost/", pretendToBeVisual: true });
@@ -93,17 +94,18 @@ const key = (node: Element, value: string) => node.dispatchEvent(new w.KeyboardE
   key: value, bubbles: true, cancelable: true,
 }));
 
+const defineSlider = defineElement(sliderElement.spec).define;
+
 test("adopts a range slider changed after upgrade but before hydration", () => {
   const doc = setup('<m-slider data-mtrl-ssr value="25" range second-value="75"></m-slider>');
   const host = doc.querySelector("m-slider")!;
-  const define = defineElement(sliderElement.spec).define;
-  define();
+  defineSlider();
   const [, upper] = host.shadowRoot!.querySelectorAll('[role="slider"]');
   key(upper, "ArrowRight");
   expect(host.secondValue).toBe(76);
   let value = 30; // The app updated the lower handle after rendering the HTML.
   let secondValue = 75;
-  adapter(sliderElement.spec, define).action(host, {
+  adapter(sliderElement.spec, defineSlider).action(host, {
     props: { range: true }, live: { value, secondValue },
     set: {
       value: next => { value = Number(next); },
@@ -111,6 +113,27 @@ test("adopts a range slider changed after upgrade but before hydration", () => {
     },
   });
   expect([host.value, host.secondValue, value, secondValue]).toEqual([30, 76, 30, 76]);
+});
+
+test("releasing a Svelte range prop restores the configured range and both handle values", () => {
+  const doc = setup("<m-slider></m-slider>");
+  const host = doc.querySelector("m-slider")!;
+  const runtime = adapter(sliderElement.spec, defineSlider, false, prepareSliderDefaults);
+  setComponentDefaults("slider", { range: true });
+  try {
+    const action = runtime.action(host, {
+      props: { range: true, min: 10, max: 90, step: 5 }, live: { value: 25, secondValue: 75 }, set: {},
+    });
+    expect([host.value, host.secondValue]).toEqual([25, 75]);
+    action?.update?.({
+      props: { range: undefined, min: 10, max: 90, step: 5 }, live: { value: 30, secondValue: 80 }, set: {},
+    });
+    expect(host.hasAttribute("range")).toBe(false);
+    expect([host.value, host.secondValue]).toEqual([30, 80]);
+    action?.destroy?.();
+  } finally {
+    clearGlobalDefaults();
+  }
 });
 
 test("adopts a select changed after upgrade but before hydration", async () => {

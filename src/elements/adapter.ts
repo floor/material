@@ -152,18 +152,19 @@ const writtenBooleans = new WeakMap<HTMLElement, Set<string>>();
  * server markup alone unless it clears an earlier reflected prop.
  */
 export const writeDefaults = (element: HTMLElement, described: Described, read: (prop: string) => unknown): void => {
+  const target = element as unknown as Record<string, unknown>;
   for (const [key, attribute] of described.attributes) {
     if (!attribute.shadowed && !attribute.configuredBoolean) continue;
     const raw = read(key);
     if (attribute.configuredBoolean) {
       let written = writtenBooleans.get(element);
-      if (raw != null) {
-        if (!written) writtenBooleans.set(element, (written = new Set()));
-        written.add(key);
-      } else if (!written?.delete(key) && raw === undefined) {
+      if (raw == null) {
+        if (written?.delete(key) || raw === null) target[key] = undefined;
         continue;
       }
-      Reflect.set(element, key, raw == null ? undefined : toAttribute("boolean", raw) !== undefined);
+      if (!written) writtenBooleans.set(element, (written = new Set()));
+      written.add(key);
+      target[key] = toAttribute(attribute.type, raw) !== undefined;
       continue;
     }
     if (raw === undefined) continue;
