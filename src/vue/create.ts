@@ -186,7 +186,7 @@ export const createComponent = <S, E extends HTMLElement>(
     (props: Record<string, unknown>, { emit, slots, expose }) => {
       const instance = getCurrentInstance()!;
       const element = ref<E | null>(null);
-      const seed = isBrowser ? booleanSeed(attributes, props) : undefined;
+      const seed = booleanSeed(attributes, props);
       expose({ get element() { return element.value; } });
 
       /** The bound prop key for the model property (`modelValue` when set, else `model`). */
@@ -198,7 +198,7 @@ export const createComponent = <S, E extends HTMLElement>(
       const host = (): Record<string, unknown> => {
         const result: Record<string, unknown> = { ref: element, ...seed };
         for (const [key, attribute] of attributes) {
-          if (isBrowser && (attribute.shadowed || attribute.written)) continue;
+          if (attribute.written || (isBrowser && attribute.shadowed)) continue;
           const value = toAttribute(attribute.type, props[key]);
           // Force boolean-value attributes so undefined removes them. Match
           // serverDefaults' raw property lookup, including hyphenated names.

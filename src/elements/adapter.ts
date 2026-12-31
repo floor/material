@@ -153,10 +153,10 @@ export const describe = (spec: ComponentSpec): Described => {
 };
 
 /** Keep the initial presence attributes stable while writeDefaults owns later changes. */
-export const booleanSeed = (attributes: Described["attributes"], props: Record<string, unknown>, prefix = "") => {
-  const seed: Record<string, string> = {};
-  for (const [key, attribute] of attributes) {
-    if (attribute.written && toAttribute(attribute.type, props[key]) === "") seed[prefix + attribute.name] = "";
+export const booleanSeed = (attributes: Described["attributes"], props: Record<string, unknown>, prefix = "", present: string | boolean = "") => {
+  const seed: Record<string, string | boolean> = {};
+  for (const [key, { written, type, name }] of attributes) {
+    if (written && toAttribute(type, props[key]) !== undefined) seed[prefix + name] = present;
   }
   return seed;
 };
@@ -169,26 +169,24 @@ export const booleanSeed = (attributes: Described["attributes"], props: Record<s
  */
 export const writeDefaults = (element: HTMLElement, described: Described, props: Record<string, unknown>): void => {
   const target = element as unknown as Record<string, unknown>;
-  for (const [key, attribute] of described.attributes) {
-    if (!attribute.shadowed && !attribute.written) continue;
+  for (const [key, { shadowed, written, type, name }] of described.attributes) {
+    if (!shadowed && !written) continue;
     const raw = props[key];
-    const written = attribute.written;
+    const markup = toAttribute(type, raw);
     if (written) {
       // A user can dismiss a reflected panel between renders. Only a changed
       // prop should override that state, even if the host now reads differently.
-      const value = raw == null ? raw as null | undefined : toAttribute(attribute.type, raw) !== undefined;
+      const value = raw == null ? raw as null | undefined : markup !== undefined;
       const last = written.get(element);
       if (value === last) continue;
       if (value === undefined) written.delete(element);
       else written.set(element, value);
-      if (value === true && element.hasAttribute(attribute.name)) continue;
       if (value !== undefined || last !== null) target[key] = value;
       continue;
     }
     if (raw === undefined) continue;
-    const value = toAttribute(attribute.type, raw);
-    if (value === undefined) element.removeAttribute(attribute.name);
-    else if (element.getAttribute(attribute.name) !== value) element.setAttribute(attribute.name, value);
+    if (markup === undefined) element.removeAttribute(name);
+    else if (element.getAttribute(name) !== markup) element.setAttribute(name, markup);
   }
 };
 

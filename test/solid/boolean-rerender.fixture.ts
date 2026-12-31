@@ -280,15 +280,29 @@ test("configured boolean writes distinguish null, omission and changes", () => {
   expect(writes).toEqual([null, true, null, false, null, true, undefined, false, undefined]);
 });
 
-test("a true attribute already on the host needs no second write but can still be released", () => {
+test("a true attribute already on the host needs no second build but can still be released", () => {
   const described = describe(buttonElement.spec);
   const host = document.createElement("m-button");
   host.setAttribute("toggle", "");
-  const writes: unknown[] = [];
-  Object.defineProperty(host, "toggle", { set: value => writes.push(value) });
+  w.document.body.append(host);
+  const initial = host.component;
   writeDefaults(host, described, { toggle: true });
+  expect(host.component).toBe(initial);
   writeDefaults(host, described, {});
-  expect(writes).toEqual([undefined]);
+  expect(host.hasAttribute("toggle")).toBe(false);
+  expect(host.component).not.toBe(initial);
+});
+
+test("a true prop replaces a pre-upgrade false property even with server markup present", () => {
+  const prefix = "before-boolean";
+  w.document.body.innerHTML = `<${prefix}-button data-mtrl-ssr toggle></${prefix}-button>`;
+  const host = w.document.body.firstElementChild as HTMLElement;
+  Reflect.set(host, "toggle", false);
+  writeDefaults(host, describe(buttonElement.spec), { toggle: true });
+  defineButton({ prefix });
+  expect(Object.hasOwn(host, "toggle")).toBe(false);
+  expect(host.hasAttribute("toggle")).toBe(true);
+  expect(host.shadowRoot!.querySelector("button")!.hasAttribute("aria-pressed")).toBe(true);
 });
 
 for (const [rail, initial] of [[true, true], [false, true], [true, null], [true, undefined]] as const) {
