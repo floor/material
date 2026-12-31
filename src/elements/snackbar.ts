@@ -69,9 +69,9 @@ const snackbarSpec = {
     duration: {
       type: "string",
       config: "duration",
-      update: (c, v, host) => {
+      update: (c, v) => {
         // An empty attribute leaves the factory's app default intact at creation.
-        const fallback = v === "" && host.hasAttribute("duration")
+        const fallback = v === ""
           ? (getComponentDefaults("snackbar" as keyof ComponentConfigMap) as Partial<SnackbarConfig>).duration
           : undefined;
         c.setDuration(duration(v) ?? fallback ?? (c.getAction() ? "indefinite" : "short"));

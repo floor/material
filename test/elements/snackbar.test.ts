@@ -76,6 +76,21 @@ describe("<m-snackbar> focus shortcut", () => {
 });
 
 describe("<m-snackbar> duration attribute (#2407)", () => {
+  test.each([["long", 10000], ["", 4000]] as const)("removing duration with app default %p", (duration, expected) => {
+    setGlobalDefaults({ snackbar: { duration } } as Parameters<typeof setGlobalDefaults>[0]);
+    try {
+      const attrs = { message: "Archived", action: "Undo" };
+      const fresh = createSnackbarElement(attrs);
+      const live = createSnackbarElement({ ...attrs, duration: "2000" });
+      const component = live.component!;
+      live.removeAttribute("duration");
+      expect(live.component).toBe(component);
+      expect([fresh.component!.getDuration(), component.getDuration()]).toEqual([expected, expected]);
+    } finally {
+      clearGlobalDefaults();
+    }
+  });
+
   test("an actionable snackbar returns to its indefinite default when duration is removed", () => {
     const host = createSnackbarElement({ message: "Archived", action: "Undo" });
     const surface = host.shadowRoot!.querySelector('[role="status"]');
