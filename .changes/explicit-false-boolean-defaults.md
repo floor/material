@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Components**: Explicit false on a reflected boolean property or framework prop overrides a true component default. (#2548)
+**Components**: Setting a property like `disabled` to `false` on an element or in React, Vue, Solid or Svelte now overrides a default of `true`. (#2548)
