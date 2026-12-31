@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { compile, Logger } from "sass";
-import { engines, test } from "./fixtures";
+import { engines, test, type Page } from "./fixtures";
 
 const root = resolve(import.meta.dir, "..");
 let script: string;
@@ -39,13 +39,17 @@ test.beforeAll(async () => {
   css = compile(resolve(root, "src/styles/main.scss"), { loadPaths: [resolve(root, "src/styles")], logger: Logger.silent }).css;
 });
 
+const requireAnchor = async (page: Page, browserName: string) => {
+  const supported = await page.evaluate(() => CSS.supports("anchor-name", "none"));
+  if (browserName === "chromium") assert(supported, "Chromium must support CSS anchor positioning");
+  else test.skip(!supported, "CSS anchor positioning is unavailable");
+};
+
 for (const mode of ["anchored", "measured"] as const) {
   for (const dir of ["ltr", "rtl"]) {
     for (const scrollable of [false, true]) {
-      test(`row changes during a slide in a ${scrollable ? "scrollable" : "fixed"} row, ${mode}, ${dir}`, async ({ page }) => {
-        if (mode === "anchored") {
-          test.skip(!await page.evaluate(() => CSS.supports("anchor-name", "none")), "CSS anchor positioning is unavailable");
-        }
+      test(`row changes during a slide in a ${scrollable ? "scrollable" : "fixed"} row, ${mode}, ${dir}`, async ({ page, browserName }) => {
+        if (mode === "anchored") await requireAnchor(page, browserName);
         await page.setContent(`<!doctype html><html data-theme="baseline" dir="${dir}"><body style="margin:0"></body></html>`);
         await page.addStyleTag({ content: mode === "measured" ? css.replaceAll("(anchor-name: --a)", "(anchor-name-missing: --a)") : css });
         await page.addScriptTag({ content: script });
@@ -78,14 +82,22 @@ for (const mode of ["anchored", "measured"] as const) {
             };
             target.click();
             const start = gap();
-            if (beforeFrame) await wait(0);
-            else for (let i = 0; i < 60 && gap() > start - 5; i++) await frame();
-            return { tabs, add, insert, gap, start, moving: gap() };
+            let frames = 0;
+            if (beforeFrame) {
+              const pending = requestAnimationFrame(() => { frames++; });
+              await wait(0);
+              cancelAnimationFrame(pending);
+            } else {
+              for (let i = 0; i < 60 && gap() > start - 5; i++) await frame();
+            }
+            return { tabs, target, add, insert, gap, start, moving: gap(), frames };
           };
           const { tabs, add, insert, gap, start, moving } = await row();
           const firstShift = insert();
           await frame();
           const added = gap();
+          for (let i = 1; i < 4; i++) await frame();
+          const beforeSecond = gap();
           const secondShift = insert();
           await frame();
           const addedAgain = gap();
@@ -108,16 +120,23 @@ for (const mode of ["anchored", "measured"] as const) {
           // that leave the measured indicator behind after a row change.
           const duringSlide = async (replace: boolean) => {
             const slide = await row();
+            const before = slide.target.offsetLeft;
             slide.tabs.removeTab("s0");
             if (replace) slide.add("replacement");
+            const shift = Math.abs(slide.target.offsetLeft - before);
             await frame();
             await frame();
-            return { start: slide.start, moving: slide.moving, afterTwoFrames: slide.gap() };
+            return { start: slide.start, moving: slide.moving, shift, afterTwoFrames: slide.gap() };
           };
           const removalDuringSlide = await duringSlide(false);
           const replacementDuringSlide = await duringSlide(true);
-          const early = await row(true);
-          early.insert();
+          let early = await row(true);
+          for (let attempt = 1; early.frames && attempt < 3; attempt++) {
+            early.tabs.destroy();
+            early = await row(true);
+          }
+          if (early.frames) throw new Error("A frame ran during wait(0) on all three attempts");
+          const earlyShift = early.insert();
           await frame();
           const earlyGap = early.gap();
           await wait(900);
@@ -140,31 +159,33 @@ for (const mode of ["anchored", "measured"] as const) {
           const hidden = await afterInterrupt(false);
           const detached = await afterInterrupt(true);
           return {
-            start, moving, firstShift, added, secondShift, addedAgain, settled, shift, restAfterFrame, atRest, removed, mixed,
-            removalDuringSlide, replacementDuringSlide, earlyGap, earlySettled, hidden, detached,
+            start, moving, firstShift, added, beforeSecond, secondShift, addedAgain, settled, shift, restAfterFrame, atRest, removed, mixed,
+            removalDuringSlide, replacementDuringSlide, earlyShift, earlyGap, earlySettled, hidden, detached,
           };
         }, { mode, scrollable });
         console.log(JSON.stringify(reading));
         assert(reading.moving <= reading.start - 5 && reading.moving > 5, "the indicator was not sliding before the addition");
         assert(reading.firstShift > 5 && reading.secondShift > 5, "the additions did not move the selected tab");
+        assert(reading.beforeSecond > 5, "the slide ended before the second addition");
         assert(reading.added > 5 && reading.addedAgain > 5, "adding a tab cut the slide short");
+        assert(reading.earlyShift > 5, "the addition before the first frame did not move the selected tab");
         assert(reading.earlyGap > 5 && reading.earlySettled < 1, "an addition before the first frame interrupted the slide");
         assert(reading.shift > 5, "the insertion did not move the selected tab");
         assert(reading.restAfterFrame < 1, "an addition at rest left the indicator behind");
         assert(reading.settled < 1 && reading.atRest < 1, "the indicator settled off its tab");
         assert(reading.removed < 1 && reading.mixed < 1, "a removal did not correct the indicator at once");
-        assert(reading.removalDuringSlide.afterTwoFrames < 1, "removing a tab during a slide did not snap");
-        assert(reading.replacementDuringSlide.afterTwoFrames < 1, "replacing a tab during a slide did not snap");
+        for (const row of [reading.removalDuringSlide, reading.replacementDuringSlide]) {
+          assert(row.moving > 5 && row.shift > 5, "the removal or replacement did not move a tab during a slide");
+          assert(row.afterTwoFrames < 1, "a removal or replacement during a slide did not snap");
+        }
         for (const row of [reading.hidden, reading.detached]) {
           assert(row.shift > 5 && row.gap < 1, "an addition after interrupting the slide did not snap");
         }
       });
     }
 
-    test(`a scrolled ${mode} indicator, ${dir}`, async ({ page }) => {
-      if (mode === "anchored") {
-        test.skip(!await page.evaluate(() => CSS.supports("anchor-name", "none")), "CSS anchor positioning is unavailable");
-      }
+    test(`a scrolled ${mode} indicator, ${dir}`, async ({ page, browserName }) => {
+      if (mode === "anchored") await requireAnchor(page, browserName);
       await page.setContent(`<!doctype html><html data-theme="baseline" dir="${dir}"><body style="margin:0"><div id="row"></div></body></html>`);
       // Without anchor positioning: neither the @supports block nor supports().
       await page.addStyleTag({ content: mode === "measured" ? css.replaceAll("(anchor-name: --a)", "(anchor-name-missing: --a)") : css });

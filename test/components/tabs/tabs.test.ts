@@ -667,6 +667,22 @@ for (const change of ['selection', 'badge']) {
   });
 }
 
+test('a removal ends the slide before an addition in the next microtask', async () => {
+  const tabs = mount({ scrollable: false });
+  const active = byValue(tabs, 'trips');
+  const indicator = tabs.getIndicator!();
+  const moves: boolean[] = [];
+  indicator.moveToTab = (_tab, immediate = false) => { moves.push(immediate); };
+  indicator.element.dispatchEvent(Object.assign(new Event('transitionrun'), { propertyName: 'left' }));
+  Object.defineProperty(active.element, 'offsetLeft', { value: 80, configurable: true });
+  tabs.removeTab('flights');
+  await Promise.resolve();
+  Object.defineProperty(active.element, 'offsetLeft', { value: 120 });
+  tabs.addTab({ text: 'Cars', value: 'cars' });
+  await Promise.resolve();
+  expect(moves).toEqual([true, true]);
+});
+
 for (const change of ['add at rest', 'add', 'remove', 'replace', 'add after end', 'add after cancel']) {
   test(`indicator follows a changed tab offset after ${change}`, async () => {
     const tabs = mount({ scrollable: false });
