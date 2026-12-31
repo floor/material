@@ -369,8 +369,10 @@ After `bun run build`, `bun run release:prepare` refreshes these four pins in
 the release commit, including when `--skip-measure` reuses size and heap reports.
 Preparation also measures the listed build inputs, all remaining expanded Sass sources and the inline and link SSR
 fixtures. It prints each changed value as `old -> new`. The package check
-independently verifies those values against the packed tarball. The release commit lists
-the renewed values above its trailers.
+verifies the build inputs against the checkout and the other values against
+the packed tarball, with its own code. If a listed build input has a newer file
+time than the build, preparation stops and asks for `bun run build`.
+The release commit lists the renewed values above its trailers.
 To refresh just the four combined pins, run `bun run pins:update --combined` after building.
 Use `bun run combined-stylesheet-pins:check` to verify them without writing.
 The workflow also supports manual runs on `main`. Release preparation warns
