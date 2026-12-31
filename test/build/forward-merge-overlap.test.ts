@@ -104,6 +104,34 @@ async function merge(dir: string, mainSha: string, nextSha: string) {
   });
 }
 
+test("the bot removes complete released entries only, including older duplicates", async () => {
+  const note = "Section: Fixed\n\nBase fix.\n";
+  const pending = {
+    ".changes/wrong-section.md": note.replace("Fixed", "Changed"),
+    ".changes/wrong-continuation.md": note + "Another line.\n",
+    ".changes/on-main.md": note,
+    ".changes/preview.md": "Section: Fixed\n\nPreview.\n",
+    ".changes/unreleased.md": "Section: Fixed\n\nPending.\n",
+  };
+  const { dir, mainSha, nextSha } = await fixture({
+    ...pending, ".changes/a.md": note, ".changes/b.md": note,
+    ".changes/new.md": "Section: Fixed\n\nRelease fix.\n",
+  }, {
+    ".changes/on-main.md": note,
+    "CHANGELOG.md": "# Changelog\n\n## [Unreleased]\n\n### Fixed\n\n- Pending.\n\n" +
+      "## [3.22.0-next.1] - 2026-12-22\n\n### Fixed\n\n- Preview.\n\n" +
+      "## [3.21.1] - 2026-12-21\n\n### Fixed\n\n- Release fix.\n\n" +
+      "## [3.21.0] - 2026-12-20\n\n### Fixed\n\n- Base fix.\n",
+  });
+  try {
+    expect((await merge(dir, mainSha, nextSha)).status).toBe("merged");
+    const files = await git(dir, ["ls-tree", "-r", "--name-only", "HEAD", ".changes"]);
+    expect(files.split("\n")).toEqual(Object.keys(pending).sort());
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("package overlap accepts only changes next already holds", () => {
   expect(changesIncludedInNext(
     { scripts: { a: "1", b: "base" } },
