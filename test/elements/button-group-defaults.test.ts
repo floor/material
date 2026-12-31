@@ -100,6 +100,29 @@ test("an explicit false survives an item edit and a rebuild", async () => {
   expect(host.component!.buttons.map(button => button.disabled!.isDisabled())).toEqual([false, true, false]);
 });
 
+test("item disabled changes made under a disabled group take effect when it is enabled", async () => {
+  const host = disabledGroup();
+  host.firstElementChild!.setAttribute("disabled", "");
+  host.lastElementChild!.removeAttribute("disabled");
+  await Promise.resolve();
+  expectDisabled(host, true);
+  host.disabled = false;
+  expect(host.component!.isDisabled()).toBe(false);
+  expect(host.component!.buttons.map(button => button.disabled!.isDisabled())).toEqual([true, false]);
+});
+
+test("an item edit restores the disabled attribute after component.enable()", async () => {
+  const host = mount({ disabled: "" });
+  const component = host.component!;
+  component.enable();
+  expect(component.isDisabled()).toBe(false);
+  host.firstElementChild!.textContent = "First";
+  await Promise.resolve();
+  expect(host.component).toBe(component);
+  expect(component.isDisabled()).toBe(true);
+  expect(component.buttons.map(button => button.disabled!.isDisabled())).toEqual([true, true]);
+});
+
 test("normalizes empty and invalid variant and density attributes on initial <m-button-group> markup", () => {
   for (const bad of ["", "bogus"]) {
     const host = mount({ variant: bad });

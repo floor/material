@@ -81,6 +81,44 @@ test("an explicit false survives a segment edit and a rebuild", async () => {
   expect(element.component!.segments.map(segment => segment.isDisabled())).toEqual([false, true, false]);
 });
 
+test("segment disabled changes made under a disabled group take effect when it is enabled", async () => {
+  const element = group(true);
+  document.body.append(element);
+  element.firstElementChild!.setAttribute("disabled", "");
+  element.lastElementChild!.removeAttribute("disabled");
+  await Promise.resolve();
+  expectDisabled(element, true);
+  element.disabled = false;
+  expect(element.component!.isDisabled()).toBe(false);
+  expect(element.component!.segments.map(segment => segment.isDisabled())).toEqual([true, false]);
+});
+
+test("a segment edit restores the disabled attribute after component.enable()", async () => {
+  const element = group(false);
+  element.setAttribute("disabled", "");
+  document.body.append(element);
+  const component = element.component!;
+  component.enable();
+  expect(component.isDisabled()).toBe(false);
+  element.firstElementChild!.setAttribute("label", "First");
+  await Promise.resolve();
+  expect(element.component).toBe(component);
+  expect(component.isDisabled()).toBe(true);
+  expect(component.segments.map(segment => segment.isDisabled())).toEqual([true, true]);
+});
+
+test("a label edit after component.disable() leaves only declared disabled segments off", async () => {
+  const element = group(false);
+  document.body.append(element);
+  const component = element.component!;
+  component.disable();
+  element.firstElementChild!.setAttribute("label", "First");
+  await Promise.resolve();
+  expect(element.component).toBe(component);
+  component.enable();
+  expectDisabled(element, false);
+});
+
 for (const disabled of [true, false]) {
   test(`a fieldset leaves the non-form-associated group's own disabled state intact (default: ${disabled})`, () => {
     const element = group(disabled);
