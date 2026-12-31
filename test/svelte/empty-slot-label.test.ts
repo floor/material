@@ -15,6 +15,10 @@ import { extendedFabElement } from "../../src/elements/extended-fab";
 import { switchElement } from "../../src/elements/switch";
 import { scrollFieldElement } from "../../src/elements/scroll-field";
 import { navigationRailElement } from "../../src/elements/navigation-rail";
+import { toolbarElement } from "../../src/elements/toolbar";
+import { cardElement } from "../../src/elements/card";
+import { dialogElement } from "../../src/elements/dialog";
+import type { ComponentSpec } from "../../src/elements/adapter";
 import { componentSource } from "../../scripts/svelte-package";
 import { configuredProps } from "../../scripts/element-modules";
 
@@ -88,7 +92,7 @@ const components = [
 
 const renderComponent = async (
   name: string,
-  spec: (typeof components)[number][1] | typeof scrollFieldElement.spec | typeof navigationRailElement.spec,
+  spec: ComponentSpec & { styles?: readonly string[] },
   props: Record<string, unknown> = { label: "Accept terms" },
   exercise?: (host: HTMLElement, update: () => void) => void,
   hydrating = false,
@@ -104,12 +108,13 @@ const renderComponent = async (
   const compiled = compile(source, { filename: `${name}.svelte`, generate: "client", dev: true });
   // Each bundle has its own factory, so give each counted button a fresh tag.
   const counted = name === "button" && props.toggle === true;
-  const prefix = counted ? (hydrating ? "hydrated" : "mounted") : "m";
+  const cardHydration = name === "card" && hydrating;
+  const prefix = cardHydration ? "hydrated-card" : counted ? (hydrating ? "hydrated" : "mounted") : "m";
   const server = hydrating ? compile(source, { filename: `${name}.svelte`, generate: "server" }) : undefined;
   const Pascal = name.split("-").map((part) => part[0]!.toUpperCase() + part.slice(1)).join("");
   const entry = `
 import Component from "virtual:${Pascal}.svelte";
-import { mount, hydrate, unmount, flushSync } from ${JSON.stringify(join(root, "node_modules/svelte/src/index-client.js"))};
+import { mount, hydrate, unmount, flushSync, createRawSnippet } from ${JSON.stringify(join(root, "node_modules/svelte/src/index-client.js"))};
 import { get, set, state } from "svelte/internal/client";
 ${hydrating ? `
 import ServerComponent from "virtual:server";
@@ -119,14 +124,31 @@ ${counted ? `
 import { configure } from ${JSON.stringify(join(root, "src/elements/adapter.ts"))};
 import { buttonElement, defineButton } from ${JSON.stringify(join(root, "src/elements/button.ts"))};
 ` : ""}
-${exercise ? `import { defineNavigationRail } from ${JSON.stringify(join(root, "src/elements/navigation-rail.ts"))};` : ""}
+${cardHydration ? `
+import { configure } from ${JSON.stringify(join(root, "src/elements/adapter.ts"))};
+import { setComponentDefaults } from ${JSON.stringify(join(root, "src/core/config/global.ts"))};
+` : ""}
+${exercise && name === "navigation-rail" ? `import { defineNavigationRail } from ${JSON.stringify(join(root, "src/elements/navigation-rail.ts"))};` : ""}
 import { registerStyles } from ${JSON.stringify(join(root, "src/elements/styles.ts"))};
 export function render(target, props) {
   registerStyles({
     ripple: "", checkbox: "", switch: "", button: "", "extended-fab": "", progress: "", "text-field": "", "scroll-field": "", "navigation-rail": "",
+    toolbar: "", card: "", dialog: "", "icon-button": "", divider: "",
   });
-  ${exercise ? "defineNavigationRail();" : ""}
+  ${exercise && name === "navigation-rail" ? "defineNavigationRail();" : ""}
   const id = state("before");
+  ${name === "toolbar" ? `
+  props.overflow = createRawSnippet(() => ({ render: () => "<span>More</span>" }));
+  props.onhide = () => flushSync(() => set(id, "hidden"));
+  ` : ""}
+  ${name === "card" ? `
+  props.headline = createRawSnippet(() => ({ render: () => "<strong>Title</strong>" }));
+  props.children = createRawSnippet(() => ({ render: () => "<p>Body</p>" }));
+  ` : ""}
+  ${name === "dialog" ? `
+  const open = state(true);
+  props = { get open() { return get(open); }, onclose: () => flushSync(() => set(open, false)) };
+  ` : ""}
   ${counted ? `
   let builds = 0;
   const create = buttonElement.spec.create;
@@ -134,7 +156,20 @@ export function render(target, props) {
   configure({ prefix: "${prefix}" });
   defineButton({ prefix: "${prefix}" });
   ` : ""}
-  ${hydrating ? `
+  ${cardHydration ? `
+  configure({ prefix: "${prefix}" });
+  setComponentDefaults("card", { fullWidth: true });
+  const fullWidth = state(false);
+  props = { ...props, get fullWidth() { return get(fullWidth); } };
+  target.innerHTML = renderServer(ServerComponent, { props: {
+    fullWidth: false,
+    headline: renderer => renderer.push("<strong>Title</strong>"),
+    children: renderer => renderer.push("<p>Body</p>"),
+  } }).body;
+  const host = target.querySelector("${prefix}-card");
+  const app = hydrate(Component, { target, props, recover: false });
+  return { host, update: () => flushSync(() => set(fullWidth, undefined)), dispose: () => unmount(app) };
+  ` : hydrating ? `
   target.innerHTML = renderServer(ServerComponent, { props }).body;
   const host = target.querySelector("${prefix}-button");
   const initial = host.component;
@@ -142,8 +177,8 @@ export function render(target, props) {
   const app = hydrate(Component, { target, props, recover: false });
   return { host, initial, initialToggle, get builds() { return builds; }, dispose: () => unmount(app) };
   ` : `
-  const app = mount(Component, { target, props: ${exercise ? "{ ...props, get id() { return get(id); } }" : "props"} });
-  return { ${counted ? "get builds() { return builds; }," : ""} update: () => flushSync(() => set(id, "after")), dispose: () => unmount(app) };
+  const app = mount(Component, { target, props: ${exercise && name !== "dialog" ? "{ ...props, get id() { return get(id); } }" : "props"} });
+  return { ${counted ? "get builds() { return builds; }," : ""} update: () => flushSync(() => ${name === "dialog" ? "set(open, true)" : 'set(id, "after")'}), dispose: () => unmount(app) };
   `}
 }
 `;
@@ -188,7 +223,10 @@ export function render(target, props) {
       } finally { await app.dispose(); }
     }
     if (exercise) {
-      try { exercise(host, app.update); }
+      try {
+        if (cardHydration) expect(host).toBe(app.host);
+        exercise(host, app.update);
+      }
       finally { await app.dispose(); }
     }
     return host;
@@ -196,6 +234,99 @@ export function render(target, props) {
     await rm(dir, { recursive: true, force: true });
   }
 };
+
+test("the generated toolbar forwards hide to a prop update and anchors its overflow slot", async () => {
+  await renderComponent("toolbar", toolbarElement.spec, {}, host => {
+    const toolbar = host as HTMLElementTagNameMap["m-toolbar"];
+    const overflow = toolbar.querySelector("[slot=overflow]") as HTMLElement & { anchor: HTMLElement };
+    expect(overflow.textContent).toBe("More");
+    expect(overflow.anchor).toBe(toolbar.component!.overflowButton);
+    toolbar.hide();
+    expect(toolbar.id).toBe("hidden");
+    expect(overflow.anchor).toBe(toolbar.component!.overflowButton);
+  });
+});
+
+test("the generated card renders named and default snippets", async () => {
+  await renderComponent("card", cardElement.spec, {}, host => {
+    expect(host.querySelector("[slot=headline]")?.textContent).toBe("Title");
+    expect(host.querySelector("p")?.textContent).toBe("Body");
+    expect(flatText(host.shadowRoot!)).toContain("Title");
+    expect(flatText(host.shadowRoot!)).toContain("Body");
+  });
+});
+
+test("the generated card hydrates explicit false and releases it to the app default", async () => {
+  await renderComponent("card", cardElement.spec, {}, (host, release) => {
+    const card = host as HTMLElementTagNameMap["m-card"];
+    expect(card.fullWidth).toBe(false);
+    expect(card.hasAttribute("full-width")).toBe(false);
+    expect(card.querySelector("[slot=headline]")?.textContent).toBe("Title");
+    release();
+    expect(card.fullWidth).toBe(true);
+    expect(card.hasAttribute("full-width")).toBe(false);
+  }, true);
+});
+
+test("the generated dialog closes on Escape and reopens from its open attribute", async () => {
+  await renderComponent("dialog", dialogElement.spec, {}, (host, reopen) => {
+    const dialog = host as HTMLElementTagNameMap["m-dialog"];
+    expect(dialog.component!.isOpen()).toBe(true);
+    dialog.component!.element.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }));
+    expect(dialog.hasAttribute("open")).toBe(false);
+    reopen();
+    expect(dialog.component!.isOpen()).toBe(true);
+  });
+});
+
+test("the plain Svelte action keeps the same host contract and current listener as the live action", async () => {
+  const { createAdapter, createPlainAdapter } = await import("../../src/svelte/runtime");
+  const { configure, writeOrdinaryLive } = await import("../../src/elements/adapter");
+  const { namedSlots } = await import("../../src/svelte/slots");
+  const { dialogElement, defineDialog } = await import("../../src/elements/dialog");
+  const { registerStyles } = await import("../../src/elements/styles");
+  registerStyles({ dialog: "", progress: "", button: "", "icon-button": "", divider: "", ripple: "" });
+  configure({ prefix: "parity-dialog" });
+  const slots = namedSlots(dialogElement.spec.slots);
+  const exercise = (plain: boolean) => {
+    const runtime = plain ? createPlainAdapter(dialogElement.spec, defineDialog, slots) :
+      createAdapter(dialogElement.spec, defineDialog, writeOrdinaryLive, slots);
+    const attachment = Symbol("attachment");
+    const headline = () => "Title";
+    const calls: string[] = [];
+    const props = { headline, open: true, closeButton: true, onclose: () => calls.push("old"), [attachment]: headline };
+    const attrs = runtime.attributes(props, {}, "shadow");
+    expect(attrs[attachment as unknown as string]).toBe(headline);
+    expect(attrs).not.toHaveProperty("headline");
+    expect(attrs).not.toHaveProperty("onclose");
+    expect(runtime.snippets(props)).toEqual([["headline", headline]]);
+    const host = document.createElement(runtime.tag) as import("../../src/elements/dialog").DialogElement;
+    for (const [key, value] of Object.entries(attrs)) host.setAttribute(key, String(value));
+    document.body.append(host);
+    const binding = { props, live: {}, set: {} };
+    const action = runtime.action(host, binding);
+    if (!action) throw new Error("Missing action");
+    try {
+      action.update?.({ ...binding, props: { ...props, onclose: () => calls.push("new") } });
+      host.component!.element.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }));
+      action.update?.({ ...binding, props: { ...props, id: "after" } });
+      expect(host.component!.isOpen()).toBe(false);
+      expect(host.hasAttribute("open")).toBe(false);
+    } finally {
+      action.destroy?.();
+      host.remove();
+    }
+    host.dispatchEvent(new CustomEvent("close"));
+    return { attrs: Object.entries(attrs), calls };
+  };
+  try {
+    const live = exercise(false);
+    expect(live.calls).toEqual(["new"]);
+    expect(exercise(true)).toEqual(live);
+  } finally {
+    configure({ prefix: "m" });
+  }
+});
 
 test("the generated button hydrates a true toggle on the server host with one build", async () => {
   await renderComponent("button", buttonElement.spec, { toggle: true }, undefined, true);

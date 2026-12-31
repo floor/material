@@ -245,6 +245,60 @@ export const createAdapter = (
   return { tag: `${getPrefix()}-${spec.name}`, attributes: hostAttributes, snippets: slots?.snippets ?? (() => []), action };
 };
 
+/** Attribute-only elements keep the host spread and lifecycle without a live binding. */
+export const createPlainAdapter = (
+  spec: ComponentSpec,
+  define: (options?: DefineOptions) => string,
+  slots?: ReturnType<typeof namedSlots>,
+) => {
+  const described = describe(spec);
+  const { attributes, events, form } = described;
+  let seed: ReturnType<typeof booleanSeed> | undefined;
+  const hostAttributes = (props: Record<string, unknown>, _live: Record<string, unknown>, shadow = "") => {
+    seed ??= booleanSeed(attributes, props);
+    const result: Record<string, unknown> = { ...seed };
+    for (const [key, value] of Object.entries(props)) {
+      if (key.startsWith("on") && events.includes(key.slice(2))) continue;
+      if (slots?.isSnippet(key, value)) continue;
+      const attribute = attributes.get(key);
+      if (attribute) {
+        if (!attribute.written) result[attribute.name] = toAttribute(attribute.type, value);
+      } else if (key !== "name" || form) {
+        result[key] = value;
+      }
+    }
+    if (shadow) {
+      result[RENDERED_HOST_ATTRIBUTE] = "";
+      if (spec.marker) result[spec.marker] = "";
+    }
+    for (const symbol of Object.getOwnPropertySymbols(props)) result[symbol as unknown as string] = props[symbol as unknown as string];
+    return result;
+  };
+
+  const action: Action<HTMLElement, { props: Record<string, unknown> }> = (node, binding) => {
+    const sync = () => writeDefaults(node, described, binding.props);
+    const listener = (event: Event) => {
+      const handler = binding.props[`on${event.type}`];
+      if (typeof handler === "function") handler(event);
+    };
+    sync();
+    define({ prefix: getPrefix() });
+    finishHydration(node);
+    sync();
+    for (const event of events) node.addEventListener(event, listener);
+    return {
+      update(next) {
+        binding = next;
+        sync();
+      },
+      destroy() {
+        for (const event of events) node.removeEventListener(event, listener);
+      },
+    };
+  };
+  return { tag: `${getPrefix()}-${spec.name}`, attributes: hostAttributes, snippets: slots?.snippets ?? (() => []), action };
+};
+
 /** The runtime of the Svelte component for a declaration child; its parent registers the tag. */
 export const declaration = (
   spec: DeclarationSpec
@@ -281,7 +335,7 @@ export type SvelteShadowRenderer = (
  * Generated components emit it with `{#if shadow}{@html shadow}{/if}`.
  */
 export const shadowMarkup = (
-  runtime: Adapter,
+  runtime: Pick<Adapter, "tag" | "attributes" | "snippets">,
   props: Record<string, unknown>,
   children: Snippet | undefined,
   live: Record<string, unknown>,
