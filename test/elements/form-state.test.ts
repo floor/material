@@ -166,6 +166,31 @@ const slider = (attrs: Record<string, string>): SliderElement & ProbeElement => 
   return host;
 };
 
+describe("scroll field disabled before connection", () => {
+  test("setting disabled reflects immediately and survives a size rebuild", () => {
+    const host = document.createElement("m-scroll-field");
+    host.disabled = true;
+    expect(host.hasAttribute("disabled")).toBe(true);
+    document.body.append(host);
+    expect(host.disabled).toBe(true);
+    expect(host.isDisabled()).toBe(true);
+    const previous = host.component;
+    host.setAttribute("size", "large");
+    expect(host.component).not.toBe(previous);
+    expect(host.isDisabled()).toBe(true);
+  });
+
+  test("clearing disabled removes the attribute before connection", () => {
+    const host = document.createElement("m-scroll-field");
+    host.setAttribute("disabled", "");
+    host.disabled = false;
+    expect(host.hasAttribute("disabled")).toBe(false);
+    document.body.append(host);
+    expect(host.disabled).toBe(false);
+    expect(host.isDisabled()).toBe(false);
+  });
+});
+
 describe("disabled fieldsets", () => {
   // JSDOM does not match :disabled on form-associated custom elements.
   const inFieldset = (host: HTMLElement) => {
