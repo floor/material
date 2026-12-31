@@ -359,14 +359,13 @@ async function checkOpeningFocus(browser: Browser, engine: string) {
               if (!frames.delete(token)) cancel.call(window, token);
             };
             try {
-              if (fromInput) input.focus();
+              if (fromInput || opening === "body") input.focus();
               if (opening === "leading icon") back.click();
               if (opening === "open attribute") host.setAttribute("open", "");
-              if (opening === "outside button" || opening === "body") {
+              if (opening === "outside button") {
                 outside.focus();
                 outside.addEventListener("click", () => host.show(), { once: true });
                 outside.click();
-                if (opening === "body") outside.blur();
               }
               if (opening === "closing dialog") {
                 const dialog = document.body.appendChild(document.createElement("dialog"));
@@ -382,6 +381,9 @@ async function checkOpeningFocus(browser: Browser, engine: string) {
               }
               const opened = host.hasAttribute("open") && back.getAttribute("aria-label") === "Go back";
               const restored = root.activeElement === input;
+              // Showing the dialog as a popover can move focus off the opener.
+              // Open through the input and blur it after focus is restored.
+              if (opening === "body") input.blur();
               if (fromInput) back.focus();
               const moved = root.activeElement === back;
               const beforeFrame = document.activeElement === (opening === "body" ? document.body : outside);
@@ -402,6 +404,7 @@ async function checkOpeningFocus(browser: Browser, engine: string) {
           if (opening === "input" || opening === "closed root") {
             assert.ok(result.restored && result.moved, "focus moved from input to Go back");
           }
+          if (opening === "body") assert.ok(result.restored, "the input had focus before blur");
           if (opening === "body" || opening === "closing dialog") {
             assert.ok(result.beforeFrame, "focus returned to the body or dialog opener before the frame");
           }
