@@ -13,12 +13,10 @@
 // reports its byte pin. Nothing is written by the ordinary run.
 //
 // `--check` prints the same report and writes nothing.
-import { createHash } from "node:crypto";
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
-import type baseline from "./fixtures/sass-config-baseline.json";
+import { join } from "node:path";
+import { measureSassSources, measureSsrModes } from "./measure-stylesheet-pins";
 import { combinedStylesheetPayloads, hashDistPayloads, stylesheetBaseline as FIXTURE } from "./stylesheet-pins";
 
 const LEGACY_CHECK = "scripts/check-bottom-app-bar-toolbar.ts";
@@ -100,46 +98,17 @@ export const updatePins = async (root: string, options: PinsOptions = {}): Promi
   return { moved: [], pinned, written: false, bytes, pinnedBytes };
 };
 
-// Measure the build here. The package check independently verifies the packed
-// Sass and server renderer, including any changes introduced by packaging.
-async function measureReleasePins(root: string, fixture: typeof baseline) {
-  const sass = await import("sass");
-  const css = sass.compileString('@use "elements";', {
-    loadPaths: fixture.sourceOptions.loadPaths.map(path => resolve(root, path)),
-    style: "expanded", logger: sass.Logger.silent,
-  }).css;
-  const elements = createHash("sha256").update(css).digest("hex");
-  const { renderElement } = await import(pathToFileURL(join(root, "dist/ssr/index.js")).href) as typeof import("../src/ssr");
-  const modes = { inline: "", link: "" };
-  const random = Math.random;
-  Math.random = () => 0.123456;
-  try {
-    for (const mode of ["inline", "link"] as const) {
-      const hash = createHash("sha256");
-      for (const row of fixture.ssr.rows) {
-        const html = renderElement(row.tag, row.attributes, row.children,
-          mode === "link" ? { styles: "link", cssBase: "/assets/css" } : {});
-        hash.update(row.tag + "\0").update(html).update("\0");
-      }
-      modes[mode] = hash.digest("hex");
-    }
-  } finally {
-    Math.random = random;
-  }
-  return { elements, modes };
-}
-
-async function updateStylesheetPins(root: string, scope: "combined" | "release", check: boolean): Promise<boolean> {
+async function updateStylesheetPins(root: string, scope: "combined" | "release", check: boolean): Promise<string[]> {
   const { assertDistFromTree } = await import("./dist-stamp");
   await assertDistFromTree(root);
   const { measureCombinedPins } = await import("./check-combined-stylesheet-pins");
   const { fixture, measured } = await measureCombinedPins(root);
-  const release = scope === "release" ? await measureReleasePins(root, fixture) : undefined;
-  let changed = false;
+  const changes: string[] = [];
   const update = <T extends string | number>(path: string, old: T, value: T): T => {
     if (old !== value) {
-      console.log(`  ${path}: ${old} -> ${value}`);
-      changed = true;
+      const line = `${path}: ${old} -> ${value}`;
+      console.log("  " + line);
+      changes.push(line);
     }
     return value;
   };
@@ -149,17 +118,23 @@ async function updateStylesheetPins(root: string, scope: "combined" | "release",
   }
   fixture.contrastSplit.sha256 = update("contrastSplit.sha256", fixture.contrastSplit.sha256, measured.contrastSplit.sha256);
   fixture.contrastSplit.length = update("contrastSplit.length", fixture.contrastSplit.length, measured.contrastSplit.length);
-  if (release) {
-    fixture.sources.elements = update("sources.elements", fixture.sources.elements, release.elements);
+  if (scope === "release") {
+    const sources = await measureSassSources(root, fixture);
+    const modes = await measureSsrModes(fixture, join(root, "dist/ssr/index.js"));
+    for (const [entry, value] of Object.entries(sources)) {
+      const key = entry as keyof typeof fixture.sources;
+      fixture.sources[key] = update(`sources.${entry}`, fixture.sources[key], value);
+    }
     for (const mode of ["inline", "link"] as const) {
-      fixture.ssr.modes[mode] = update(`ssr.modes.${mode}`, fixture.ssr.modes[mode], release.modes[mode]);
+      fixture.ssr.modes[mode] = update(`ssr.modes.${mode}`, fixture.ssr.modes[mode], modes[mode]);
     }
   }
-  if (changed && !check) await writeFile(join(root, FIXTURE), `${JSON.stringify(fixture, null, 2)}\n`);
-  return changed;
+  if (changes.length && !check) await writeFile(join(root, FIXTURE), `${JSON.stringify(fixture, null, 2)}\n`);
+  return changes;
 }
 
-export const updateCombinedPins = (root: string, check = false) => updateStylesheetPins(root, "combined", check);
+export const updateCombinedPins = async (root: string, check = false) =>
+  (await updateStylesheetPins(root, "combined", check)).length > 0;
 export const updateReleasePins = (root: string) => updateStylesheetPins(root, "release", false);
 
 if (import.meta.main) {

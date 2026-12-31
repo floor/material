@@ -23,7 +23,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { appendFile, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { measureSsrModes } from "./measure-stylesheet-pins";
 import * as sass from "sass";
 import { createPackageFixture } from "./package-fixture";
 import baseline from "./fixtures/sass-config-baseline.json";
@@ -273,18 +273,7 @@ try {
     assert.equal(comparison.ok, true,
       `${comparison.reason ?? "payload comparison failed"}.\n${comparison.summary}`);
   }
-  const { renderElement } = await import(pathToFileURL(join(fixture.installed, "dist/ssr/index.js")).href) as typeof import("../src/ssr");
-  const random = Math.random;
-  Math.random = () => 0.123456;
-  const ssrModes: Record<string, string> = {};
-  try {
-    for (const mode of ["inline", "link"] as const) {
-      const hash = createHash("sha256");
-      for (const row of baseline.ssr.rows) hash.update(row.tag + "\0").update(renderElement(row.tag, row.attributes, row.children,
-        mode === "link" ? { styles: "link", cssBase: "/assets/css" } : {})).update("\0");
-      ssrModes[mode] = hash.digest("hex");
-    }
-  } finally { Math.random = random; }
+  const ssrModes = await measureSsrModes(baseline, join(fixture.installed, "dist/ssr/index.js"));
   for (const mode of ["inline", "link"] as const) {
     assert.equal(ssrModes[mode], baseline.ssr.modes[mode],
       `${mode}: published default SSR HTML changed from the frozen baseline ${baseline.tested} (CI ${baseline.ci}); the checked artifact produced ${ssrModes[mode]}`);
