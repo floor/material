@@ -2192,7 +2192,13 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         break;
       }
       if (await checkRound(pr, pull, round) === "done") break;
-      pull = await readPull(pr);
+      try {
+        pull = await readPull(pr);
+      } catch (error) {
+        if (!(error instanceof TransientEvidenceReadError)) throw error;
+        console.log(`merge-evidence: PR #${pr} could not be reread after updated_at changed (${error.message}); skipping status publish`);
+        break;
+      }
     }
   }
   return 0;

@@ -2863,6 +2863,55 @@ describe("merge evidence", () => {
     );
   });
 
+  test("F12. a transient reread failure skips only the moving target", async () => {
+    const repo = { full_name: rules.repository };
+    const first = {
+      ...clone(fixture.pull),
+      number: 9999,
+      base: { ...fixture.pull.base, repo },
+      head: { sha: fixture.oldHead, ref: "fix/moved", repo },
+      updated_at: "2026-12-20T22:00:00Z",
+    };
+    const second = { ...clone(fixture.pull), base: first.base };
+    let reads = 0;
+    const fallback = defaultMockHandler();
+    await withMockGitHub(
+      (req, url) => {
+        if (url.pathname.endsWith("/pulls/9999")) {
+          if (++reads === 1) return Response.json(first);
+          if (reads === 2) return Response.json({ ...first, updated_at: "2026-12-20T22:00:05Z" });
+          return new Response(null, { status: 503 });
+        }
+        if (url.pathname.includes("/pulls/9999/")) return Response.json([]);
+        if (url.pathname.endsWith("/pulls")) return Response.json([first, second]);
+        if (url.pathname.endsWith("/actions/workflows/pr-policy-signal.yml/runs")) {
+          return Response.json({ workflow_runs: [{ head_repository: repo, head_branch: first.head.ref, head_sha: fixture.head }] });
+        }
+        return fallback(req, url);
+      },
+      async (env, calls) => {
+        writeFileSync(env.GITHUB_EVENT_PATH!, JSON.stringify({
+          workflow_run: {
+            event: "pull_request",
+            path: ".github/workflows/pr-policy-signal.yml",
+            conclusion: "success",
+            repository: repo,
+            head_repository: repo,
+            head_branch: first.head.ref,
+            head_sha: first.head.sha,
+            pull_requests: [{ number: first.number }],
+          },
+        }));
+        expect(await main({ ...env, GITHUB_EVENT_NAME: "workflow_run" })).toBe(0);
+        expect(reads).toBeGreaterThan(2);
+        const posts = calls.filter(c => c.method === "POST" && c.path.includes("/statuses/"));
+        expect(posts).toHaveLength(1);
+        expect(posts[0]?.path).toContain(`/statuses/${fixture.head}`);
+        expect(posts[0]?.body).toMatchObject({ state: "success" });
+      },
+    );
+  });
+
   test("F13. release-bot PRs from this repo on RELEASE_BOT_BRANCH are internal (never outside): #2018 at 054f86048 before signs fails; release/3.22.0 needs signs without 'author lab unknown'; fork PR with same branch name stays outside", async () => {
     const head2018 = "054f86048ff6309fbda8c9dcf4f092f56200f66f";
     const next2018 = "8ee4554415c240babd54e1cbe169b77a0b8a17dc";
