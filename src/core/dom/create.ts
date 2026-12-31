@@ -117,7 +117,13 @@ export interface EventHandlerStorage {
   [eventName: string]: EventHandler;
 }
 
-/** Elements whose `name` means something (kept identical to createElement). */
+/**
+ * Elements whose `name` means something: form-associated elements, plus the
+ * few others HTML defines it for. On any other tag the attribute is invalid,
+ * and worse than inert -- `form.querySelector('[name="x"]')` and
+ * `document.getElementsByName` find a component's root div before the input
+ * that actually submits the value.
+ */
 const NAMEABLE_TAGS = new Set("button fieldset form iframe img input map meta object output select slot textarea".split(" "));
 
 
@@ -185,6 +191,12 @@ export const applyElementOptions = (
   const tabIndex = options.tabIndex;
   if (tabIndex !== undefined) element.tabIndex = tabIndex;
   const style = options.style;
+  // Inline styles, by property. A string form existed here and was written
+  // straight through with setAttribute("style", ...), which let a single
+  // interpolated value carry any number of further declarations -- enough to
+  // build a full-viewport overlay out of what a caller thought was a colour.
+  // The CSSOM property setter parses one value and drops it if it does not
+  // fit, so this route cannot be widened the same way.
   if (style) Object.assign(element.style, style);
 
   const role = options.role;

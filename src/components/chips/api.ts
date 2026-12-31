@@ -54,18 +54,18 @@ export interface ApiOptions {
   };
 }
 
-/**
- * Enhances a chips component with a streamlined API
- * @param {ApiOptions} options - API configuration options
- * @returns {Function} Higher-order function that adds API methods to component
- * @internal This is an internal utility for the Chips component
- */
 const call = (bag: object | undefined, key: string, args: readonly unknown[] = []): unknown => {
   const fn = bag && (bag as Record<string, unknown>)[key];
   if (typeof fn !== "function") return;
   return (fn as (...inner: unknown[]) => unknown).apply(bag, args as unknown[]);
 };
 
+/**
+ * Enhances a chips component with a streamlined API
+ * @param {ApiOptions} options - API configuration options
+ * @returns {Function} Higher-order function that adds API methods to component
+ * @internal This is an internal utility for the Chips component
+ */
 export const withAPI =
   (options: ApiOptions) =>
   (component: { element: HTMLElement }): ChipsComponent => {
