@@ -178,7 +178,7 @@ const updateSegments = (host: ElementHost<SegmentedButtonComponent>, component: 
       if (label && label.textContent !== item.text) label.textContent = item.text;
     }
   }
-  applyDisabled(component, items, component.isDisabled());
+  applyDisabled(component, items, Reflect.get(host, "disabled") === true);
   applyAriaLabels(component, items);
   if (focusedIndex >= 0 && component.segments[focusedIndex]?.isDisabled()) {
     const next = component.segments.find((segment, at) => at > focusedIndex && !segment.isDisabled())
