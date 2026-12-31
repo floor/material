@@ -27,14 +27,18 @@ const directions = [
 // `plain` is a short title given as plain text, which no selector can place.
 // `headline` is the attribute, with a subtitle.
 type Title = "single" | "wrapped" | "text" | "plain" | "headline";
-const markup = (tag: string, type: string, titleKind: Title, leading: boolean, trailing: number, xs = 0, short = false): string => {
+// A plain button after the actions: a text one, 24px high, or one that holds an
+// svg, which the upgrade makes 48px high.
+type Plain = "" | "text" | "svg";
+const markup = (tag: string, type: string, titleKind: Title, leading: boolean, trailing: number, xs = 0, plain: Plain = ""): string => {
   const typeAttr = (type ? ` type="${type}"` : "") + (titleKind === "headline" ? ' headline="Inbox" subtitle="Latest"' : "");
   const button = (slot: string, label: string, size = "") =>
     `<m-icon-button slot="${slot}"${size} aria-label="${label}" icon="${ICON}"></m-icon-button>`;
   const title = titleKind === "wrapped" ? `<span id="title" style="white-space:normal">${TITLE}</span>`
     : titleKind === "single" ? '<span id="title">Inbox</span>' : titleKind === "plain" ? "Inbox" : titleKind === "headline" ? "" : TITLE;
   const actions = Array.from({ length: trailing }, (_, index) => button("trailing", `Action ${index + 1}`, index < xs ? ' size="xs"' : "")).join("")
-    + (short ? '<button slot="trailing" style="height:24px">Edit</button>' : "");
+    + (plain === "text" ? '<button slot="trailing" style="height:24px">Edit</button>' : "")
+    + (plain === "svg" ? '<button slot="trailing" aria-label="Edit"><svg width="24" height="24" viewBox="0 0 24 24"></svg></button>' : "");
   return `<${tag}${typeAttr}>${leading ? button("leading", "Menu") : ""}${title}${actions}</${tag}>`;
 };
 
@@ -129,22 +133,24 @@ const compare = (engine: string, direction: string, bar: string, action: string,
 
 const checkActions = async (page: Page, engine: string) => {
   // `xs` is how many of the trailing actions have that size.
-  // `short` adds a text button, 24px high, after them.
-  const cases: { title: Title; leading: boolean; trailing: number; xs?: number; short?: boolean }[] = [
+  const cases: { title: Title; leading: boolean; trailing: number; xs?: number; plain?: Plain }[] = [
     { title: "text", leading: true, trailing: 2 },
     ...[false, true].flatMap(leading => [0, 1].flatMap(trailing => (["plain", "headline"] as const).map(title => ({ title, leading, trailing })))),
     { title: "headline", leading: false, trailing: 1, xs: 1 },
     { title: "headline", leading: false, trailing: 2, xs: 1 },
-    { title: "headline", leading: false, trailing: 1, xs: 1, short: true },
+    { title: "headline", leading: false, trailing: 1, xs: 1, plain: "text" },
+    { title: "headline", leading: false, trailing: 0, plain: "text" },
+    { title: "headline", leading: false, trailing: 1, xs: 1, plain: "svg" },
+    { title: "headline", leading: false, trailing: 0, plain: "svg" },
     ...(["single", "wrapped"] as const).flatMap(title =>
       [false, true].flatMap(leading => [1, 2, 3].map(trailing => ({ title, leading, trailing })))),
   ];
   for (const [barIndex, bar] of bars.entries()) {
     for (const [dirIndex, direction] of directions.entries()) {
-      for (const { title, leading, trailing, xs = 0, short = false } of cases) {
+      for (const { title, leading, trailing, xs = 0, plain = "" } of cases) {
         if (title === "headline" && bar.type !== "medium" && bar.type !== "large") continue;
         await page.setViewportSize({ width: title === "wrapped" ? 280 : 400, height: 800 });
-        const url = `${server.url.href}?bar=${barIndex}&dir=${dirIndex}&title=${title}&leading=${Number(leading)}&trailing=${trailing}&xs=${xs}&short=${Number(short)}`;
+        const url = `${server.url.href}?bar=${barIndex}&dir=${dirIndex}&title=${title}&leading=${Number(leading)}&trailing=${trailing}&xs=${xs}&plain=${plain}`;
         await page.goto(url, { waitUntil: "load" });
         const before = await measure(page);
         await page.addScriptTag({ url: "/elements.js", type: "module" });
@@ -152,7 +158,7 @@ const checkActions = async (page: Page, engine: string) => {
         await page.evaluate(() => new Promise<void>((resolve) => {
           requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
         }));
-        const row = `${bar.name} ${title}, ${leading ? "with" : "no"} leading, ${trailing} trailing${xs ? `, ${xs} of them xs` : ""}${short ? ", a short one" : ""}`;
+        const row = `${bar.name} ${title}, ${leading ? "with" : "no"} leading, ${trailing} trailing${xs ? `, ${xs} of them xs` : ""}${plain ? `, a plain ${plain} button` : ""}`;
         const after = await measure(page);
         if (leading) {
           assert(before.leading && after.leading, `${row} leading action`);
@@ -172,8 +178,8 @@ const checkActions = async (page: Page, engine: string) => {
         before.trailing.forEach((prior, index) => {
           const now = after.trailing[index]!;
           // The places along the bar are those of 48px actions, so beside a
-          // short one only the xs action's height in the bar is compared.
-          if (!short) compare(engine, direction.name, row, `trailing ${index + 1}`, prior, now);
+          // plain button only the xs action's height in the bar is compared.
+          if (!plain) compare(engine, direction.name, row, `trailing ${index + 1}`, prior, now);
           else if (index < xs) compare(engine, direction.name, row, `trailing ${index + 1}`, { ...prior, x: now.x }, now);
         });
       }
@@ -270,7 +276,7 @@ test.beforeAll(async () => {
       const title = url.searchParams.get("title") as Title;
       const leading = url.searchParams.get("leading") === "1";
       const trailing = Number(url.searchParams.get("trailing"));
-      return new Response(pageHtml(markup(bar.tag, bar.type, title, leading, trailing, Number(url.searchParams.get("xs")), url.searchParams.get("short") === "1"), direction.dir, direction.css, title === "wrapped" ? 280 : 400), {
+      return new Response(pageHtml(markup(bar.tag, bar.type, title, leading, trailing, Number(url.searchParams.get("xs")), url.searchParams.get("plain") as Plain), direction.dir, direction.css, title === "wrapped" ? 280 : 400), {
         headers: { "Content-Type": "text/html" },
       });
     },
