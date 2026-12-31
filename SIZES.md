@@ -9,7 +9,7 @@ loads on demand. `vs core` is the gzipped delta against the `core` kernel
 (`pipe`, `createBase`, `withElement`) that every component starts from. A
 scenario that carries another component's code fails the run, not this table.
 
-Measured at 78537fba4 on 2026-12-30. Regenerate with
+Measured at 97d9d849e on 2026-12-31. Regenerate with
 `bun run size --markdown > SIZES.md` on the release candidate.
 
 <!-- size-table -->
@@ -31,9 +31,9 @@ Measured at 78537fba4 on 2026-12-30. Regenerate with
 | dialog | 48.6 KB | 16.8 KB | +13.0 KB | +14.9 KB |
 | divider | 11.7 KB | 4.6 KB | +0.8 KB |  |
 | drawer | 34.6 KB | 12.6 KB | +8.7 KB |  |
-| fab | 18.5 KB | 6.8 KB | +3.0 KB |  |
-| fab-menu | 33.9 KB | 12.5 KB | +8.7 KB | +16.9 KB |
-| extended-fab | 21.1 KB | 7.5 KB | +3.7 KB |  |
+| fab | 18.6 KB | 6.8 KB | +3.0 KB |  |
+| fab-menu | 34.1 KB | 12.6 KB | +8.8 KB | +16.8 KB |
+| extended-fab | 21.2 KB | 7.6 KB | +3.7 KB |  |
 | icon-button | 23.8 KB | 8.7 KB | +4.8 KB | +6.9 KB |
 | list | 25.7 KB | 9.3 KB | +5.4 KB |  |
 | menu | 62.3 KB | 20.3 KB | +16.5 KB | +2.5 KB |
@@ -55,5 +55,5 @@ Measured at 78537fba4 on 2026-12-30. Regenerate with
 | top-app-bar | 15.5 KB | 5.8 KB | +2.0 KB |  |
 | tooltip | 43.2 KB | 14.4 KB | +10.6 KB |  |
 | toolbar | 36.2 KB | 13.1 KB | +9.2 KB | +15.1 KB |
-| all | 575.1 KB | 185.4 KB | +181.6 KB | +6.5 KB |
+| all | 575.5 KB | 185.6 KB | +181.7 KB | +6.5 KB |
 <!-- /size-table -->
