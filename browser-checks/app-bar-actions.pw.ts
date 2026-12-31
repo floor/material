@@ -28,8 +28,8 @@ const directions = [
 // `headline` is the attribute, with a subtitle.
 type Title = "single" | "wrapped" | "text" | "plain" | "headline";
 // A plain button after the actions: a text one, 24px high, or one that holds an
-// svg, which the upgrade makes 48px high.
-type Plain = "" | "text" | "svg";
+// svg, which the upgrade makes 48px high unless it has the library's classes.
+type Plain = "" | "text" | "svg" | "library";
 const markup = (tag: string, type: string, titleKind: Title, leading: boolean, trailing: number, xs = 0, plain: Plain = ""): string => {
   const typeAttr = (type ? ` type="${type}"` : "") + (titleKind === "headline" ? ' headline="Inbox" subtitle="Latest"' : "");
   const button = (slot: string, label: string, size = "") =>
@@ -38,7 +38,7 @@ const markup = (tag: string, type: string, titleKind: Title, leading: boolean, t
     : titleKind === "single" ? '<span id="title">Inbox</span>' : titleKind === "plain" ? "Inbox" : titleKind === "headline" ? "" : TITLE;
   const actions = Array.from({ length: trailing }, (_, index) => button("trailing", `Action ${index + 1}`, index < xs ? ' size="xs"' : "")).join("")
     + (plain === "text" ? '<button slot="trailing" style="height:24px">Edit</button>' : "")
-    + (plain === "svg" ? '<button slot="trailing" aria-label="Edit"><svg width="24" height="24" viewBox="0 0 24 24"></svg></button>' : "");
+    + (plain === "svg" || plain === "library" ? `<button slot="trailing"${plain === "library" ? ' class="mtrl-icon-button mtrl-icon-button--xs"' : ""} aria-label="Edit"><svg width="24" height="24" viewBox="0 0 24 24"></svg></button>` : "");
   return `<${tag}${typeAttr}>${leading ? button("leading", "Menu") : ""}${title}${actions}</${tag}>`;
 };
 
@@ -142,6 +142,7 @@ const checkActions = async (page: Page, engine: string) => {
     { title: "headline", leading: false, trailing: 0, plain: "text" },
     { title: "headline", leading: false, trailing: 1, xs: 1, plain: "svg" },
     { title: "headline", leading: false, trailing: 0, plain: "svg" },
+    { title: "headline", leading: false, trailing: 1, xs: 1, plain: "library" },
     ...(["single", "wrapped"] as const).flatMap(title =>
       [false, true].flatMap(leading => [1, 2, 3].map(trailing => ({ title, leading, trailing })))),
   ];
