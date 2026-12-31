@@ -402,18 +402,20 @@ export const withIndicator =
 
     // Keep the indicator on the active tab after initial layout or resize. A scroll
     // of the row carries both.
-    const updateIndicator = () => {
+    const updateIndicator = (snap = false) => {
       const activeTab = component.tabs.find((tab) => tab.isActive());
       if (activeTab) {
-        sendTo(activeTab, !moving.size);
+        sendTo(activeTab, snap || !moving.size);
       }
     };
 
-    // The first resize delivery covers connection and reveal. A delayed snap
-    // would interrupt a selection made just after mounting.
+    // A row coming back from zero size has no visible slide to preserve.
     updateIndicator();
+    let sized = false;
     const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => {
-      updateIndicator();
+      const snap = !sized;
+      sized = !!scrollContainer.offsetWidth;
+      updateIndicator(snap);
       observeTabs();
     }) : null;
     resizeObserver?.observe(scrollContainer);

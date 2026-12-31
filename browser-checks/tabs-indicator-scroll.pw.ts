@@ -470,13 +470,36 @@ for (const mode of ["auto", "measured"] as const) {
             await frame();
             return { shift, gap: slide.gap() };
           };
+          const revealed = createTabs({
+            scrollable, tabs: [{ text: "One", value: "a", state: "active" }, { text: "Two", value: "b" }],
+          });
+          document.body.append(revealed.element);
+          await frame();
+          await frame();
+          const indicator = revealed.getIndicator!().element;
+          const center = (node: Element) => {
+            const box = node.getBoundingClientRect();
+            return box.left + box.width / 2;
+          };
+          const initial = center(indicator);
+          revealed.element.style.display = "none";
+          await frame();
+          await frame();
+          revealed.setActiveTab("b");
+          revealed.element.style.display = "";
+          await frame();
+          await frame();
+          const target = center(revealed.getTabs()[1]!.element);
+          const reveal = { shift: Math.abs(target - initial), gap: Math.abs(center(indicator) - target) };
+          report({ reveal });
+
           const hidden = await afterInterrupt(false);
           report({ hidden });
           const detached = await afterInterrupt(true);
           report({ detached });
           return {
             start, moving, firstShift, added, beforeSecond, secondShift, addedAgain, settled, shift, restAfterFrame, atRest, removed, mixed,
-            removalDuringSlide, replacementDuringSlide, earlyShift, earlyGap, earlySettled, hidden, detached,
+            removalDuringSlide, replacementDuringSlide, earlyShift, earlyGap, earlySettled, hidden, detached, reveal,
           };
         }, { mode, scrollable });
         console.log(JSON.stringify(reading));
@@ -494,6 +517,7 @@ for (const mode of ["auto", "measured"] as const) {
           assert(row.moving > 5 && row.shift > 5, "the removal or replacement did not move a tab during a slide");
           assert(row.afterTwoFrames < 1, "a removal or replacement during a slide did not snap");
         }
+        assert(reading.reveal.shift > 5 && reading.reveal.gap < 1, "selection on reveal must snap to the new tab");
         for (const row of [reading.hidden, reading.detached]) {
           assert(row.shift > 5 && row.gap < 1, "an addition after interrupting the slide did not snap");
         }
