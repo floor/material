@@ -83,7 +83,7 @@ const sideSheetSpec = {
   },
   attributes: {
     open: { type: "boolean", update: (c, v) => setSheetOpen(c, !!v) },
-    modal: { type: "boolean", config: "modal" },
+    modal: { type: "boolean", config: "modal", global: false },
     // Read in create from the host. No update, so a later change recreates the sheet.
     variant: { type: "string" },
     headline: {

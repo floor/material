@@ -189,7 +189,7 @@ export const createDrawerSpec = (name: string) => ({
   attributes: {
     value: { type: "string", update: (c, v) => select(c, v) },
     open: { type: "boolean", config: "open", update: (c, v) => void (v ? c.open() : c.close()) },
-    modal: { type: "boolean", config: "modal" },
+    modal: { type: "boolean", config: "modal", global: false },
     headline: {
       type: "string",
       config: "headline",
