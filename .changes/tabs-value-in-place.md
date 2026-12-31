@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Tabs**: On `<m-tabs>`, a matching `value` attribute selects the tab in place until the user or a script changes the selection. (#2395)
+**Tabs**: Changing `value` on `<m-tabs>` now moves the selection without rebuilding the tab bar, as long as a tab has that value. (#2395)
