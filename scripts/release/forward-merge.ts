@@ -255,7 +255,7 @@ async function removeShippedFragments(cwd: string, mainRef: string): Promise<voi
   const { shippedFragments } = await import("../changelog-fragments");
   const paths = (await mustGit(cwd, ["ls-files", "-z", "--", ".changes"])).split("\0");
   const shipped = await shippedFragments("HEAD", mainRef, "", cwd, paths);
-  for (const path of [...shipped].sort()) await mustGit(cwd, ["rm", "--", path]);
+  for (const path of [...shipped].sort()) await mustGit(cwd, ["--literal-pathspecs", "rm", "--", path]);
 }
 
 export function formatVersionRegressionIssue(version: string, detail: string): { title: string; body: string; labels: readonly ["bug"] } {

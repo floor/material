@@ -105,6 +105,19 @@ async function merge(dir: string, mainSha: string, nextSha: string) {
   });
 }
 
+test("the bot treats a wildcard in a released fragment name literally", async () => {
+  const { dir, mainSha, nextSha } = await fixture({
+    ".changes/fix-*.md": "Section: Fixed\n\nRelease fix.\n",
+    ".changes/fix-pending.md": "Section: Fixed\n\nPending fix.\n",
+  }, {});
+  try {
+    expect((await merge(dir, mainSha, nextSha)).status).toBe("merged");
+    expect(await git(dir, ["ls-files", ".changes"])).toBe(".changes/fix-pending.md");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("the bot leaves an already merged fragment deletion alone", async () => {
   const path = ".changes/shared.md";
   const { dir, mainSha, nextSha } = await fixture({}, {}, { [path]: "Section: Fixed\n\nRelease fix.\n" });
