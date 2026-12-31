@@ -31,7 +31,7 @@ const { registerStyles } = await import("../../src/elements/styles");
 const { createComponent } = await import("../../src/react/create");
 const { act, createElement } = await import("react");
 const { createRoot, hydrateRoot } = await import("react-dom/client");
-const { createApp, h, nextTick, ref } = await import("vue");
+const { createApp, createSSRApp, h, nextTick, ref } = await import("vue");
 const { createComponent: vueComponent } = await import("../../src/vue/create");
 const { configure } = await import("../../src/elements/adapter");
 
@@ -144,6 +144,33 @@ for (const fixture of cases) {
       await nextTick();
       expect(host.hasAttribute(fixture.property)).toBe(false);
       expect(Reflect.get(host, fixture.property)).toBe(true);
+      expect(fixture.readBehavior(host)).toBe(true);
+    } finally {
+      app.unmount();
+    }
+  });
+
+  test(`${fixture.label}: Vue hydration preserves omitted markup and releases explicit false`, async () => {
+    fixture.setDefault();
+    mount.innerHTML = `<m-${fixture.name} data-mtrl-ssr ${fixture.property}></m-${fixture.name}>`;
+    const host = mount.firstElementChild as HTMLElement;
+    const value = ref<boolean | undefined>(undefined);
+    const app = createSSRApp({
+      render: () => h(fixture.vue, value.value === undefined ? {} : { [fixture.property]: value.value }),
+    });
+    app.mount(mount);
+    try {
+      expect(mount.firstElementChild).toBe(host);
+      expect(host.hasAttribute(fixture.property)).toBe(true);
+      expect(fixture.readBehavior(host)).toBe(true);
+      value.value = false;
+      await nextTick();
+      expect(host.hasAttribute(fixture.property)).toBe(false);
+      expect(fixture.readBehavior(host)).toBe(false);
+      value.value = undefined;
+      await nextTick();
+      expect(mount.firstElementChild).toBe(host);
+      expect(host.hasAttribute(fixture.property)).toBe(false);
       expect(fixture.readBehavior(host)).toBe(true);
     } finally {
       app.unmount();

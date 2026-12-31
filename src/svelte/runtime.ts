@@ -120,11 +120,11 @@ export interface Adapter {
 
 type PrepareDefaults = (node: HTMLElement, attributes: Described["attributes"]) => (props: Binding["props"]) => void;
 
-/** Write slider bounds before live values, since changing range rebuilds the handles. */
+/** Write bounds before writeDefaults handles range and writeLive sets both handles. */
 export const prepareSliderDefaults: PrepareDefaults = (node, attributes) => {
   const written = new Set<string>();
   return props => {
-    for (const key of ["min", "max", "step", "range"]) {
+    for (const key of ["min", "max", "step"]) {
       const value = toAttribute(attributes.get(key)!.type, props[key]);
       if (value !== undefined) {
         written.add(key);
