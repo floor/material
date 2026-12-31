@@ -434,6 +434,15 @@ const isSpaceCode = (code: number): boolean =>
 
 /** Shared empties: an element that never used them allocates nothing. */
 const noop = (): void => {};
+
+/** Whether a disabled fieldset around the element disables it; its first legend is outside that group. */
+const inDisabledFieldset = (element: Element): boolean => {
+  for (let group = element.parentElement?.closest("fieldset[disabled]"); group; group = group.parentElement?.closest("fieldset[disabled]")) {
+    if (!group.querySelector(":scope > legend")?.contains(element)) return true;
+  }
+  return false;
+};
+
 const STATE_PREFIX = "\x1em1:";
 const STATE_END = "\x1f";
 const decodeState = (state: string, tag: string): string | null => {
@@ -795,7 +804,10 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
           updated = attribute.update?.(this.component as C, value, this);
         });
         if (updated === false) this.#rebuild(true);
-        else this.#syncForm();
+        else {
+          this.#syncForm();
+          this.#holdGroup();
+        }
       } else {
         this.#rebuild(true);
       }
@@ -884,6 +896,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       }
       this.#quietly(() => property.set(this.component as C, value));
       this.#syncForm();
+      this.#holdGroup();
     }
 
     callMethod(name: string, args: unknown[]): unknown {
@@ -1093,7 +1106,19 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       this.#kept = null;
       if (kept?.(root)) this.#keepHydrationEdit();
       else this.#syncForm();
+      this.#holdGroup();
       kept?.focus?.(root);
+    }
+
+    /**
+     * A host in a disabled fieldset stays disabled, as a native control does,
+     * whatever the factory was set to since the group was disabled. Only
+     * `disable` is called: enabling is left to the group's `formDisabledCallback`.
+     */
+    #holdGroup(): void {
+      const form = spec.form;
+      if (!form?.disable || !this.component || !inDisabledFieldset(this)) return;
+      this.#quietly(() => form.disable?.(this.component as C, true));
     }
 
     /**
