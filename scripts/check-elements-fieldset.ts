@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { Page } from "playwright";
+import type { BrowserContext, Page } from "playwright";
 import { renderElement } from "../src/ssr/index";
 
 const controls = [
@@ -37,14 +37,22 @@ async function exercise(page: Page, control: Control) {
 
 /** Exercise the real shadow control, including a rebuild without a new fieldset callback. */
 export async function checkDisabledFieldsets(page: Page, check: (name: string) => void): Promise<void> {
-  await import("./fixtures/ssr-css");
   const failures: string[] = [];
+  const fail = (message: string) => {
+    failures.push(message);
+    console.log(`  FAIL ${message}`);
+  };
   for (const control of controls) {
     for (const way of ["html", "detached", "rebuild", "server"]) {
       const label = `${control.tag} fieldset ${way}`;
-      const probe = way === "server" ? await page.context().newPage() : page;
+      let context: BrowserContext | undefined;
+      let probe = page;
       try {
         if (way === "server") {
+          await import("./fixtures/ssr-css");
+          context = await page.context().browser()!.newContext();
+          probe = await context.newPage();
+          probe.setDefaultTimeout(5_000);
           const html = renderElement(control.tag, { ...control.attributes, "data-probe": "" }, control.children);
           const url = new URL("/fieldset-probe", page.url()).href;
           await probe.route(url, route => route.fulfill({
@@ -53,7 +61,10 @@ export async function checkDisabledFieldsets(page: Page, check: (name: string) =
           }));
           await probe.goto(url);
           await probe.addScriptTag({ url: "/elements.js", type: "module" });
-          await probe.waitForFunction(() => customElements.get(document.querySelector("[data-probe]")!.localName));
+          await probe.waitForFunction(() => {
+            const host = document.querySelector("[data-probe]");
+            return host && !!customElements.get(host.localName);
+          });
         } else {
           await probe.evaluate(({ control, way }) => {
             const { tag, attributes, children, rebuild, change } = control;
@@ -84,19 +95,26 @@ export async function checkDisabledFieldsets(page: Page, check: (name: string) =
           }, { control, way });
         }
         const off = await exercise(probe, control);
-        await probe.locator("fieldset").evaluate(fieldset => { (fieldset as HTMLFieldSetElement).disabled = false; });
+        await probe.evaluate(() => {
+          document.querySelector<HTMLFieldSetElement>("fieldset:has(> [data-probe])")!.disabled = false;
+        });
         const on = await exercise(probe, control);
         const result = `${label}: disabled host=${off.host} inner=${off.inner} changed=${off.changed}, ` +
           `enabled host=${on.host} inner=${on.inner} changed=${on.changed}`;
         if (off.host && off.inner && !off.changed && !on.host && !on.inner && on.changed) check(result);
-        else failures.push(result);
+        else fail(result);
       } catch (error) {
-        failures.push(`${label}: ${String(error).replace(/\s+/g, " ")}`);
+        fail(`${label}: ${String(error).replace(/\s+/g, " ")}`);
       } finally {
-        if (way === "server") await probe.close();
-        else await probe.evaluate(() => document.getElementById("host")!.replaceChildren());
+        try {
+          // Closing a context also closes its page, even after incomplete setup.
+          if (context) await context.close();
+          else if (way !== "server") await page.evaluate(() => document.getElementById("host")!.replaceChildren());
+        } catch (error) {
+          fail(`${label} cleanup: ${String(error).replace(/\s+/g, " ")}`);
+        }
       }
     }
   }
-  assert.equal(failures.length, 0, failures.join("\n"));
+  assert.equal(failures.length, 0, "Disabled fieldset checks failed");
 }
