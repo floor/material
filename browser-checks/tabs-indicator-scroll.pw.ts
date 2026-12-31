@@ -113,7 +113,15 @@ for (const mode of ["anchored", "measured"] as const) {
         await frame();
         const selected = gap(last);
         await wait(900);
-        return { before, sliding, settled, scrolls, reads: counted, scrolled, removed, far, added, addedSettled, selected, selectedSettled: gap(last) };
+        const selectedSettled = gap(last);
+
+        // A new tab that is selected some frames later.
+        const later = tabs.addTab({ text: "Later", value: "later" }).element;
+        await frame();
+        await frame();
+        tabs.setActiveTab("later");
+        await wait(900);
+        return { before, sliding, settled, scrolls, reads: counted, scrolled, removed, far, added, addedSettled, selected, selectedSettled, laterSettled: gap(later) };
       }, { mode, dir });
       console.log(JSON.stringify(reading));
       assert(reading.sliding > 5, `a scroll cut the slide short: ${reading.before}px away, then ${reading.sliding}px`);
@@ -124,6 +132,7 @@ for (const mode of ["anchored", "measured"] as const) {
       assert(reading.addedSettled < 1, `after a tab was added the indicator settled ${reading.addedSettled}px off its tab`);
       assert(reading.selected > 5, `the indicator jumped to a new tab: ${reading.selected}px away after two frames`);
       assert(reading.selectedSettled < 1, `the indicator settled ${reading.selectedSettled}px off the new tab`);
+      assert(reading.laterSettled < 1, `the indicator settled ${reading.laterSettled}px off a tab selected some frames after it was added`);
       assert(reading.scrolls >= 25, `only ${reading.scrolls} scroll events`);
       assert.equal(reading.reads, 0, `${reading.scrolls} scroll events read the layout ${reading.reads} times`);
     });
