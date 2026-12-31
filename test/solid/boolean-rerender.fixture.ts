@@ -50,7 +50,7 @@ const { createComponent: solid } = await import("../../src/solid/create");
 const { createComponent: vue } = await import("../../src/vue/create");
 const { adapter } = await import("../../src/svelte/runtime");
 const { describe, writeDefaults } = await import("../../src/elements/adapter");
-const { createElement, act } = await import("react");
+const { createElement, act, StrictMode } = await import("react");
 const { createRoot, hydrateRoot } = await import("react-dom/client");
 const { createSignal, createComponent, sharedConfig } = await import("solid-js");
 const { render, hydrate } = await import("solid-js/web");
@@ -67,6 +67,10 @@ const mounts = [
 ] as const;
 
 const frameworks = ["React", "Vue", "Solid", "Svelte"];
+const prepareSolidHydration = () => {
+  sharedConfig.done = false;
+  Object.assign(globalThis, { _$HY: { completed: new WeakSet(), events: [], r: {} } });
+};
 type Mount = (typeof mounts)[number];
 const mountControl = async (framework: string, [spec, define, key]: Mount, container: HTMLElement, initial: boolean | undefined, hydrating = false) => {
   const props = (value: boolean | undefined) => value === undefined ? {} : { [key]: value };
@@ -100,10 +104,7 @@ const mountControl = async (framework: string, [spec, define, key]: Mount, conta
   if (framework === "Solid") {
     const Component = solid(spec, define);
     const [value, update] = createSignal<boolean | undefined>(initial);
-    if (hydrating) {
-      sharedConfig.done = false;
-      Object.assign(globalThis, { _$HY: { completed: new WeakSet(), events: [], r: {} } });
-    }
+    if (hydrating) prepareSolidHydration();
     const dispose = (hydrating ? hydrate : render)(() => Component({
       get [key]() { return value(); },
     } as never), container);
@@ -319,6 +320,64 @@ test("a true prop replaces a pre-upgrade false property even with server markup 
   expect(host.hasAttribute("toggle")).toBe(true);
   expect(host.shadowRoot!.querySelector("button")!.hasAttribute("aria-pressed")).toBe(true);
 });
+
+for (const [spec, define, key, layout] of [
+  [navigationRailElement.spec, defineNavigationRail, "expanded", { layout: "modal" }],
+  [navigationDrawerElement.spec, defineNavigationDrawer, "open", { modal: true }],
+] as const) {
+  for (const framework of ["React", "Solid"]) {
+    test(`${framework} preserves a ${spec.name} closed before hydration until the prop changes`, async () => {
+      const container = w.document.body.appendChild(w.document.createElement("div"));
+      const tag = define();
+      const mode = key === "expanded" ? 'layout="modal"' : "modal";
+      container.innerHTML = `<${tag} data-mtrl-ssr ${framework === "Solid" ? 'data-hk="0"' : ""} ${mode} ${key} id="a"></${tag}>`;
+      const host = container.firstElementChild as HTMLElement;
+      const dialog = host.shadowRoot!.querySelector("dialog")!;
+      await Promise.resolve();
+      if (key === "open") {
+        await new Promise<void>(resolve => w.requestAnimationFrame(() => resolve()));
+        await new Promise<void>(resolve => setTimeout(resolve, 0));
+      }
+      expect(dialog.open).toBe(true);
+      dialog.dispatchEvent(new w.Event("cancel", { cancelable: true }));
+      const check = (open: boolean) => {
+        expect(container.firstElementChild).toBe(host);
+        expect(dialog.open).toBe(open);
+        expect(host.hasAttribute(key)).toBe(open);
+      };
+      check(false);
+      let update: (value: boolean, id: string) => void | Promise<void>;
+      let dispose: () => void | Promise<void>;
+      if (framework === "React") {
+        const Component = react(spec, define, "Navigation");
+        const draw = (value: boolean, id: string) => createElement(StrictMode, null,
+          createElement(Component, { ...layout, [key]: value, id } as never));
+        let root: ReturnType<typeof hydrateRoot>;
+        await act(() => { root = hydrateRoot(container, draw(true, "a")); });
+        update = async (value, id) => { await act(() => root.render(draw(value, id))); };
+        dispose = async () => { await act(() => root.unmount()); };
+      } else {
+        prepareSolidHydration();
+        const Component = solid(spec, define);
+        const [props, setProps] = createSignal({ value: true, id: "a" });
+        dispose = hydrate(() => Component({
+          ...layout, get [key]() { return props().value; }, get id() { return props().id; },
+        } as never), container);
+        update = (value, id) => { setProps({ value, id }); };
+      }
+      try {
+        check(false);
+        await update(true, "b");
+        expect(host.id).toBe("b");
+        check(false);
+        await update(false, "b");
+        check(false);
+        await update(true, "b");
+        check(true);
+      } finally { await dispose(); }
+    });
+  }
+}
 
 for (const [rail, initial] of [[true, true], [false, true], [true, null], [true, undefined]] as const) {
   const { spec, define, key, name, layout } = rail

@@ -168,6 +168,15 @@ export const createComponent = <S, E extends HTMLElement>(
       latest.current = { handlers, live };
     });
 
+    // An upgraded host may already reflect a user's dismissal. Record the
+    // initial props without replaying them over that state during hydration.
+    useIsomorphicLayoutEffect(() => {
+      const el = element.current;
+      if (el && "component" in el && el.component) {
+        for (const name in seed.current) attributes.get(camel(name))?.written?.set(el, true);
+      }
+    }, []);
+
     // Defaults first, so an element upgraded by define() is created from them.
     useIsomorphicLayoutEffect(() => {
       if (element.current) writeDefaults(element.current, described, props as Record<string, unknown>);
