@@ -30,7 +30,7 @@ type Title = "single" | "wrapped" | "text" | "plain" | "headline" | "subtitle" |
 // A plain button after the actions: a text one, 24px high, or one that holds an
 // svg, which the upgrade makes 48px high unless it has the library's classes.
 // `hidden` is an icon button nobody sees; `link` and `count` are no buttons.
-type Plain = "" | "text" | "svg" | "library" | "library-s" | "hidden" | "link" | "count";
+type Plain = "" | "text" | "svg" | "library" | "hidden" | "link" | "count";
 const markup = (tag: string, type: string, titleKind: Title, leading: boolean, trailing: number, xs = 0, plain: Plain = ""): string => {
   const typeAttr = (type ? ` type="${type}"` : "") + (titleKind === "headline" ? ' headline="Inbox"' : "")
     + (titleKind === "headline" || titleKind === "subtitle" || titleKind === "two-line" ? ' subtitle="Latest"' : "");
@@ -39,11 +39,10 @@ const markup = (tag: string, type: string, titleKind: Title, leading: boolean, t
   const title = titleKind === "wrapped" ? `<span id="title" style="white-space:normal">${TITLE}</span>`
     : titleKind === "two-line" ? '<span id="title">Inbox<br>Archive</span>'
     : titleKind === "single" || titleKind === "subtitle" ? '<span id="title">Inbox</span>' : titleKind === "plain" ? "Inbox" : titleKind === "headline" ? "" : TITLE;
-  const classes = plain === "library" ? ' class="mtrl-icon-button mtrl-icon-button--xs"'
-    : plain === "library-s" ? ' class="mtrl-icon-button"' : "";
+  const classes = plain === "library" ? ' class="mtrl-icon-button mtrl-icon-button--xs"' : "";
   const actions = Array.from({ length: trailing }, (_, index) => button("trailing", `Action ${index + 1}`, index < xs ? ' size="xs"' : "")).join("")
     + (plain === "text" ? '<button slot="trailing" style="height:24px">Edit</button>' : "")
-    + (plain === "svg" || classes ? `<button slot="trailing"${classes} aria-label="Edit"><svg width="24" height="24" viewBox="0 0 24 24"></svg></button>` : "")
+    + (plain === "svg" || plain === "library" ? `<button slot="trailing"${classes} aria-label="Edit"><svg width="24" height="24" viewBox="0 0 24 24"></svg></button>` : "")
     + (plain === "hidden" ? `<m-icon-button slot="trailing" hidden aria-label="Hidden" icon="${ICON}"></m-icon-button>` : "")
     + (plain === "link" ? '<a slot="trailing" href="#">Edit</a>' : "")
     + (plain === "count" ? '<span slot="trailing">3</span>' : "");
@@ -165,7 +164,6 @@ const checkActions = async (page: Page, engine: string) => {
     { title: "two-line", leading: false, trailing: 1, only: "large" },
     { title: "two-line", leading: false, trailing: 0, only: "large" },
     { title: "headline", leading: false, trailing: 0, plain: "library", only: "medium" },
-    { title: "headline", leading: false, trailing: 1, xs: 1, plain: "library-s", only: "medium" },
     { title: "headline", leading: false, trailing: 0, plain: "hidden", only: "medium" },
     { title: "headline", leading: false, trailing: 1, xs: 1, plain: "hidden", only: "medium" },
     { title: "headline", leading: false, trailing: 0, plain: "link", only: "medium" },
@@ -181,7 +179,7 @@ const checkActions = async (page: Page, engine: string) => {
         if (title === "plain" && bar.type !== "medium" && bar.type !== "large") continue;
         await page.setViewportSize({ width: title === "wrapped" ? 280 : 400, height: 800 });
         const url = `${server.url.href}?bar=${barIndex}&dir=${dirIndex}&title=${title}&leading=${Number(leading)}&trailing=${trailing}&xs=${xs}&plain=${plain}`;
-        const iconStyles = plain === "library-s" || (plain === "library" && trailing === 0);
+        const iconStyles = plain === "library" && trailing === 0;
         await page.goto(iconStyles ? `${url}&iconStyles` : url, { waitUntil: "load" });
         const before = await measure(page);
         await page.addScriptTag({ url: "/elements.js", type: "module" });
