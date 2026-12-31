@@ -205,6 +205,37 @@ describe('radios', () => {
     expect(inputs(mount({ disabled: true })).every((i) => i.disabled)).toBe(true);
   });
 
+  test('an option added later follows the group as it is now', () => {
+    const enabled = mount({ disabled: true });
+    enabled.enable();
+    enabled.addOption({ value: 'xl', label: 'Extra large' });
+    enabled.addOption({ value: 'xxl', label: 'Sold out', disabled: true });
+    expect([input(enabled, 'xl').disabled, input(enabled, 'xxl').disabled]).toEqual([false, true]);
+    expect(input(enabled, 'xl').parentElement!.classList.contains('mtrl-radios__item--disabled')).toBe(false);
+
+    const disabled = mount();
+    disabled.disable();
+    disabled.addOption({ value: 'xl', label: 'Extra large' });
+    expect(input(disabled, 'xl').disabled).toBe(true);
+    // Not disabled on its own: the group's enable() reaches it.
+    disabled.enable();
+    expect(input(disabled, 'xl').disabled).toBe(false);
+  });
+
+  test('aria-disabled follows disable() and enable(), however the group started', () => {
+    const enabled = mount();
+    expect(enabled.element.hasAttribute('aria-disabled')).toBe(false);
+    enabled.disable();
+    expect(enabled.element.getAttribute('aria-disabled')).toBe('true');
+    enabled.enable();
+    expect(enabled.element.hasAttribute('aria-disabled')).toBe(false);
+
+    const disabled = mount({ disabled: true });
+    expect(disabled.element.getAttribute('aria-disabled')).toBe('true');
+    disabled.enable();
+    expect(disabled.element.hasAttribute('aria-disabled')).toBe(false);
+  });
+
   test('enableOption and disableOption act on one radio', () => {
     const radios = mount();
     radios.enableOption('l');
