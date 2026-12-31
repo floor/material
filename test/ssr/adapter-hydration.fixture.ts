@@ -28,11 +28,12 @@ const { checkboxElement } = await import("../../src/elements/checkbox");
 const { selectElement, defineSelect } = await import("../../src/elements/select");
 const { registerStyles } = await import("../../src/elements/styles");
 registerStyles(Object.fromEntries(["ripple", "text-field", "checkbox", "select", "menu", "slider", "scroll-field"].map(k => [k, ""])));
-const { configure } = await import("../../src/elements/adapter");
+const { configure, writeLive } = await import("../../src/elements/adapter");
 const { createApp, createSSRApp, h, nextTick, ref } = await import("vue");
-const { createComponent: vue } = await import("../../src/vue/create");
+const { createComponent: vue, adoptTextEdit } = await import("../../src/vue/create");
 const { sliderElement, defineSlider } = await import("../../src/elements/slider");
 const { scrollFieldElement, defineScrollField } = await import("../../src/elements/scroll-field");
+const Field = vue<TextFieldSpec, TextFieldElement>(textFieldElement.spec, textFieldElement.define, "MTextField", false, undefined, adoptTextEdit);
 const { createSignal, sharedConfig } = await import("solid-js");
 const { hydrate } = await import("solid-js/web");
 const { createComponent: solid } = await import("../../src/solid/create");
@@ -76,7 +77,6 @@ const text = (early: boolean) => {
 
 test.each([false, true])("Vue adopts edited text into v-model once (defined before edit=%p)", async early => {
   const { host, input } = text(early);
-  const Field = vue<TextFieldSpec, TextFieldElement>(textFieldElement.spec, textFieldElement.define, "MTextField");
   const value = ref("Ada");
   const updates: string[] = [];
   const events = watch(host);
@@ -99,7 +99,6 @@ test.each([false, true])("Vue adopts edited text into v-model once (defined befo
 
 test("Vue leaves default-only text uncontrolled", async () => {
   const { input } = text(false);
-  const Field = vue<TextFieldSpec, TextFieldElement>(textFieldElement.spec, textFieldElement.define, "MTextField");
   const updates: string[] = [];
   const app = createSSRApp({
     render: () => h(Field, { defaultValue: "Ada", "onUpdate:modelValue": (next: string) => updates.push(next) }),
@@ -112,7 +111,7 @@ test("Vue leaves default-only text uncontrolled", async () => {
 
 test("Vue moves both slider handles above the old range", async () => {
   configure({ prefix: "range" });
-  const MSlider = vue(sliderElement.spec, defineSlider, "MSlider");
+  const MSlider = vue(sliderElement.spec, defineSlider, "MSlider", false, writeLive);
   const range = ref([10, 20]);
   const app = createApp({
     render: () => h(MSlider, { range: true, modelValue: range.value[0], secondValue: range.value[1] }),

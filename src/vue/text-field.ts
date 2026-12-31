@@ -3,5 +3,6 @@
 import "material/elements/css/text-field";
 import { textFieldElement, defineTextField, type TextFieldSpec, type TextFieldElement } from "../elements/text-field";
 import { createComponent, type MComponent } from "./create";
+import { adoptTextEdit } from "./create";
 
-export const MTextField: MComponent<TextFieldSpec, TextFieldElement> = /*#__PURE__*/ createComponent(textFieldElement.spec, defineTextField, "MTextField");
+export const MTextField: MComponent<TextFieldSpec, TextFieldElement> = /*#__PURE__*/ createComponent(textFieldElement.spec, defineTextField, "MTextField", false, undefined, adoptTextEdit);
