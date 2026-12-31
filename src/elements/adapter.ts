@@ -100,7 +100,7 @@ export interface AttributeProp {
   /** A live property of the same name exists; this prop is its `default*`. */
   shadowed: boolean;
   /** Last supplied value, independent of changes reflected by the host. */
-  written?: WeakMap<HTMLElement, boolean | null>;
+  written?: WeakMap<HTMLElement, boolean | null | undefined>;
 }
 
 /** A spec, read once into the maps an adapter needs. */
@@ -125,19 +125,20 @@ export interface Described {
 export const describe = (spec: ComponentSpec): Described => {
   const properties = Object.keys(spec.properties ?? {});
   const attributes = new Map<string, AttributeProp>();
+  const shadowedBy = new Map<string, AttributeProp>();
   for (const [name, attribute] of Object.entries(spec.attributes ?? {})) {
     const key = camel(name);
     const shadowed = properties.includes(key);
-    attributes.set(shadowed ? `default${pascal(key)}` : key, {
+    const descriptor: AttributeProp = {
       name,
       type: attribute.type,
       shadowed,
       written: !shadowed && isConfiguredBoolean(attribute) ? new WeakMap() : undefined,
-    });
+    };
+    attributes.set(shadowed ? `default${pascal(key)}` : key, descriptor);
+    if (shadowed) shadowedBy.set(name, descriptor);
   }
   if (spec.slot) attributes.set(spec.slot.attribute, { name: spec.slot.attribute, type: "string", shadowed: false });
-  const shadowedBy = new Map<string, AttributeProp>();
-  for (const attr of attributes.values()) if (attr.shadowed) shadowedBy.set(attr.name, attr);
   return {
     attributes,
     properties,
@@ -179,8 +180,7 @@ export const writeDefaults = (element: HTMLElement, described: Described, props:
       const value = raw == null ? raw as null | undefined : markup !== undefined;
       const last = written.get(element);
       if (value === last) continue;
-      if (value === undefined) written.delete(element);
-      else written.set(element, value);
+      written.set(element, value);
       if (value !== undefined || last !== null) target[key] = value;
       continue;
     }
