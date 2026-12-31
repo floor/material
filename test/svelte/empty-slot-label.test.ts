@@ -102,6 +102,9 @@ const renderComponent = async (
     .replaceAll('from "./slots.js"', `from ${JSON.stringify(join(root, "src/svelte/slots.ts"))}`)
     .replaceAll('from "./runtime.js"', `from ${JSON.stringify(join(root, "src/svelte/runtime.ts"))}`);
   const compiled = compile(source, { filename: `${name}.svelte`, generate: "client", dev: true });
+  // Each bundle has its own factory, so give each counted button a fresh tag.
+  const counted = name === "button" && props.toggle === true;
+  const prefix = counted ? (hydrating ? "hydrated" : "mounted") : "m";
   const server = hydrating ? compile(source, { filename: `${name}.svelte`, generate: "server" }) : undefined;
   const Pascal = name.split("-").map((part) => part[0]!.toUpperCase() + part.slice(1)).join("");
   const entry = `
@@ -111,6 +114,9 @@ import { get, set, state } from "svelte/internal/client";
 ${hydrating ? `
 import ServerComponent from "virtual:server";
 import { render as renderServer } from "svelte/server";
+` : ""}
+${counted ? `
+import { configure } from ${JSON.stringify(join(root, "src/elements/adapter.ts"))};
 import { buttonElement, defineButton } from ${JSON.stringify(join(root, "src/elements/button.ts"))};
 ` : ""}
 ${exercise ? `import { defineNavigationRail } from ${JSON.stringify(join(root, "src/elements/navigation-rail.ts"))};` : ""}
@@ -121,20 +127,23 @@ export function render(target, props) {
   });
   ${exercise ? "defineNavigationRail();" : ""}
   const id = state("before");
-  ${hydrating ? `
+  ${counted ? `
   let builds = 0;
   const create = buttonElement.spec.create;
   buttonElement.spec.create = config => { builds++; return create(config); };
-  defineButton();
+  configure({ prefix: "${prefix}" });
+  defineButton({ prefix: "${prefix}" });
+  ` : ""}
+  ${hydrating ? `
   target.innerHTML = renderServer(ServerComponent, { props }).body;
-  const host = target.querySelector("m-button");
+  const host = target.querySelector("${prefix}-button");
   const initial = host.component;
   const initialToggle = host.hasAttribute("toggle");
   const app = hydrate(Component, { target, props, recover: false });
   return { host, initial, initialToggle, get builds() { return builds; }, dispose: () => unmount(app) };
   ` : `
   const app = mount(Component, { target, props: ${exercise ? "{ ...props, get id() { return get(id); } }" : "props"} });
-  return { update: () => flushSync(() => set(id, "after")), dispose: () => unmount(app) };
+  return { ${counted ? "get builds() { return builds; }," : ""} update: () => flushSync(() => set(id, "after")), dispose: () => unmount(app) };
   `}
 }
 `;
@@ -166,13 +175,15 @@ export function render(target, props) {
     w.document.body.append(target);
     const app = mod.render(target, props);
     await new Promise((resolve) => setTimeout(resolve, 20));
-    const host = target.querySelector<HTMLElement>(`m-${name}`)!;
-    if (hydrating) {
+    const host = target.querySelector<HTMLElement>(`${prefix}-${name}`)!;
+    if (counted) {
       try {
-        expect(host).toBe(app.host);
-        expect(app.initialToggle).toBe(true);
+        if (hydrating) {
+          expect(host).toBe(app.host);
+          expect(app.initialToggle).toBe(true);
+          expect(Reflect.get(host, "component")).toBe(app.initial);
+        }
         expect(host.hasAttribute("toggle")).toBe(true);
-        expect(Reflect.get(host, "component")).toBe(app.initial);
         expect(app.builds).toBe(1);
       } finally { await app.dispose(); }
     }
@@ -188,6 +199,10 @@ export function render(target, props) {
 
 test("the generated button hydrates a true toggle on the server host with one build", async () => {
   await renderComponent("button", buttonElement.spec, { toggle: true }, undefined, true);
+});
+
+test("the generated button mounts a true toggle on a defined tag with one build", async () => {
+  await renderComponent("button", buttonElement.spec, { toggle: true });
 });
 
 test.each([null, undefined, true])("a generated rail keeps the user's choice on an unrelated update (expanded=%p)", async initial => {
