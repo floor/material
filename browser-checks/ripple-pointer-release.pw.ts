@@ -7,6 +7,7 @@ let server: ReturnType<typeof Bun.serve> | undefined;
 let base = "";
 
 engines("chromium", "firefox", "webkit");
+test.use({ contextOptions: { hasTouch: true } });
 
 test.beforeAll(async () => {
   const bundle = await Bun.build({
@@ -29,10 +30,12 @@ test.beforeAll(async () => {
         return new Response(
           `<!doctype html><html data-theme="baseline"><head><link rel="stylesheet" href="/styles.css"></head>
         <body>
-          <div id="pad" style="width:200px;height:200px">press me</div>
+          <div id="parent"><div id="pad" style="width:200px;height:200px">press me</div></div>
+          <div id="other" style="width:200px;height:200px">press here</div>
           <script type="module">
             import { createRipple } from "/ripple.js";
             createRipple().mount(document.getElementById("pad"));
+            createRipple().mount(document.getElementById("other"));
           </script>
         </body></html>`,
           { headers: { "Content-Type": "text/html" } },
@@ -126,6 +129,89 @@ async function verify(page: Page, engine: string): Promise<void> {
 
   assert.deepEqual(errors, [], `${engine}: no page errors`);
 }
+
+test("native touch ids and a stopped release", async ({ page, browserName }) => {
+  await page.goto(base);
+  const box = await page.locator("#pad").boundingBox();
+  assert.ok(box);
+  await page.evaluate(() => {
+    const parent = document.getElementById("parent")!;
+    parent.addEventListener("pointerup", event => event.stopPropagation());
+    parent.addEventListener("pointerdown", event => {
+      if (event.pointerType === "touch") {
+        parent.dataset.ids = (parent.dataset.ids ?? "") + event.pointerId + ",";
+        parent.dataset.presses = (parent.dataset.presses ?? "") + parent.querySelectorAll(".mtrl-ripple-wave:not(.fade-out)").length;
+      }
+    });
+  });
+  await page.touchscreen.tap(box.x + 30, box.y + 30);
+  const first = await waves(page);
+  await page.touchscreen.tap(box.x + 60, box.y + 60);
+  const ids = await page.locator("#parent").getAttribute("data-ids");
+  console.log(`${browserName}: native touch ids ${ids}`);
+  assert.equal(ids?.split(",").filter(Boolean).length, 2);
+  assert.equal(await page.locator("#parent").getAttribute("data-presses"), "11", "each press started a wave");
+  assert.equal(first.some(wave => wave.active), false, "the first touch ended despite stopped bubbling");
+  assert.equal((await waves(page)).some(wave => wave.active), false);
+});
+
+test("a new primary touch on a second target ends the abandoned wave", async ({ page, browserName }) => {
+  await page.goto(base);
+  const states = await page.evaluate(() => {
+    const pad = document.getElementById("pad")!;
+    const other = document.getElementById("other")!;
+    const send = (target: HTMLElement, type: string, pointerId: number) =>
+      target.dispatchEvent(new PointerEvent(type, { pointerType: "touch", pointerId, isPrimary: true, bubbles: true }));
+    const active = (target: HTMLElement) => target.querySelectorAll(".mtrl-ripple-wave:not(.fade-out)").length;
+    send(pad, "pointerdown", 7);
+    const first = active(pad);
+    send(other, "pointerdown", 8);
+    const second = [active(pad), active(other)];
+    send(other, "pointerup", 8);
+    return [first, second, active(pad), active(other)];
+  });
+  assert.deepEqual(states, [1, [0, 1], 0, 0], browserName);
+});
+
+test("lost releases, cancellation, focus and removal", async ({ page, browserName }) => {
+  await page.goto(base);
+  const states = await page.evaluate(() => {
+    const pad = document.getElementById("pad")!;
+    const send = (kind: string, pointerId: number, isPrimary = true, pointerType = "touch") =>
+      pad.dispatchEvent(new PointerEvent(kind, { pointerId, isPrimary, pointerType, bubbles: true }));
+    const active = () => pad.querySelectorAll(".mtrl-ripple-wave:not(.fade-out)").length;
+    const readings: Record<string, number> = {};
+    send("pointerdown", 7);
+    send("pointerdown", 8);
+    readings.replacement = active();
+    send("pointerup", 8);
+    readings.released = active();
+    send("pointerdown", 0, true, "mouse");
+    send("pointerdown", 0);
+    send("pointerdown", 1, false);
+    send("pointerup", 1, false);
+    readings.secondFinger = active();
+    send("pointercancel", 0);
+    readings.cancel = active();
+    send("pointerdown", 9);
+    window.dispatchEvent(new Event("blur"));
+    readings.blur = active();
+    send("pointerdown", 10);
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+    document.dispatchEvent(new Event("visibilitychange"));
+    Reflect.deleteProperty(document, "visibilityState");
+    readings.hidden = active();
+    send("pointerdown", 11);
+    const last = pad.querySelector(".mtrl-ripple-wave:last-child")!;
+    pad.remove();
+    document.dispatchEvent(new PointerEvent("pointerup", { pointerType: "touch", pointerId: 11 }));
+    readings.detachedWave = Number(pad.contains(last));
+    return readings;
+  });
+  assert.deepEqual(states, {
+    replacement: 1, released: 0, secondFinger: 2, cancel: 1, blur: 0, hidden: 0, detachedWave: 0,
+  }, browserName);
+});
 
 test("ripple pointer release", async ({ page, browserName }) => {
   const failures: unknown[] = [];
