@@ -1,24 +1,24 @@
 {
-  "version": "3.23.23",
-  "date": "2026-12-30",
+  "version": "3.23.24",
+  "date": "2026-12-31",
   "entries": [
     {
       "type": "Fixed",
-      "component": "Split button",
-      "summary": "Updating or removing `trailing-label` or `group-label` on `<m-split-button>` now updates in place without dropping focus.",
-      "pr": 2396
+      "component": "FAB",
+      "summary": "`setPosition()` now clears the previous position class on both FABs, including logical corners, while preserving `placement`.",
+      "pr": 2388
+    },
+    {
+      "type": "Fixed",
+      "component": "FAB",
+      "summary": "Changing or removing `position` on both FABs now updates in place without dropping focus. Removal still restores the configured default.",
+      "pr": 2388
     },
     {
       "type": "Fixed",
       "component": "Components",
-      "summary": "Outside pull request state checks coalesce to one running and one waiting run. The published package is unchanged.",
-      "pr": 2560
-    },
-    {
-      "type": "Fixed",
-      "component": "Components",
-      "summary": "Test repairs stabilize bottom sheet, timepicker, datepicker and dialog fixtures (#2551, #2492). The published package is unchanged.",
-      "pr": 2563
+      "summary": "Test repairs stabilize drawer, Solid streaming and datepicker checks (#2581, #2572). These repairs do not change the package.",
+      "pr": 2047
     }
   ]
 }
