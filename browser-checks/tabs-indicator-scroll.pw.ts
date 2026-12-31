@@ -234,7 +234,7 @@ test("measured geometry follows labels, fonts, direction and zoom", async ({ pag
 });
 
 for (const mode of ["auto", "measured"] as const) {
-  test(`indicator variants, timing and reduced motion, ${mode}`, async ({ page }) => {
+  test(`indicator variants, timing and reduced motion, ${mode}`, async ({ page, browserName }) => {
     test.setTimeout(30_000);
     await page.setContent('<!doctype html><html data-theme="baseline"><body style="margin:0"></body></html>');
     await page.addStyleTag({ content: css });
@@ -282,6 +282,10 @@ for (const mode of ["auto", "measured"] as const) {
       const expected = kind === "secondary" ? settled.reference : Math.max(24, settled.reference - 4);
       assert(Math.abs(settled.width - expected) < 1, JSON.stringify(state));
       if (mode === "measured") assert(motion.measured);
+      else {
+        console.log(`tabs: ${browserName} auto ${kind}: ${motion.measured ? "measured" : "anchored"}`);
+        if (browserName === "chromium") assert(!motion.measured, "Chromium should use anchors");
+      }
       if (kind === "custom") {
         assert(motion.property.includes(motion.measured ? "transform" : "left"));
         assert(motion.duration.includes("0.3s") && motion.easing.includes("linear"));
