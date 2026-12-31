@@ -48,8 +48,8 @@ const render = (spec: ComponentSpec, props: Record<string, unknown>, children?: 
   return renderToString(createSSRApp({ render: () => h(Component, props, children) }));
 };
 
-test("Vue defaultDisabled writes the scroll field's disabled attribute", async () => {
-  const html = await render(scrollFieldElement.spec, { defaultDisabled: true });
+test.each(["defaultDisabled", "disabled"])("Vue %s writes the scroll field's disabled attribute", async property => {
+  const html = await render(scrollFieldElement.spec, { [property]: true });
   expect(html).toMatch(/^<m-scroll-field\b[^>]*\sdisabled(?:=""|(?=\s|>))/);
   expect(html).not.toContain("defaultDisabled");
 });

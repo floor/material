@@ -111,7 +111,7 @@ defineScrollField();
 
 ### Properties and methods
 
-The live properties `value`, `values`, `mode`, `labelPosition` and `labelAlign` read the component and write their attributes; attribute changes move the live state. The `disabled` property reads and writes the element’s own `disabled` attribute. A value set before the element is connected is applied when it connects. Use `isDisabled()` to include a disabled fieldset. Setting `value` or `values` before upgrade queues the state for the first build. The element methods are the component's: `getValue`, `setValue`, `update`, `getIndex`, `setIndex`, `getValues`, `setValues`, `getMode`, `setMode`, `toggleMode`, `isDisabled`, `setDisabled`, `setError`, `setLabelPosition`, `setLabelAlign`, `isMoving`, `stop`, `syncBounds` and `focus`.
+The live properties `value`, `values`, `mode`, `labelPosition` and `labelAlign` read the component and write their attributes; attribute changes move the live state. The `disabled` property reads and writes the element’s own `disabled` attribute. Before the first connection, reading `disabled` returns the pending value or `undefined`. A value set before connection is applied when the element connects unless a later change to the attribute supersedes it. Use `isDisabled()` to include a disabled fieldset. Setting `value` or `values` before upgrade queues the state for the first build. The element methods are the component's: `getValue`, `setValue`, `update`, `getIndex`, `setIndex`, `getValues`, `setValues`, `getMode`, `setMode`, `toggleMode`, `isDisabled`, `setDisabled`, `setError`, `setLabelPosition`, `setLabelAlign`, `isMoving`, `stop`, `syncBounds` and `focus`.
 
 ### Label placement
 

@@ -181,6 +181,47 @@ test("the scroll field keeps its adapter names and live disabled property", () =
 });
 
 describe("scroll field disabled before connection", () => {
+  test.each([true, false])("a later disabled attribute change to %p wins over a pending property", disabled => {
+    const host = document.createElement("fs-scroll-field") as ScrollFieldElement;
+    expect(host.disabled).toBeUndefined();
+    host.disabled = !disabled;
+    expect(host.disabled).toBe(!disabled);
+    host.setAttribute("disabled", "");
+    if (!disabled) host.removeAttribute("disabled");
+    document.body.append(host);
+    expect(host.hasAttribute("disabled")).toBe(disabled);
+    expect(host.disabled).toBe(disabled);
+    expect(host.isDisabled()).toBe(disabled);
+  });
+
+  test("a disabled property set before registration wins over the markup on upgrade", () => {
+    const tag = "fs-scroll-before-definition";
+    document.body.innerHTML = `<${tag} disabled></${tag}>`;
+    const host = document.body.firstElementChild as ScrollFieldElement;
+    host.disabled = false;
+    customElements.define(tag, createElementClass(scrollFieldElement.spec));
+    expect(host.hasAttribute("disabled")).toBe(false);
+    expect(host.disabled).toBe(false);
+    expect(host.isDisabled()).toBe(false);
+  });
+
+  test.each([true, false])("a detached rebuild respects a later disabled attribute change to %p", disabled => {
+    const form = document.body.appendChild(document.createElement("form"));
+    const host = document.createElement("fs-scroll-field") as ScrollFieldElement;
+    host.toggleAttribute("disabled", !disabled);
+    form.append(host);
+    expect(host.isDisabled()).toBe(!disabled);
+    const previous = host.component;
+    host.remove();
+    host.setAttribute("size", "large");
+    host.toggleAttribute("disabled", disabled);
+    form.append(host);
+    expect(host.component).not.toBe(previous);
+    expect(host.hasAttribute("disabled")).toBe(disabled);
+    expect(host.disabled).toBe(disabled);
+    expect(host.isDisabled()).toBe(disabled);
+  });
+
   test("disabled set before connection reflects on connection and survives a size rebuild", () => {
     const host = document.createElement("fs-scroll-field") as ScrollFieldElement;
     host.disabled = true;
