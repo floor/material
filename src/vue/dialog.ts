@@ -6,6 +6,6 @@ import "material/elements/css/icon-button";
 import "material/elements/css/divider";
 import "material/elements/css/dialog";
 import { dialogElement, defineDialog, type DialogSpec, type DialogElement } from "../elements/dialog";
-import { createComponent, type MComponent } from "./create";
+import { createPlainComponent, type MComponent } from "./create";
 
-export const MDialog: MComponent<DialogSpec, DialogElement> = /*#__PURE__*/ createComponent(dialogElement.spec, defineDialog, "MDialog");
+export const MDialog: MComponent<DialogSpec, DialogElement> = /*#__PURE__*/ createPlainComponent(dialogElement.spec, defineDialog, "MDialog");

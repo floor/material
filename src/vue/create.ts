@@ -57,6 +57,7 @@ import {
   writeOrdinaryLive,
   type ComponentSpec,
   type DeclarationSpec,
+  type Described,
   type DefaultProps,
   type FormProps,
   type ModelOf,
@@ -175,11 +176,19 @@ export const adoptTextEdit = (
   if (value !== initial) update(value);
 };
 
-/**
- * The Vue component for an element.
- * @param spec - The element's spec (`switchElement.spec`)
- * @param define - Registers the element and anything it needs (`defineSwitch`)
- */
+type Bindings = {
+  live: (property: string) => unknown;
+  sync: (el: HTMLElement, edited?: readonly string[] | null) => void;
+  adopt: (el: HTMLElement, edited?: readonly string[] | null) => void;
+  listener: (event: Event) => void;
+};
+
+type Bind = (
+  described: Described, props: Record<string, unknown>, element: { readonly value: HTMLElement | null },
+  emit: (type: string, value: unknown) => void,
+) => Bindings;
+
+/** Keep the model machinery out of imports that only need attributes and events. */
 export const createComponent = <S, E extends HTMLElement>(
   spec: ComponentSpec,
   define: (options?: DefineOptions) => string,
@@ -187,26 +196,95 @@ export const createComponent = <S, E extends HTMLElement>(
   ownEventsOnly = false,
   writeLive = writeOrdinaryLive,
   adopt?: typeof adoptTextEdit,
+): MComponent<S, E> => createPlainComponent(spec, define, name, ownEventsOnly, (described, props, element, emit) => {
+  const { model, properties } = described;
+  const textEntry = !!adopt || spec.name === "search";
+  const instance = getCurrentInstance()!;
+  /** The bound prop key for the model property (`modelValue` when set, else `model`). */
+  const modelKey = (): string => (props.modelValue !== undefined ? "modelValue" : model!);
+
+  /** A live property's value from its props: `modelValue` stands in for the model property. */
+  const live = (property: string): unknown => props[property === model ? modelKey() : property];
+
+  let pending = 0;
+  let published: unknown;
+  const publishModel = (target: Record<string, unknown>): void => {
+    if (!model) return;
+    const value = target[model];
+    if (sameModelValue(published, value)) return;
+    pending ||= 1;
+    published = value;
+    emit(`update:${model}`, value);
+    emit("update:modelValue", value);
+  };
+  return {
+    live,
+    sync(el, edited) {
+      writeLive(el, described, adopt ? excludingEdits(live, edited) : live);
+      if (model) published = (el as unknown as Record<string, unknown>)[model];
+    },
+    adopt(el, edited) {
+      adopt?.(el, edited, live("value"), value => emit(`update:${modelKey()}`, value));
+    },
+    listener(event) {
+      const target = event.currentTarget as unknown as Record<string, unknown>;
+      const { type } = event;
+      const was = pending;
+      const vnode = instance.vnode;
+      publishModel(target);
+      emit(type, event);
+      publishModel(target);
+      // A change can finish an input batch without changing its value again.
+      if (pending && !textEntry && type !== "input" && instance.vnode.props?.[toHandlerKey(type)]) pending = 2;
+      // The event handler itself may be the first to schedule a parent render.
+      if (model && !was && pending) {
+        void nextTick(() => {
+          const mode = pending;
+          pending = 0;
+          // Reconcile discrete choices only (never input events or text-entry
+          // components): a choice whose parent listens to the event, renders,
+          // and still holds the old value goes back to the app's value.
+          const p = live(model);
+          if (
+            mode > 1 &&
+            (element.value as unknown) === target &&
+            instance.vnode !== vnode &&
+            p !== undefined &&
+            instance.vnode.props?.[toHandlerKey(`update:${modelKey()}`)] &&
+            !sameModelValue(p, target[model])
+          ) {
+            target[model] = published = p;
+          }
+        });
+      }
+      for (const property of properties) {
+        const value = target[property];
+        if (property !== model && value !== live(property)) emit(`update:${property}`, value);
+      }
+    },
+  };
+});
+
+export const createPlainComponent = <S, E extends HTMLElement>(
+  spec: ComponentSpec,
+  define: (options?: DefineOptions) => string,
+  name: string,
+  ownEventsOnly = false,
+  bind?: Bind,
 ): MComponent<S, E> => {
   const described = describe(spec);
   const { attributes, properties, events, model, form } = described;
-  const textEntry = !!adopt || spec.name === "search";
   const bindings = model ? [...properties, "modelValue"] : properties;
   const props = [...attributes.keys(), ...bindings, ...(form ? ["name"] : [])];
   const emits = [...events, ...bindings.map((p) => `update:${p}`)];
 
   const component = defineComponent(
     (props: Record<string, unknown>, { emit, slots, expose }) => {
-      const instance = getCurrentInstance()!;
       const element = ref<E | null>(null);
       const seed = booleanSeed(attributes, props);
       expose({ get element() { return element.value; } });
 
-      /** The bound prop key for the model property (`modelValue` when set, else `model`). */
-      const modelKey = (): string => (props.modelValue !== undefined ? "modelValue" : model!);
-
-      /** A live property's value from its props: `modelValue` stands in for the model property. */
-      const live = (property: string): unknown => props[property === model ? modelKey() : property];
+      const bound = bind?.(described, props, element, emit);
 
       const host = (): Record<string, unknown> => {
         const result: Record<string, unknown> = { ref: element, ...seed };
@@ -216,7 +294,7 @@ export const createComponent = <S, E extends HTMLElement>(
           // Force boolean-value attributes so undefined removes them. Match
           // serverDefaults' raw property lookup, including hyphenated names.
           result[isBrowser && attribute.type === "boolean-value" ? `^${attribute.name}` : attribute.name] =
-            value ?? (attribute.shadowed ? toAttribute(attribute.type, live(attribute.name)) : undefined);
+            value ?? (attribute.shadowed ? toAttribute(attribute.type, bound?.live(attribute.name)) : undefined);
         }
         if (form && props.name !== undefined) result.name = props.name;
         return result;
@@ -226,57 +304,13 @@ export const createComponent = <S, E extends HTMLElement>(
         const el = element.value;
         if (!el) return;
         writeDefaults(el, described, props);
-        writeLive(el, described, adopt ? excludingEdits(live, edited) : live);
-        if (model) published = (el as unknown as Record<string, unknown>)[model];
+        bound?.sync(el, edited);
       };
 
-      let pending = 0;
-      let published: unknown;
-      const publishModel = (target: Record<string, unknown>): void => {
-        if (!model) return;
-        const value = target[model];
-        if (sameModelValue(published, value)) return;
-        pending ||= 1;
-        published = value;
-        emit(`update:${model}`, value);
-        emit("update:modelValue", value);
-      };
       const listener = (event: Event): void => {
-        const target = event.currentTarget as unknown as Record<string, unknown>;
-        if (ownEventsOnly && (event.target as unknown) !== target) return;
-        const { type } = event;
-        const was = pending;
-        const vnode = instance.vnode;
-        publishModel(target);
-        emit(type, event);
-        publishModel(target);
-        // A change can finish an input batch without changing its value again.
-        if (pending && !textEntry && type !== "input" && instance.vnode.props?.[toHandlerKey(type)]) pending = 2;
-        // The event handler itself may be the first to schedule a parent render.
-        if (model && !was && pending) {
-          void nextTick(() => {
-            const mode = pending;
-            pending = 0;
-            // Reconcile discrete choices only (never input events or text-entry
-            // components): a choice whose parent listens to the event, renders,
-            // and still holds the old value goes back to the app's value.
-            const p = live(model);
-            if (
-              mode > 1 &&
-              (element.value as unknown) === target &&
-              instance.vnode !== vnode &&
-              p !== undefined &&
-              instance.vnode.props?.[toHandlerKey(`update:${modelKey()}`)] &&
-              !sameModelValue(p, target[model])
-            ) {
-              target[model] = published = p;
-            }
-          });
-        }
-        for (const property of properties) {
-          const value = target[property];
-          if (property !== model && value !== live(property)) emit(`update:${property}`, value);
-        }
+        if (ownEventsOnly && event.target !== event.currentTarget) return;
+        if (bound) bound.listener(event);
+        else emit(event.type, event);
       };
       onMounted(() => {
         const el = element.value;
@@ -285,7 +319,7 @@ export const createComponent = <S, E extends HTMLElement>(
         define({ prefix: getPrefix() });
         const edited = editedProperties(el);
         sync(edited);
-        adopt?.(el, edited, live("value"), value => emit(`update:${modelKey()}`, value));
+        bound?.adopt(el, edited);
         for (const event of events) el.addEventListener(event, listener);
       });
       onUpdated(sync);

@@ -66,22 +66,24 @@ ${body}
 `;
 
 // Keep the range writer and text edit adoption out of ordinary Vue imports.
-const componentOptions = (framework: Framework, name: string, dependent: boolean, declarations = false) => {
+const componentOptions = (framework: Framework, name: string, dependent: boolean, declarations = false, plain = false) => {
+  const create = framework.dir === "vue" && plain ? "createPlainComponent" : "createComponent";
   const range = framework.dir === "vue" && dependent;
   const text = framework.dir === "vue" && name === "textField";
   const imports = [
-    `import { createComponent${text ? ", adoptTextEdit" : ""}${declarations ? ", createDeclaration" : ""}, type MComponent${declarations ? ", type MDeclaration" : ""} } from "./create";`,
+    `import { ${create}${text ? ", adoptTextEdit" : ""}${declarations ? ", createDeclaration" : ""}, type MComponent${declarations ? ", type MDeclaration" : ""} } from "./create";`,
   ];
   if (range) imports.push('import { writeLive } from "../elements/adapter";');
-  return { args: range ? ", false, writeLive" : text ? ", false, undefined, adoptTextEdit" : "", imports };
+  return { create, args: range ? ", false, writeLive" : text ? ", false, undefined, adoptTextEdit" : "", imports };
 };
 
 const elementModule = (framework: Framework, { name, module: from, styles }: (typeof elementModules)[number]): string => {
   const P = pascal(name);
   const C = framework.component(name);
   const note = elementDeprecations[name]?.(framework.component);
-  const options = componentOptions(framework, name, dependentLive(elements[name as keyof typeof elements].spec));
-  const body = `${note ? `/** @deprecated ${note} */\n` : ""}export const ${C}: MComponent<${P}Spec, ${P}Element> = /*#__PURE__*/ createComponent(${camel(name)}Element.spec, define${P}, "${C}"${options.args});`;
+  const spec = elements[name as keyof typeof elements].spec;
+  const options = componentOptions(framework, name, dependentLive(spec), false, !spec.model && !Object.keys(spec.properties ?? {}).length);
+  const body = `${note ? `/** @deprecated ${note} */\n` : ""}export const ${C}: MComponent<${P}Spec, ${P}Element> = /*#__PURE__*/ ${options.create}(${camel(name)}Element.spec, define${P}, "${C}"${options.args});`;
   return module(framework, name, body, [
     ...styles.map((style) => `import "${pkg.name}/elements/css/${style}";`),
     `import { ${camel(name)}Element, define${P}, type ${P}Spec, type ${P}Element } from "../elements/${from}";`,
@@ -102,11 +104,11 @@ const declarationModule = (framework: Framework, { name, module: from }: (typeof
 // A declared opt-in entry's adapter: its own subpath, one module with the
 // element and its declaration children, read from
 // src/components/<name>/element.ts. It joins no index.
-const optInModule = (framework: Framework, { name, declarations, styles, dependentLive: dependent }: OptInElement): string => {
+const optInModule = (framework: Framework, { name, declarations, styles, live, dependentLive: dependent }: OptInElement): string => {
   const P = pascal(name);
   const C = framework.component(name);
   const key = camel(name);
-  const options = componentOptions(framework, key, dependent, declarations.length > 0);
+  const options = componentOptions(framework, key, dependent, declarations.length > 0, !live.length);
   const note = elementDeprecations[key]?.(framework.component);
   const children = declarations.map((child) => {
     const childNote = declarationDeprecations[child]?.(framework.component);
@@ -115,7 +117,7 @@ const optInModule = (framework: Framework, { name, declarations, styles, depende
   const names = [`${key}Element`, `define${P}`, ...declarations.map((child) => `${child}Declaration`),
     `type ${P}Spec`, `type ${P}Element`, ...declarations.map((child) => `type ${pascal(child)}Attributes`)];
   const body = [
-    `${note ? `/** @deprecated ${note} */\n` : ""}export const ${C}: MComponent<${P}Spec, ${P}Element> = /*#__PURE__*/ createComponent(${key}Element.spec, define${P}, "${C}"${options.args});`,
+    `${note ? `/** @deprecated ${note} */\n` : ""}export const ${C}: MComponent<${P}Spec, ${P}Element> = /*#__PURE__*/ ${options.create}(${key}Element.spec, define${P}, "${C}"${options.args});`,
     ...children,
   ].join("\n");
   return `// src/${framework.dir}/${name}.ts

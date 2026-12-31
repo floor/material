@@ -5,6 +5,6 @@ import "material/elements/css/button";
 import "material/elements/css/menu";
 import "material/elements/css/split-button";
 import { splitButtonElement, defineSplitButton, type SplitButtonSpec, type SplitButtonElement } from "../elements/split-button";
-import { createComponent, type MComponent } from "./create";
+import { createPlainComponent, type MComponent } from "./create";
 
-export const MSplitButton: MComponent<SplitButtonSpec, SplitButtonElement> = /*#__PURE__*/ createComponent(splitButtonElement.spec, defineSplitButton, "MSplitButton");
+export const MSplitButton: MComponent<SplitButtonSpec, SplitButtonElement> = /*#__PURE__*/ createPlainComponent(splitButtonElement.spec, defineSplitButton, "MSplitButton");

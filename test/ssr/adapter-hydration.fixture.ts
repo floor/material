@@ -13,6 +13,7 @@ const restore = installGlobals({
   Node: w.Node, Event: w.Event, MouseEvent: w.MouseEvent, KeyboardEvent: w.KeyboardEvent,
   FocusEvent: w.FocusEvent, CustomEvent: w.CustomEvent, MutationObserver: w.MutationObserver,
   customElements: w.customElements, getComputedStyle: w.getComputedStyle.bind(w),
+  requestAnimationFrame: w.requestAnimationFrame.bind(w), cancelAnimationFrame: w.cancelAnimationFrame.bind(w),
 });
 let cleanup: (() => void) | undefined;
 afterEach(async () => {
@@ -30,7 +31,7 @@ const { registerStyles } = await import("../../src/elements/styles");
 registerStyles(Object.fromEntries(["ripple", "text-field", "checkbox", "select", "menu", "slider", "scroll-field"].map(k => [k, ""])));
 const { configure, writeLive } = await import("../../src/elements/adapter");
 const { createApp, createSSRApp, h, nextTick, ref } = await import("vue");
-const { createComponent: vue, adoptTextEdit } = await import("../../src/vue/create");
+const { createComponent: vue, createPlainComponent, adoptTextEdit } = await import("../../src/vue/create");
 const { sliderElement, defineSlider } = await import("../../src/elements/slider");
 const { scrollFieldElement, defineScrollField } = await import("../../src/elements/scroll-field");
 const Field = vue<TextFieldSpec, TextFieldElement>(textFieldElement.spec, textFieldElement.define, "MTextField", false, undefined, adoptTextEdit);
@@ -107,6 +108,54 @@ test("Vue leaves default-only text uncontrolled", async () => {
   cleanup = () => app.unmount();
   await nextTick();
   expect([input().value, input().selectionStart, updates]).toEqual(["Ada!!", 4, []]);
+});
+
+test("Vue forwards Escape and reopens a dialog through its open attribute", async () => {
+  const { dialogElement, defineDialog } = await import("../../src/elements/dialog");
+  registerStyles({ dialog: "", progress: "", button: "", "icon-button": "", divider: "" });
+  configure({ prefix: "plain-dialog" });
+  const Dialog = createPlainComponent(dialogElement.spec, defineDialog, "MDialog");
+  const open = ref(true);
+  const app = createApp({ render: () => h(Dialog, { open: open.value, onClose: () => { open.value = false; } }) });
+  app.mount(mount);
+  cleanup = () => app.unmount();
+  const host = mount.firstElementChild as import("../../src/elements/dialog").DialogElement;
+  expect(host.component!.isOpen()).toBe(true);
+  host.component!.element.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }));
+  await nextTick();
+  expect(open.value).toBe(false);
+  expect(host.hasAttribute("open")).toBe(false);
+  open.value = true;
+  await nextTick();
+  expect(host.component!.isOpen()).toBe(true);
+});
+
+test("Vue keeps toolbar overflow and card slots when a handler changes a prop", async () => {
+  const { toolbarElement, defineToolbar } = await import("../../src/elements/toolbar");
+  const { cardElement, defineCard } = await import("../../src/elements/card");
+  registerStyles({ toolbar: "", card: "", "icon-button": "", ripple: "" });
+  configure({ prefix: "plain-slots" });
+  const Toolbar = createPlainComponent(toolbarElement.spec, defineToolbar, "MToolbar");
+  const Card = createPlainComponent(cardElement.spec, defineCard, "MCard");
+  const label = ref("Before");
+  const app = createApp({ render: () => h("div", [
+    h(Toolbar, { ariaLabel: label.value, onHide: () => { label.value = "After"; } }, {
+      overflow: () => h("span", "More"),
+    }),
+    h(Card, {}, { headline: () => label.value, default: () => h("p", "Body") }),
+  ]) });
+  app.mount(mount);
+  cleanup = () => app.unmount();
+  const toolbar = mount.querySelector("plain-slots-toolbar") as import("../../src/elements/toolbar").ToolbarElement;
+  const card = mount.querySelector("plain-slots-card")!;
+  const overflow = toolbar.querySelector("[slot=overflow]") as HTMLElement & { anchor: HTMLElement };
+  expect(overflow.anchor).toBe(toolbar.component!.overflowButton);
+  toolbar.hide();
+  await nextTick();
+  expect(toolbar.component!.bar.getAttribute("aria-label")).toBe("After");
+  expect(overflow.anchor).toBe(toolbar.component!.overflowButton);
+  expect(card.querySelector("[slot=headline]")?.textContent).toBe("After");
+  expect(card.querySelector("p")?.textContent).toBe("Body");
 });
 
 test("Vue moves both slider handles above the old range", async () => {

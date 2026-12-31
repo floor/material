@@ -3,6 +3,6 @@
 import "material/elements/css/icon-button";
 import "material/elements/css/side-sheet";
 import { sideSheetElement, defineSideSheet, type SideSheetSpec, type SideSheetElement } from "../elements/side-sheet";
-import { createComponent, type MComponent } from "./create";
+import { createPlainComponent, type MComponent } from "./create";
 
-export const MSideSheet: MComponent<SideSheetSpec, SideSheetElement> = /*#__PURE__*/ createComponent(sideSheetElement.spec, defineSideSheet, "MSideSheet");
+export const MSideSheet: MComponent<SideSheetSpec, SideSheetElement> = /*#__PURE__*/ createPlainComponent(sideSheetElement.spec, defineSideSheet, "MSideSheet");
