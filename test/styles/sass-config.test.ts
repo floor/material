@@ -88,6 +88,8 @@ describe("public configure-once Sass", () => {
   // select variants in elements/_field.scss (#1973) move elements.
   // The shared picker scrim motion in abstract/_picker-scrim.scss moves main.
   // The dialog divider paint in components/_dialog.scss (#2257) moves main.
+  // The small icon and larger text button padding in elements/_button.scss
+  // (#2585, #2587) moves elements.
   // The native backdrop motion in abstract/_native-scrim.scss moves main.
   // The outlined select error hover rules in the text field and select move main.
   // The forced-colours states in components/_list.scss (#2359) move main.
