@@ -28,7 +28,7 @@ import { checkButtonIconPosition } from "../scripts/check-button-icon-position";
 import { checkSheetVariant } from "../scripts/check-sheet-variant-browser";
 import { checkButtonToggle } from "../scripts/check-button-toggle";
 import { checkButtonGroupPress } from "../scripts/check-button-group-press-browser";
-import { checkFormButtonNames } from "../scripts/check-form-button-browser";
+import { checkDisabledFormButtons, checkFormButtonNames } from "../scripts/check-form-button-browser";
 import { checkFocusVisibility } from "../scripts/check-focus-visibility";
 import { checkMenuConsumerFocus, checkStalledMenuFocus } from "../scripts/check-menu-opening-focus";
 import { checkMenuDensePadding } from "../scripts/check-menu-dense-padding";
@@ -1270,6 +1270,7 @@ try {
   }
 
   await checkFormButtonNames(page, check);
+  await checkDisabledFormButtons(page, check);
 
   // ---------------------------------------------------------------- fab corners
   // A FAB in a corner keeps that corner in every state. The state layer sets

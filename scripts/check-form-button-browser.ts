@@ -2,6 +2,64 @@
 import assert from "node:assert/strict";
 import type { Page } from "playwright";
 
+/** A configured disabled button must not submit or reset through either click path. */
+export async function checkDisabledFormButtons(page: Page, check: (name: string) => void): Promise<void> {
+  const failures: string[] = [];
+  for (const name of ["button", "icon-button"]) {
+    for (const type of ["submit", "reset"]) {
+      const state = await page.evaluate(({ name, type }) => {
+        const { setComponentDefaults } = (window as unknown as {
+          mtrl: { setComponentDefaults: (name: string, config: object) => void };
+        }).mtrl;
+        const form = document.createElement("form");
+        form.id = "disabled-form-button";
+        form.style.cssText = "position:fixed;top:20px;left:20px;z-index:10000";
+        const host = document.createElement(`m-${name}`);
+        host.setAttribute("type", type);
+        host.setAttribute("aria-label", "Action");
+        host.textContent = "Action";
+        const input = document.createElement("input");
+        input.defaultValue = "initial";
+        input.value = "edited";
+        form.append(host, input);
+        form.addEventListener(type, event => {
+          event.preventDefault();
+          form.dataset.actions = String(Number(form.dataset.actions ?? 0) + 1);
+        });
+        setComponentDefaults(name, { disabled: true });
+        try {
+          document.body.append(form);
+          const button = host.shadowRoot!.querySelector("button")!;
+          const { left, top, width, height } = button.getBoundingClientRect();
+          const x = left + width / 2;
+          const y = top + height / 2;
+          const hit = host.shadowRoot!.elementFromPoint(x, y);
+          return {
+            x, y, hit: button.contains(hit), disabled: button.disabled,
+            property: Reflect.get(host, "disabled"), attribute: host.hasAttribute("disabled"),
+          };
+        } finally {
+          setComponentDefaults(name, {});
+        }
+      }, { name, type });
+      const form = page.locator("#disabled-form-button");
+      try {
+        assert.ok(state.hit && state.disabled && state.property && !state.attribute, JSON.stringify(state));
+        await page.mouse.click(state.x, state.y);
+        const pointer = Number(await form.getAttribute("data-actions"));
+        await form.locator(`m-${name}`).evaluate(host => (host as HTMLElement).click());
+        const direct = Number(await form.getAttribute("data-actions")) - pointer;
+        const result = `m-${name} ${type}: inner pointer=${pointer}, host.click()=${direct}`;
+        if (pointer || direct) failures.push(result);
+        else check(result);
+      } finally {
+        await form.evaluate(node => node.remove());
+      }
+    }
+  }
+  assert.deepEqual(failures, [], "Disabled form buttons dispatched actions");
+}
+
 /** Form controls can hide their own form's named methods after association. */
 export async function checkFormButtonNames(page: Page, check: (name: string) => void): Promise<void> {
   const rows = await page.evaluate(() => {
