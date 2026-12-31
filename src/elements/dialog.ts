@@ -218,7 +218,7 @@ const dialogSpec = {
     subtitle: { type: "string", config: "subtitle", update: (c, v) => setSubtitle(c, v) },
     size: { type: "string", config: "size", update: setSize },
     animation: { type: "string", config: "animation" },
-    fullscreen: { type: "boolean", config: "fullscreen" },
+    fullscreen: { type: "boolean", config: "fullscreen", global: false },
     "close-button": { type: "boolean", config: "closeButton" },
     divider: { type: "boolean", config: "divider" },
     "footer-alignment": {

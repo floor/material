@@ -134,7 +134,7 @@ const bottomSheetSpec = {
   attributes: {
     open: { type: "boolean", update: (c, v, host) => setOpen(c, !!v, host) },
     expanded: { type: "boolean", update: (c, v) => setExpanded(c, !!v) },
-    modal: { type: "boolean", config: "modal" },
+    modal: { type: "boolean", config: "modal", global: false },
     // Read in create from the host. No update, so a later change recreates the sheet.
     variant: { type: "string" },
     headline: {
