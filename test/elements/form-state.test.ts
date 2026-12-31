@@ -12,8 +12,8 @@ import {
   createElementClass, type ElementComponent, type ElementSpec, type FormSpec,
 } from "../../src/elements/define";
 import { sliderElement, type SliderElement } from "../../src/elements/slider";
-import { defineScrollField } from "../../src/elements/scroll-field";
-import { defineTextField } from "../../src/elements/text-field";
+import { scrollFieldElement, type ScrollFieldElement } from "../../src/elements/scroll-field";
+import { textFieldElement, type TextFieldElement } from "../../src/elements/text-field";
 import { clearGlobalDefaults, setComponentDefaults } from "../../src/core/config/global";
 import { registerStyles } from "../../src/elements/styles";
 import { installGlobals } from "../dom-globals";
@@ -70,8 +70,8 @@ beforeAll(() => {
     },
   });
   registerStyles({ ripple: "", slider: "", "scroll-field": "", "text-field": "" });
-  defineScrollField();
-  defineTextField();
+  w.customElements.define("fs-scroll-field", createElementClass(scrollFieldElement.spec));
+  w.customElements.define("fs-text-field", createElementClass(textFieldElement.spec));
   const SliderClass = createElementClass(sliderElement.spec);
   w.customElements.define("fs-slider", SliderClass);
 });
@@ -194,7 +194,7 @@ describe("disabled fieldsets", () => {
   };
 
   test("release restores required validity without an edit", () => {
-    const host = document.createElement("m-text-field");
+    const host = document.createElement("fs-text-field") as TextFieldElement;
     host.setAttribute("required", "");
     const fieldset = inFieldset(host);
     expect(host.component!.input.disabled).toBe(true);
@@ -204,7 +204,7 @@ describe("disabled fieldsets", () => {
   });
 
   test("release restores the scroll field's entry without an edit", () => {
-    const host = document.createElement("m-scroll-field");
+    const host = document.createElement("fs-scroll-field") as ScrollFieldElement;
     host.setAttribute("values", "1,2");
     host.setAttribute("value", "1");
     const fieldset = inFieldset(host);
@@ -220,7 +220,7 @@ describe("disabled fieldsets", () => {
   });
 
   test.each([false, true])("clearing scroll field disabled under a fieldset, own attribute %p", own => {
-    const host = document.createElement("m-scroll-field");
+    const host = document.createElement("fs-scroll-field") as ScrollFieldElement;
     host.toggleAttribute("disabled", own);
     const fieldset = inFieldset(host);
     host.disabled = false;
@@ -231,7 +231,7 @@ describe("disabled fieldsets", () => {
   });
 
   test.each([false, true])("setting scroll field disabled through the component to %p", disabled => {
-    const host = document.createElement("m-scroll-field");
+    const host = document.createElement("fs-scroll-field") as ScrollFieldElement;
     host.setAttribute("values", "1,2");
     host.setAttribute("value", "1");
     const fieldset = inFieldset(host);
