@@ -1181,11 +1181,12 @@ export const withController =
       // Keep a newly revealed indicator and its handle at the destination.
       render(showActiveBubble(state.activeBubble));
       emitEvent(SLIDER_EVENTS.INPUT, e);
+      // Flush the track pieces with the handle so WebKit starts both transitions together.
+      render();
+      emitEvent(SLIDER_EVENTS.START, e);
     } catch (error) {
       console.warn("Error handling track click:", error);
     }
-
-    if (state.activeHandle) emitEvent(SLIDER_EVENTS.START, e);
   };
 
   /**
