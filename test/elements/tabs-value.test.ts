@@ -171,4 +171,25 @@ describe("<m-tabs> value attribute (#2395)", () => {
     expect(selected(host)).toEqual(["false", "false", "true"]);
     expect(changes).toEqual(["b", "c"]);
   });
+
+  test("selects a tab appended just before its value is set", async () => {
+    const host = createTabsHost("a");
+    const changes = changesOf(host);
+    const tab = document.createElement(TAB_TAG);
+    tab.setAttribute("value", "d");
+    tab.textContent = "Tab d";
+    host.append(tab);
+
+    host.setAttribute("value", "d");
+    expect(host.value).toBe("d");
+    expect(tabsOf(host).map((item) => item.getAttribute("data-value"))).toEqual(["a", "b", "c", "d"]);
+    expect(selected(host)).toEqual(["false", "false", "false", "true"]);
+    expect(stops(host)).toEqual(["-1", "-1", "-1", "0"]);
+    expect(changes).toEqual([]);
+
+    await Promise.resolve();
+    expect(host.value).toBe("d");
+    expect(selected(host)).toEqual(["false", "false", "false", "true"]);
+    expect(changes).toEqual([]);
+  });
 });
