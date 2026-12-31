@@ -396,6 +396,7 @@ async function expressivePressSpring(page: Page, engineName: string, mode: strin
   await page.evaluate(() => window.groupFixture.start());
   let durations: (number | null)[] = [];
   let settled: Reading | undefined;
+  let atZero: Reading | undefined;
   let atLimit: Reading | undefined;
   let failure: unknown;
   try {
@@ -407,9 +408,10 @@ async function expressivePressSpring(page: Page, engineName: string, mode: strin
       const timing = window.groupFixture.pressTiming(1);
       return timing.finished || (timing.time !== null && timing.time >= targetDuration) || !window.groupFixture.resting().moving;
     }, targetDuration, motionTimeout);
-    // Sample all three widths at one animation time, independent of painted frames.
-    ({ settled, atLimit } = await page.evaluate(time => ({
+    // The start reading verifies that seeking actually moves the settled animation.
+    ({ settled, atZero, atLimit } = await page.evaluate(time => ({
       settled: window.groupFixture.resting().box,
+      atZero: window.groupFixture.pressAt(0),
       atLimit: window.groupFixture.pressAt(time),
     }), limit));
   } catch (error) {
@@ -417,7 +419,7 @@ async function expressivePressSpring(page: Page, engineName: string, mode: strin
   }
   const frames = await page.evaluate(() => window.groupFixture.stop());
   await page.mouse.up();
-  if (failure || !settled || !atLimit) {
+  if (failure || !settled || !atZero || !atLimit) {
     throw new Error(`${String(failure ?? "missing settled reading")}; durations ${JSON.stringify(durations)}; frames ${describeFrames(frames)}`);
   }
   const downIndex = frames.findIndex(frame => frame.phase === "pointerdown");
@@ -429,17 +431,19 @@ async function expressivePressSpring(page: Page, engineName: string, mode: strin
     const w0 = rest.buttons[index].width;
     const wSettled = settled!.buttons[index].width;
     const narrowing = w0 - wSettled;
+    const initial = (w0 - atZero!.buttons[index].width) / narrowing;
     const fraction = (w0 - atLimit!.buttons[index].width) / narrowing;
-    return { index, w0, wSettled, narrowing, fraction };
+    return { index, w0, wSettled, narrowing, initial, fraction };
   });
   console.log(
     `  expressive press spring (${engineName} ${mode}): durations=${JSON.stringify(durations)} ms, ` +
-    neighbours.map(n => `b${n.index} ${n.w0.toFixed(1)}->${n.wSettled.toFixed(1)} px (${(100 * n.fraction).toFixed(2)}% at ${limit} ms)`).join(", ") +
+    neighbours.map(n => `b${n.index} ${n.w0.toFixed(1)}->${n.wSettled.toFixed(1)} px (${(100 * n.initial).toFixed(2)}% at 0 ms, ${(100 * n.fraction).toFixed(2)}% at ${limit} ms)`).join(", ") +
     `, drift=${drift.toFixed(2)} px, frames=${during.length}`,
   );
   assert.deepEqual(durations, [425, 425, 425], `standard press width must run on the 425 ms fast spatial spring (got ${JSON.stringify(durations)} ms)`);
   for (const n of neighbours) {
     assert.ok(n.narrowing > 1, `neighbour ${n.index} must narrow while button 1 is pressed (narrowing ${n.narrowing.toFixed(2)} px)`);
+    assert.ok(n.initial < 0.05, `neighbour ${n.index} must be below 5% narrowing at 0 ms (got ${(100 * n.initial).toFixed(2)}%)`);
     assert.ok(n.fraction >= 0.95, `neighbour ${n.index} must reach 95% narrowing within ${limit} ms on the fast spatial spring (got ${(100 * n.fraction).toFixed(2)}%)`);
   }
   assert.ok(drift <= 0.5, `group width drifted by ${drift.toFixed(2)} px during expressive press`);
