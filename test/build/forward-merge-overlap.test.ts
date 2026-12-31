@@ -237,7 +237,10 @@ async function reviewedFixture(kind: string) {
   const scripts = { "control:check": "bun test test/control.test.ts" };
   const testSource = kind === "always passes" ? check.replace("  expect", "  return;\n  expect") :
     kind === "release only" ? check + 'test("release-only line", async () => expect((await import("../src/control")).extra).toBe(true));\n' :
-    kind === "tokens" ? check + 'test("no token", () => expect(process.env.GH_TOKEN).toBeUndefined());\n' : check;
+    kind === "tokens" ? check + `test("home but no token", () => {
+  expect(process.env.HOME).toBe(${JSON.stringify(process.env.HOME)});
+  expect(process.env.GH_TOKEN).toBeUndefined();
+});\n` : check;
   const rules = Object.fromEntries(await Promise.all(ruleFiles.map(async path =>
     [path, await readFile(join(import.meta.dir, "../..", path), "utf8")])));
   const { dir, mainSha, nextSha } = await fixture(
@@ -420,7 +423,7 @@ test("a return inserted on next after review invalidates the test", async () => 
   }
 });
 
-test("reviewed checks do not inherit workflow tokens", async () => {
+test("reviewed checks inherit HOME but not workflow tokens", async () => {
   const { dir, mainSha, nextSha } = await reviewedFixture("tokens");
   try {
     const program = `

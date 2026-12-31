@@ -366,7 +366,7 @@ async function runBunCheck(cwd: string, args: string[], env?: Record<string, str
     const proc = Bun.spawn([process.execPath, ...args], {
       cwd, stdout: "pipe", stderr: "pipe",
       // Avoid accidental token use. This is no security boundary: the checkout retains its write rights.
-      env: { PATH: process.env.PATH, CI: process.env.CI, TMPDIR: tmpdir(), ...env },
+      env: { PATH: process.env.PATH, HOME: process.env.HOME, CI: process.env.CI, TMPDIR: tmpdir(), ...env },
     });
     const [stdout, stderr, code] = await Promise.all([
       new Response(proc.stdout).text(),
