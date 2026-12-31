@@ -306,7 +306,9 @@ export const createTabIndicator = (config: TabIndicatorConfig = {}): TabIndicato
     const transform = `translateX(${left}px)`;
     const size = `${width}px`;
     const style = element.style;
-    if (style.width === size && style.transform === transform) return;
+    // The inline target can already match while the transition is still running.
+    if (style.width === size && style.transform === transform &&
+        (!immediate || element.getAnimations?.().length === 0)) return;
     if (!style.transform) immediate = true;
     if (immediate) style.transition = 'none';
     style.width = size;
