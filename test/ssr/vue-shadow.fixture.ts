@@ -65,7 +65,7 @@ test("an unregistered server returns no template; registration renders one and o
   const range = { range: true, modelValue: 20, secondValue: 80 };
   const slider = await render(sliderElement.spec, range);
   expect(slider).toContain('value="20"');
-  expect(slider).not.toContain("second-value");
+  expect(slider).toContain('second-value="80"');
   const withDefault = await render(sliderElement.spec, { ...range, defaultSecondValue: 70 });
   expect(withDefault).toContain('second-value="70"');
 
@@ -208,4 +208,26 @@ test("an unregistered server returns no template; registration renders one and o
   expect(setups).toBe(3);
   expect(reads).toBe(3);
   expect(piped).toBe(asyncHtml);
+});
+
+test("a live upper slider handle sets the server attribute and shadow without a lower value", async () => {
+  await import("../../scripts/fixtures/ssr-css");
+  await import("../../src/ssr/vue");
+  const html = await render(sliderElement.spec, { range: true, secondValue: 75 });
+  expect([html.match(/second-value="\d+"/)?.[0], html.match(/aria-valuenow="\d+"/g)]).toEqual([
+    'second-value="75"', ['aria-valuenow="0"', 'aria-valuenow="75"'],
+  ]);
+  const withDefault = await render(sliderElement.spec, { range: true, secondValue: 75, defaultSecondValue: 70 });
+  expect(withDefault).toContain('second-value="70"');
+});
+
+test("live scroll field label placement reaches the server host and shadow", async () => {
+  await import("../../scripts/fixtures/ssr-css");
+  await import("../../src/ssr/vue");
+  const props = { label: "Size", labelPosition: "bottom", labelAlign: "center" };
+  const html = await render(scrollFieldElement.spec, props);
+  const [host, shadow] = html.split("<template");
+  expect(host).toContain('label-position="bottom"');
+  expect(host).toContain('label-align="center"');
+  expect(shadow).toMatch(/class="[^"]*mtrl-scroll-field--label-bottom[^"]*mtrl-scroll-field--label-center/);
 });

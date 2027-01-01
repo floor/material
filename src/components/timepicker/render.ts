@@ -174,7 +174,11 @@ export const renderTimePicker = (
   else inputContainer.appendChild(selectors);
 
   const SELECT: Record<DialSelector, string> = { hour: "Select hour", minute: "Select minutes", second: "Select seconds" };
-  const NAME: Record<DialSelector, string> = { hour: "Hour", minute: "Minute", second: "Second" };
+  const NAME: Record<DialSelector, string> = {
+    hour: config.hourText || "Hour",
+    minute: config.minuteText || "Minute",
+    second: config.secondText || "Second",
+  };
   const CLASS: Record<DialSelector, string> = { hour: "hours", minute: "minutes", second: "seconds" };
 
   /** Shows a value in a field: the text of a radio, with its name, or an input's value. */
@@ -338,7 +342,7 @@ export const renderTimePicker = (
       option.className = `${config.prefix}-time-picker__period-${period.toLowerCase()} ${
         selected ? `${config.prefix}-time-picker__period--selected` : ""
       }`;
-      option.textContent = period;
+      option.textContent = period === TIME_PERIOD.AM ? config.amText || "AM" : config.pmText || "PM";
       option.setAttribute("role", "radio");
       option.setAttribute("aria-checked", selected ? "true" : "false");
       option.setAttribute("tabindex", selected && !disabled ? "0" : "-1");
@@ -367,6 +371,7 @@ export const renderTimePicker = (
   const dial = createDial({
     prefix: config.prefix,
     format: config.format,
+    names: NAME,
     onSelect: (value, final, pointer) => selectFromDial(value, final, pointer),
     allowed: (unit, value) => allowed(unit, value),
   });
