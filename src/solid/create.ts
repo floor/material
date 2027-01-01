@@ -271,10 +271,10 @@ export const createComponent = <S, E extends HTMLElement>(
       define({ prefix: getPrefix() });
       edited = editedProperties(el);
       sync(edited);
-      for (const event of events) {
+      for (const [index, event] of events.entries()) {
         const listener = (e: Event): void => {
           if (ownEventsOnly && e.target !== el) return;
-          const handler = props[`on${pascal(event)}`];
+          const handler = props[eventProps[index]];
           if (typeof handler === "function") (handler as (e: Event) => void)(e);
         };
         el.addEventListener(event, listener);
