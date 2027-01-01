@@ -386,6 +386,40 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
     }
   });
 
+  await runRow("effective-leading-rail", async () => {
+    const markup = navMarkup("list-detail", ' navigation="auto"', true);
+    for (const change of ["slot", "reorder"] as const) {
+      await loadPage(page, wrapHtml("ltr", markup), 1200);
+      await defineAll(page, "rail");
+      const rail = page.locator("m-navigation-rail").first();
+      await rail.locator("button[aria-expanded=true]").click();
+      await defineAll(page, "scaffold");
+      assert.equal(await rail.getAttribute("expanded"), null);
+      await page.evaluate(change => {
+        const scaffold = document.querySelector("m-scaffold")!;
+        const rail = scaffold.querySelector("m-navigation-rail")!;
+        if (change === "reorder") {
+          scaffold.append(rail);
+          return;
+        }
+        const replacement = document.createElement("m-navigation-rail");
+        replacement.slot = "trailing";
+        scaffold.append(replacement);
+      }, change);
+      await settle(page);
+      if (change === "slot") {
+        await page.evaluate(() => {
+          const [original, replacement] = document.querySelectorAll("m-navigation-rail");
+          original!.slot = "trailing";
+          replacement!.slot = "leading";
+        });
+        await settle(page);
+      }
+      assert.equal(await page.locator("m-navigation-rail[slot=leading]").getAttribute("expanded"),
+        change === "slot" ? "" : null, change);
+    }
+  });
+
   await runRow("rail-signal-scope", async () => {
     const markup = navMarkup("list-detail", ' navigation="auto"', true);
     const rail = markup.match(/<m-navigation-rail .*<\/m-navigation-rail>/)![0];

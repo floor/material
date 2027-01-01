@@ -1316,21 +1316,17 @@ const createScaffoldClass = (): CustomElementConstructor => {
       this.#applyRulerAttrs();
       this.#syncPaneBars();
       if (!this.#childObserver && typeof MutationObserver === "function") {
-        this.#childObserver = new MutationObserver(records => {
+        let leading = this.#slottedNavs().rail;
+        this.#childObserver = new MutationObserver(() => {
           this.#syncPaneBars();
-          let moved = false;
-          for (const record of records) {
-            if (record.target !== this) continue;
-            for (const child of record.removedNodes) {
-              if (child instanceof HTMLElement && openedBeforeScaffold.get(child) === this) {
-                openedBeforeScaffold.delete(child);
-              }
-            }
-            for (const child of record.addedNodes) {
-              if (child instanceof HTMLElement && child.slot === "leading") moved = true;
-            }
+          // A reorder can remove and reinsert the same rail in one delivery.
+          const next = this.#slottedNavs().rail;
+          const changed = leading !== next;
+          if (changed && leading && openedBeforeScaffold.get(leading) === this) {
+            openedBeforeScaffold.delete(leading);
           }
-          if (this.navigation === "auto" && (!this.#navInitialized || moved)) this.#syncNavSwap(this.size);
+          leading = next;
+          if (this.navigation === "auto" && (!this.#navInitialized || changed)) this.#syncNavSwap(this.size);
         });
         // A slot attribute change on a direct child moves it between regions as
         // surely as adding or removing it does, so both are observed.
