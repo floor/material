@@ -1016,6 +1016,7 @@
     "themes:generate": "bun scripts/generate-themes.ts",
     "themes:origins": "bun scripts/generate-themes.ts --origins",
     "themes:origins:check": "bun scripts/generate-themes.ts --origins --check",
+    "react-button-icon:check": "bunx --bun playwright test browser-checks/react-button-icon.pw.ts",
     "react-ssr:check": "bun run scripts/generate-adapters.ts --check && bunx --bun playwright test browser-checks/react-ssr.pw.ts",
     "svelte-ssr:check": "bunx --bun playwright test browser-checks/svelte-ssr.pw.ts",
     "vue-ssr:check": "bun run scripts/generate-adapters.ts --check && bunx --bun playwright test browser-checks/vue-ssr.pw.ts",

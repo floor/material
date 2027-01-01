@@ -39,6 +39,7 @@ export interface ComponentSpec {
   properties?: Record<string, unknown>;
   events?: Record<string, unknown>;
   slot?: { attribute: string };
+  directSlot?: { name: string };
   slots?: readonly string[];
   form?: unknown;
   model?: string;

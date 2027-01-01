@@ -24,6 +24,7 @@
 import { PREFIX } from "../core/config";
 import { keepingSingleControl } from "./keep";
 import createButton from "../components/button";
+import { iconSlots } from "../components/button/api";
 import type { ButtonChangePayload, ButtonComponent, ButtonConfig } from "../components/button/types";
 import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 import { buttonAria, buttonForm, setupFormButton, typeAttribute } from "./form-button";
@@ -41,7 +42,14 @@ const buttonSpec = {
   // it beside a bare :host display rule) — dead at equal specificity, it would
   // ride in every server-rendered root's inline sheet.
   // A zero translation anchors the overlays even when ::part(button) is static.
-  hostStyles: ":host{display:inline-flex;vertical-align:middle}button{translate:0}",
+  hostStyles: ":host{display:inline-flex;vertical-align:middle}button{translate:0}slot[name=icon]::slotted(svg){width:100%;height:100%}",
+  directSlot: {
+    name: "icon",
+    sync: (host, component, labelled) => {
+      const assigned = Array.from(host.children).some(child => child.getAttribute("slot") === "icon");
+      iconSlots.get(component)?.(assigned, labelled);
+    },
+  },
   attributes: {
     variant: { type: "string", config: "variant", update: (c, v) => void c.setVariant(String(v ?? "filled")) },
     size: { type: "string", config: "size", update: (c, v) => void c.setSize(String(v ?? "s")) },
