@@ -61,3 +61,32 @@ test.each([
   expect(host.indeterminate).toBe(readd);
   if (name === "checkbox") expect(host.shadowRoot!.querySelector("input")!.indeterminate).toBe(readd);
 });
+
+test.each([true, false])("a detached boolean removal respects write order with a true default, property last: %p", propertyLast => {
+  setComponentDefaults("checkbox", { indeterminate: true });
+  const host = document.createElement("m-checkbox");
+  host.setAttribute("indeterminate", "");
+  document.body.append(host);
+  host.remove();
+  host.setAttribute("label-position", "before");
+  expect(host.component).toBeNull();
+  if (!propertyLast) host.indeterminate = true;
+  host.removeAttribute("indeterminate");
+  if (propertyLast) host.indeterminate = true;
+  document.body.append(host);
+  expect(host.indeterminate).toBe(propertyLast);
+  expect(host.shadowRoot!.querySelector("input")!.indeterminate).toBe(propertyLast);
+});
+
+test("removing hide-stop-indicator after a detached rebuild restores the progress stop indicator", () => {
+  const host = document.createElement("m-progress");
+  host.setAttribute("hide-stop-indicator", "");
+  document.body.append(host);
+  expect(host.showStopIndicator).toBe(false);
+  host.remove();
+  host.setAttribute("variant", "circular");
+  expect(host.component).toBeNull();
+  host.removeAttribute("hide-stop-indicator");
+  document.body.append(host);
+  expect(host.showStopIndicator).toBe(true);
+});
