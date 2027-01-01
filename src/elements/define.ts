@@ -52,7 +52,11 @@ export const offWhenPresent = (host: HTMLElement, key: string, ...attributes: st
 
 export interface AttributeSpec<C> {
   type: AttributeType;
-  /** @internal Live property superseded by this attribute when its name differs. */
+  /**
+   * @internal Live property superseded by this attribute when its name differs.
+   * Use only for attributes with an `update` and never for a model property,
+   * since an edited form value is guarded by the attribute's name.
+   */
   property?: string;
   /** @internal Value the reflecting getter reports while the attribute is absent. */
   default?: boolean;

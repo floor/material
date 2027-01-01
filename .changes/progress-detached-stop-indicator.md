@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Progress**: Removing `hide-stop-indicator` during a detached rebuild now restores the stop indicator when the element reconnects. (#2671)
+**Progress**: `hide-stop-indicator` added or removed while the element is outside the page is no longer overwritten when the element returns. (#2671)

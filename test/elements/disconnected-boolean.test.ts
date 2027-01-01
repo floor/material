@@ -78,15 +78,26 @@ test.each([true, false])("a detached boolean removal respects write order with a
   expect(host.shadowRoot!.querySelector("input")!.indeterminate).toBe(propertyLast);
 });
 
-test("removing hide-stop-indicator after a detached rebuild restores the progress stop indicator", () => {
+test.each([
+  ["removal restores the indicator", true, undefined, true, true],
+  ["addition hides the indicator", false, undefined, true, false],
+  ["the attribute wins over an earlier property write", false, "before", true, false],
+  ["the property wins over an earlier attribute write", false, "after", true, true],
+  ["removal respects a hidden app default", true, undefined, false, false],
+] as const)("hide-stop-indicator after a detached rebuild: %s", (_, remove, write, fallback, expected) => {
+  if (!fallback) {
+    setComponentDefaults("progress" as keyof ComponentConfigMap, { showStopIndicator: false });
+  }
   const host = document.createElement("m-progress");
-  host.setAttribute("hide-stop-indicator", "");
+  if (remove) host.setAttribute("hide-stop-indicator", "");
   document.body.append(host);
-  expect(host.showStopIndicator).toBe(false);
+  expect(host.showStopIndicator).toBe(!remove);
   host.remove();
   host.setAttribute("variant", "circular");
   expect(host.component).toBeNull();
-  host.removeAttribute("hide-stop-indicator");
+  if (write === "before") host.showStopIndicator = true;
+  host.toggleAttribute("hide-stop-indicator", !remove);
+  if (write === "after") host.showStopIndicator = true;
   document.body.append(host);
-  expect(host.showStopIndicator).toBe(true);
+  expect(host.showStopIndicator).toBe(expected);
 });
