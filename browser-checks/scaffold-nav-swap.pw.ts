@@ -365,8 +365,29 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
         link.focus();
         return { display: getComputedStyle(nav).display, width: nav.getBoundingClientRect().width, focused: root.activeElement === link };
       });
-      await page.waitForFunction(() => !!document.querySelector("m-navigation-rail")?.shadowRoot?.querySelector("a[href]"),
-        undefined, { timeout: 5000 });
+      try {
+        await page.waitForFunction(() => !!document.querySelector("m-navigation-rail")?.shadowRoot?.querySelector("a[href]"),
+          undefined, { polling: 50, timeout: 5000 });
+      } catch (error) {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const state = await Promise.race([
+          page.evaluate(() => {
+            const rail = document.querySelector("m-navigation-rail");
+            const root = rail?.shadowRoot;
+            return JSON.stringify({
+              readyState: document.readyState,
+              rail: !!rail,
+              shadowRoot: !!root,
+              link: !!root?.querySelector("a[href]"),
+              lastBodyElement: document.body?.lastElementChild?.localName ?? null,
+            });
+          }).catch(reason => `page.evaluate failed: ${String(reason)}`),
+          new Promise<string>(resolve => {
+            timer = setTimeout(() => resolve("page.evaluate timed out after 2 seconds"), 2000);
+          }),
+        ]).finally(() => clearTimeout(timer));
+        throw new Error(`Waiting for the rail link with navigation-rail.css held back: ${state}; ${String(error)}`);
+      }
       assert.deepEqual(await linkedState(), { display: "none", width: 0, focused: false });
       release.resolve();
       await page.waitForLoadState("load", { timeout: 5000 });
