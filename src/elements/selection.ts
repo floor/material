@@ -1,5 +1,8 @@
 import type { ElementComponent, ElementHost } from "./define";
-import type { TabsComponent } from "../components/tabs/types";
+
+type Tabs<T> = ElementComponent & {
+  setActiveTab(tab: T): unknown;
+};
 
 type Navigation = ElementComponent & {
   getActive(): string | null;
@@ -8,8 +11,8 @@ type Navigation = ElementComponent & {
 
 export type SelectionChanged<C extends ElementComponent> = (host: ElementHost<C>, component: C) => void;
 
-export function trackTabSelection(
-  host: ElementHost<TabsComponent>, component: TabsComponent, changed?: SelectionChanged<TabsComponent>,
+export function trackTabSelection<T, C extends Tabs<T>>(
+  host: ElementHost<C>, component: C, changed?: SelectionChanged<C>,
 ): () => void {
   const original = component.setActiveTab;
   component.setActiveTab = tab => {

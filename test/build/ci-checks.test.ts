@@ -458,6 +458,7 @@ describe("what runs the full matrix", () => {
   const full: Record<string, string[]> = {
     "the core": ["src/core/dom/direction.ts"],
     "the element base": ["src/elements/define.ts"],
+    "the shared selection helper": ["src/elements/selection.ts"],
     "shared styles": ["src/styles/abstract/_theme.scss"],
     "server rendering": ["src/ssr/index.ts"],
     "the package file": ["package.json"],
