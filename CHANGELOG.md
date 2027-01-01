@@ -31,6 +31,12 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.29] - 2027-01-01
+
+### Fixed
+
+- **Menu**: Closing and reopening a menu quickly no longer lets a delayed focus frame steal focus back to the opener or a stale blur timer close it. (#2458)
+
 ## [3.23.28] - 2027-01-01
 
 ### Fixed
@@ -993,7 +999,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.28...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.29...HEAD
+[3.23.29]: https://github.com/floor/material/compare/v3.23.28...v3.23.29
 [3.23.28]: https://github.com/floor/material/compare/v3.23.27...v3.23.28
 [3.23.27]: https://github.com/floor/material/compare/v3.23.26...v3.23.27
 [3.23.26]: https://github.com/floor/material/compare/v3.23.25...v3.23.26
