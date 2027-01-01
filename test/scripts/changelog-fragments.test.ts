@@ -1,5 +1,5 @@
 // test/scripts/changelog-fragments.test.ts
-import { describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -7,13 +7,16 @@ import {
   assemble,
   changelogJson,
   diffNoteDecision,
-  SECTION_ORDER,
-  lintChanges,
   fragmentEntry,
+  fragmentFromPullRequestTitle,
+  lintChanges,
   MAX_ENTRY_LENGTH,
   parseFragment,
   parseNameStatus,
   renderSection,
+  runCheck,
+  runDraft,
+  SECTION_ORDER,
   type Change,
   type Fragment,
 } from "../../scripts/changelog-fragments";
@@ -24,6 +27,11 @@ const fragment = (path: string, section: Fragment["section"], text: string, migr
   text,
   ...(migration === undefined ? {} : { migration }),
 });
+
+const stderrOf = (result: ReturnType<typeof Bun.spawnSync>): string => {
+  if (result.stderr === undefined) throw new Error("expected stderr from changelog:check");
+  return result.stderr.toString();
+};
 
 const CHANGELOG = [
   "# Changelog",
@@ -388,7 +396,7 @@ describe("a main release import into next", () => {
 
   function fixture(run: (repo: {
     commit: (label: string, files: Record<string, string | null>, parents: string[]) => string;
-    check: (head: string, baseRef?: string, body?: string) => ReturnType<typeof Bun.spawnSync>;
+    check: (head: string, baseRef?: string, body?: string, changelogBase?: string) => ReturnType<typeof Bun.spawnSync>;
     base: string;
     main: string;
     common: string;
@@ -439,9 +447,9 @@ describe("a main release import into next", () => {
       }, [common]);
       // The import may point to a release older than today's tip of main.
       git("update-ref", "refs/remotes/origin/main", commit("later main", { "later.txt": "later" }, [main]));
-      const check = (head: string, baseRef = "next", body = "") => Bun.spawnSync(
+      const check = (head: string, baseRef = "next", body = "", changelogBase = base) => Bun.spawnSync(
         [process.execPath, resolve(import.meta.dir, "../../scripts/changelog-fragments.ts"), "check"],
-        { cwd, env: { ...env, GITHUB_EVENT_NAME: "pull_request", GITHUB_HEAD_REF: "chore/main-sync", CHANGELOG_BASE: base, CHANGELOG_BASE_REF: baseRef, CHANGELOG_HEAD: head, CHANGELOG_PR_BODY: body } },
+        { cwd, env: { ...env, GITHUB_EVENT_NAME: "pull_request", GITHUB_HEAD_REF: "chore/main-sync", CHANGELOG_BASE: changelogBase, CHANGELOG_BASE_REF: baseRef, CHANGELOG_HEAD: head, CHANGELOG_PR_BODY: body } },
       );
       run({ commit, check, base, main, common });
     } finally {
@@ -514,9 +522,20 @@ describe("a main release import into next", () => {
   test("allows the exact stable section, link and main source change on a two-parent merge into next", () => {
     fixture(({ commit, check, base, main }) => {
       const head = commit("sync", resolved, [base, main]);
-      expect(check(head).stdout.toString()).toContain("verified main merge into next");
-      expect(check(head).exitCode).toBe(0);
+      const accepted = check(head);
+      expect(accepted.stdout.toString()).toContain("verified main merge into next");
+      expect(accepted.exitCode).toBe(0);
       expect(check(head, "main").exitCode).toBe(1);
+    });
+  });
+
+  test("a main import whose first parent is behind the pull request base is still rejected", () => {
+    fixture(({ commit, check, base, main }) => {
+      const head = commit("sync", resolved, [base, main]);
+      const later = commit("later next", { "later-next.txt": "later" }, [base]);
+      const result = check(head, "next", "", later);
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr.toString()).toContain("the PR tip must be a two-parent merge with the PR base as its first parent");
     });
   });
 
@@ -547,15 +566,31 @@ describe("a main release import into next", () => {
     });
   });
 
+  const twoStable = imported.replace(section, newerSection + section).replace(link, newerLink + "\n" + link);
+
   test("accepts two stable releases together in descending version order", () => {
     fixture(({ commit, check, base, main }) => {
-      const valid = imported.replace(section, newerSection + section).replace(link, newerLink + "\n" + link);
-      expect(check(commit("ordered import", { ...resolved, "CHANGELOG.md": valid }, [base, main])).exitCode).toBe(0);
-      const advanced = valid.replace("v3.15.0-next.1...HEAD", "v3.14.3...HEAD");
+      expect(check(commit("ordered import", { ...resolved, "CHANGELOG.md": twoStable }, [base, main])).exitCode).toBe(0);
+    });
+  });
+
+  test("accepts advancing the unreleased comparison to the newest imported release", () => {
+    fixture(({ commit, check, base, main }) => {
+      const advanced = twoStable.replace("v3.15.0-next.1...HEAD", "v3.14.3...HEAD");
       expect(check(commit("advance to newest import", { ...resolved, "CHANGELOG.md": advanced }, [base, main])).exitCode).toBe(0);
-      const oldComparison = advanced.replace("v3.14.3...HEAD", "v3.14.2...HEAD");
+    });
+  });
+
+  test("rejects advancing the unreleased comparison to an older imported release", () => {
+    fixture(({ commit, check, base, main }) => {
+      const oldComparison = twoStable.replace("v3.15.0-next.1...HEAD", "v3.14.2...HEAD");
       expect(check(commit("advance to older import", { ...resolved, "CHANGELOG.md": oldComparison }, [base, main])).exitCode).toBe(1);
-      const reversed = valid.replace(newerSection + section, section + newerSection);
+    });
+  });
+
+  test("rejects two stable releases imported in ascending version order", () => {
+    fixture(({ commit, check, base, main }) => {
+      const reversed = twoStable.replace(newerSection + section, section + newerSection);
       expect(check(commit("reversed import", { ...resolved, "CHANGELOG.md": reversed }, [base, main])).exitCode).toBe(1);
     });
   });
@@ -659,7 +694,18 @@ describe("a main release import into next", () => {
       const unexplained = check(head);
       expect(unexplained.exitCode).toBe(1);
       expect(unexplained.stderr.toString()).toContain("Merge-resolution: src/measured.ts");
+    });
+  });
+
+  test("a named resolution accepts a hand-resolved main-touched path", () => {
+    fixture(({ commit, check, base, main }) => {
+      const head = commit("sync", { ...resolved, "src/measured.ts": "hand resolution" }, [base, main]);
       expect(check(head, "next", "Merge-resolution: src/measured.ts").exitCode).toBe(0);
+    });
+  });
+
+  test("a fragment accepts a hand-resolved main-touched path", () => {
+    fixture(({ commit, check, base, main }) => {
       const fragmentHead = commit("sync with fragment", {
         ...resolved,
         "src/measured.ts": "hand resolution",
@@ -740,6 +786,564 @@ describe("a main release import into next", () => {
         "src/measured.ts": "released",
         "package.json": JSON.stringify({ name: "material", version: "3.20.1" }),
       },
+    });
+  });
+});
+
+describe("a pull request behind its base", () => {
+  test("a test-only branch is not blamed for CHANGELOG.md and src/ that landed on the base after it branched", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "material-changelog-behind-"));
+    const env = {
+      ...process.env,
+      GIT_AUTHOR_NAME: "Test",
+      GIT_AUTHOR_EMAIL: "test@example.com",
+      GIT_COMMITTER_NAME: "Test",
+      GIT_COMMITTER_EMAIL: "test@example.com",
+    };
+    const git = (...args: string[]) => {
+      const result = Bun.spawnSync(["git", ...args], { cwd, env, stdout: "pipe", stderr: "pipe" });
+      if (!result.success) throw new Error(`git ${args[0]} exited ${result.exitCode}: ${String(result.stderr)}`);
+      return result.stdout.toString().trim();
+    };
+    const commit = (label: string, files: Record<string, string>, parents: string[]) => {
+      if (parents[0]) git("read-tree", "--reset", "-u", parents[0]);
+      for (const [path, content] of Object.entries(files)) {
+        mkdirSync(dirname(join(cwd, path)), { recursive: true });
+        writeFileSync(join(cwd, path), content);
+      }
+      git("add", "--all");
+      return git("commit-tree", git("write-tree"), ...parents.flatMap(parent => ["-p", parent]), "-m", label);
+    };
+    try {
+      git("init", "--quiet");
+      const branched = commit("shared history", {
+        "CHANGELOG.md": CHANGELOG,
+        "src/measured.ts": "old",
+        "test/behind.test.ts": "old",
+      }, []);
+      const head = commit("one test file", { "test/behind.test.ts": "new" }, [branched]);
+      const base = commit("later next", {
+        "CHANGELOG.md": CHANGELOG.replace("Summary sentence.", "Later summary."),
+        "src/measured.ts": "later",
+      }, [branched]);
+      const result = Bun.spawnSync(
+        [process.execPath, resolve(import.meta.dir, "../../scripts/changelog-fragments.ts"), "check"],
+        {
+          cwd,
+          env: {
+            ...env,
+            GITHUB_EVENT_NAME: "pull_request",
+            GITHUB_HEAD_REF: "test/behind",
+            CHANGELOG_BASE: base,
+            CHANGELOG_BASE_REF: "next",
+            CHANGELOG_HEAD: head,
+            CHANGELOG_PR_BODY: "",
+          },
+        },
+      );
+      expect(stderrOf(result)).not.toContain("only release/* branches edit CHANGELOG.md");
+      expect(stderrOf(result)).not.toContain("a change under src/ needs one .changes/<slug>.md fragment");
+      expect(result.stdout.toString()).toContain("no src/ change");
+      expect(result.exitCode).toBe(0);
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
+  test("a head that contains the base still rejects a CHANGELOG.md edit on a non-release branch", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "material-changelog-contained-"));
+    const env = {
+      ...process.env,
+      GIT_AUTHOR_NAME: "Test",
+      GIT_AUTHOR_EMAIL: "test@example.com",
+      GIT_COMMITTER_NAME: "Test",
+      GIT_COMMITTER_EMAIL: "test@example.com",
+    };
+    const git = (...args: string[]) => {
+      const result = Bun.spawnSync(["git", ...args], { cwd, env, stdout: "pipe", stderr: "pipe" });
+      if (!result.success) throw new Error(`git ${args[0]} exited ${result.exitCode}: ${String(result.stderr)}`);
+      return result.stdout.toString().trim();
+    };
+    const commit = (label: string, files: Record<string, string>, parents: string[]) => {
+      if (parents[0]) git("read-tree", "--reset", "-u", parents[0]);
+      for (const [path, content] of Object.entries(files)) {
+        mkdirSync(dirname(join(cwd, path)), { recursive: true });
+        writeFileSync(join(cwd, path), content);
+      }
+      git("add", "--all");
+      return git("commit-tree", git("write-tree"), ...parents.flatMap(parent => ["-p", parent]), "-m", label);
+    };
+    try {
+      git("init", "--quiet");
+      const base = commit("base", { "CHANGELOG.md": CHANGELOG, "src/measured.ts": "old" }, []);
+      const head = commit("edit changelog", {
+        "CHANGELOG.md": CHANGELOG.replace("Summary sentence.", "Edited on the branch."),
+      }, [base]);
+      const result = Bun.spawnSync(
+        [process.execPath, resolve(import.meta.dir, "../../scripts/changelog-fragments.ts"), "check"],
+        {
+          cwd,
+          env: {
+            ...env,
+            GITHUB_EVENT_NAME: "pull_request",
+            GITHUB_HEAD_REF: "fix/changelog-edit",
+            CHANGELOG_BASE: base,
+            CHANGELOG_BASE_REF: "next",
+            CHANGELOG_HEAD: head,
+            CHANGELOG_PR_BODY: "",
+          },
+        },
+      );
+      expect(result.exitCode).toBe(1);
+      expect(stderrOf(result)).toContain("only release/* branches edit CHANGELOG.md");
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
+  test("a missing merge base is an error, never a pass", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "material-changelog-nomb-"));
+    const env = {
+      ...process.env,
+      GIT_AUTHOR_NAME: "Test",
+      GIT_AUTHOR_EMAIL: "test@example.com",
+      GIT_COMMITTER_NAME: "Test",
+      GIT_COMMITTER_EMAIL: "test@example.com",
+    };
+    const git = (...args: string[]) => {
+      const result = Bun.spawnSync(["git", ...args], { cwd, env, stdout: "pipe", stderr: "pipe" });
+      if (!result.success) throw new Error(`git ${args[0]} exited ${result.exitCode}: ${String(result.stderr)}`);
+      return result.stdout.toString().trim();
+    };
+    const commit = (label: string, files: Record<string, string>, parents: string[]) => {
+      if (parents[0]) git("read-tree", "--reset", "-u", parents[0]);
+      for (const [path, content] of Object.entries(files)) {
+        mkdirSync(dirname(join(cwd, path)), { recursive: true });
+        writeFileSync(join(cwd, path), content);
+      }
+      git("add", "--all");
+      return git("commit-tree", git("write-tree"), ...parents.flatMap(parent => ["-p", parent]), "-m", label);
+    };
+    try {
+      git("init", "--quiet");
+      const base = commit("base history", { "CHANGELOG.md": CHANGELOG, "src/measured.ts": "old" }, []);
+      const head = commit("unrelated history", { "CHANGELOG.md": CHANGELOG, "test/other.test.ts": "x" }, []);
+      const result = Bun.spawnSync(
+        [process.execPath, resolve(import.meta.dir, "../../scripts/changelog-fragments.ts"), "check"],
+        {
+          cwd,
+          env: {
+            ...env,
+            GITHUB_EVENT_NAME: "pull_request",
+            GITHUB_HEAD_REF: "test/unrelated",
+            CHANGELOG_BASE: base,
+            CHANGELOG_BASE_REF: "next",
+            CHANGELOG_HEAD: head,
+            CHANGELOG_PR_BODY: "",
+          },
+        },
+      );
+      expect(result.exitCode).toBe(1);
+      expect(stderrOf(result)).toContain("no merge base");
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
+  test("a release branch that edits CHANGELOG.md still passes", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "material-changelog-release-"));
+    const env = {
+      ...process.env,
+      GIT_AUTHOR_NAME: "Test",
+      GIT_AUTHOR_EMAIL: "test@example.com",
+      GIT_COMMITTER_NAME: "Test",
+      GIT_COMMITTER_EMAIL: "test@example.com",
+    };
+    const git = (...args: string[]) => {
+      const result = Bun.spawnSync(["git", ...args], { cwd, env, stdout: "pipe", stderr: "pipe" });
+      if (!result.success) throw new Error(`git ${args[0]} exited ${result.exitCode}: ${String(result.stderr)}`);
+      return result.stdout.toString().trim();
+    };
+    const commit = (label: string, files: Record<string, string>, parents: string[]) => {
+      if (parents[0]) git("read-tree", "--reset", "-u", parents[0]);
+      for (const [path, content] of Object.entries(files)) {
+        mkdirSync(dirname(join(cwd, path)), { recursive: true });
+        writeFileSync(join(cwd, path), content);
+      }
+      git("add", "--all");
+      return git("commit-tree", git("write-tree"), ...parents.flatMap(parent => ["-p", parent]), "-m", label);
+    };
+    try {
+      git("init", "--quiet");
+      const base = commit("base", { "CHANGELOG.md": CHANGELOG, "src/measured.ts": "old" }, []);
+      const head = commit("release notes", {
+        "CHANGELOG.md": CHANGELOG.replace("Summary sentence.", "Release summary."),
+      }, [base]);
+      const result = Bun.spawnSync(
+        [process.execPath, resolve(import.meta.dir, "../../scripts/changelog-fragments.ts"), "check"],
+        {
+          cwd,
+          env: {
+            ...env,
+            GITHUB_EVENT_NAME: "pull_request",
+            GITHUB_HEAD_REF: "release/3.24.0",
+            CHANGELOG_BASE: base,
+            CHANGELOG_BASE_REF: "main",
+            CHANGELOG_HEAD: head,
+            CHANGELOG_PR_BODY: "",
+          },
+        },
+      );
+      expect(stderrOf(result)).toBe("");
+      expect(result.exitCode).toBe(0);
+      expect(result.stdout.toString()).toContain("release branch");
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("maintainer note draft", () => {
+  const script = resolve(import.meta.dir, "../../scripts/changelog-fragments.ts");
+
+  test("fragmentFromPullRequestTitle proposes .changes/pr-N.md and validates the entry", () => {
+    expect(fragmentFromPullRequestTitle("fix(menu): keep focus inside the panel", 42)).toEqual({
+      path: ".changes/pr-42.md",
+      section: "Fixed",
+      text: "**Menu**: keep focus inside the panel (#42)",
+    });
+    expect(fragmentFromPullRequestTitle("feat(button)!: drop the legacy size", 43).section).toBe("Changed");
+    expect(fragmentFromPullRequestTitle("fix(elements): keep label", 44, ["src/elements/slider.ts"]).text)
+      .toBe("**Slider**: keep label (#44)");
+    expect(() => fragmentFromPullRequestTitle("Update button", 45, ["src/components/button/a.ts"])).toThrow(/not conventional/);
+    expect(() => fragmentFromPullRequestTitle(`fix(button): ${"a".repeat(MAX_ENTRY_LENGTH)}`, 46)).toThrow(/exceeds/);
+  });
+
+  describe("shared repository behaviours", () => {
+    let cwd = "";
+    const shas = {} as Record<string, string>;
+    const gitEnv = {
+      ...process.env,
+      GIT_AUTHOR_NAME: "Test",
+      GIT_AUTHOR_EMAIL: "test@example.com",
+      GIT_COMMITTER_NAME: "Test",
+      GIT_COMMITTER_EMAIL: "test@example.com",
+    };
+    const git = (...args: string[]) => {
+      const r = Bun.spawnSync(["git", ...args], { cwd, env: gitEnv, stdout: "pipe", stderr: "pipe" });
+      if (!r.success) throw new Error(`git ${args[0]} failed: ${r.stderr.toString()}`);
+      return r.stdout.toString().trim();
+    };
+
+    beforeAll(() => {
+      cwd = mkdtempSync(join(tmpdir(), "material-changelog-draft-"));
+      git("init", "--quiet", "-b", "next");
+      mkdirSync(join(cwd, "src/components/button"), { recursive: true });
+      mkdirSync(join(cwd, ".changes"), { recursive: true });
+      writeFileSync(join(cwd, "CHANGELOG.md"), CHANGELOG);
+      writeFileSync(join(cwd, "src/components/button/a.ts"), "export const a = 1;\n");
+      writeFileSync(join(cwd, ".changes/existing.md"), "Section: Fixed\n\n**Menu**: Earlier fix. (#10)\n");
+      git("add", "--all"); git("commit", "-m", "base");
+      shas.base = git("rev-parse", "HEAD");
+
+      git("checkout", "-b", "fix/button-42", shas.base);
+      writeFileSync(join(cwd, "src/components/button/a.ts"), "export const a = 2;\n");
+      writeFileSync(join(cwd, ".changes/existing.md"), "Section: Fixed\n\n**Menu**: Earlier fix, clarified. (#10)\n");
+      git("add", "--all"); git("commit", "-m", "fix(button): keep pressed layer");
+      shas.btn42 = git("rev-parse", "HEAD");
+
+      writeFileSync(join(cwd, ".changes/custom.md"), "Section: Fixed\n\n**Button**: Custom note. (#99)\n");
+      git("add", "--all"); git("commit", "-m", "add note");
+      shas.btn42WithNote = git("rev-parse", "HEAD");
+
+      git("checkout", "-b", "refactor/move-43", shas.base);
+      mkdirSync(join(cwd, "docs"), { recursive: true });
+      git("mv", "src/components/button/a.ts", "docs/a.ts");
+      git("commit", "-m", "refactor: move helper out of src");
+      shas.rename43 = git("rev-parse", "HEAD");
+
+      git("checkout", "-b", "main-work", shas.base);
+      mkdirSync(join(cwd, "src/solid"), { recursive: true });
+      writeFileSync(join(cwd, "src/solid/create.ts"), "export const s = 1;\n");
+      git("add", "--all"); git("commit", "-m", "main fix");
+      shas.mainTip = git("rev-parse", "HEAD");
+
+      git("checkout", "-b", "sync/pure", shas.base);
+      git("merge", "--no-ff", shas.mainTip, "-m", "sync main");
+      shas.pureSync = git("rev-parse", "HEAD");
+
+      git("checkout", "-b", "sync/mixed", shas.base);
+      git("merge", "--no-ff", "--no-commit", shas.mainTip);
+      writeFileSync(join(cwd, "src/components/button/a.ts"), "export const a = 3;\n");
+      git("add", "--all"); git("commit", "-m", "mixed sync");
+      shas.mixedSync = git("rev-parse", "HEAD");
+
+      git("checkout", "-b", "fix/move-note-46", shas.base);
+      mkdirSync(join(cwd, "docs"), { recursive: true });
+      writeFileSync(join(cwd, "docs/button-note.md"), "Section: Fixed\n\n**Button**: Moved note. (#46)\n");
+      git("add", "--all"); git("commit", "-m", "seed doc note");
+      shas.moveBase = git("rev-parse", "HEAD");
+      writeFileSync(join(cwd, "src/components/button/a.ts"), "export const a = 4;\n");
+      git("mv", "docs/button-note.md", ".changes/fixture.md");
+      git("add", "--all"); git("commit", "-m", "fix(button): move note into .changes");
+      shas.move46 = git("rev-parse", "HEAD");
+
+      git("checkout", "-b", "fix/nested-47", shas.base);
+      writeFileSync(join(cwd, "src/components/button/a.ts"), "export const a = 5;\n");
+      mkdirSync(join(cwd, ".changes/button"), { recursive: true });
+      writeFileSync(join(cwd, ".changes/button/add.md"), "Section: Fixed\n\n**Button**: Nested note. (#47)\n");
+      git("add", "--all"); git("commit", "-m", "fix(button): nested note");
+      shas.nested47 = git("rev-parse", "HEAD");
+
+      git("checkout", "-b", "next-ahead", shas.base);
+      writeFileSync(join(cwd, "src/components/button/a.ts"), "export const a = 6;\n");
+      git("add", "--all"); git("commit", "-m", "next-only src change");
+      shas.nextTip = git("rev-parse", "HEAD");
+      git("checkout", "-b", "docs/only-48", shas.nextTip);
+      mkdirSync(join(cwd, "docs"), { recursive: true });
+      writeFileSync(join(cwd, "docs/readme.md"), "docs only\n");
+      git("add", "--all"); git("commit", "-m", "docs: readme");
+      shas.docs48 = git("rev-parse", "HEAD");
+
+      git("checkout", "-b", "main-release", shas.base);
+      const released315 = CHANGELOG
+        .replace("## [3.14.1]", "## [3.15.0] - 2026-12-30\n\n### Fixed\n\n- **Components**: Main release fix. (#49)\n\n## [3.14.1]")
+        .replace("[3.14.1]:", "[3.15.0]: https://github.com/floor/material/compare/v3.14.1...v3.15.0\n[3.14.1]:");
+      writeFileSync(join(cwd, "CHANGELOG.md"), released315);
+      mkdirSync(join(cwd, "src/solid"), { recursive: true });
+      writeFileSync(join(cwd, "src/solid/create.ts"), "export const s = 2;\n");
+      git("add", "--all"); git("commit", "-m", "release 3.15.0");
+      shas.mainRelTip = git("rev-parse", "HEAD");
+
+      git("checkout", "-b", "sync/by-hand-pure", shas.base);
+      git("merge", "--no-ff", "--no-commit", shas.mainRelTip);
+      writeFileSync(join(cwd, "CHANGELOG.md"), released315);
+      git("add", "--all"); git("commit", "-m", "forward-merge 3.15.0");
+      shas.handPure = git("rev-parse", "HEAD");
+
+      git("checkout", "-b", "sync/by-hand-unresolved", shas.base);
+      git("merge", "--no-ff", "--no-commit", shas.mainRelTip);
+      writeFileSync(join(cwd, "CHANGELOG.md"), released315);
+      writeFileSync(join(cwd, "src/solid/create.ts"), "export const s = 99;\n");
+      git("add", "--all"); git("commit", "-m", "hand-resolved without declaration");
+      shas.handUnresolved = git("rev-parse", "HEAD");
+
+      git("checkout", "-b", "fix/edit-cl-on-main", shas.mainRelTip);
+      writeFileSync(join(cwd, "CHANGELOG.md"), `${released315}\n`);
+      git("add", "--all"); git("commit", "-m", "edit changelog against main");
+      shas.editClOnMain = git("rev-parse", "HEAD");
+
+      git("update-ref", "refs/remotes/origin/main", shas.mainRelTip);
+      git("update-ref", "refs/remotes/origin/next", shas.base);
+    });
+
+    afterAll(() => {
+      if (cwd) rmSync(cwd, { recursive: true, force: true });
+    });
+
+    test("missing note with edited unrelated note gives a notice, drafts .changes/pr-N.md, and never overwrites", async () => {
+      const env = { GITHUB_EVENT_NAME: "pull_request", GITHUB_HEAD_REF: "fix/button-42", CHANGELOG_BASE: shas.base, CHANGELOG_BASE_REF: "next", CHANGELOG_HEAD: shas.btn42 };
+      const checkRes = await runCheck({ cwd, env });
+      expect(checkRes.ok, checkRes.errors.join("\n")).toBe(true);
+      expect(checkRes.output).toContain("notice:");
+
+      const draftRes = await runDraft("42", "fix(button): keep pressed layer", { cwd, env });
+      expect(draftRes.status).toBe("written");
+      const written = await Bun.file(join(cwd, ".changes/pr-42.md")).text();
+      expect(written).toBe("Section: Fixed\n\n**Button**: keep pressed layer (#42)\n");
+      expect(fragmentEntry(parseFragment(".changes/pr-42.md", written)).pr).toBe(42);
+
+      await expect(runDraft("42", "fix(button): other wording", { cwd, env })).rejects.toThrow(/already exists/);
+      expect(await Bun.file(join(cwd, ".changes/pr-42.md")).text()).toBe(written);
+      rmSync(join(cwd, ".changes/pr-42.md"));
+    });
+
+    test("an added valid note in the diff makes draft a no-op", async () => {
+      const env = { GITHUB_HEAD_REF: "fix/button-42", CHANGELOG_BASE: shas.base, CHANGELOG_BASE_REF: "next", CHANGELOG_HEAD: shas.btn42WithNote };
+      const res = await runDraft("42", "fix(button): keep pressed layer", { cwd, env });
+      expect(res.status).toBe("exists");
+      expect(await Bun.file(join(cwd, ".changes/pr-42.md")).exists()).toBe(false);
+    });
+
+    test("renaming a file out of src/ drafts using the old src/ path", async () => {
+      const env = { GITHUB_HEAD_REF: "refactor/move-43", CHANGELOG_BASE: shas.base, CHANGELOG_BASE_REF: "next", CHANGELOG_HEAD: shas.rename43 };
+      const res = await runDraft("43", "refactor: move helper out of src", { cwd, env });
+      expect(res.status).toBe("written");
+      expect(await Bun.file(join(cwd, ".changes/pr-43.md")).text()).toBe("Section: Changed\n\n**Button**: move helper out of src (#43)\n");
+      rmSync(join(cwd, ".changes/pr-43.md"));
+    });
+
+    test("pure verified main sync writes nothing; mixed sync drafts for remaining own src/", async () => {
+      git("update-ref", "refs/remotes/origin/main", shas.mainTip);
+      try {
+        const pure = await runDraft("44", "chore: sync main", {
+          cwd,
+          env: { GITHUB_HEAD_REF: "sync/pure", CHANGELOG_BASE: shas.base, CHANGELOG_BASE_REF: "next", CHANGELOG_HEAD: shas.pureSync },
+        });
+        expect(pure.status).toBe("not-needed");
+        expect(await Bun.file(join(cwd, ".changes/pr-44.md")).exists()).toBe(false);
+
+        const mixed = await runDraft("45", "fix: keep button fix", {
+          cwd,
+          env: { GITHUB_HEAD_REF: "sync/mixed", CHANGELOG_BASE: shas.base, CHANGELOG_BASE_REF: "next", CHANGELOG_HEAD: shas.mixedSync },
+        });
+        expect(mixed.status).toBe("written");
+        expect(await Bun.file(join(cwd, ".changes/pr-45.md")).text()).toBe("Section: Fixed\n\n**Button**: keep button fix (#45)\n");
+        rmSync(join(cwd, ".changes/pr-45.md"));
+      } finally {
+        git("update-ref", "refs/remotes/origin/main", shas.mainRelTip);
+      }
+    });
+
+    test("moving a note from outside into .changes/ counts in both check and draft", async () => {
+      const env = { GITHUB_EVENT_NAME: "pull_request", GITHUB_HEAD_REF: "fix/move-note-46", CHANGELOG_BASE: shas.moveBase, CHANGELOG_BASE_REF: "next", CHANGELOG_HEAD: shas.move46 };
+      const checkRes = await runCheck({ cwd, env });
+      expect(checkRes.ok, checkRes.errors.join("\n")).toBe(true);
+      expect(checkRes.output).not.toContain("notice:");
+      const draftRes = await runDraft("46", "fix(button): move note into .changes", { cwd, env });
+      expect(draftRes.status).toBe("exists");
+      expect(await Bun.file(join(cwd, ".changes/pr-46.md")).exists()).toBe(false);
+    });
+
+    test("nested .changes/button/add.md does not count as coverage for check or draft", async () => {
+      const env = { GITHUB_EVENT_NAME: "pull_request", GITHUB_HEAD_REF: "fix/nested-47", CHANGELOG_BASE: shas.base, CHANGELOG_BASE_REF: "next", CHANGELOG_HEAD: shas.nested47 };
+      const checkRes = await runCheck({ cwd, env });
+      expect(checkRes.ok, checkRes.errors.join("\n")).toBe(true);
+      expect(checkRes.output).toContain("notice:");
+      const draftRes = await runDraft("47", "fix(button): nested note", { cwd, env });
+      expect(draftRes.status).toBe("written");
+      expect(await Bun.file(join(cwd, ".changes/pr-47.md")).text()).toBe("Section: Fixed\n\n**Button**: nested note (#47)\n");
+      rmSync(join(cwd, ".changes/pr-47.md"));
+    });
+
+    test("without CHANGELOG_BASE, check and draft default to origin/next rather than origin/main", async () => {
+      git("update-ref", "refs/remotes/origin/next", shas.nextTip);
+      try {
+        const env = { GITHUB_EVENT_NAME: "pull_request", GITHUB_HEAD_REF: "docs/only-48", CHANGELOG_HEAD: shas.docs48 };
+        const checkRes = await runCheck({ cwd, env });
+        expect(checkRes.ok, checkRes.errors.join("\n")).toBe(true);
+        expect(checkRes.output).toContain("no src/ change");
+        expect(checkRes.output).not.toContain("notice:");
+        const draftRes = await runDraft("48", "docs: readme", { cwd, env });
+        expect(draftRes.status).toBe("not-needed");
+        expect(await Bun.file(join(cwd, ".changes/pr-48.md")).exists()).toBe(false);
+      } finally {
+        git("update-ref", "refs/remotes/origin/next", shas.base);
+      }
+    });
+
+    test("by hand, check and draft both treat origin/next as baseRef next; undeclared hand resolution fails; explicit origin/main stays main", async () => {
+      const pureEnv = { GITHUB_EVENT_NAME: "pull_request", GITHUB_HEAD_REF: "sync/by-hand-pure", CHANGELOG_HEAD: shas.handPure };
+      const pureCheck = await runCheck({ cwd, env: pureEnv });
+      expect(pureCheck.ok, pureCheck.errors.join("\n")).toBe(true);
+      expect(pureCheck.output).toContain("verified main merge into next");
+      const pureDraft = await runDraft("49", "chore: forward-merge 3.15.0", { cwd, env: pureEnv });
+      expect(pureDraft.status).toBe("not-needed");
+      expect(await Bun.file(join(cwd, ".changes/pr-49.md")).exists()).toBe(false);
+
+      const unresolved = await runCheck({
+        cwd,
+        env: { GITHUB_EVENT_NAME: "pull_request", GITHUB_HEAD_REF: "sync/by-hand-unresolved", CHANGELOG_HEAD: shas.handUnresolved },
+      });
+      expect(unresolved.ok).toBe(false);
+      expect(unresolved.errors.join("\n")).toContain("Merge-resolution: src/solid/create.ts");
+
+      const explicitMain = await runCheck({
+        cwd,
+        env: { GITHUB_EVENT_NAME: "pull_request", GITHUB_HEAD_REF: "fix/edit-cl-on-main", CHANGELOG_BASE: "origin/main", CHANGELOG_HEAD: shas.editClOnMain },
+      });
+      expect(explicitMain.ok).toBe(false);
+      expect(explicitMain.errors.join("\n")).toContain("only release/* branches edit CHANGELOG.md");
+      expect(explicitMain.errors.join("\n")).not.toContain("main release import rejected");
+    });
+
+    test("draft CLI subcommand writes .changes/pr-N.md", async () => {
+      const res = Bun.spawnSync(
+        [process.execPath, script, "draft", "50", "fix(button): cli smoke test"],
+        {
+          cwd,
+          env: { ...gitEnv, GITHUB_HEAD_REF: "fix/button-42", CHANGELOG_BASE: shas.base, CHANGELOG_BASE_REF: "next", CHANGELOG_HEAD: shas.btn42 },
+          stdout: "pipe",
+          stderr: "pipe",
+        },
+      );
+      expect(res.exitCode, res.stderr.toString()).toBe(0);
+      expect(await Bun.file(join(cwd, ".changes/pr-50.md")).text()).toBe("Section: Fixed\n\n**Button**: cli smoke test (#50)\n");
+      rmSync(join(cwd, ".changes/pr-50.md"));
+    });
+
+    test("runCheck({ cwd, env }) checks release outside credits in the target cwd and env", async () => {
+      const releaseCwd = mkdtempSync(join(tmpdir(), "material-changelog-release-credit-"));
+      const rGit = (args: string[], extraEnv: Record<string, string> = {}) => {
+        const res = Bun.spawnSync(["git", ...args], { cwd: releaseCwd, env: { ...gitEnv, ...extraEnv }, stdout: "pipe", stderr: "pipe" });
+        if (!res.success) throw new Error(`git ${args[0]} failed: ${res.stderr.toString()}`);
+        return res.stdout.toString().trim();
+      };
+      const apiCalls: string[] = [];
+      const api = Bun.serve({
+        hostname: "127.0.0.1",
+        port: 0,
+        fetch(req) {
+          apiCalls.push(new URL(req.url).pathname);
+          return Response.json({ author: { login: "alice-contrib", type: "User" } });
+        },
+      });
+      try {
+        rGit(["init", "--quiet"]);
+        const baseChangelog = "# Changelog\n\n## [3.14.0] - 2026-11-15\n\n### Fixed\n\n- **Button**: Earlier fix. (#10)\n";
+        writeFileSync(join(releaseCwd, "package.json"), JSON.stringify({ name: "material", version: "3.14.0" }, null, 2));
+        writeFileSync(join(releaseCwd, "CHANGELOG.md"), baseChangelog);
+        rGit(["add", "--all"]);
+        rGit(["commit", "--quiet", "-m", "chore(release): 3.14.0"]);
+        const baseSha = rGit(["rev-parse", "HEAD"]);
+        rGit(["tag", "v3.14.0"]);
+
+        const nextChangelog = [
+          "# Changelog",
+          "",
+          "## [3.14.1] - 2026-11-16",
+          "",
+          "### Fixed",
+          "",
+          "- **Button**: Missing credit fix. (#11)",
+          "",
+          "## [3.14.0] - 2026-11-15",
+          "",
+          "### Fixed",
+          "",
+          "- **Button**: Earlier fix. (#10)",
+          "",
+          "[3.14.1]: https://github.com/floor/material/compare/v3.14.0...v3.14.1",
+          "",
+        ].join("\n");
+        writeFileSync(join(releaseCwd, "package.json"), JSON.stringify({ name: "material", version: "3.14.1" }, null, 2));
+        writeFileSync(join(releaseCwd, "CHANGELOG.md"), nextChangelog);
+        rGit(["add", "--all"]);
+        rGit(["commit", "--quiet", "-m", "fix(button): outside fix"], {
+          GIT_AUTHOR_NAME: "Alice",
+          GIT_AUTHOR_EMAIL: "alice@external.example",
+        });
+        const headSha = rGit(["rev-parse", "HEAD"]);
+
+        const checkRes = await runCheck({
+          cwd: releaseCwd,
+          env: {
+            GITHUB_EVENT_NAME: "pull_request",
+            GITHUB_HEAD_REF: "release/3.14.1",
+            CHANGELOG_BASE: baseSha,
+            CHANGELOG_BASE_REF: "main",
+            CHANGELOG_HEAD: headSha,
+            GITHUB_API_URL: api.url.origin,
+            GITHUB_REPOSITORY: "floor/material",
+          },
+        });
+        expect(apiCalls.some(path => path.endsWith(`/repos/floor/material/commits/${headSha}`))).toBe(true);
+        expect(checkRes.ok).toBe(false);
+        expect(checkRes.errors.join("\n")).toContain("@alice-contrib");
+      } finally {
+        api.stop(true);
+        rmSync(releaseCwd, { recursive: true, force: true });
+      }
     });
   });
 });
