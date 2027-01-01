@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import * as sass from "sass";
 import { engines, test, type Page } from "./fixtures";
-import { registerStyles } from "../src/elements/styles";
+import { preupgradeSheet, registerStyles } from "../src/elements/styles";
 import { hostStyleText } from "../src/elements/define";
 import { navigationRailElement } from "../src/elements/navigation-rail";
 import { renderScaffold } from "../src/components/scaffold/server";
@@ -148,7 +148,7 @@ test.beforeAll(async () => {
   navRailCss = compileStyle('@use "components/navigation-rail-shadow";');
   rippleCss = compileStyle('@use "utilities/ripple";');
   badgeCss = compileStyle('@use "components/badge";');
-  navPreupgradeCss = compileStyle('@use "elements/navigation-bar"; @use "elements/navigation-rail";');
+  navPreupgradeCss = preupgradeSheet(compileStyle('@use "elements/navigation-bar"; @use "elements/navigation-rail";'));
   registerStyles({
     scaffold: scaffoldCss,
     "navigation-bar": navBarCss,
