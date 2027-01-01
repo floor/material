@@ -85,7 +85,7 @@ const elementModule = (framework: Framework, { name, module: from, styles }: (ty
   const signature = liveButton ? `type Original = MComponent<ButtonSpec, ButtonElement>;
 type LiveProps = Omit<React.ComponentProps<Original>, "icon"> & { icon?: string | React.ReactElement };
 // A method keeps old string-only stand-ins assignable. Keep the original signature last for ComponentProps.
-type LiveButton = { render(props: LiveProps): React.ReactNode }["render"] & Original;
+type LiveButton = { render(props: LiveProps): ReturnType<Original> }["render"] & Original;
 
 ` : "";
   const type = liveButton ? "LiveButton" : `MComponent<${P}Spec, ${P}Element>`;

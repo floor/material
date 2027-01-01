@@ -176,7 +176,7 @@ export interface IconAPI {
 
   /**
    * Gets the current icon HTML content
-   * @returns HTML string for the icon
+   * @returns HTML string for the icon, or an empty string for a slotted icon element
    */
   getIcon: () => string;
 
@@ -384,7 +384,7 @@ export interface ButtonComponent {
   getText: () => string;
 
   /**
-   * Checks if the button has an icon
+   * Checks if the button has an icon, including a slotted icon element
    * @returns True if the button has an icon, false otherwise
    */
   hasIcon: () => boolean;
@@ -399,7 +399,7 @@ export interface ButtonComponent {
 
   /**
    * Gets the button's icon HTML content
-   * @returns Icon HTML
+   * @returns Icon HTML, or an empty string for a slotted icon element
    */
   getIcon: () => string;
 

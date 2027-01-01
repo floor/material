@@ -1,3 +1,3 @@
 Section: Added
 
-**Button**: In React, `icon` also takes an element, for example a Lucide icon. Your own icon must pass on `slot`. (#2528)
+**Button**: React `icon` accepts elements such as Lucide icons. Forward `slot` on custom icons. Icon spacing follows later label changes. (#2528)

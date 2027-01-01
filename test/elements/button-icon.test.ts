@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
-import { buttonElement } from "../../src/elements/button";
+import { buttonElement, type ButtonElement } from "../../src/elements/button";
 import { createElementClass } from "../../src/elements/define";
 
 const dom = new JSDOM("<!doctype html><body></body>", { pretendToBeVisual: true });
@@ -38,6 +38,20 @@ afterAll(() => {
     else Reflect.deleteProperty(globalThis, key);
   }
   dom.window.close();
+});
+
+test.each([
+  { before: "", after: "Save", expected: true },
+  { before: "Save", after: "", expected: false },
+])("component.setText updates the icon modifier from '$before' to '$after'", ({ before, after, expected }) => {
+  const host = document.createElement("test-button");
+  host.setAttribute("icon", "<svg></svg>");
+  host.textContent = before;
+  document.body.append(host);
+  const component = (host as ButtonElement).component!;
+  expect(component.element.classList.contains("mtrl-button--icon")).toBe(!expected);
+  component.setText(after);
+  expect(component.element.classList.contains("mtrl-button--icon")).toBe(expected);
 });
 
 test("nested label text controls whether the icon is decorative", async () => {

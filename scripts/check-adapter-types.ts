@@ -3,6 +3,7 @@
 /**
  * Compiles one adapter's built declarations the way an app does, with
  * `skipLibCheck` off, against whatever version of that framework is installed.
+ * The extra React 18.0.28 check skips third-party declarations only.
  *
  *   bun run scripts/check-adapter-types.ts react
  *
@@ -36,11 +37,14 @@ const versionOf = async (name: string): Promise<string> =>
   (await Bun.file(`node_modules/${name}/package.json`).json() as { version: string }).version;
 
 const installed = await Promise.all(reported[adapter].map(async name => `${name}@${await versionOf(name)}`));
-console.log(`${adapter} declarations, skipLibCheck false, against ${installed.join(", ")}`);
+// Only the extra React 18.0.28 run skips third-party declarations.
+const legacy = adapter === "react" && process.argv[3] === "--legacy";
+if (legacy && !installed.includes("@types/react@18.0.28")) throw new Error("Expected @types/react@18.0.28");
+console.log(`${adapter} declarations, skipLibCheck ${legacy}, against ${installed.join(", ")}`);
 
 const tsc = spawnSync(
   process.execPath,
-  ["node_modules/typescript/bin/tsc", "-p", `scripts/fixtures/peer-types/${adapter}.json`],
+  ["node_modules/typescript/bin/tsc", "-p", `scripts/fixtures/peer-types/${adapter}.json`, ...(legacy ? ["--skipLibCheck"] : [])],
   { stdio: "inherit" },
 );
 process.exit(tsc.status ?? 1);

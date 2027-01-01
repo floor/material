@@ -8,6 +8,9 @@
  *   bun run scripts/check-at-peer-floor.ts vue @vue/server-renderer -- vue-ssr:check
  *   bun run scripts/check-at-peer-floor.ts react @types/react@override -- react-types:check
  *
+ * The React types check also runs against 18.0.28, before JSX.ElementType,
+ * with skipLibCheck enabled for its missing scheduler/tracing dependency.
+ *
  * The floor is read from `peerDependencies` (`>=3.4.20` is 3.4.20), so the check
  * follows the range when it changes. Companions are packages that must match the
  * peer's version, unless the name ends in `@override`: that package is installed
@@ -177,15 +180,23 @@ if (import.meta.main) {
     console.log(`${script} at the peer floor: ${plan.map(item => `${item.name}@${item.version}`).join(", ")} (peerDependencies: ${peer} ${range})`);
     for (const item of plan) if (item.reason) console.log(item.reason);
     if (interrupted !== undefined) throw new Error("Interrupted before the floor install");
-    if (await runWork(["bun", "add", "--no-save", "--ignore-scripts", ...plan.map(item => `${item.name}@${item.version}`)]) !== 0) {
-      throw new Error(interrupted ? "Interrupted during the floor install" : "Could not install the floor versions");
-    }
-    if (interrupted === undefined) {
-      for (const item of plan) {
+    const install = async (packages: FloorInstall[]): Promise<void> => {
+      if (await runWork(["bun", "add", "--no-save", "--ignore-scripts", ...packages.map(item => `${item.name}@${item.version}`)]) !== 0) {
+        throw new Error(interrupted ? "Interrupted during the floor install" : "Could not install the floor versions");
+      }
+      if (interrupted !== undefined) return;
+      for (const item of packages) {
         const version = await installed(item.name);
         if (version !== item.version) throw new Error(`${item.name} is ${version} after the install, not ${item.version}`);
       }
-      code = await runWork(["bun", "run", script]);
+    };
+    await install(plan);
+    if (interrupted === undefined) code = await runWork(["bun", "run", script]);
+    if (code === 0 && interrupted === undefined && script === "react-types:check") {
+      await install(plan.map(item => item.name === "@types/react" ? { name: item.name, version: "18.0.28" } : item));
+      if (interrupted === undefined) {
+        code = await runWork(["bun", "run", "scripts/check-adapter-types.ts", "react", "--legacy"]);
+      }
     }
   } catch (error) {
     console.error(String(error));

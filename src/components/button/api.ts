@@ -54,6 +54,8 @@ export const withAPI = (component: ComponentWithElements): ButtonComponent => {
 
   const updateText = (content: string): void => {
     component.text.setText(content);
+    // A direct text write replaces the element's label slot.
+    if (labelled !== undefined && typeof content === "string") labelled = !!content.trim();
     syncIconModifier();
   };
 
