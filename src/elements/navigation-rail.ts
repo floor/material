@@ -35,6 +35,7 @@
 
 import createNavigationRail from "../components/navigation-rail";
 import { openedBeforeScaffold } from "../components/scaffold/rail-start";
+import { getComponentDefaults } from "../core/config/global";
 import { destinationKey } from "../core/navigation/destinations";
 import { keeping } from "./keep";
 import { PREFIX } from "../core/config";
@@ -172,8 +173,9 @@ const navigationRailSpec = {
   // `config` below supplies the host
   create: (config) => {
     const { layout, host, ...rest } = config as unknown as NavigationRailConfig & { host: HTMLElement };
-    if (startsOpen(host) && layout !== "modal" && !rest.hideWhenCollapsed) {
-      openedBeforeScaffold.add(host);
+    if (startsOpen(host) && layout !== "modal" &&
+        !(rest.hideWhenCollapsed ?? getComponentDefaults("navigation-rail")?.hideWhenCollapsed)) {
+      openedBeforeScaffold.set(host, host.parentElement!);
       rest.expanded = true;
       host.setAttribute("expanded", "");
     }

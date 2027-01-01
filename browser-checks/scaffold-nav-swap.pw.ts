@@ -151,10 +151,11 @@ test.beforeAll(async () => {
           import { defineScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/element.ts"))};
           import { defineNavigationBar } from ${JSON.stringify(resolve(root, "src/elements/navigation-bar.ts"))};
           import { defineNavigationRail } from ${JSON.stringify(resolve(root, "src/elements/navigation-rail.ts"))};
+          import { setComponentDefaults } from ${JSON.stringify(resolve(root, "src/core/config/global.ts"))};
           import { defineExtendedFab } from ${JSON.stringify(resolve(root, "src/elements/extended-fab.ts"))};
           import { registerStyles } from ${JSON.stringify(resolve(root, "src/elements/styles.ts"))};
           ${hasNavHelper ? `import { createAdaptiveNavigation } from ${JSON.stringify(navHelperPath)};` : "const createAdaptiveNavigation = undefined;"}
-          window.__navSwapTest = { createScaffold, defineScaffold, defineNavigationBar, defineNavigationRail, defineExtendedFab, registerStyles, createAdaptiveNavigation };
+          window.__navSwapTest = { createScaffold, defineScaffold, defineNavigationBar, defineNavigationRail, defineExtendedFab, registerStyles, createAdaptiveNavigation, setComponentDefaults };
         `,
             loader: "ts",
           }));
@@ -362,6 +363,29 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
     }
   });
 
+  await runRow("rail-handover-ends", async () => {
+    const markup = navMarkup("list-detail", ' navigation="auto"', true);
+    for (const change of ["move", "off"] as const) {
+      await loadPage(page, wrapHtml("ltr", markup + markup), 1200);
+      await defineAll(page, "rail");
+      const rail = page.locator("m-navigation-rail").first();
+      await rail.locator("button[aria-expanded=true]").click();
+      await defineAll(page, "scaffold");
+      assert.equal(await rail.getAttribute("expanded"), null);
+      await page.evaluate(change => {
+        const [first, second] = document.querySelectorAll("m-scaffold");
+        if (change === "move") {
+          second!.querySelector("m-navigation-rail")!.replaceWith(first!.querySelector("m-navigation-rail")!);
+        } else {
+          first!.setAttribute("navigation", "off");
+          first!.setAttribute("navigation", "auto");
+        }
+      }, change);
+      await settle(page);
+      assert.equal(await rail.getAttribute("expanded"), "", change);
+    }
+  });
+
   await runRow("rail-signal-scope", async () => {
     const markup = navMarkup("list-detail", ' navigation="auto"', true);
     const rail = markup.match(/<m-navigation-rail .*<\/m-navigation-rail>/)![0];
@@ -386,6 +410,22 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
       if (name === "no-toggle") assert.equal(states[0]!.toggle, false);
       if (name === "nested") assert.deepEqual([states[1]!.expanded, states[1]!.signal], [false, ""]);
     }
+    await loadPage(page, wrapHtml("ltr", markup), 1200);
+    await page.evaluate(() => {
+      const api = (window as unknown as {
+        __navSwapTest: { setComponentDefaults: (name: string, defaults: { hideWhenCollapsed: boolean }) => void };
+      }).__navSwapTest;
+      api.setComponentDefaults("navigation-rail", { hideWhenCollapsed: true });
+    });
+    await defineAll(page, "rail");
+    assert.equal(await page.locator("m-navigation-rail").getAttribute("expanded"), null, "app default");
+
+    const children = markup.replace(/^<m-scaffold[^>]*>|<\/m-scaffold>$/g, "").replaceAll("m-", "x-");
+    const served = renderScaffold({ layout: "list-detail", navigation: "auto" }, children, { prefix: "x" });
+    await loadPage(page, wrapHtml("ltr", served), 1200);
+    await defineAll(page, "rail", "x");
+    assert.equal(await page.locator("x-navigation-rail").getAttribute("expanded"), "", "published shadow sheet");
+
     const custom = compileStyle(`@use "abstract/element-prefix" with ($tag-prefix: "x");
       @use "abstract/variables" with ($breakpoints: ("compact": 0, "medium": 600px, "expanded": 840px, "large": 1100px, "extra-large": 1600px));
       @use "components/scaffold";`);

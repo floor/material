@@ -983,6 +983,9 @@ const createScaffoldClass = (): CustomElementConstructor => {
 
     #syncNavSwap(size: ScaffoldSize): void {
       const { bar, rail } = this.#slottedNavs();
+      if (rail && (this.navigation !== "auto" || openedBeforeScaffold.get(rail) !== this)) {
+        openedBeforeScaffold.delete(rail);
+      }
       if (!bar || !rail) return;
       if (this.navigation !== "auto") {
         bar.inert = false;
@@ -1313,9 +1316,21 @@ const createScaffoldClass = (): CustomElementConstructor => {
       this.#applyRulerAttrs();
       this.#syncPaneBars();
       if (!this.#childObserver && typeof MutationObserver === "function") {
-        this.#childObserver = new MutationObserver(() => {
+        this.#childObserver = new MutationObserver(records => {
           this.#syncPaneBars();
-          if (this.navigation === "auto" && !this.#navInitialized) this.#syncNavSwap(this.size);
+          let moved = false;
+          for (const record of records) {
+            if (record.target !== this) continue;
+            for (const child of record.removedNodes) {
+              if (child instanceof HTMLElement && openedBeforeScaffold.get(child) === this) {
+                openedBeforeScaffold.delete(child);
+              }
+            }
+            for (const child of record.addedNodes) {
+              if (child instanceof HTMLElement && child.slot === "leading") moved = true;
+            }
+          }
+          if (this.navigation === "auto" && (!this.#navInitialized || moved)) this.#syncNavSwap(this.size);
         });
         // A slot attribute change on a direct child moves it between regions as
         // surely as adding or removing it does, so both are observed.
