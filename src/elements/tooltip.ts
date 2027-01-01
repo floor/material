@@ -156,7 +156,7 @@ const tooltipSpec = {
   },
   properties: {
     target: {
-      get: (c) => c.target,
+      get: (c) => explicit.get(c) ?? null,
       set: (c, v) => {
         if (v instanceof HTMLElement) explicit.set(c, v);
         else explicit.delete(c);
@@ -180,13 +180,18 @@ const tooltipSpec = {
     ...offWhenPresent(host, "showOnFocus", "no-show-on-focus"),
   }),
   setup: (host, component) => {
-    // A recreated tooltip gets its target back through the property: the
-    // one `for` names is not an explicit one
-    if (explicit.get(component) === forTarget(host)) explicit.delete(component);
+    // Rebuilds save the spec getter's explicit target. Public reads go through
+    // the host and must still report the element resolved by `for`.
+    const getProperty = Reflect.get(host, "getProperty") as (name: string) => unknown;
+    Object.defineProperty(host, "getProperty", {
+      configurable: true,
+      value: (name: string) => name === "target" ? component.target : getProperty.call(host, name),
+    });
     const wiring: Wiring = { host, undescribe: null };
     wirings.set(component, wiring);
     retarget(component);
     return () => {
+      Reflect.deleteProperty(host, "getProperty");
       wiring.undescribe?.();
       wirings.delete(component);
     };

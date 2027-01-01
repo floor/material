@@ -173,31 +173,40 @@ describe("disconnected rebuild preserves later attribute changes (#2653)", () =>
   });
 });
 
-test.each([
-  ["the tooltip follows for", false],
-  ["an explicit tooltip target wins over for", true],
-] as const)("%s after a disconnected rebuild", (_, explicit) => {
-  const a = document.createElement("button");
-  const b = document.createElement("button");
-  const c = document.createElement("button");
-  const d = document.createElement("button");
-  a.id = "a";
-  b.id = "b";
-  c.id = "c";
-  d.id = "d";
-  const host = document.createElement("m-tooltip");
-  host.setAttribute("text", "Help");
-  host.setAttribute("for", "a");
-  document.body.append(a, b, c, d, host);
-  if (explicit) host.target = d;
-  expect(host.target?.id).toBe(explicit ? "d" : "a");
+for (const detached of [true, false]) {
+  test.each([
+    ["the tooltip follows for", undefined, false, "b", "c"],
+    ["an explicit tooltip target wins over for", "d", false, "d", "d"],
+    ["clearing the target restores for", "d", true, "b", "c"],
+    ["an explicit target matching for stays explicit", "a", false, "a", "a"],
+  ] as const)(`%s across a ${detached ? "detached" : "connected"} rebuild`, (_, target, clear, first, second) => {
+    const a = document.createElement("button");
+    const b = document.createElement("button");
+    const c = document.createElement("button");
+    const d = document.createElement("button");
+    a.id = "a";
+    b.id = "b";
+    c.id = "c";
+    d.id = "d";
+    const host = document.createElement("m-tooltip");
+    host.setAttribute("text", "Help");
+    host.setAttribute("for", "a");
+    document.body.append(a, b, c, d, host);
+    if (target) host.target = target === "a" ? a : d;
+    expect(host.target?.id).toBe(target ?? "a");
+    if (clear) {
+      host.target = null;
+      expect(host.target).toBe(a);
+    }
 
-  host.remove();
-  host.setAttribute("variant", "rich");
-  expect(host.component).toBeNull();
-  host.setAttribute("for", "b");
-  document.body.append(host);
-  const reconnected = host.target?.id;
-  host.setAttribute("for", "c");
-  expect([reconnected, host.target?.id]).toEqual(explicit ? ["d", "d"] : ["b", "c"]);
-});
+    if (detached) host.remove();
+    host.setAttribute("variant", "rich");
+    if (detached) expect(host.component).toBeNull();
+    host.setAttribute("for", "b");
+    if (detached) document.body.append(host);
+    const described = () => [a, b, c, d].filter(node => node.getAttribute("aria-describedby") === host.id).map(node => node.id);
+    const reconnected = [host.target?.id, described()];
+    host.setAttribute("for", "c");
+    expect([reconnected, [host.target?.id, described()]]).toEqual([[first, [first]], [second, [second]]]);
+  });
+}
