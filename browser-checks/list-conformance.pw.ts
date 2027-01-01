@@ -16,7 +16,7 @@ let css: string;
 let js: string;
 
 test.beforeAll(async () => {
-  css = compileString(`@use "themes/baseline"; @use "components/list"; @use "elements/list";`, {
+  css = compileString(`@use "themes/baseline"; @use "components/list"; @use "elements/list" as list-element;`, {
     loadPaths: [resolve(repoRoot, "src/styles")],
     style: "expanded",
   }).css;
