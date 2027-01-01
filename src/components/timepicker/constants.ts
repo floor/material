@@ -186,6 +186,16 @@ export const TIMEPICKER_DEFAULTS = {
   CANCEL_TEXT: 'Cancel',
   /** Default confirm button text */
   CONFIRM_TEXT: 'OK',
+  /** Default hour field label */
+  HOUR_TEXT: 'Hour',
+  /** Default minute field label */
+  MINUTE_TEXT: 'Minute',
+  /** Default second field label */
+  SECOND_TEXT: 'Second',
+  /** Default AM option text */
+  AM_TEXT: 'AM',
+  /** Default PM option text */
+  PM_TEXT: 'PM',
   /** Whether picker is initially open: the default of the `open` option */
   OPEN: false,
   /** Default clock icon */

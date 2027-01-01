@@ -1,24 +1,42 @@
 {
-  "version": "3.23.28",
+  "version": "3.23.29",
   "date": "2027-01-01",
   "entries": [
     {
       "type": "Fixed",
-      "component": "Scaffold",
-      "summary": "The Solid component keeps its pane labels when rendering in the browser.",
-      "pr": 2553
+      "component": "Top app bar",
+      "summary": "a medium or large bar keeps a plain-text title and its `headline` in place when it upgrades.",
+      "pr": 2595
     },
     {
       "type": "Fixed",
-      "component": "Scaffold",
-      "summary": "A Solid app that sets `paneBars` or `snapAnchors` on its scaffold now renders in the browser instead of stopping with an error.",
-      "pr": 2668
+      "component": "Top app bar",
+      "summary": "a medium or large bar with a subtitle keeps its slotted title in place when it upgrades.",
+      "pr": 2607
     },
     {
       "type": "Fixed",
-      "component": "Scroll field",
-      "summary": "The Solid component now passes `inputMode` to the field, so the on-screen keyboard fits the values.",
-      "pr": 2553
+      "component": "Bottom app bar",
+      "summary": "Library buttons in the bar keep the label colour of their variant.",
+      "pr": 2470
+    },
+    {
+      "type": "Fixed",
+      "component": "Top app bar",
+      "summary": "Library buttons in the bar keep the label colour of their variant.",
+      "pr": 2469
+    },
+    {
+      "type": "Fixed",
+      "component": "Top app bar",
+      "summary": "Unknown or empty `type` values now normalize to `small` at creation and in `setType()`, with no stray modifier class.",
+      "pr": 2422
+    },
+    {
+      "type": "Fixed",
+      "component": "Top app bar",
+      "summary": "Long plain-text titles in small, medium and large baseline bars show an ellipsis.",
+      "pr": 2544
     }
   ]
 }

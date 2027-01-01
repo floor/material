@@ -18,7 +18,10 @@
  *
  * An open sheet is partially expanded, `peek-height` pixels tall (by
  * default its content up to half the screen), or with `expanded` at its full
- * height. `max-width` is the widest it grows, in pixels (640 by default),
+ * height. An expanded sheet keeps a top clearance of 72px, or 56px above
+ * 640px; set `--mtrl-bottom-sheet-top-clearance` on the element or an ancestor
+ * to override it (`0px` covers the whole screen). The partial height never
+ * exceeds the expanded height. `max-width` is the widest it grows, in pixels (640 by default),
  * past which it centres itself; a change recreates it. `expanded` reflects that state as `open` does: set while the sheet
  * is closed, it opens expanded. `expand` and `collapse` are dispatched as the
  * user or a method moves it to its full height and away from it, closing

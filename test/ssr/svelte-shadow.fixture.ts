@@ -1,7 +1,7 @@
 // test/ssr/svelte-shadow.fixture.ts
 // Spawned by svelte-shadow.test.ts. No DOM shim: this process is the server.
 import { expect, test } from "bun:test";
-import { buttonElement, cardElement, carouselElement, tabsElement } from "../../src/elements";
+import { buttonElement, cardElement, carouselElement, scrollFieldElement, sliderElement, tabsElement } from "../../src/elements";
 import { adapter, createPlainAdapter, shadowMarkup } from "../../src/svelte/runtime";
 import { namedSlots } from "../../src/svelte/slots";
 
@@ -84,6 +84,19 @@ test("an unregistered server returns no template; registration renders one and o
   expect(tabsHtml).toContain("Trips");
 });
 
+test("a live upper slider handle sets the server attribute and shadow without a lower value", async () => {
+  await import("../../scripts/fixtures/ssr-css");
+  await import("../../src/ssr/svelte");
+  const slider = adapter(sliderElement.spec, () => "m-slider");
+  const props = { range: true };
+  const live = { secondValue: 75 };
+  const attributes = slider.attributes(props, live);
+  const shadow = shadowMarkup(slider, props, undefined, live);
+  expect([attributes["second-value"], shadow.match(/aria-valuenow="\d+"/g)]).toEqual([
+    "75", ['aria-valuenow="0"', 'aria-valuenow="75"'],
+  ]);
+});
+
 test("a detached child render failure omits the shadow and warns once per host in development", async () => {
   await import("../../scripts/fixtures/ssr-css");
   await import("../../src/ssr/svelte");
@@ -115,4 +128,16 @@ test("an invalid spec slot escapes the detached render catch", async () => {
     expect(() => bridge.svelte("m-tabs", {}, undefined, [["bad slot", snippet]], "mtrl")).toThrow("Invalid slot: bad slot");
     expect(warnings).toHaveLength(0);
   } finally { console.warn = original; }
+});
+
+test("live scroll field label placement reaches the server host and shadow", async () => {
+  await import("../../scripts/fixtures/ssr-css");
+  await import("../../src/ssr/svelte");
+  const props = { label: "Size", labelPosition: "bottom", labelAlign: "center" };
+  const field = adapter(scrollFieldElement.spec, () => "m-scroll-field");
+  const attributes = field.attributes({ label: props.label }, props);
+  expect(attributes["label-position"]).toBe("bottom");
+  expect(attributes["label-align"]).toBe("center");
+  const shadow = shadowMarkup(field, { label: props.label }, undefined, props);
+  expect(shadow).toMatch(/class="[^"]*mtrl-scroll-field--label-bottom[^"]*mtrl-scroll-field--label-center/);
 });

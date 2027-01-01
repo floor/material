@@ -13,6 +13,7 @@ import { eventsFrom, onModalEscape, type EventsFrom } from "../../core/dom/layer
 import { DATEPICKER_ICONS } from "./constants";
 import { PREFIX } from "../../core/config";
 import { createBaseConfig, getContainerConfig } from "./config";
+import { resolveDatePickerLabels } from "./labels";
 import { withAPI } from "./api";
 import { createRipple } from "../../core/compose/features/ripple";
 import { updateCalendar } from "./render";
@@ -61,7 +62,7 @@ const createDatePicker = <M extends string = "single">(
   const today = parseDate(new Date())!;
   const locale = resolveLocale(settings.locale);
   const state: DatePickerState = {
-    id, prefix: PREFIX, label: settings.label || "Select date", selectedDate: null, rangeEndDate: null,
+    id, prefix: PREFIX, label: settings.label || "Select date", labels: resolveDatePickerLabels(settings), selectedDate: null, rangeEndDate: null,
     // The full-screen list has no month or year views.
     currentView: settings.variant !== "fullscreen" && ["month", "year"].includes(settings.initialView ?? "") ? settings.initialView as DatePickerView : "day",
     currentMonth: today.getMonth(), currentYear: today.getFullYear(), focusedDate: today,
@@ -342,7 +343,7 @@ const createDatePicker = <M extends string = "single">(
     let valid = true;
     fields.forEach((field, index) => {
       const date = values[index];
-      const message = !date ? `Enter a valid date (${state.dateFormat}).` : !state.isAllowed(date) ? "Date is not selectable." : index === 1 && values[0] && date < values[0] ? "End date must be on or after start date." : "";
+      const message = !date ? state.labels.invalidDate.replace("{format}", state.dateFormat) : !state.isAllowed(date) ? state.labels.unselectableDate : index === 1 && values[0] && date < values[0] ? state.labels.rangeOrder : "";
       if (message) valid = false;
       setFieldError(field, dialog.querySelector<HTMLElement>(`#${field.id}-error`)!, message);
     });
@@ -361,7 +362,7 @@ const createDatePicker = <M extends string = "single">(
     const pieces = state.selectionMode === "range" ? input.value.split(' - ') : [input.value];
     const dates = pieces.map(value => parseInputDate(value, state.dateFormat, state.locale));
     if (dates.length !== (state.selectionMode === 'range' ? 2 : 1) || dates.some(date => !date || !state.isAllowed(date)) || dates[1] && dates[0] && dates[1] < dates[0]) {
-      setFieldError(input, error, `Enter a selectable ${state.selectionMode === "range" ? "date range" : "date"} (${state.dateFormat}).`); return;
+      setFieldError(input, error, (state.selectionMode === "range" ? state.labels.selectableRange : state.labels.selectableDate).replace("{format}", state.dateFormat)); return;
     }
     assignValue(dates.length === 2 ? [dates[0]!, dates[1]!] : dates[0]!, true);
   };
@@ -567,7 +568,7 @@ const createDatePicker = <M extends string = "single">(
   const checkValidity = (): boolean => !(input.required && !committed);
   const reportValidity = (): boolean => {
     const valid = checkValidity();
-    if (!valid) setFieldError(input, error, `Select a ${state.selectionMode === "range" ? "date range" : "date"}.`);
+    if (!valid) setFieldError(input, error, state.selectionMode === "range" ? state.labels.requiredRange : state.labels.requiredDate);
     return valid;
   };
   const destroy = () => {

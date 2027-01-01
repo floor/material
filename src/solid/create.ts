@@ -193,7 +193,7 @@ export const createComponent = <S, E extends HTMLElement>(
           if (value === undefined && attribute.shadowed) {
             // On the server a live value is the markup's default, so the page
             // renders in that state before it hydrates.
-            return toHost(attribute.type, props[attribute.name]);
+            return toHost(attribute.type, props[camel(attribute.name)]);
           }
           return toHost(attribute.type, value);
         },
