@@ -175,9 +175,9 @@ export const renderTimePicker = (
 
   const SELECT: Record<DialSelector, string> = { hour: "Select hour", minute: "Select minutes", second: "Select seconds" };
   const NAME: Record<DialSelector, string> = {
-    hour: config.hourText || "Hour",
-    minute: config.minuteText || "Minute",
-    second: config.secondText || "Second",
+    hour: config.hourLabel || "Hour",
+    minute: config.minuteLabel || "Minute",
+    second: config.secondLabel || "Second",
   };
   const CLASS: Record<DialSelector, string> = { hour: "hours", minute: "minutes", second: "seconds" };
 

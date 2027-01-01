@@ -64,9 +64,9 @@ The `createTimePicker` function accepts a configuration object with the followin
 | `secondStep` | `number` | `1` | As `minuteStep`, for seconds |
 | `cancelText` | `string` | `'Cancel'` | Custom text for cancel button |
 | `confirmText` | `string` | `'OK'` | Custom text for confirm button |
-| `hourText` | `string` | `'Hour'` | Label for the hour field |
-| `minuteText` | `string` | `'Minute'` | Label for the minute field |
-| `secondText` | `string` | `'Second'` | Label for the second field |
+| `hourLabel` | `string` | `'Hour'` | Label for the hour field |
+| `minuteLabel` | `string` | `'Minute'` | Label for the minute field |
+| `secondLabel` | `string` | `'Second'` | Label for the second field |
 | `amText` | `string` | `'AM'` | Text for the AM option |
 | `pmText` | `string` | `'PM'` | Text for the PM option |
 | `open` | `boolean` | `false` | Whether the time picker opens once it is created |

@@ -67,9 +67,9 @@ describe("time picker labels", () => {
       value: "10:30:15",
       cancelText: "Vazgeç",
       confirmText: "Tamam",
-      hourText: "Saat",
-      minuteText: "Dakika",
-      secondText: "Saniye",
+      hourLabel: "Saat",
+      minuteLabel: "Dakika",
+      secondLabel: "Saniye",
       amText: "ÖÖ",
       pmText: "ÖS",
     });
@@ -88,9 +88,9 @@ describe("time picker labels", () => {
       type: TIME_PICKER_TYPE.DIAL,
       showSeconds: true,
       value: "10:30:15",
-      hourText: "Saat",
-      minuteText: "Dakika",
-      secondText: "Saniye",
+      hourLabel: "Saat",
+      minuteLabel: "Dakika",
+      secondLabel: "Saniye",
     });
     const dial = picker.dialogElement.querySelector<HTMLElement>(".mtrl-time-picker__dial-face")!;
     expect(dial.getAttribute("aria-label")).toBe("Saat");

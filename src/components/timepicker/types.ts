@@ -238,19 +238,19 @@ export interface TimePickerConfig {
    * Label for the hour field
    * @default 'Hour'
    */
-  hourText?: string;
+  hourLabel?: string;
 
   /**
    * Label for the minute field
    * @default 'Minute'
    */
-  minuteText?: string;
+  minuteLabel?: string;
 
   /**
    * Label for the second field
    * @default 'Second'
    */
-  secondText?: string;
+  secondLabel?: string;
 
   /**
    * Text for the AM option
@@ -358,9 +358,9 @@ export type ResolvedTimePickerConfig = TimePickerConfig &
       | "secondStep"
       | "cancelText"
       | "confirmText"
-      | "hourText"
-      | "minuteText"
-      | "secondText"
+      | "hourLabel"
+      | "minuteLabel"
+      | "secondLabel"
       | "amText"
       | "pmText"
       | "open"

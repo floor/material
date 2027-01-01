@@ -236,9 +236,9 @@ const timepickerSpec = {
     // Visible words, read when the picker is created.
     "cancel-text": { type: "string", config: "cancelText" },
     "confirm-text": { type: "string", config: "confirmText" },
-    "hour-text": { type: "string", config: "hourText" },
-    "minute-text": { type: "string", config: "minuteText" },
-    "second-text": { type: "string", config: "secondText" },
+    "hour-label": { type: "string", config: "hourLabel" },
+    "minute-label": { type: "string", config: "minuteLabel" },
+    "second-label": { type: "string", config: "secondLabel" },
     "am-text": { type: "string", config: "amText" },
     "pm-text": { type: "string", config: "pmText" },
     required: {

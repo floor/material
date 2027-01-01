@@ -151,7 +151,7 @@ export interface DatePickerConfig {
   
   /** 
    * Label text for the datepicker field and dialog title.
-   * This is separate from `selectDateText`, which changes the modal headline
+   * This is separate from `dateHeadlineText`, which changes the modal headline
    * when no date is selected; set both to translate the whole picker.
    * @default 'Select date'
    * @example 'Select Date'
@@ -181,23 +181,23 @@ export interface DatePickerConfig {
    * dialog title; those come from `label`, so set both when translating.
    * @default 'Select date'
    */
-  selectDateText?: string;
+  dateHeadlineText?: string;
 
   /**
    * Headline when no range is chosen. This does not change the field label or
    * dialog title; those come from `label`, so set both when translating.
    * @default 'Select range'
    */
-  selectRangeText?: string;
+  rangeHeadlineText?: string;
 
   /** Input label for a single date. @default 'Date' */
-  dateText?: string;
+  dateInputLabel?: string;
 
   /** Input label for the start of a range. @default 'Start date' */
-  startDateText?: string;
+  startDateInputLabel?: string;
 
   /** Input label for the end of a range. @default 'End date' */
-  endDateText?: string;
+  endDateInputLabel?: string;
 
   /**
    * Input message for text that is not a date. `{format}` is replaced with the
@@ -217,14 +217,14 @@ export interface DatePickerConfig {
    * is replaced with the picker's date format.
    * @default 'Enter a selectable date ({format}).'
    */
-  selectableDateText?: string;
+  invalidDockedDateText?: string;
 
   /**
    * Docked input message for text that is not a selectable range. `{format}`
    * is replaced with the picker's date format.
    * @default 'Enter a selectable date range ({format}).'
    */
-  selectableRangeText?: string;
+  invalidDockedRangeText?: string;
 
   /** Required message for a single date. @default 'Select a date.' */
   requiredDateText?: string;
