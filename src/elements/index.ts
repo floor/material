@@ -111,9 +111,9 @@ export { navigationDrawerElement, navigationDrawerItemDeclaration, defineNavigat
 export { drawerElement, drawerItemDeclaration, defineDrawer } from "./drawer";
 export type { NavigationDrawerSpec, NavigationDrawerElement, NavigationDrawerItemAttributes } from "./navigation-drawer";
 export type {
-  /** @deprecated use `NavigationDrawerSpec`. */ DrawerSpec,
-  /** @deprecated use `NavigationDrawerElement`. */ DrawerElement,
-  /** @deprecated use `NavigationDrawerItemAttributes`. */ DrawerItemAttributes,
+  /** @deprecated use `NavigationDrawerSpec`. Removal in 4.0. */ DrawerSpec,
+  /** @deprecated use `NavigationDrawerElement`. Removal in 4.0. */ DrawerElement,
+  /** @deprecated use `NavigationDrawerItemAttributes`. Removal in 4.0. */ DrawerItemAttributes,
 } from "./drawer";
 export { appBarElement, defineAppBar } from "./app-bar";
 export {
