@@ -4,6 +4,7 @@ import { expect, test } from "bun:test";
 import { buttonElement, cardElement, carouselElement, tabsElement } from "../../src/elements";
 import { adapter, createPlainAdapter, shadowMarkup } from "../../src/svelte/runtime";
 import { namedSlots } from "../../src/svelte/slots";
+import { describe } from "../../src/elements/adapter";
 
 type Push = { push: (html: string) => void };
 
@@ -13,7 +14,7 @@ test("a bridge with only the old renderer leaves a new button unmarked", () => {
   const previous = globals[key];
   globals[key] = { svelte: () => { throw new Error("Old renderer called"); } };
   try {
-    const button = createPlainAdapter(buttonElement.spec, () => "m-button");
+    const button = createPlainAdapter(buttonElement.spec, () => "m-button", describe(buttonElement.spec));
     const props = { disabled: true };
     const shadow = shadowMarkup(button, props, undefined, {});
     expect(shadow).toBe("");
@@ -79,7 +80,7 @@ test("an unregistered server returns no template; registration renders one and o
   const card = adapter(cardElement.spec, () => "m-card");
   const nestedLight = (renderer: Push) => { renderer.push('<m-button popover="auto" id="inner">Nested</m-button>'); };
   const nested = shadowMarkup(card, { id: "card" }, nestedLight as never, {});
-  const plain = createPlainAdapter(cardElement.spec, () => "m-card", namedSlots(cardElement.spec.slots));
+  const plain = createPlainAdapter(cardElement.spec, () => "m-card", describe(cardElement.spec), namedSlots(cardElement.spec.slots));
   expect(shadowMarkup(plain, { id: "card" }, nestedLight as never, {})).toBe(nested);
   expect(plain.attributes({ id: "card" }, {}, nested)).toEqual(card.attributes({ id: "card" }, {}, nested));
   expect(nested).toContain('<template shadowrootmode="open" shadowrootdelegatesfocus="">');

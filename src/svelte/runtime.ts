@@ -30,7 +30,7 @@ import { RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
 import { finishHydration, hydrationEdits, sameModelValue } from "../elements/define";
 import {
   booleanSeed,
-  describe,
+  camel,
   describeDeclaration,
   getPrefix,
   isBrowser,
@@ -39,6 +39,7 @@ import {
   writeAttribute,
   writeDefaults,
   type ComponentSpec,
+  type AttributeProp,
   type DeclarationSpec,
   type DefaultProps,
   type Described,
@@ -171,13 +172,37 @@ const spread = (spec: ComponentSpec, described: Described, slots?: ReturnType<ty
   return hostAttributes;
 };
 
+/** The build supplies the relationships. Read attribute types from the spec
+ * and allocate boolean histories here, separately for each mounted instance. */
+export const generatedDescription = (
+  spec: ComponentSpec,
+  plan: Pick<Described, "properties" | "events" | "form"> & {
+    writeOrder?: string[];
+    defaults: Record<string, string>;
+    configured: string[];
+  },
+): Described => {
+  const attributes = new Map<string, AttributeProp>();
+  const shadowedBy = new Map<string, AttributeProp>();
+  for (const [name, { type }] of Object.entries(spec.attributes ?? {})) {
+    const key = plan.defaults[name] ?? camel(name);
+    const shadowed = !!plan.defaults[name];
+    const attribute = { name, type, shadowed, written: plan.configured.includes(key) ? new WeakMap() : undefined };
+    attributes.set(key, attribute);
+    if (shadowed) shadowedBy.set(name, attribute);
+  }
+  if (spec.slot) attributes.set(spec.slot.attribute, { name: spec.slot.attribute, type: "string", shadowed: false });
+  const { properties, events, form, writeOrder = properties } = plan;
+  return { properties, events, form, writeOrder, attributes, shadowedBy, model: spec.model, slots: spec.slots ?? [] };
+};
+
 /** Components without live properties have no hydration edits to publish. */
 export const createPlainAdapter = (
   spec: ComponentSpec,
   define: (options?: DefineOptions) => string,
+  described: Described,
   slots?: ReturnType<typeof namedSlots>,
 ) => {
-  const described = describe(spec);
   const { events } = described;
   const action: Action<HTMLElement, Pick<Binding, "props">> = (node, binding) => {
     const sync = () => writeDefaults(node, described, binding.props);
@@ -210,12 +235,12 @@ export const createPlainAdapter = (
 export const createAdapter = (
   spec: ComponentSpec,
   define: (options?: DefineOptions) => string,
+  described: Described,
   writeLive: LiveWriter,
   slots?: ReturnType<typeof namedSlots>,
   ownEventsOnly = false,
   prepareDefaults?: PrepareDefaults,
 ): Adapter => {
-  const described = describe(spec);
   const { attributes, properties, events } = described;
   const action: Action<HTMLElement, Binding> = (node, binding) => {
     const target = node as unknown as Record<string, unknown>;
