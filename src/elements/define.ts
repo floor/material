@@ -776,9 +776,12 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         else if (!clearing && booleanDefault(attribute) !== undefined) rememberBooleanOff(this, name);
       }
       if (!this.component) {
-        if (this.#pending && !(this.#dirty && backing.has(name))) {
+        if (!(this.#dirty && backing.has(name))) {
           const property = camel(name);
-          if (spec.properties?.[property]) this.#pending.delete(property);
+          if (spec.properties?.[property]) {
+            if (next === null && attribute?.type === "boolean") this.#queue(property, false);
+            else this.#pending?.delete(property);
+          }
         }
         return;
       }
