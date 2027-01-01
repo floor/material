@@ -1,48 +1,42 @@
 {
-  "version": "3.23.26",
-  "date": "2026-12-31",
+  "version": "3.23.27",
+  "date": "2027-01-01",
   "entries": [
     {
-      "type": "Fixed",
-      "component": "Button group",
-      "summary": "Empty or invalid `variant` and `density` values now normalize to the configured default on creation and updates.",
-      "pr": 2397
+      "type": "Changed",
+      "component": "Components",
+      "summary": "An element made with `defineElement` is rebuilt when the `update` of one of its attributes returns `false`.",
+      "pr": 2413
     },
     {
       "type": "Fixed",
-      "component": "Button",
-      "summary": "Changing or removing the `icon` attribute on `<m-button>` now updates the icon in place without dropping focus.",
-      "pr": 2387
+      "component": "Bottom sheet",
+      "summary": "`show()` on a closed `<m-bottom-sheet expanded>` now opens the sheet at full height, matching the `open` attribute.",
+      "pr": 2494
     },
     {
       "type": "Fixed",
-      "component": "Button",
-      "summary": "The icon side of a small filled, outlined, tonal, or elevated button has 16 px of padding, not 12 px, unless its parent sets its own.",
-      "pr": 2585
+      "component": "Dialog",
+      "summary": "`<m-dialog>` changes `size` in place, except to or from `fullscreen`. The factory `setSize()` clears the class of an unknown size.",
+      "pr": 2413
     },
     {
       "type": "Fixed",
-      "component": "Icon button",
-      "summary": "Removing or emptying `icon` on `<m-icon-button>` now clears the icon while preserving a selected toggle icon (by @bydxy).",
-      "pr": 2451
+      "component": "Navigation drawer",
+      "summary": "A custom `aria-label` takes priority over the headline. Clearing it lets the accessible name follow headline changes.",
+      "pr": 2431
     },
     {
       "type": "Fixed",
-      "component": "Icon button",
-      "summary": "Empty or unknown `variant`, `size`, `shape`, and `width` values normalize to their defaults without leaving stray classes.",
-      "pr": 2453
+      "component": "Dialog",
+      "summary": "An empty `aria-label` on `<m-dialog>`, `<m-side-sheet>`, or `<m-bottom-sheet>` counts as absent, so a headline can name it.",
+      "pr": 2491
     },
     {
       "type": "Fixed",
-      "component": "Icon button",
-      "summary": "Updating or clearing `icon` while `toggle` and `selected` now updates toggle state without overwriting `selected-icon`.",
-      "pr": 2452
-    },
-    {
-      "type": "Fixed",
-      "component": "Button",
-      "summary": "Medium, large, and extra-large text buttons keep their size padding before and after upgrade, including with a trailing icon.",
-      "pr": 2587
+      "component": "Side sheet",
+      "summary": "In right-to-left pages, a closed `<m-side-sheet>` from the server no longer shows on the page before the script has loaded.",
+      "pr": 1473
     }
   ]
 }
