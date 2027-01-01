@@ -22,7 +22,7 @@ export const listCoverageSpecs: RowSpec[] = [
   ["image-corner-radius/standard/rest", "Image corner radius", "shape", "standard/image", css("leading", "borderTopLeftRadius"), "ListTokens.ItemLeadingImageShape", "standard"],
   ["video-corner-radius/segmented/rest", "Video corner radius", "shape", "segmented/video", css("leading", "borderTopLeftRadius"), "ListTokens.ItemLeadingVideoShape", "segmented"],
   ["divider-bottom-space/standard/rest", "Divider bottom spacing", "spacing", "standard/lines-3/density-0", css("divider", "marginBlockEnd"), "ListTokens.DividerBottomSpace", "standard"],
-  ["divider-leading-space/standard/rest", "Inset divider start spacing", "spacing", "standard/lines-3/density-0", { part: "divider", relativeTo: "content", inset: "left" }, "ListTokens.DividerLeadingSpace", "standard"],
+  ["divider-leading-space/standard/rest", "Inset divider start spacing", "spacing", "standard/lines-3/density-0", { part: "divider", relativeTo: "row", inset: "left" }, "ListTokens.DividerLeadingSpace", "standard"],
   ["divider-top-space/standard/rest", "Divider top spacing", "spacing", "standard/lines-3/density-0", css("divider", "marginBlockStart"), "ListTokens.DividerTopSpace", "standard"],
   ["item-content-gap/segmented/rest", "Spacing from leading icon to text", "spacing", "segmented/lines-1/density-0", { part: "leading", relativeTo: "text", gap: "right" }, "ListTokens.ItemBetweenSpace", "segmented"],
   ["item-content-gap/standard/rest", "Spacing from leading icon to text", "spacing", "standard/lines-1/density-0", { part: "leading", relativeTo: "text", gap: "right" }, undefined, "standard"],
