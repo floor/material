@@ -190,8 +190,8 @@ const tooltipSpec = {
     const wiring: Wiring = { host, undescribe: null };
     wirings.set(component, wiring);
     retarget(component);
-    return () => {
-      if (!explicit.has(component) && component.target) resolved.set(host, component.target);
+    return (rebuilding?: boolean) => {
+      if (rebuilding && !explicit.has(component) && component.target) resolved.set(host, component.target);
       wiring.undescribe?.();
       wirings.delete(component);
     };

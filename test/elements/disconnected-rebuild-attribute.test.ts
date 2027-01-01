@@ -173,6 +173,30 @@ describe("disconnected rebuild preserves later attribute changes (#2653)", () =>
   });
 });
 
+test.each(["a", "d"])("a target set to %s after ordinary removal wins over for", async id => {
+  const a = document.createElement("button");
+  const b = document.createElement("button");
+  const d = document.createElement("button");
+  a.id = "a";
+  b.id = "b";
+  d.id = "d";
+  const host = document.createElement("m-tooltip");
+  host.setAttribute("text", "Help");
+  host.setAttribute("for", "a");
+  document.body.append(a, b, d, host);
+  expect(host.target).toBe(a);
+  host.remove();
+  await Promise.resolve();
+  expect(host.component).toBeNull();
+  host.setAttribute("for", "b");
+  const target = id === "a" ? a : d;
+  host.target = target;
+  document.body.append(host);
+  expect(host.target?.id).toBe(id);
+  expect(target.getAttribute("aria-describedby")).toBe(host.id);
+  expect(b.hasAttribute("aria-describedby")).toBe(false);
+});
+
 for (const detached of [true, false]) {
   test.each([
     ["the tooltip follows for", undefined, false, "b", "c"],
