@@ -112,6 +112,93 @@ const measureBottom = (page: Page) => page.evaluate(() => {
   return { x: rect.x, y: rect.y, w: rect.width, h: rect.height };
 });
 
+// Generated headlines have no DOM Range. Isolate the ink without changing
+// layout and read the painted pixels for all three ways of supplying a title.
+const paintedTitle = async (page: Page, row: string) => {
+  const height = await page.evaluate(() => {
+    const host = document.querySelector("m-app-bar, m-top-app-bar")!;
+    const surface = host.shadowRoot?.querySelector(".mtrl-top-app-bar") ?? host;
+    if (host.shadowRoot) {
+      const style = document.createElement("style");
+      style.textContent = ".mtrl-top-app-bar { background:white!important } .mtrl-top-app-bar__headline { color:red!important }";
+      host.shadowRoot.append(style);
+    }
+    return surface.getBoundingClientRect().height;
+  });
+  const png = await page.screenshot({ clip: { x: 0, y: 0, width: page.viewportSize()!.width, height: 240 } });
+  const ink = await page.evaluate(async data => {
+    const image = new Image();
+    image.src = "data:image/png;base64," + data;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    const { width, height } = image;
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(image, 0, 0);
+    const pixels = ctx.getImageData(0, 0, width, height).data;
+    let left = width, top = height, right = -1, bottom = -1;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i]! - pixels[i + 1]! < 64 || pixels[i]! - pixels[i + 2]! < 64) continue;
+      const x = i / 4 % width, y = Math.floor(i / 4 / width);
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x);
+      bottom = Math.max(bottom, y);
+    }
+    return { left, top, right, bottom };
+  }, png.toString("base64"));
+  assert(ink.right >= ink.left && ink.bottom >= ink.top, `${row}: missing painted title`);
+  assert([height, ...Object.values(ink)].every(Number.isFinite), `${row}: non-finite geometry`);
+  return { ...ink, height };
+};
+
+const expandedBars = [
+  ["medium-flexible", "standard"], ["large-flexible", "standard"],
+  ["medium-flexible", "wide"], ["large-flexible", "wide"], ["medium", "wide"], ["large", "wide"],
+] as const;
+const expandedTitles = ["plain", "single", "headline", "two-line"] as const;
+const expandedActions = ["none", "leading", "trailing", "three"] as const;
+
+test("expanded app bars keep their painted title and height through upgrade", async ({ page, browserName }) => {
+  const errors: string[] = [];
+  let count = 0;
+  // Cross every layout, title and action. Rotate the other axes through
+  // each group so each pair occurs without taking the full product.
+  for (const [i, [type, inset]] of expandedBars.entries()) {
+    for (const [j, title] of expandedTitles.entries()) {
+      for (const [k, action] of expandedActions.entries()) {
+        const tag = (j + k) % 2 ? "m-top-app-bar" : "m-app-bar";
+        const dir = (j + Math.floor(k / 2)) % 2 ? "rtl" : "ltr";
+        const subtitle = (Math.floor(j / 2) + k) % 2 !== 0;
+        const width = [599, 600, 880][(i + j + k) % 3]!;
+        const center = type.endsWith("-flexible") && (i + Math.floor(j / 2) + Math.floor(k / 2)) % 2 !== 0;
+        const row = [tag, type, inset, width, dir, title, action, subtitle, center].join("/");
+        const html = markup(tag, type, title, action === "leading", action === "three" ? 3 : Number(action === "trailing"))
+          .replace(' subtitle="Latest"', "")
+          .replace(` type="${type}"`, ` type="${type}" inset-layout="${inset}" no-scroll${subtitle ? ' subtitle="Latest"' : ""}${center ? ' headline-align="center"' : ""}`);
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(`${server.url.href}?expanded=${encodeURIComponent(html)}&direction=${dir}`);
+        try {
+          const before = await paintedTitle(page, row);
+          await page.addScriptTag({ url: "/elements.js", type: "module" });
+          await page.waitForFunction(() => document.querySelector("m-app-bar, m-top-app-bar")?.shadowRoot?.querySelector(".mtrl-top-app-bar__headline"));
+          await page.evaluate(() => document.fonts.ready);
+          const after = await paintedTitle(page, row);
+          for (const axis of ["left", "top", "right", "bottom", "height"] as const) {
+            if (Math.abs(before[axis] - after[axis]) > LIMIT) errors.push(`${row}: ${axis} ${before[axis]} → ${after[axis]}`);
+          }
+        } catch (error) {
+          errors.push(`${row}: ${String(error)}`);
+        }
+        count++;
+      }
+    }
+  }
+  assert.equal(errors.length, 0, errors.slice(0, 20).join("\n"));
+  console.log(`${browserName}: ${count} expanded app bars held their painted title and height.`);
+});
+
 const releasePath = process.env.APP_BAR_BASELINE;
 const recordPath = process.env.APP_BAR_RECORD;
 const round = (value: number) => value.toFixed(2);
@@ -292,6 +379,15 @@ test.beforeAll(async () => {
       if (url.pathname === "/icon-button.css") return new Response(Bun.file("dist/styles/icon-button.css"));
       if (url.pathname === "/preupgrade.css") return new Response(Bun.file("dist/elements/preupgrade.css"));
       if (url.pathname === "/elements.js") return new Response(elementsJs, { headers: { "Content-Type": "text/javascript" } });
+      if (url.searchParams.has("expanded")) {
+        const css = `body { width:auto }
+          m-app-bar:not(:defined), m-top-app-bar:not(:defined) { color:red!important; background:white!important }
+          [slot], #following { visibility:hidden }
+          m-app-bar::before, m-top-app-bar::before { color:black!important }`;
+        return new Response(pageHtml(url.searchParams.get("expanded")!, url.searchParams.get("direction")!, css, 100), {
+          headers: { "Content-Type": "text/html" },
+        });
+      }
       if (url.searchParams.get("bottom") !== null) {
         const bottom = bottoms[Number(url.searchParams.get("bottom"))];
         return new Response(pageHtml(bottomMarkup, bottom.dir, bottom.css, 800), { headers: { "Content-Type": "text/html" } });
