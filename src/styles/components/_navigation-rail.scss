@@ -532,7 +532,8 @@ $shadow-preview: false !default;
   :host(:not(:defined)) .#{$component}__toggle:disabled { display: none; }
 
   @container style(--#{$component}-pair: yes) and style(--#{$component}-open: inline-size) {
-    :host([slot=leading]:not(:defined)) .#{$component}:not(.#{$component}--modal, .#{$component}--hide-collapsed) {
+    :host([slot=leading]:not(:defined)) .#{$component}:not(.#{$component}--modal) {
+      display: flex;
       @include expanded;
       @include served-pill;
       @include silent;

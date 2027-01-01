@@ -23,10 +23,14 @@ test("only a collapsed leading standard rail with a toggle serves the disabled c
   expect(rail).toContain("<i>Close</i>");
   for (const attributes of [
     {}, { slot: "trailing" }, { slot: "leading", expanded: true }, { slot: "leading", layout: "modal" },
-    { slot: "leading", "no-toggle": true }, { slot: "leading", "hide-when-collapsed": true },
+    { slot: "leading", "no-toggle": true },
   ]) {
     expect(render(attributes)).not.toContain('disabled=""');
   }
+  const hidden = render({ slot: "leading", "hide-when-collapsed": true });
+  expect(hidden).toContain('aria-label="Collapse navigation" disabled=""');
+  expect(hidden.match(/<nav [^>]+>/)![0]).not.toMatch(/inert|aria-hidden/);
+  expect(render({ "hide-when-collapsed": true }).match(/<nav [^>]+>/)![0]).toContain("inert");
 });
 
 test("the server renders the registry's glyph", () => {

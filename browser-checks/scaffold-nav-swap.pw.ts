@@ -225,8 +225,10 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
 
   await runRow("served-rail-preview", async () => {
     const header = '<button slot="header" style="flex:none;width:160px;height:56px">Compose</button>';
-    const rail = (content: string) => renderElement("m-navigation-rail", { slot: "leading", value: "inbox" },
-      declaredNavItems("m-navigation-rail-item", true) + content);
+    const rail = (content: string, hide = false) => renderElement("m-navigation-rail", {
+      slot: "leading", value: "inbox", "hide-when-collapsed": hide,
+    },
+      declaredNavItems("m-navigation-rail-item", true).replace('value="inbox"', 'value="inbox" href="#inbox"') + content);
     const frame = (width: number, servedRail: string, bottom = true) => {
       const children = servedRail + '<div slot="list">List</div><div slot="detail">Detail</div>' +
         (bottom ? '<m-navigation-bar slot="bottom"></m-navigation-bar>' : "");
@@ -292,23 +294,51 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
       assert.equal(row.button.width, 160);
     }
 
-    await loadPage(page, wrapHtml("ltr", wide), 1200);
-    const first = await read("real-served");
-    await defineAll(page, "rail");
-    const between = await read("rail-first");
-    await defineAll(page, "scaffold");
-    const both = await read("both");
-    assert.deepEqual([first, between, both].map(rows => rows[0]!.nav.width), [280, 280, 280]);
-    assert.deepEqual([first, between, both].map(rows => rows[0]!.expanded), [false, true, true]);
-    assert.deepEqual(first[0]!.toggles, preview);
-    for (const rows of [between, both]) {
-      assert.deepEqual(rows[0]!.toggles, [["Collapse navigation", "true", false]]);
-      const positions = rows[0]!.positions;
-      for (const [index, part] of ["header", "item", "icon", "label", "toggle"].entries()) {
-        assert(positions[index]!.every((value, axis) => Math.abs(value - first[0]!.positions[index]![axis]!) <= TOL),
-          `${part} moved from ${first[0]!.positions[index]} to ${positions[index]}`);
+    const hidden = rail(header, true);
+    for (const [name, markup] of [["plain", wide], ["attribute", frame(1200, hidden)], ["app default", wide]] as const) {
+      await loadPage(page, wrapHtml("ltr", markup), 1200);
+      if (name === "app default") await page.evaluate(() => {
+        const { setComponentDefaults } = (window as unknown as {
+          __navSwapTest: { setComponentDefaults: (name: string, defaults: { hideWhenCollapsed: boolean }) => void };
+        }).__navSwapTest;
+        setComponentDefaults("navigation-rail", { hideWhenCollapsed: true });
+      });
+      const first = await read(name + "-served");
+      const accessibility = await page.locator("m-navigation-rail").evaluate(host => {
+        const root = host.shadowRoot!;
+        const nav = root.querySelector("nav")!;
+        const link = nav.querySelector<HTMLAnchorElement>("a[href]")!;
+        link.focus();
+        return { inert: nav.hasAttribute("inert"), hidden: nav.hasAttribute("aria-hidden"), focused: root.activeElement === link };
+      });
+      assert.deepEqual(accessibility, { inert: false, hidden: false, focused: true }, name);
+      await defineAll(page, "rail");
+      const between = await read(name + "-rail-first");
+      await defineAll(page, "scaffold");
+      const both = await read(name + "-both");
+      assert.deepEqual([first, between, both].map(rows => rows[0]!.nav.width), [280, 280, 280]);
+      assert.deepEqual([first, between, both].map(rows => rows[0]!.expanded), [false, true, true]);
+      assert.deepEqual(first[0]!.toggles, preview);
+      for (const rows of [between, both]) {
+        assert.deepEqual(rows[0]!.toggles, [["Collapse navigation", "true", false]]);
+        const positions = rows[0]!.positions;
+        for (const [index, part] of ["header", "item", "icon", "label", "toggle"].entries()) {
+          assert(positions[index]!.every((value, axis) => Math.abs(value - first[0]!.positions[index]![axis]!) <= TOL),
+            `${part} moved from ${first[0]!.positions[index]} to ${positions[index]}`);
+        }
       }
     }
+    await loadPage(page, wrapHtml("ltr", frame(900, hidden)), 900);
+    const hiddenDisplay = () => page.locator("m-navigation-rail").evaluate(host =>
+      getComputedStyle(host.shadowRoot!.querySelector("nav")!).display);
+    const before = await hiddenDisplay();
+    await defineAll(page, "rail");
+    const afterRail = await hiddenDisplay();
+    await defineAll(page, "scaffold");
+    assert.deepEqual([before, afterRail, await hiddenDisplay()], ["none", "none", "none"]);
+
+    await loadPage(page, wrapHtml("ltr", wide), 1200);
+    await defineAll(page);
     const disabledDisplay = await page.locator("m-navigation-rail").evaluate(host => {
       const toggle = host.shadowRoot!.querySelector<HTMLButtonElement>("button[aria-expanded]")!;
       toggle.disabled = true;
@@ -558,7 +588,7 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
       ["lone", rail, false],
       ["off", markup.replace('navigation="auto"', 'navigation="off"'), false],
       ["modal", markup.replace(rail, rail.replace("slot=", 'layout="modal" slot=')), false],
-      ["hidden", markup.replace(rail, rail.replace("slot=", "hide-when-collapsed slot=")), false],
+      ["hidden", markup.replace(rail, rail.replace("slot=", "hide-when-collapsed slot=")), true],
       ["no-toggle", markup.replace(rail, rail.replace("slot=", "no-toggle slot=")), true],
       ["nested", markup.replace(rail, rail.replace("</m-navigation-rail>", '<div slot="header">' + rail + "</div></m-navigation-rail>")), true],
       ["narrow", '<div style="width:900px;height:100%">' + markup + "</div>", false],
@@ -583,7 +613,7 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
       api.setComponentDefaults("navigation-rail", { hideWhenCollapsed: true });
     });
     await defineAll(page, "rail");
-    assert.equal(await page.locator("m-navigation-rail").getAttribute("expanded"), null, "app default");
+    assert.equal(await page.locator("m-navigation-rail").getAttribute("expanded"), "", "app default");
 
     const children = markup.replace(/^<m-scaffold[^>]*>|<\/m-scaffold>$/g, "").replaceAll("m-", "x-");
     const served = renderScaffold({ layout: "list-detail", navigation: "auto" }, children, { prefix: "x" });

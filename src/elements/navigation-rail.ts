@@ -38,7 +38,6 @@ import { createBaseConfig } from "../components/navigation-rail/config";
 import { isServerDocument } from "../core/dom/server-document";
 import { setHTML } from "../core/dom/html";
 import { openedBeforeScaffold } from "../components/scaffold/rail-start";
-import { getComponentDefaults } from "../core/config/global";
 import { destinationKey } from "../core/navigation/destinations";
 import { keeping } from "./keep";
 import { PREFIX } from "../core/config";
@@ -176,8 +175,7 @@ const navigationRailSpec = {
   // `config` below supplies the host
   create: (config) => {
     const { layout, host, ...rest } = config as unknown as NavigationRailConfig & { host: HTMLElement };
-    if (startsOpen(host) && layout !== "modal" &&
-        !(rest.hideWhenCollapsed ?? getComponentDefaults("navigation-rail")?.hideWhenCollapsed)) {
+    if (startsOpen(host) && layout !== "modal") {
       openedBeforeScaffold.set(host, host.parentElement!);
       rest.expanded = true;
       host.setAttribute("expanded", "");
@@ -188,7 +186,13 @@ const navigationRailSpec = {
     if (isServerDocument(host.ownerDocument) && host.slot === "leading" && layout !== "modal" && !rail.isExpanded()) {
       const toggle = rail.element.querySelector(`.${PREFIX}-navigation-rail__toggle`);
       const options = createBaseConfig(rest);
-      if (toggle && !options.hideWhenCollapsed) {
+      // The closed rail is display:none. Its wide preview must be available
+      // to assistive technology before the live rail takes over.
+      if (options.hideWhenCollapsed) {
+        rail.element.removeAttribute("inert");
+        rail.element.removeAttribute("aria-hidden");
+      }
+      if (toggle) {
         const preview = host.ownerDocument.createElement("button");
         preview.className = toggle.className;
         preview.type = "button";

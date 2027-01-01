@@ -779,7 +779,7 @@ $fixed-large: v.pane-fixed-width("large");
 }
 
 @container #{$component}-frame (width >= #{$bp-large}) {
-  .#{$component}[data-navigation="auto"] > .#{$component}__leading > slot::slotted(:not([layout="modal"], [hide-when-collapsed])) {
+  .#{$component}[data-navigation="auto"] > .#{$component}__leading > slot::slotted(:not([layout="modal"])) {
     --#{base.$prefix}-navigation-rail-open: inline-size;
   }
 
@@ -1332,7 +1332,7 @@ $fixed-large: v.pane-fixed-width("large");
       }
 
       @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-large}) {
-        &[navigation='auto']:has(> [slot='bottom']) > #{c.tag('navigation-rail')}[slot='leading']:not([layout='modal'], [hide-when-collapsed]) {
+        &[navigation='auto']:has(> [slot='bottom']) > #{c.tag('navigation-rail')}[slot='leading']:not([layout='modal']) {
           --#{base.$prefix}-navigation-rail-open: inline-size;
         }
 
@@ -1445,7 +1445,7 @@ $fixed-large: v.pane-fixed-width("large");
       }
 
       @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-large}) {
-        &[navigation='auto']:has(> [slot='bottom']) > #{c.tag('navigation-rail')}[slot='leading']:not([layout='modal'], [hide-when-collapsed]) {
+        &[navigation='auto']:has(> [slot='bottom']) > #{c.tag('navigation-rail')}[slot='leading']:not([layout='modal']) {
           --#{base.$prefix}-navigation-rail-open: inline-size;
         }
 
