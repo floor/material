@@ -14,6 +14,7 @@ import {
   finishHydration,
   hydrationEdits,
   isConfiguredBoolean,
+  kebab,
   type AttributeType,
   type DefineOptions,
   type ElementAttributes,
@@ -116,7 +117,7 @@ export interface Described {
   /** The property two-way binding drives, if any. */
   model: string | undefined;
   form: boolean;
-  /** Live property name to the attribute it shadows (`checked` → the `checked` attribute). */
+  /** Attribute name to its descriptor, including hyphenated names such as `second-value`. */
   shadowedBy: Map<string, AttributeProp>;
   /** The named slots, as `slot="…"` names them. */
   slots: readonly string[];
@@ -238,7 +239,7 @@ export const writeLive = (element: HTMLElement, described: Described, read: (pro
  */
 export const serverDefaults = (described: Described, live: Record<string, unknown>, result: Record<string, unknown>): void => {
   for (const property of described.properties) {
-    const attribute = described.shadowedBy.get(property);
+    const attribute = described.shadowedBy.get(kebab(property));
     if (!attribute || result[attribute.name] != null) continue;
     const value = toAttribute(attribute.type, live[property]);
     if (value !== undefined) result[attribute.name] = value;

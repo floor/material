@@ -213,8 +213,8 @@ export const createComponent = <S, E extends HTMLElement>(
         for (const [key, attribute] of attributes) {
           if (attribute.written || (isBrowser && attribute.shadowed)) continue;
           const value = toAttribute(attribute.type, props[key]);
-          // Force boolean-value attributes so undefined removes them. Match
-          // serverDefaults' raw property lookup, including hyphenated names.
+          // Force boolean-value attributes so undefined removes them.
+          // Vue's server spread looks up the raw attribute name.
           result[isBrowser && attribute.type === "boolean-value" ? `^${attribute.name}` : attribute.name] =
             value ?? (attribute.shadowed ? toAttribute(attribute.type, live(attribute.name)) : undefined);
         }
