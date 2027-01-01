@@ -91,16 +91,53 @@ describe("time picker labels", () => {
       hourLabel: "Saat",
       minuteLabel: "Dakika",
       secondLabel: "Saniye",
+      timeGroupLabel: "Zaman",
+      periodGroupLabel: "Dönem",
+      toggleInputLabel: "Yaz",
+      hour12SelectorLabel: "{value} saat, {value}",
+      minuteSelectorLabel: "Dakika seç: {value}",
+      secondSelectorLabel: "Saniye seç: {value}",
+      hour12DialLabel: "{value} saat",
+      minuteDialLabel: (value: number) => value === 1 ? "One minute" : `${value} minutes`,
+      secondDialLabel: "{value} saniye",
     });
     const dial = picker.dialogElement.querySelector<HTMLElement>(".mtrl-time-picker__dial-face")!;
+    const name = (selector: string) => picker.dialogElement.querySelector(selector)!.getAttribute("aria-label");
+    expect(name(".mtrl-time-picker__selectors")).toBe("Zaman");
+    expect(name(".mtrl-time-picker__period")).toBe("Dönem");
+    expect(name(".mtrl-time-picker__toggle-type")).toBe("Yaz");
+    expect(name('[data-type="hour"]')).toBe("10 saat, 10");
+    expect(name('[data-type="minute"]')).toBe("Dakika seç: 30");
+    expect(name('[data-type="second"]')).toBe("Saniye seç: 15");
     expect(dial.getAttribute("aria-label")).toBe("Saat");
-    expect(dial.querySelector('[role="option"]')!.getAttribute("aria-label")).toBe("Saat 12 of 12");
+    expect(dial.querySelector('[role="option"]')!.getAttribute("aria-label")).toBe("12 saat");
     picker.dialogElement.querySelector<HTMLElement>(".mtrl-time-picker__minutes")!.click();
     expect(dial.getAttribute("aria-label")).toBe("Dakika");
-    expect(dial.querySelector('[role="option"]')!.getAttribute("aria-label")).toBe("Dakika 0 of 60");
+    const zero = dial.querySelector('[role="option"]')!;
+    expect(zero.getAttribute("aria-label")).toBe("0 minutes");
+    zero.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    expect(name(".mtrl-time-picker__dial-number--fine")).toBe("One minute");
     picker.dialogElement.querySelector<HTMLElement>(".mtrl-time-picker__seconds")!.click();
     expect(dial.getAttribute("aria-label")).toBe("Saniye");
-    expect(dial.querySelector('[role="option"]')!.getAttribute("aria-label")).toBe("Saniye 0");
+    expect(dial.querySelector('[role="option"]')!.getAttribute("aria-label")).toBe("0 saniye");
+  });
+
+  test("24-hour selectors and dial options use their own phrases", () => {
+    const { dialogElement } = mount({
+      format: "24h", value: "16:30", hour24SelectorLabel: "Hour: {value}", hour24DialLabel: "{value} h",
+    });
+    expect(dialogElement.querySelector('[data-type="hour"]')!.getAttribute("aria-label")).toBe("Hour: 16");
+    expect(dialogElement.querySelector('[role="option"][data-value="16"]')!.getAttribute("aria-label")).toBe("16 h");
+  });
+
+  test.each(["12h", "24h"])("inline scroll values are independent of dial names (%s)", format => {
+    const { dialogElement } = mount({
+      type: TIME_PICKER_TYPE.SCROLL, inline: true, format, showSeconds: true, value: "16:30:15",
+      hour12ScrollLabel: "Clock {value}", hour24ScrollLabel: "Hour {value}",
+      minuteScrollLabel: "{value} min", secondScrollLabel: (n: number) => `${n} s`,
+    });
+    const values = Array.from(dialogElement.querySelectorAll('[role="spinbutton"]'), el => el.getAttribute("aria-valuetext"));
+    expect(values).toEqual([format === "24h" ? "Hour 16" : "Clock 4", "30 min", "15 s"]);
   });
 
   test("the dial's default accessible names stay the current strings", () => {

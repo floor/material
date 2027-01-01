@@ -1,12 +1,14 @@
 // src/components/timepicker/dial.ts
 
-import { TIME_FORMAT, TimeValue, type TimeFormat } from "./types";
+import { TIME_FORMAT, TimeValue, type TimeFormat, type TimePickerConfig } from "./types";
+import { pickerText } from "../picker-text";
 import { activeElementOf } from "../../core/dom/focus";
 
 /** Which part of the time the dial is setting. */
 export type DialSelector = "hour" | "minute" | "second";
 
 export interface DialOptions {
+  config: TimePickerConfig;
   prefix: string;
   format: TimeFormat;
   /** Names of the three fields, for the dial's accessible labels. */
@@ -60,24 +62,9 @@ const dialValue = (time: TimeValue, selector: DialSelector, format: TimeFormat):
   : selector === "second" ? time.seconds ?? 0
   : format === TIME_FORMAT.MILITARY ? time.hours : time.hours % 12 || 12;
 
-/** The spoken value in the time selector buttons. */
-export const nameFor = (selector: DialSelector, format: TimeFormat, value: number): string =>
-  selector === "minute" ? `${value} minutes`
-  : selector === "second" ? `${value} seconds`
-  : format === TIME_FORMAT.MILITARY ? `${value} hours` : `${value} o'clock`;
-
-/** The accessible name of an option on the dial. */
-const optionName = (
-  selector: DialSelector,
-  format: TimeFormat,
-  value: number,
-  names: Record<DialSelector, string>,
-): string => {
-  if (selector === "minute") return `${names.minute} ${value} of 60`;
-  if (selector === "hour") return `${names.hour} ${value}${format === TIME_FORMAT.MILITARY ? "" : " of 12"}`;
-  // Keep the default spoken form ("0 seconds") while a custom label names the field.
-  return names.second === "Second" ? `${value} seconds` : `${names.second} ${value}`;
-};
+/** A formatter receives the number, including between-mark values on the dial. */
+export const timeText = (phrase: string | ((value: number) => string), value: number): string =>
+  typeof phrase === "function" ? phrase(value) : pickerText(phrase, "value", value);
 
 let dials = 0;
 
@@ -92,7 +79,14 @@ let dials = 0;
  * so they move together on a spatial spring along the shortest arc.
  */
 export const createDial = (options: DialOptions): Dial => {
-  const { prefix, format, names } = options;
+  const { prefix, format, names, config } = options;
+  const optionName = (unit: DialSelector, value: number) => timeText(
+    unit === "minute" ? config.minuteDialLabel || "Minute {value} of 60"
+      : unit === "second" ? config.secondDialLabel || "{value} seconds"
+      : format === TIME_FORMAT.MILITARY ? config.hour24DialLabel || "Hour {value}"
+      : config.hour12DialLabel || "Hour {value} of 12",
+    value,
+  );
   const cls = (name: string) => `${prefix}-time-picker__${name}`;
   const id = `${prefix}-time-picker-dial-${++dials}`;
   const element = document.createElement("div");
@@ -135,7 +129,7 @@ export const createDial = (options: DialOptions): Dial => {
     option.id = `${id}-fine-${value}`;
     option.className = `${cls("dial-number")} ${cls("dial-number--fine")}`;
     option.setAttribute("role", "option");
-    option.setAttribute("aria-label", optionName(unit, format, value, names));
+    option.setAttribute("aria-label", optionName(unit, value));
     option.setAttribute("aria-selected", String(value === current));
     option.dataset.value = String(value);
     option.textContent = String(value).padStart(2, "0");
@@ -176,7 +170,7 @@ export const createDial = (options: DialOptions): Dial => {
       if (item.radius === INNER) option.classList.add(cls("dial-number--inner"));
       option.id = `${id}-${index}`;
       option.setAttribute("role", "option");
-      option.setAttribute("aria-label", optionName(next, format, item.value, names));
+      option.setAttribute("aria-label", optionName(next, item.value));
       option.dataset.value = String(item.value);
       option.textContent = item.text;
       place(option, item);

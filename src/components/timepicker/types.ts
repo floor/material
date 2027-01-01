@@ -252,6 +252,41 @@ export interface TimePickerConfig {
    */
   secondLabel?: string;
 
+  /** @default "Time" */
+  timeGroupLabel?: string;
+  /** @default "AM or PM" */
+  periodGroupLabel?: string;
+  /** @default "Toggle input picker" */
+  toggleInputLabel?: string;
+  /** @default "Toggle scroll picker" */
+  toggleScrollLabel?: string;
+  /** @default "Toggle dial picker" */
+  toggleDialLabel?: string;
+  /** @default "Select hour: {value} o'clock" */
+  hour12SelectorLabel?: string | ((value: number) => string);
+  /** @default "Select hour: {value} hours" */
+  hour24SelectorLabel?: string | ((value: number) => string);
+  /** @default "Select minutes: {value} minutes" */
+  minuteSelectorLabel?: string | ((value: number) => string);
+  /** @default "Select seconds: {value} seconds" */
+  secondSelectorLabel?: string | ((value: number) => string);
+  /** @default "Hour {value} of 12" */
+  hour12DialLabel?: string | ((value: number) => string);
+  /** @default "Hour {value}" */
+  hour24DialLabel?: string | ((value: number) => string);
+  /** @default "Minute {value} of 60" */
+  minuteDialLabel?: string | ((value: number) => string);
+  /** @default "{value} seconds" */
+  secondDialLabel?: string | ((value: number) => string);
+  /** @default "{value} o'clock" */
+  hour12ScrollLabel?: string | ((value: number) => string);
+  /** @default "{value} hours" */
+  hour24ScrollLabel?: string | ((value: number) => string);
+  /** @default "{value} minutes" */
+  minuteScrollLabel?: string | ((value: number) => string);
+  /** @default "{value} seconds" */
+  secondScrollLabel?: string | ((value: number) => string);
+
   /**
    * Text for the AM option
    * @default 'AM'
