@@ -1,3 +1,4 @@
+import { pickerText } from "../picker-text";
 import { pipe } from "../../core/compose/pipe";
 import { createBase, withElement } from "../../core/compose/component";
 import { withEvents } from "../../core/compose/features/events";
@@ -343,7 +344,7 @@ const createDatePicker = <M extends string = "single">(
     let valid = true;
     fields.forEach((field, index) => {
       const date = values[index];
-      const message = !date ? state.labels.invalidDate.replace("{format}", state.dateFormat) : !state.isAllowed(date) ? state.labels.unselectableDate : index === 1 && values[0] && date < values[0] ? state.labels.rangeOrder : "";
+      const message = !date ? pickerText(state.labels.invalidDate, "format", state.dateFormat) : !state.isAllowed(date) ? state.labels.unselectableDate : index === 1 && values[0] && date < values[0] ? state.labels.rangeOrder : "";
       if (message) valid = false;
       setFieldError(field, dialog.querySelector<HTMLElement>(`#${field.id}-error`)!, message);
     });
@@ -362,7 +363,7 @@ const createDatePicker = <M extends string = "single">(
     const pieces = state.selectionMode === "range" ? input.value.split(' - ') : [input.value];
     const dates = pieces.map(value => parseInputDate(value, state.dateFormat, state.locale));
     if (dates.length !== (state.selectionMode === 'range' ? 2 : 1) || dates.some(date => !date || !state.isAllowed(date)) || dates[1] && dates[0] && dates[1] < dates[0]) {
-      setFieldError(input, error, (state.selectionMode === "range" ? state.labels.selectableRange : state.labels.selectableDate).replace("{format}", state.dateFormat)); return;
+      setFieldError(input, error, pickerText((state.selectionMode === "range" ? state.labels.selectableRange : state.labels.selectableDate), "format", state.dateFormat)); return;
     }
     assignValue(dates.length === 2 ? [dates[0]!, dates[1]!] : dates[0]!, true);
   };

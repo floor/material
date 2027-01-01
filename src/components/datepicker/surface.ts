@@ -1,3 +1,4 @@
+import { pickerText } from "../picker-text";
 // src/components/datepicker/surface.ts
 //
 // The opt-in entry's calendar: its interaction with the days, months and
@@ -184,7 +185,7 @@ export function createCalendarSurface(state: DatePickerState, dialog: HTMLDialog
     let valid = true;
     fields.forEach((field, index) => {
       const date = values[index];
-      const message = !date ? state.labels.invalidDate.replace("{format}", state.dateFormat) : !state.isAllowed(date) ? state.labels.unselectableDate : index === 1 && values[0] && date < values[0] ? state.labels.rangeOrder : "";
+      const message = !date ? pickerText(state.labels.invalidDate, "format", state.dateFormat) : !state.isAllowed(date) ? state.labels.unselectableDate : index === 1 && values[0] && date < values[0] ? state.labels.rangeOrder : "";
       const errorEl = dialog.querySelector<HTMLElement>(`#${field.id}-error`)!;
       errorEl.textContent = message;
       if (message) {

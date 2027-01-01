@@ -1,3 +1,4 @@
+import { pickerText } from "../picker-text";
 // src/components/datepicker/shell.ts
 //
 // The opt-in entry's synchronous half: the field, the trigger, the dialog
@@ -255,7 +256,7 @@ export function createDatePickerShell<M extends string = "single">(
     const pieces = state.selectionMode === "range" ? input.value.split(' - ') : [input.value];
     const dates = pieces.map(value => parseInputDate(value, state.dateFormat, state.locale));
     if (dates.length !== (state.selectionMode === 'range' ? 2 : 1) || dates.some(date => !date || !state.isAllowed(date)) || dates[1] && dates[0] && dates[1] < dates[0]) {
-      setError((state.selectionMode === "range" ? state.labels.selectableRange : state.labels.selectableDate).replace("{format}", state.dateFormat)); return;
+      setError(pickerText((state.selectionMode === "range" ? state.labels.selectableRange : state.labels.selectableDate), "format", state.dateFormat)); return;
     }
     assignValue(dates.length === 2 ? [dates[0]!, dates[1]!] : dates[0]!, true);
   };

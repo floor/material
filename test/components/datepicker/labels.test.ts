@@ -52,6 +52,17 @@ const create = async (entry: "default" | "deferred", config: DatePickerConfig): 
 };
 
 describe.each(["default", "deferred"] as const)("date picker labels (%s entry)", entry => {
+  test("repeats the literal format and leaves other placeholders alone", async () => {
+    const dateFormat = "MM$&DD$1YYYY";
+    const picker = await create(entry, {
+      variant: "modal-input", animate: false, dateFormat,
+      invalidDateText: "{format} or {format} ({unknown})",
+    });
+    inputDate(query<HTMLInputElement>(picker, '[data-entry="start"]'), "invalid");
+    expect(query(picker, ".mtrl-datepicker__field .mtrl-datepicker__error").textContent)
+      .toBe(`${dateFormat} or ${dateFormat} ({unknown})`);
+  });
+
   test("the visible words default to the strings rendered today", async () => {
     const modal = await create(entry, { variant: "modal", animate: false });
     expect(query(modal, ".mtrl-datepicker__cancel").textContent).toBe("Cancel");
