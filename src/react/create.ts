@@ -20,6 +20,7 @@
 import * as React from "react";
 import { RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
 import { shadow } from "./shadow";
+import type { buttonIcon } from "./direct-slot";
 import type { DefineOptions, ElementEvents, ElementProps, ElementSlotProp } from "../elements";
 import {
   booleanSeed,
@@ -101,7 +102,6 @@ export type MComponent<S, E extends HTMLElement> = React.ForwardRefExoticCompone
 
 const useIsomorphicLayoutEffect = isBrowser ? React.useLayoutEffect : React.useEffect;
 
-const missingSlots = new WeakSet<HTMLElement>();
 
 const assignRef = <E>(ref: React.ForwardedRef<E>, value: E | null): void => {
   if (typeof ref === "function") ref(value);
@@ -117,7 +117,8 @@ export const createComponent = <S, E extends HTMLElement>(
   spec: ComponentSpec,
   define: (options?: DefineOptions) => string,
   displayName: string,
-  ownEventsOnly = false
+  ownEventsOnly = false,
+  directSlot?: typeof buttonIcon
 ): MComponent<S, E> => {
   const described = describe(spec);
   const properties = new Set(described.properties);
@@ -133,15 +134,12 @@ export const createComponent = <S, E extends HTMLElement>(
     const live: Record<string, unknown> = {};
     const handlers: Record<string, (event: Event) => void> = {};
     const named: React.ReactNode[] = [];
-    let direct: React.ReactElement | undefined;
+    let direct: React.ReactElement | null | undefined;
     for (const [key, value] of Object.entries(props as Record<string, unknown>)) {
-      if (key === spec.directSlot?.name) {
-        // A conditional JSX expression can leave a boolean in plain JavaScript.
-        if (typeof value === "boolean") continue;
-        if (React.isValidElement<{ slot?: string }>(value)) {
-          direct = React.cloneElement(value, { slot: key });
-          continue;
-        }
+      const projected = directSlot?.take(key, value);
+      if (projected !== undefined) {
+        direct = projected;
+        continue;
       }
       const event = events.get(key);
       const attribute = attributes.get(key);
@@ -208,15 +206,7 @@ export const createComponent = <S, E extends HTMLElement>(
       if (!el) return;
       edited ??= editedProperties(el);
       writeLive(el, described, excludingEdits(property => live[property], edited));
-      if (typeof process !== "undefined" && process.env != null && process.env.NODE_ENV !== "production" && spec.directSlot) {
-        const name = spec.directSlot.name;
-        if (!direct || Array.from(el.children).some(child => child.getAttribute("slot") === name)) {
-          missingSlots.delete(el);
-        } else if (!missingSlots.has(el)) {
-          missingSlots.add(el);
-          console.warn(`[mtrl] ${displayName} ${name}: no direct child with slot="${name}" after render. The glyph may enter the label. Forward slot to the root or wrap it in a slotted element.`);
-        }
-      }
+      directSlot?.check(el, direct);
     });
 
     React.useEffect(() => {
@@ -250,7 +240,7 @@ export const createComponent = <S, E extends HTMLElement>(
     // `children` to the default slot, then each named slot's wrapper.
     const { children, ...attributesAndProps } = host;
     const tag = `${getPrefix()}-${spec.name}`;
-    const placeholder = direct && React.createElement("span", { slot: spec.directSlot?.name });
+    const placeholder = directSlot?.placeholder(direct);
     const template = shadow(tag, attributesAndProps, React.createElement(React.Fragment, null, children as React.ReactNode, ...named, placeholder));
     const hostProps: Record<string, unknown> = { ...attributesAndProps, ref };
     if (template != null) {

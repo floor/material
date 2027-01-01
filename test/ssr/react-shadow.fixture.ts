@@ -5,10 +5,11 @@ import * as React from "react";
 import { renderToString } from "react-dom/server";
 import { buttonElement, cardElement, scrollFieldElement, type ButtonElement, type ButtonSpec, type CardElement, type CardSpec } from "../../src/elements";
 import { createComponent } from "../../src/react/create";
+import { buttonIcon } from "../../src/react/direct-slot";
 import { sliderElement, type SliderElement, type SliderSpec } from "../../src/elements/slider";
 import { assertGlobalHost, GLOBAL_ATTRS_WITH_IS } from "../../scripts/fixtures/ssr-global-host";
 
-const Button = createComponent<ButtonSpec, ButtonElement>(buttonElement.spec, () => "m-button", "MButton");
+const Button = createComponent<ButtonSpec, ButtonElement>(buttonElement.spec, () => "m-button", "MButton", false, buttonIcon);
 const Card = createComponent<CardSpec, CardElement>(cardElement.spec, () => "m-card", "MCard");
 
 const checkBooleanIcons = () => {
