@@ -664,7 +664,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     static #observerHosts = new WeakMap<MutationObserver, MElement>();
     static #childrenChanged(records: MutationRecord[], observer: MutationObserver): void {
       const host = MElement.#observerHosts.get(observer)!;
-      if (spec.directSlot && !records.some(record => record.target === host || record.target.parentNode === host)) return;
+      if (spec.directSlot && records.every(record => record.type === "attributes" && record.target.parentNode !== host)) return;
       removeDeclarativeTemplates(host);
       const observe = spec.observeChildren;
       // Declarations changing is not the user: what the update makes the

@@ -6,6 +6,10 @@ This guide covers `mtrl` applications moving to `material` 3, checked against th
 
 Changes below took effect in **3.0.0**, unless another version is stated. Canonical names often existed alongside deprecated names in 0.10.x; material 3 removes the aliases. Search application code, templates, styles, saved theme settings, and generated markup.
 
+## Upgrading to 3.24.0
+
+If you type a test double as `typeof Button`, TypeScript no longer warns when its `icon` takes only a string; `Button` itself accepts a React element there now.
+
 ## Upgrading to 3.23.0
 
 See [LAYOUT.md](LAYOUT.md) for the full 3.23 layout guide, presets, nesting contract, and framework adapter reference. Existing scaffold preset strings (`"list-detail"`, `"supporting-pane"`, `"split-pane"`, `"feed"`, `"single-pane"`) continue to work unchanged.

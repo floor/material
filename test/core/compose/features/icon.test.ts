@@ -146,6 +146,18 @@ describe("withIcon, the icon's place and an element removed from outside", () =>
     expect(isIcon(element.firstElementChild)).toBe(true);
   });
 
+  test("an empty write forgets a removed icon but leaves an attached one alone", () => {
+    const element = document.createElement("div");
+    const enhanced = withIcon({ componentName: "card", icon: ICON })({ element } as ElementComponent);
+    const first = enhanced.icon.getElement()!;
+    enhanced.icon.setIcon("");
+    expect(enhanced.icon.getElement()).toBe(first);
+    first.remove();
+    enhanced.icon.setIcon("");
+    expect(enhanced.icon.getElement()).toBeNull();
+    expect(enhanced.icon.getIcon()).toBe("");
+  });
+
   test("an icon element that is still in the component is updated in place", () => {
     const element: HTMLElement = document.createElement("div");
     const enhanced = withIcon({ componentName: "card", icon: ICON })({ element } as ElementComponent);

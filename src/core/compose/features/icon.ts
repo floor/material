@@ -87,9 +87,13 @@ export interface RemovableIconManager extends IconManager {
    * @returns The manager, for chaining
    */
   removeIcon: () => RemovableIconManager;
-  /** @internal A renderer owns the assigned child, never the markup writer. */
-  setSlot: (slot: HTMLSlotElement | null) => void;
 }
+
+/** @internal Only element projection can install an owned slot. */
+const slotWriters = new WeakMap<IconManager, (slot: HTMLSlotElement | null) => void>();
+export const setIconSlot = (manager: IconManager, slot: HTMLSlotElement | null): void => {
+  slotWriters.get(manager)?.(slot);
+};
 
 /**
  * Component with icon capabilities
@@ -153,10 +157,13 @@ const createIcon = (
     return iconEl;
   };
 
-  const writeIcon = (html: string, slot?: HTMLSlotElement): void => {
+  const forgetRemoved = (): void => {
     // An element the page took out of the document is not the icon any
     // more: writing to it would show nothing. It is built again below.
     if (iconElement && !iconElement.parentNode) iconElement = null;
+  };
+
+  const writeIcon = (html: string, slot?: HTMLSlotElement): void => {
     if (!iconElement) {
       // Create new icon element
       const next = createIconElement();
@@ -199,33 +206,21 @@ const createIcon = (
     else setHTML(iconElement, html);
   };
 
-  return {
+  const manager: RemovableIconManager = {
     /**
      * Sets icon HTML content
      * @param html - Icon HTML content
      * @returns IconManager instance for chaining
      */
     setIcon(html: string): IconManager {
+      forgetRemoved();
+      if (!html) return this;
       if (live) {
         fallback = html;
         return this;
       }
-      if (html) writeIcon(html);
+      writeIcon(html);
       return this;
-    },
-
-    setSlot(slot: HTMLSlotElement | null): void {
-      if (slot === live) return;
-      if (slot) {
-        if (!live) fallback = this.getIcon();
-        live = slot;
-        writeIcon("", slot);
-      } else {
-        live = null;
-        if (fallback) this.setIcon(fallback);
-        else this.removeIcon();
-        fallback = "";
-      }
     },
 
     /**
@@ -265,6 +260,21 @@ const createIcon = (
       return this;
     },
   };
+  slotWriters.set(manager, slot => {
+    if (slot === live) return;
+    forgetRemoved();
+    if (slot) {
+      if (!live) fallback = manager.getIcon();
+      live = slot;
+      writeIcon("", slot);
+    } else {
+      live = null;
+      if (fallback) manager.setIcon(fallback);
+      else manager.removeIcon();
+      fallback = "";
+    }
+  });
+  return manager;
 };
 
 /**

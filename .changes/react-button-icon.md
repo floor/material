@@ -1,3 +1,3 @@
 Section: Added
 
-**Button**: React buttons now accept an element as the icon. Forward the slot prop to its root so the icon stays separate from the label. (#2528)
+**Button**: In React, `icon` also takes an element, for example a Lucide icon. Your own icon must pass on `slot`. (#2528)

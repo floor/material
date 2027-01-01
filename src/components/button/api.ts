@@ -1,4 +1,5 @@
 import type { ButtonComponent, ButtonEvents } from "./types";
+import { setIconSlot, type RemovableIconManager } from "../../core/compose/features/icon";
 
 /** Element-only projection, kept off the public component and manager interfaces. */
 export const iconSlots = new WeakMap<ButtonComponent, (assigned: boolean, labelled: boolean) => void>();
@@ -10,13 +11,7 @@ interface ComponentWithElements {
     getText: () => string;
     getElement: () => HTMLElement | null;
   };
-  icon: {
-    setSlot: (slot: HTMLSlotElement | null) => void;
-    setIcon: (html: string) => void;
-    removeIcon: () => void;
-    getIcon: () => string;
-    getElement: () => HTMLElement | null;
-  };
+  icon: RemovableIconManager;
   disabled: ButtonComponent["disabled"];
   lifecycle: ButtonComponent["lifecycle"];
   getClass: (name: string) => string;
@@ -237,7 +232,7 @@ export const withAPI = (component: ComponentWithElements): ButtonComponent => {
       slot = element.ownerDocument.createElement("slot");
       slot.name = "icon";
     } else if (!assigned) slot = null;
-    component.icon.setSlot(slot);
+    setIconSlot(component.icon, slot);
     syncIconModifier();
   });
   return buttonComponent;
