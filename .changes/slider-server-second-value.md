@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Slider**: React and Svelte now render the upper handle at `secondValue` on the server, even when only that handle is set. (#2672)
+**Slider**: All four adapters now render a slider's `secondValue` and a scroll field's label position and alignment on the server. (#2672)

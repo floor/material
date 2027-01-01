@@ -46,6 +46,7 @@ import type { DefineOptions, ElementEvents, ElementProperties, ElementProps, Ele
 import { sameModelValue } from "../elements/define";
 import {
   booleanSeed,
+  camel,
   describe,
   describeDeclaration,
   editedProperties,
@@ -214,9 +215,9 @@ export const createComponent = <S, E extends HTMLElement>(
           if (attribute.written || (isBrowser && attribute.shadowed)) continue;
           const value = toAttribute(attribute.type, props[key]);
           // Force boolean-value attributes so undefined removes them.
-          // Vue's server spread looks up the raw attribute name.
+          // On the server an explicit default wins over the live property.
           result[isBrowser && attribute.type === "boolean-value" ? `^${attribute.name}` : attribute.name] =
-            value ?? (attribute.shadowed ? toAttribute(attribute.type, live(attribute.name)) : undefined);
+            value ?? (attribute.shadowed ? toAttribute(attribute.type, live(camel(attribute.name))) : undefined);
         }
         if (form && props.name !== undefined) result.name = props.name;
         return result;
