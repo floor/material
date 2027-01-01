@@ -103,6 +103,64 @@ describe('dialog', () => {
     expect(unnamed.element.getAttribute('aria-label')).toBe('Choose a colour');
   });
 
+  test('confirm names a dialog created without a title', () => {
+    const dialog = createDialog();
+    void dialog.confirm({ title: 'Delete file?', message: 'Continue?' });
+    const heading = dialog.element.querySelector('h2')!;
+    expect(heading.id).not.toBe('');
+    expect(dialog.element.getAttribute('aria-labelledby')).toBe(heading.id);
+    dialog.destroy();
+  });
+
+  test('a late title keeps its id through updates and clearing', () => {
+    const dialog = createDialog({ size: 'fullscreen' });
+    const el = dialog.element;
+    expect(el.hasAttribute('aria-labelledby')).toBe(false);
+    dialog.setTitle('First');
+    const heading = el.querySelector('h2')!;
+    const id = heading.id;
+    expect(id).not.toBe('');
+    expect(el.getAttribute('aria-labelledby')).toBe(id);
+    dialog.setTitle('Second');
+    expect(heading.textContent).toBe('Second');
+    expect(el.getAttribute('aria-labelledby')).toBe(id);
+    dialog.setTitle('');
+    expect(el.hasAttribute('aria-labelledby')).toBe(false);
+    expect(el.hasAttribute('aria-label')).toBe(false);
+    dialog.setTitle('Third');
+    expect(el.getAttribute('aria-labelledby')).toBe(id);
+    dialog.destroy();
+  });
+
+  test('clearing the title restores the configured label', () => {
+    const dialog = createDialog({ title: 'Original', ariaLabel: 'Fallback' });
+    const el = dialog.element;
+    const id = el.querySelector('h2')!.id;
+    expect(el.getAttribute('aria-labelledby')).toBe(id);
+    expect(el.getAttribute('aria-label')).toBe('Fallback');
+    dialog.setTitle('');
+    expect(el.hasAttribute('aria-labelledby')).toBe(false);
+    expect(el.getAttribute('aria-label')).toBe('Fallback');
+    dialog.setTitle('New');
+    expect(el.getAttribute('aria-labelledby')).toBe(id);
+    expect(el.getAttribute('aria-label')).toBe('Fallback');
+    dialog.destroy();
+  });
+
+  test('title changes preserve a name supplied by the app', () => {
+    const dialog = createDialog({ ariaLabel: 'Fallback' });
+    const el = dialog.element;
+    el.setAttribute('aria-label', 'Custom');
+    dialog.setTitle('First');
+    expect(el.hasAttribute('aria-labelledby')).toBe(false);
+    el.setAttribute('aria-labelledby', 'external');
+    dialog.setTitle('Second');
+    dialog.setTitle('');
+    expect(el.getAttribute('aria-label')).toBe('Custom');
+    expect(el.getAttribute('aria-labelledby')).toBe('external');
+    dialog.destroy();
+  });
+
   test('a full-screen dialog is a plain dialog and keeps a close affordance', () => {
     const basic = createDialog({ title: 'Basic' });
     expect(basic.element.querySelector('.mtrl-dialog__header-close')).toBeNull();
