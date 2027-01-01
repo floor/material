@@ -56,6 +56,9 @@ test("renderElement forwards linked styles to nested scaffolds and keeps their p
   const options = { styles: "link", cssBase: "/css" } as const;
   expect(renderElement("m-scaffold", { layout: "list-detail" }, "", options))
     .toBe(renderScaffold({ layout: "list-detail" }, "", options));
+  const auto = { navigation: "auto" };
+  expect(renderElement("m-scaffold", auto)).toBe(renderScaffold(auto));
+  expect(renderElement("m-scaffold", auto, "", options)).toBe(renderScaffold(auto, "", options));
   const html = renderElement("m-card", {}, '<m-scaffold layout="list-detail"></m-scaffold>', { ...options, nonce: "test" });
   const scaffold = parsed(html).querySelector("m-scaffold")!;
   const root = (shadowOf(scaffold) as HTMLTemplateElement).content;
