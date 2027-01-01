@@ -71,6 +71,28 @@ const settle = async (p: Page): Promise<void> => {
   await p.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
 };
 
+const waitForRailTransitions = async (page: Page): Promise<void> => {
+  await page.evaluate(async () => {
+    const rail = document.querySelector("m-navigation-rail")!;
+    const roots = [rail, rail.shadowRoot!, rail.querySelector("m-extended-fab")?.shadowRoot];
+    // Flush the new width before collecting transitions. The spring crosses its target before settling.
+    void rail.getBoundingClientRect();
+    const transitions = roots.flatMap(root => root?.getAnimations({ subtree: true }) ?? [])
+      .filter(animation => "transitionProperty" in animation);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        Promise.all(transitions.map(animation => animation.finished)),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error("Rail transitions did not finish within 5 seconds")), 5000);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  });
+};
+
 const resizeTo = async (p: Page, width: number): Promise<void> => {
   await p.setViewportSize({ width, height: 600 });
   await settle(p);
@@ -254,11 +276,7 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
         assert.deepEqual(first, { expanded: true, switching: false, rail: [], fab: [], opacity: "1" });
       }
       await resizeTo(page, 1199);
-      await page.evaluate(async () => {
-        const rail = document.querySelector("m-navigation-rail")!;
-        const fab = rail.querySelector("m-extended-fab")!;
-        await Promise.allSettled([rail, fab].flatMap(host => host.shadowRoot!.getAnimations().map(animation => animation.finished)));
-      });
+      await waitForRailTransitions(page);
       await resizeTo(page, 1200);
       const later = await read("resize");
       assert(later.expanded && later.switching && later.rail.length && later.fab.length, "a later expansion must animate");
@@ -531,7 +549,7 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
             await defineAll(page, first === "rail" ? "scaffold" : "rail");
             await measure("both", width);
             await page.evaluate(() => document.querySelector("m-navigation-rail")!.removeAttribute("expanded"));
-            await page.waitForFunction(() => Math.abs(document.querySelector("m-navigation-rail")!.getBoundingClientRect().width - 96) < 0.5);
+            await waitForRailTransitions(page);
             await settle(page);
             await measure("collapsed", 96);
           }
