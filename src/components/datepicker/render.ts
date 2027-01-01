@@ -102,7 +102,7 @@ export function renderCalendar(state: DatePickerState): HTMLElement {
     // (m3.material.io: "Mobile full-screen pickers also have an additional close
     // affordance (x) icon button and Save confirmation").
     if (fullscreen) {
-      const save = button("save", "Save", "confirm") as HTMLButtonElement;
+      const save = button("save", state.labels.save, "confirm") as HTMLButtonElement;
       save.disabled = confirmDisabled;
       header.append(button("close", "", "cancel", "Close"), save);
     }
@@ -110,7 +110,7 @@ export function renderCalendar(state: DatePickerState): HTMLElement {
     // The full-screen headline drops the year, as m3's does ("Aug 17 – Aug 23"), to fit
     // one line of Title Large.
     const pattern = fullscreen ? "MMM D" : "MMM D, YYYY";
-    const headline = state.selectedDate ? formatDate(state.selectedDate, pattern, state.locale) : state.selectionMode === "range" ? "Select range" : "Select date";
+    const headline = state.selectedDate ? formatDate(state.selectedDate, pattern, state.locale) : state.selectionMode === "range" ? state.labels.selectRange : state.labels.selectDate;
     header.append(make("div", "headline", state.selectionMode === "range" && state.rangeEndDate ? `${headline} – ${formatDate(state.rangeEndDate, pattern, state.locale)}` : headline));
     header.append(button("mode-toggle", "", "toggle-mode", state.inputMode ? "Switch to calendar" : "Switch to date input"));
     content.append(header);
@@ -120,7 +120,7 @@ export function renderCalendar(state: DatePickerState): HTMLElement {
     for (const endpoint of state.selectionMode === "range" ? ["start", "end"] : ["start"]) {
       const wrapper = make("div", "field");
       const id = `${state.id}-${endpoint}`;
-      wrapper.append(make("label", "label", state.selectionMode === "range" ? (endpoint === "start" ? "Start date" : "End date") : "Date", { for: id }));
+      wrapper.append(make("label", "label", state.selectionMode === "range" ? (endpoint === "start" ? state.labels.startDate : state.labels.endDate) : state.labels.date, { for: id }));
       const input = make("input", "input", undefined, { id, type: "text", autocomplete: "off", placeholder: state.dateFormat, "data-entry": endpoint, "aria-describedby": `${id}-help` }) as HTMLInputElement;
       input.value = formatDate(endpoint === "start" ? state.selectedDate : state.rangeEndDate, state.dateFormat, state.locale);
       wrapper.append(input, make("div", "help", state.dateFormat, { id: `${id}-help` }), make("div", "error", "", { id: `${id}-error`, "aria-live": "polite" }));
@@ -227,9 +227,9 @@ export function renderCalendar(state: DatePickerState): HTMLElement {
   }
   if (modal && !fullscreen) {
     const footer = make("div", "footer");
-    const confirm = button("confirm", "OK", "confirm") as HTMLButtonElement;
+    const confirm = button("confirm", state.labels.confirm, "confirm") as HTMLButtonElement;
     confirm.disabled = confirmDisabled;
-    footer.append(button("cancel", "Cancel", "cancel"), confirm); content.append(footer);
+    footer.append(button("cancel", state.labels.cancel, "cancel"), confirm); content.append(footer);
   }
   return content;
 }

@@ -9,6 +9,8 @@ export type DialSelector = "hour" | "minute" | "second";
 export interface DialOptions {
   prefix: string;
   format: TimeFormat;
+  /** Names of the three fields, for the dial's accessible labels. */
+  names: Record<DialSelector, string>;
   /**
    * A value picked on the dial. `final` is false while a pointer drags and true
    * when it is released or a key selects; `pointer` says which it was.
@@ -65,10 +67,15 @@ export const nameFor = (selector: DialSelector, format: TimeFormat, value: numbe
   : format === TIME_FORMAT.MILITARY ? `${value} hours` : `${value} o'clock`;
 
 /** The accessible name of an option on the dial. */
-const optionName = (selector: DialSelector, format: TimeFormat, value: number): string => {
-  if (selector === "minute") return `Minute ${value} of 60`;
-  if (selector === "hour") return `Hour ${value}${format === TIME_FORMAT.MILITARY ? "" : " of 12"}`;
-  return nameFor(selector, format, value);
+const optionName = (
+  selector: DialSelector,
+  format: TimeFormat,
+  value: number,
+  names: Record<DialSelector, string>,
+): string => {
+  if (selector === "minute") return `${names.minute} ${value} of 60`;
+  if (selector === "hour") return `${names.hour} ${value}${format === TIME_FORMAT.MILITARY ? "" : " of 12"}`;
+  return `${names.second} ${value}`;
 };
 
 let dials = 0;
@@ -84,7 +91,7 @@ let dials = 0;
  * so they move together on a spatial spring along the shortest arc.
  */
 export const createDial = (options: DialOptions): Dial => {
-  const { prefix, format } = options;
+  const { prefix, format, names } = options;
   const cls = (name: string) => `${prefix}-time-picker__${name}`;
   const id = `${prefix}-time-picker-dial-${++dials}`;
   const element = document.createElement("div");
@@ -127,7 +134,7 @@ export const createDial = (options: DialOptions): Dial => {
     option.id = `${id}-fine-${value}`;
     option.className = `${cls("dial-number")} ${cls("dial-number--fine")}`;
     option.setAttribute("role", "option");
-    option.setAttribute("aria-label", optionName(unit, format, value));
+    option.setAttribute("aria-label", optionName(unit, format, value, names));
     option.setAttribute("aria-selected", String(value === current));
     option.dataset.value = String(value);
     option.textContent = String(value).padStart(2, "0");
@@ -161,14 +168,14 @@ export const createDial = (options: DialOptions): Dial => {
     selector = next;
     clearFine();
     items = itemsFor(next, format);
-    element.setAttribute("aria-label", next === "hour" ? "Hour" : next === "minute" ? "Minute" : "Second");
+    element.setAttribute("aria-label", names[next]);
     numbers.replaceChildren(...items.map((item, index) => {
       const option = document.createElement("span");
       option.className = cls("dial-number");
       if (item.radius === INNER) option.classList.add(cls("dial-number--inner"));
       option.id = `${id}-${index}`;
       option.setAttribute("role", "option");
-      option.setAttribute("aria-label", optionName(next, format, item.value));
+      option.setAttribute("aria-label", optionName(next, format, item.value, names));
       option.dataset.value = String(item.value);
       option.textContent = item.text;
       place(option, item);
