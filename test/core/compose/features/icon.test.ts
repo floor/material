@@ -147,7 +147,7 @@ describe("withIcon, the icon's place and an element removed from outside", () =>
   });
 
   test("an empty write forgets a removed icon but leaves an attached one alone", () => {
-    const element = document.createElement("div");
+    const element: HTMLElement = document.createElement("div");
     const enhanced = withIcon({ componentName: "card", icon: ICON })({ element } as ElementComponent);
     const first = enhanced.icon.getElement()!;
     enhanced.icon.setIcon("");
