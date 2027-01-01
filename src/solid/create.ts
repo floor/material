@@ -119,19 +119,22 @@ const getter = (target: Props, name: string, get: () => unknown): void => {
  * host names as reactive `attr:` attributes; leave the component's own props,
  * server rendering, class, id, events and ref alone.
  */
-const spreadSource = (others: Props) => {
+const hostSpread = (others: Props): Props => {
   if (isServer) return others;
-  const map = () => {
-    const mapped: Props = {};
-    for (const key of Object.keys(others)) {
-      const attribute = key.includes("-") && !key.includes(":") && !key.startsWith("on");
-      getter(mapped, attribute ? `attr:${key}` : key, () => others[key]);
-    }
-    return mapped;
-  };
-  // A reactive spread may acquire keys after mount.
-  return $PROXY in others ? map : map();
+  const mapped: Props = {};
+  for (const key of Object.keys(others)) {
+    const attribute = key.includes("-") && !key.includes(":") && !key.startsWith("on");
+    getter(mapped, attribute ? `attr:${key}` : key, () => others[key]);
+  }
+  return mapped;
 };
+
+/**
+ * Plain props keep the static map; a reactive spread proxy can gain or lose
+ * keys later, so mergeProps reads its mapped keys live through a function source.
+ */
+const spreadSource = (others: Props): Props | (() => Props) =>
+  isServer || !($PROXY in others) ? hostSpread(others) : () => hostSpread(others);
 
 /**
  * A value as Solid should render it on the host. Solid's server renderer
