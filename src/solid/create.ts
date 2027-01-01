@@ -109,10 +109,6 @@ export type MDeclaration<A> = Component<DeclarationProps<A>>;
 
 type Props = Record<string, unknown>;
 
-const getter = (target: Props, name: string, get: () => unknown): void => {
-  Object.defineProperty(target, name, { enumerable: true, get });
-};
-
 /**
  * Solid's browser spread writes a prop on a hyphenated custom element as a
  * property (`data-cancel` → `dataCancel`), not an attribute. Keep hyphenated
@@ -125,7 +121,7 @@ const spreadSource = (others: Props) => {
     const mapped: Props = {};
     for (const key of Object.keys(others)) {
       const attribute = key.includes("-") && !key.includes(":") && !key.startsWith("on");
-      getter(mapped, attribute ? `attr:${key}` : key, () => others[key]);
+      Object.defineProperty(mapped, attribute ? `attr:${key}` : key, { enumerable: true, get: () => others[key] });
     }
     return mapped;
   };
@@ -181,22 +177,25 @@ export const createComponent = <S, E extends HTMLElement>(
     }
     for (const [key, attribute] of attributes) {
       if (attribute.written || (!isServer && attribute.shadowed)) continue;
-      getter(host, isServer ? attribute.name : `attr:${attribute.name}`, () => {
-        const value = slotted.get(key)?.() ?? props[key];
-        // Nodes for the same-named slot are not the attribute's text.
-        if (slotted.has(key) && value != null && typeof value !== "string") return undefined;
-        if (value === undefined && attribute.shadowed) {
-          // On the server a live value is the markup's default, so the page
-          // renders in that state before it hydrates.
-          return toHost(attribute.type, props[camel(attribute.name)]);
-        }
-        return toHost(attribute.type, value);
+      Object.defineProperty(host, isServer ? attribute.name : `attr:${attribute.name}`, {
+        enumerable: true,
+        get: () => {
+          const value = slotted.get(key)?.() ?? props[key];
+          // Nodes for the same-named slot are not the attribute's text.
+          if (slotted.has(key) && value != null && typeof value !== "string") return undefined;
+          if (value === undefined && attribute.shadowed) {
+            // On the server a live value is the markup's default, so the page
+            // renders in that state before it hydrates.
+            return toHost(attribute.type, props[camel(attribute.name)]);
+          }
+          return toHost(attribute.type, value);
+        },
       });
     }
     // The browser reads these attributes to name and associate the control.
     // Solid's client spread would otherwise assign them to the host as properties.
     for (const key of formKeys) {
-      getter(host, isServer ? key : `attr:${key}`, () => props[key]);
+      Object.defineProperty(host, isServer ? key : `attr:${key}`, { enumerable: true, get: () => props[key] });
     }
     // The default slot's children, then a `<span slot="…">` per named slot
     // given nodes (text for a same-named attribute stays the attribute).
@@ -230,20 +229,23 @@ export const createComponent = <S, E extends HTMLElement>(
     // client the key is absent: hydration of a custom element does not remove
     // an attribute the client render never sets.
     let rendered = false;
-    getter(host, "children", () => {
-      const named = wrappers.map(wrapper => wrapper()).filter(Boolean);
-      const body = (named.length ? [props.children, ...named] : props.children) as JSX.Element;
-      // Render children once in the page's owner and hydration context. The
-      // server hook serializes this same body for both light and shadow DOM.
-      if (!isServer) return body;
-      const inner = shadow(tag, shadowAttributes(), body);
-      rendered = !!inner && typeof inner === "object" && "t" in inner &&
-        String(inner.t).startsWith("<template shadowrootmode=");
-      return inner;
+    Object.defineProperty(host, "children", {
+      enumerable: true,
+      get: () => {
+        const named = wrappers.map(wrapper => wrapper()).filter(Boolean);
+        const body = (named.length ? [props.children, ...named] : props.children) as JSX.Element;
+        // Render children once in the page's owner and hydration context. The
+        // server hook serializes this same body for both light and shadow DOM.
+        if (!isServer) return body;
+        const inner = shadow(tag, shadowAttributes(), body);
+        rendered = !!inner && typeof inner === "object" && "t" in inner &&
+          String(inner.t).startsWith("<template shadowrootmode=");
+        return inner;
+      },
     });
     if (isServer) {
       for (const name of [RENDERED_HOST_ATTRIBUTE, ...(spec.marker ? [spec.marker] : [])]) {
-        getter(host, name, () => rendered ? "" : undefined);
+        Object.defineProperty(host, name, { enumerable: true, get: () => rendered ? "" : undefined });
       }
     }
 
@@ -300,7 +302,7 @@ export const createDeclaration = <A>(spec: DeclarationSpec, _name?: string): MDe
     const [, others] = splitProps(props, own);
     const host: Props = {};
     for (const [key, attribute] of attributes) {
-      getter(host, attribute.name, () => toHost(attribute.type, props[key]));
+      Object.defineProperty(host, attribute.name, { enumerable: true, get: () => toHost(attribute.type, props[key]) });
     }
     return Dynamic(mergeProps(spreadSource(others), host, { component: `${getPrefix()}-${spec.name}` }) as never);
   };
