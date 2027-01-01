@@ -15,7 +15,17 @@ test("every generated Svelte element emits the server shadow branch, and declara
     const live = Object.keys(spec.properties ?? {});
     const source = componentSource(name, live, module, styles, configuredProps(spec), spec.slots, dependentLive(spec));
     const writer = name === "slider" ? "writeLive" : "writeOrdinaryLive";
-    expect(source, name).toContain(`import { ${writer} } from "../elements/adapter.js"`);
+    if (live.length) {
+      expect(source, name).toContain("const runtime = createAdapter(");
+      expect(source, name).toContain(`import { ${writer} } from "../elements/adapter.js"`);
+    } else {
+      expect(spec.model, name).toBeUndefined();
+      expect(spec.defaults, name).toBeUndefined();
+      expect(source, name).toContain("const runtime = createPlainAdapter(");
+      expect(source, name).not.toContain('from "../elements/adapter.js"');
+      expect(source, name).not.toContain("get live()");
+      expect(source, name).not.toContain("set: {}");
+    }
     expect(source.includes('from "./slots.js"'), name).toBe(!!spec.slots?.length);
     if (!spec.slots?.length) expect(source, name).toContain("{#each [] as []}{/each}");
     expect(source, name).toContain(branch);
@@ -69,7 +79,8 @@ test("generated opt-ins use the ordinary writer when no live property depends on
   for (const entry of optInElements.filter(entry => entry.generated)) {
     const { name, live, styles, configured, slots, dependentLive } = entry;
     const source = componentSource(name, live, `components/${name}/element`, styles, configured, slots, dependentLive);
-    expect(source, name).toContain('import { writeOrdinaryLive } from "../elements/adapter.js"');
+    if (live.length) expect(source, name).toContain('import { writeOrdinaryLive } from "../elements/adapter.js"');
+    else expect(source, name).toContain("const runtime = createPlainAdapter(");
   }
 });
 
