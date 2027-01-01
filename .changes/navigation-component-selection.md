@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Navigation and tabs**: A selection made with `setActive()` or `setActiveTab()` stays when items change; the `value` attribute no longer replaces it. (#2678)
+**Components**: On navigation and tabs, selections made with `setActive()` or `setActiveTab()` survive item changes and ignore the `value` attribute. (#2678)
