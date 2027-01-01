@@ -430,7 +430,7 @@ test("solid scroll field input mode follows the prop and its removal (#2553)", a
   const readings: Awaited<ReturnType<typeof read>>[] = [];
   try {
     await page.setContent('<div id="root"></div>');
-    await page.addScriptTag({ content: client });
+    await page.addScriptTag({ content: client, type: "module" });
     for (const mode of ["decimal", "text", undefined] as const) {
       if (mode !== "decimal") {
         await page.evaluate(value => {
@@ -439,7 +439,7 @@ test("solid scroll field input mode follows the prop and its removal (#2553)", a
       }
       await page.waitForFunction(() => {
         const host = document.querySelector("m-scroll-field") as HTMLElement & { component?: unknown } | null;
-        return !!host?.component;
+        return !!host?.component && typeof Reflect.get(window, "setInputMode") === "function";
       }, undefined, { timeout: 5000 });
       readings.push(await read());
     }
