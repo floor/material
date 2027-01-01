@@ -34,6 +34,7 @@
  */
 
 import createNavigationRail from "../components/navigation-rail";
+import { openedBeforeScaffold } from "../components/scaffold/rail-start";
 import { destinationKey } from "../core/navigation/destinations";
 import { keeping } from "./keep";
 import { PREFIX } from "../core/config";
@@ -150,12 +151,32 @@ const setAriaLabel = (component: NavigationRailComponent, value: unknown): void 
   component.element.setAttribute("aria-label", value === null || value === undefined ? "Primary navigation" : String(value));
 };
 
+const started = /*#__PURE__*/ new WeakSet<HTMLElement>();
+const openSignal = (): string => `--${PREFIX}-navigation-rail-open`;
+
+function startsOpen(host: HTMLElement): boolean {
+  if (started.has(host)) return false;
+  started.add(host);
+  const scaffold = host.parentElement;
+  const tag = host.localName.replace(/navigation-rail$/, "scaffold");
+  if (host.slot !== "leading" || scaffold?.localName !== tag || scaffold.getAttribute("navigation") !== "auto" ||
+      !Array.from(scaffold.children).some(child => child.getAttribute("slot") === "bottom")) return false;
+  const view = host.ownerDocument.defaultView;
+  return !!view?.customElements && !view.customElements.get(tag) &&
+    view.getComputedStyle?.(host).getPropertyValue(openSignal()).trim() === "inline-size";
+}
+
 const navigationRailSpec = {
   name: "navigation-rail",
   slots: ["header"] as const,
   // `config` below supplies the host
   create: (config) => {
     const { layout, host, ...rest } = config as unknown as NavigationRailConfig & { host: HTMLElement };
+    if (startsOpen(host) && layout !== "modal" && !rest.hideWhenCollapsed) {
+      openedBeforeScaffold.add(host);
+      rest.expanded = true;
+      host.setAttribute("expanded", "");
+    }
     const rail = createNavigationRail({ ...rest, layout: layout === "modal" ? "modal" : "standard" });
     // `expanded` reflects the state the menu button changes, before the
     // element dispatches `expand` or `collapse`, so a listener reads it.
@@ -166,7 +187,7 @@ const navigationRailSpec = {
     return rail;
   },
   styles: ["navigation-rail"],
-  hostStyles: ":host{display:block;flex-shrink:0}",
+  get hostStyles() { return `:host{display:block;flex-shrink:0;${openSignal()}:initial}`; },
   // A destination focused in server markup is still focused after the upgrade,
   // and the rail, which scrolls its own destinations, stays where it was.
   keep: keeping({

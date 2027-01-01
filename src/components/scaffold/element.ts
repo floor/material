@@ -23,6 +23,7 @@ import { parseLayoutAttribute, presetNameOf, resolveLayout, serializeLayout, typ
 import { createPaneBannerRoles, declaredPaneBars, paneBarSlots, PANE_BARS, PANE_BAR_EDGES } from "./pane-bars";
 import { EXTRA_WIDTH, extraWidthOption, FIXED_PANE_WIDTH, frameLayoutWidth, INITIAL_WIDTHS_ATTRIBUTE, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
 import { acquireLayoutRules, acquirePaneWidths } from "./width-sheets";
+import { openedBeforeScaffold } from "./rail-start";
 import type { ScaffoldEvents, ScaffoldLayout, ScaffoldMargins, ScaffoldPane, ScaffoldPaneRequest, ScaffoldPaneResizeDetail, ScaffoldResizeMode, ScaffoldResizeToggle, ScaffoldRulers, ScaffoldSize, ScaffoldSnapAnchor } from "./types";
 
 const blockClass = (): string => `${PREFIX}-scaffold`;
@@ -1029,7 +1030,8 @@ const createScaffoldClass = (): CustomElementConstructor => {
       try {
         if (activeVal !== null && shown.value !== activeVal) shown.value = activeVal;
         this.#setHiddenNavAriaCurrent(shown, false, activeVal);
-        if (wantRail) rail.toggleAttribute("expanded", wantExpanded);
+        if (!wantExpanded) openedBeforeScaffold.delete(rail);
+        if (wantRail && !openedBeforeScaffold.has(rail)) rail.toggleAttribute("expanded", wantExpanded);
         if (railInner) void railInner.offsetWidth;
       } finally {
         this.#navSyncing = false;
@@ -1311,7 +1313,10 @@ const createScaffoldClass = (): CustomElementConstructor => {
       this.#applyRulerAttrs();
       this.#syncPaneBars();
       if (!this.#childObserver && typeof MutationObserver === "function") {
-        this.#childObserver = new MutationObserver(() => this.#syncPaneBars());
+        this.#childObserver = new MutationObserver(() => {
+          this.#syncPaneBars();
+          if (this.navigation === "auto" && !this.#navInitialized) this.#syncNavSwap(this.size);
+        });
         // A slot attribute change on a direct child moves it between regions as
         // surely as adding or removing it does, so both are observed.
         this.#childObserver.observe(this, { childList: true, attributes: true, attributeFilter: ["slot"], subtree: true });
