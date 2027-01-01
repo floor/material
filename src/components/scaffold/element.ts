@@ -266,7 +266,10 @@ const pageRules = (prefix: string, paneBars?: string | readonly string[], dynami
   // Relative in flow keeps the bar the containing block for its centred title;
   // z-index stays auto so the bar forms no stacking context. :where lowers the
   // host specificity so a page rule m-app-bar::part(top-app-bar) still wins.
-  return `${part}{position:relative;z-index:auto}${preview}{position:static}`;
+  // Only a direct pair counts. The rail's shadow sheet combines this with the frame's width signal.
+  const pair = `${scaffold}[navigation=auto]:has(>[slot=bottom])>${prefix}-navigation-rail[slot=leading]`;
+  return `${part}{position:relative;z-index:auto}${preview}{position:static}` +
+    `${pair}{--${PREFIX}-navigation-rail-pair:yes}`;
 };
 
 // A constructed stylesheet belongs to the document whose constructor made it.

@@ -29,6 +29,18 @@ $midpoint: v.spring-duration-div('spring-default-spatial-duration', 2);
 // spatial spring, when the swap fade has the element at opacity 0.
 $snap: 0s linear $midpoint;
 
+// Keep a nested rail from inheriting either signal from a surrounding frame.
+:host {
+  --#{$component}-pair: initial;
+  --#{$component}-open: initial;
+}
+
+@container style(--#{$component}-pair: yes) and style(--#{$component}-open: inline-size) {
+  :host([slot=leading]:not(:defined)) .#{$component}:not(.#{$component}--modal, .#{$component}--hide-collapsed) {
+    inline-size: var(--#{$component}-expanded-width, 280px);
+  }
+}
+
 .#{$component} {
   display: flex;
   flex-direction: column;

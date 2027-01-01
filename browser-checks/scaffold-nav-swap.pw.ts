@@ -223,6 +223,66 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
     }
   };
 
+  await runRow("served-rail-preview", async () => {
+    const header = '<button slot="header" style="flex:none;width:160px;height:56px">Compose</button>';
+    const rail = (content: string) => renderElement("m-navigation-rail", { slot: "leading", value: "inbox" },
+      declaredNavItems("m-navigation-rail-item", true) + content);
+    const frame = (width: number, servedRail: string, bottom = true) => {
+      const children = servedRail + '<div slot="list">List</div><div slot="detail">Detail</div>' +
+        (bottom ? '<m-navigation-bar slot="bottom"></m-navigation-bar>' : "");
+      return `<div style="width:${width}px;height:560px">${renderScaffold({ layout: "list-detail", navigation: "auto" }, children)}</div>`;
+    };
+    const plain = rail(header);
+    const wide = frame(1200, plain);
+    // Compose two already-rendered rails in the page, outside the renderer's input audit.
+    const nested = plain.replace(header, '<div slot="header">' + header + plain + "</div>");
+    await loadPage(page, wrapHtml("ltr", wide + frame(1199, plain) + frame(1200, plain, false) +
+      frame(1200, nested)), 1200);
+    const read = async (phase: string) => {
+      await settle(page);
+      const rows = await page.evaluate(() => [...document.querySelectorAll("m-navigation-rail")].map(host => {
+        const nav = host.shadowRoot!.querySelector(".mtrl-navigation-rail")!;
+        const header = nav.querySelector(".mtrl-navigation-rail__header")!;
+        const button = host.querySelector(":scope > button, :scope > [slot=header] > button")!;
+        const box = (el: Element) => {
+          const { x, width } = el.getBoundingClientRect();
+          return { x, width };
+        };
+        const style = getComputedStyle(host);
+        return {
+          host: box(host), nav: box(nav), header: box(header), button: box(button),
+          pair: style.getPropertyValue("--mtrl-navigation-rail-pair").trim(),
+          signal: style.getPropertyValue("--mtrl-navigation-rail-open").trim(),
+          expanded: host.hasAttribute("expanded"),
+        };
+      }));
+      console.log(JSON.stringify({ engineName, phase, rows }));
+      return rows;
+    };
+    const served = await read("served");
+    // Isolate the CSS handover from the factory's own first decision.
+    await page.evaluate(() => customElements.define("m-navigation-rail", class extends HTMLElement {}));
+    const live = await read("defined");
+    assert.deepEqual(served.map(row => row.nav.width), [280, 96, 96, 280, 96]);
+    assert.deepEqual(live.map(row => row.nav.width), Array(5).fill(96));
+    assert.deepEqual([served[4]!.pair, served[4]!.signal], ["", ""]);
+    for (const row of [...served, ...live]) {
+      assert.equal(row.header.x, row.nav.x);
+      assert.equal(row.header.width, row.nav.width);
+      assert.equal(row.button.x - row.host.x, 20);
+      assert.equal(row.button.width, 160);
+    }
+
+    await loadPage(page, wrapHtml("ltr", wide), 1200);
+    const first = await read("real-served");
+    await defineAll(page, "rail");
+    const between = await read("rail-first");
+    await defineAll(page, "scaffold");
+    const both = await read("both");
+    assert.deepEqual([first, between, both].map(rows => rows[0]!.nav.width), [280, 280, 280]);
+    assert.deepEqual([first, between, both].map(rows => rows[0]!.expanded), [false, true, true]);
+  });
+
   await runRow("first-rail-decision", async () => {
     const fab = '<m-extended-fab slot="header" icon="<span>+</span>">Compose</m-extended-fab>';
     const markup = navMarkup("list-detail").replace("</m-navigation-rail>", fab + "</m-navigation-rail>");
@@ -1126,12 +1186,17 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
     }
   });
 
-  // Row 11 (Finding 4): Default renderScaffold emits no navigation=auto / rail rule in its page <style>
-  await runRow("default-render-scaffold-zero-delta", async () => {
-    const ssr = renderScaffold({ layout: "list-detail" }, '<div slot="list">L</div><div slot="detail">D</div>');
-    const afterTemplate = ssr.slice(ssr.indexOf("</template>") + "</template>".length);
-    const pageStyle = afterTemplate.slice(0, afterTemplate.indexOf("</style>") + "</style>".length);
-    assert(!pageStyle.includes("navigation"), `default renderScaffold page <style> must not include opt-in navigation rules: ${pageStyle}`);
+  // The page rule is shared, but it must not activate a rail on a default scaffold.
+  await runRow("default-render-scaffold-no-preview", async () => {
+    const rail = renderElement("m-navigation-rail", { slot: "leading" }, "");
+    const ssr = renderScaffold({ layout: "list-detail" }, rail +
+      '<div slot="list">L</div><div slot="detail">D</div><m-navigation-bar slot="bottom"></m-navigation-bar>');
+    await loadPage(page, wrapHtml("ltr", ssr), 1200);
+    const state = await page.locator("m-navigation-rail").evaluate(host => ({
+      pair: getComputedStyle(host).getPropertyValue("--mtrl-navigation-rail-pair").trim(),
+      width: host.shadowRoot!.querySelector("nav")!.getBoundingClientRect().width,
+    }));
+    assert.deepEqual(state, { pair: "", width: 96 });
   });
 
   // Row 12 (Finding 5): Factory ariaLabel is preserved across bar, collapsed rail, expanded rail, and back to bar
