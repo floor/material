@@ -225,9 +225,10 @@ try {
       }
     }
     const attributes = spec => Object.keys(spec.attributes ?? {});
+    const componentPrefix = ${JSON.stringify(NAME + "/components/")};
     const componentExports = {};
     for (const specifier of specifiers) {
-      if (/^material\\/components\\/[\\w./-]+$/.test(specifier) && resolved[specifier] === 'ok') {
+      if (specifier.startsWith(componentPrefix) && /^[\\w./-]+$/.test(specifier.slice(componentPrefix.length)) && resolved[specifier] === 'ok') {
         try { componentExports[specifier] = Object.keys(await import(specifier)); } catch {}
       }
     }
