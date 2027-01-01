@@ -44,6 +44,8 @@ const bundle = async (directory: string, version: number, entry: string, product
   return code;
 };
 
+// Firefox can report the same box a fraction of a CSS pixel apart.
+const LIMIT = 0.01;
 const geometry = async (page: Page) => page.evaluate(() => {
   const host = (id: string) => document.getElementById(id)!;
   const button = (id: string) => host(id).shadowRoot!.querySelector("button")!;
@@ -68,10 +70,13 @@ const geometry = async (page: Page) => page.evaluate(() => {
 
 const check = async (page: Page, expected: string) => {
   const boxes = await geometry(page);
-  assert.deepEqual(boxes.glyph, boxes.markup);
+  const sameSize = (actual: number[], expectedBox: number[]) =>
+    assert.ok(actual.every((value, i) => Math.abs(value - expectedBox[i]!) <= LIMIT),
+      `${actual} against ${expectedBox}`);
+  sameSize(boxes.glyph, boxes.markup);
   assert.ok(boxes.glyph.every(n => n > 0));
-  assert.deepEqual(boxes.live, boxes.control);
-  assert.equal(boxes.plain[1], boxes.live[1]);
+  sameSize(boxes.live, boxes.control);
+  assert.ok(Math.abs(boxes.plain[1]! - boxes.live[1]!) <= LIMIT);
   assert.equal(boxes.assigned, 1);
   assert.equal(boxes.copied, 0);
   assert.equal(boxes.text, expected);
@@ -163,7 +168,7 @@ test("packed React Button projects Lucide icons through SSR, hydration and updat
               });
               assert.deepEqual(late, [1, "Search"]);
               await page.emulateMedia({ forcedColors: "active" });
-              const differences = await page.evaluate(async () => {
+              const differences = await page.evaluate(async limit => {
                 const errors: string[] = [];
                 const live = document.getElementById("live")!;
                 const markup = document.getElementById("markup")!;
@@ -177,7 +182,9 @@ test("packed React Button projects Lucide icons through SSR, hydration and updat
                       }
                       const a = window.originalGlyph.getBoundingClientRect();
                       const b = markup.shadowRoot!.querySelector("svg")!.getBoundingClientRect();
-                      if (a.width !== b.width || a.height !== b.height || !a.width) errors.push(`${dir}/${size}/${variant}`);
+                      if (Math.abs(a.width - b.width) > limit || Math.abs(a.height - b.height) > limit || !a.width) {
+                        errors.push(`${dir}/${size}/${variant}`);
+                      }
                     }
                   }
                 }
@@ -190,7 +197,7 @@ test("packed React Button projects Lucide icons through SSR, hydration and updat
                   errors.push("loading lost the live slot");
                 }
                 return errors;
-              });
+              }, LIMIT);
               assert.deepEqual(differences, []);
             } finally { await page.close(); }
           }

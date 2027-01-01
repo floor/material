@@ -1,6 +1,6 @@
 import type * as React from "react";
 import { defineLayout, supportingPane, type ScaffoldLayout } from "material/components/scaffold";
-import { Button } from "material/react";
+import { Button, Card, IconButton } from "material/react";
 import { Scaffold } from "material/react/scaffold";
 import { createButton, type ButtonConfig } from "material/components/button";
 import type { ButtonElement } from "material/elements";
@@ -25,6 +25,19 @@ export const badIcon = <Button icon={42} />;
 declare const numeric: React.ForwardRefExoticComponent<Omit<ButtonProps, "icon"> & { icon?: number }>;
 // @ts-expect-error a number-only stand-in cannot accept Button icons
 export const badDouble: typeof Button = numeric;
+
+declare const flag: boolean;
+const Choice = flag ? Button : IconButton;
+export const buttonUnion = <Choice ariaLabel="x" />;
+function Plain({ ariaLabel }: { ariaLabel?: string }) {
+  return <button aria-label={ariaLabel} />;
+}
+const Mixed = flag ? Button : Plain;
+export const mixedUnion = <Mixed ariaLabel="x" />;
+export const table = [Button, Card].map((C, index) => <C key={index} />);
+export const element: React.ElementType = Button;
+export const typedElement: React.ElementType<ButtonProps> = Button;
+export const component: React.ComponentType<ButtonProps> = Button;
 
 export const ok = <Button disabled={false} onChange={(event) => { const value: string = event.detail.value; void value; }} />;
 

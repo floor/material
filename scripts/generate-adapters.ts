@@ -89,9 +89,10 @@ type LiveButton = { render(props: LiveProps): React.ReactNode }["render"] & Orig
 
 ` : "";
   const type = liveButton ? "LiveButton" : `MComponent<${P}Spec, ${P}Element>`;
-  const body = `${signature}${note ? `/** @deprecated ${note} */\n` : ""}export const ${C}: ${type} = /*#__PURE__*/ createComponent(${camel(name)}Element.spec, define${P}, "${C}"${options.args});`;
+  const args = liveButton ? ", false, buttonIcon" : options.args;
+  const body = `${signature}${note ? `/** @deprecated ${note} */\n` : ""}export const ${C}: ${type} = /*#__PURE__*/ createComponent(${camel(name)}Element.spec, define${P}, "${C}"${args});`;
   return module(framework, name, body, [
-    ...(liveButton ? ['import type * as React from "react";'] : []),
+    ...(liveButton ? ['import type * as React from "react";', 'import { buttonIcon } from "./direct-slot";'] : []),
     ...styles.map((style) => `import "${pkg.name}/elements/css/${style}";`),
     `import { ${camel(name)}Element, define${P}, type ${P}Spec, type ${P}Element } from "../elements/${from}";`,
     ...options.imports,
@@ -356,6 +357,7 @@ const OWN = new Set(["create.ts", "css.d.ts"]);
 // A hand-written opt-in adapter (see optInElements) is kept as it is.
 const optInFiles = new Set(optInElements.filter((entry) => !entry.generated)
   .flatMap((entry) => frameworks.map((framework) => `src/${framework.dir}/${entry.name}.ts`)));
+optInFiles.add("src/react/direct-slot.ts");
 
 const check = process.argv.includes("--check");
 let stale = false;
