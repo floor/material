@@ -14,7 +14,8 @@
  * - every `material/…` specifier, in a block or in inline code, resolves through
  *   the package's `exports` to a file the package ships, and every `dist/…` path
  *   named in inline code exists;
- * - every `createX` named in inline code is an export of `material`;
+ * - every `createX` named in inline code is an export of `material` or of a
+ *   `material/components/...` entry named in the same README;
  * - every `<m-…>` tag is an element or a declaration child the package defines,
  *   and each attribute written on it is one its spec declares;
  * - the install line is `npm install material`; the install section never names
@@ -224,9 +225,16 @@ try {
       }
     }
     const attributes = spec => Object.keys(spec.attributes ?? {});
+    const componentExports = {};
+    for (const specifier of specifiers) {
+      if (/^material\\/components\\/[\\w./-]+$/.test(specifier) && resolved[specifier] === 'ok') {
+        try { componentExports[specifier] = Object.keys(await import(specifier)); } catch {}
+      }
+    }
     console.log(JSON.stringify({
       root: Object.keys(root),
       resolved,
+      componentExports,
       tags: Object.fromEntries([
         ...Object.values(elements).map(entry => [entry.spec.name, attributes(entry.spec)]),
         ...Object.values(declarations).map(spec => [spec.name, attributes(spec)]),
@@ -274,16 +282,22 @@ try {
     for (const match of code.matchAll(IMPORTED)) specifiers.add(match[1]);
   }
   const report = JSON.parse(await run(["node", probe, JSON.stringify([...specifiers].sort())], directory)) as {
-    root: string[]; resolved: Record<string, string>; tags: Record<string, string[]>;
+    root: string[]; resolved: Record<string, string>; componentExports: Record<string, string[]>; tags: Record<string, string[]>;
   };
   for (const [specifier, result] of Object.entries(report.resolved)) {
     // Types only: nothing to load, and the compile below reads it.
     if (TYPES_ONLY.test(specifier)) continue;
     if (result !== "ok") fail(`\`${specifier}\`: ${result}`);
   }
+  // Rootless components are imported from their own subpath, for example
+  // createScaffold from material/components/scaffold, and may be named once
+  // that subpath is named in the README.
+  const componentExports = new Set(Object.values(report.componentExports).flat());
   for (const doc of docs) {
     for (const span of doc.spans) {
-      if (/^create[A-Z]\w*$/.test(span) && !report.root.includes(span)) fail(`${doc.file}: \`${span}\` is not an export of the package root`);
+      if (/^create[A-Z]\w*$/.test(span) && !report.root.includes(span) && !componentExports.has(span)) {
+        fail(`${doc.file}: \`${span}\` is not an export of the package root`);
+      }
     }
   }
   // Attributes every element takes: HTML's own, and the form attributes a
