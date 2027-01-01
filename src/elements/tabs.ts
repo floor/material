@@ -28,10 +28,8 @@ import {
   type ElementHost, type ElementInstance, type ElementSpec,
 } from "./define";
 
-const declaredTabs = (host: HTMLElement): TabConfig[] => {
+const declaredTabs = (host: HTMLElement, active: string | null = null): TabConfig[] => {
   const tabTag = host.localName.replace(/tabs$/, "tab");
-  // A dirty rebuild replays the live value. A queued null means no selection.
-  const active = (host as ElementHost<TabsComponent>).dirty ? null : host.getAttribute("value");
   const tabs: TabConfig[] = [];
   for (const child of Array.from(host.children)) {
     if (child.localName !== tabTag) continue;
@@ -52,7 +50,12 @@ const declaredTabs = (host: HTMLElement): TabConfig[] => {
   return tabs;
 };
 
-const readTabs = (host: HTMLElement): Config => ({ tabs: declaredTabs(host) }) satisfies TabsConfig;
+const readTabs = (host: HTMLElement): Config => {
+  // Before build, undefined means nothing queued (including after a disconnect).
+  // A queued null explicitly keeps the selection empty.
+  const active = (host as TabsElement).value === undefined ? host.getAttribute("value") : null;
+  return { tabs: declaredTabs(host, active) } satisfies TabsConfig;
+};
 
 /**
  * Applies the declared tabs to the component in place: text, icon, badge and

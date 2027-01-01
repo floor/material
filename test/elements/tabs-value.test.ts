@@ -295,6 +295,32 @@ describe("<m-tabs> value attribute (#2395)", () => {
     expect(changes).toEqual([]);
   });
 
+  test.each(["component", "click", "property"])("reconnecting after a %s selection reads the default again", async source => {
+    const host = createTabsHost("a");
+    if (source === "component") host.component!.setActiveTab("b");
+    else if (source === "click") tabsOf(host)[1]!.click();
+    else host.value = "b";
+    expect(host.value).toBe("b");
+    host.remove();
+    await Promise.resolve();
+    expect(host.component).toBeNull();
+    expect(host.value).toBeUndefined();
+    document.body.append(host);
+    expect(host.value).toBe("a");
+    expect(selected(host)).toEqual(["true", "false", "false"]);
+  });
+
+  test("a rebuild keeps a cleared selection even with a matching default", () => {
+    const host = createTabsHost("a");
+    const component = host.component!;
+    component.setActiveTab("missing");
+    expect(host.value).toBeNull();
+    host.setAttribute("scrollable", "false");
+    expect(host.component).not.toBe(component);
+    expect(host.value).toBeNull();
+    expect(selected(host)).toEqual(["false", "false", "false"]);
+  });
+
   test("a tab object counts as a selection and teardown restores the method", () => {
     const host = createTabsHost("a");
     const component = host.component!;
