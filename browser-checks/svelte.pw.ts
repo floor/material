@@ -13,7 +13,7 @@ import { compile } from "svelte/compiler";
 import type { BunPlugin } from "bun";
 import { checkAdapterEventValues } from "../scripts/check-adapter-event-values";
 import { engines, test, type Page } from "./fixtures";
-import { listBatchRows, listBindingOverride, listListenerRows, listResetThenChoose } from "./svelte-list-listener";
+import { listBatchRows, listBindingOverride, listListenerRows, listResetThenChoose, listValuesOnly } from "./svelte-list-listener";
 import { sliderListenerRow } from "./svelte-slider-listener";
 import { switchListenerRows } from "./svelte-switch-listener";
 
@@ -463,6 +463,8 @@ test("svelte", async ({ page }) => {
         }
       }
       check("list resets survive a synchronous flush, repeated events and later selections");
+      assert.deepEqual(await listValuesOnly(page), [[["a"], "a", "true", "false"], [["b"], "b", "false", "true"]]);
+      check("a values-only binding can select again after a reset");
       assert.deepEqual(problems, [], "no errors, hydration warnings or Svelte warnings");
       check("no errors or warnings, hydration included");
     } finally {

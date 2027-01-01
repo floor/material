@@ -53,7 +53,7 @@ export async function listBindingOverride(page: Page) {
 }
 
 export async function listResetThenChoose(page: Page) {
-  const ids = ["handler-reset", "listener-reset", "one-way"];
+  const ids = ["handler-reset", "listener-reset", "single-direction"];
   const read = async () => Promise.all(ids.map(async id => {
     const list = page.locator("#" + id);
     return [
@@ -120,4 +120,24 @@ export async function listBatchRows(page: Page) {
     rows.push(result);
   }
   return rows;
+}
+
+export async function listValuesOnly(page: Page) {
+  const list = page.locator("#array-selection");
+  return list.evaluate(async node => {
+    const host = node as HTMLElement & { values: string[] };
+    const { api } = window as unknown as { api: { tick(): Promise<void>; chooseRows(values: string[]): void } };
+    const buttons = host.shadowRoot!.querySelectorAll<HTMLButtonElement>("button[aria-pressed]");
+    host.addEventListener("activate", () => { host.values = []; }, { once: true });
+    buttons[0]!.click();
+    await api.tick();
+    const rows = [];
+    for (const value of ["a", "b"]) {
+      api.chooseRows([value]);
+      await api.tick();
+      rows.push([host.values, document.getElementById("array-selection-value")!.textContent,
+        ...[...buttons].map(button => button.getAttribute("aria-pressed"))]);
+    }
+    return rows;
+  });
 }

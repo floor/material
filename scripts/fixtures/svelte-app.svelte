@@ -44,6 +44,7 @@
   let handlerReset = $state<string | null>(null);
   let listenerReset = $state<string | null>(null);
   let oneWay = $state<string | null>(null);
+  let selectedRows = $state<string[]>([]);
   let low = $state(20);
   let high = $state(70);
   let pet = $state<string | null>("cat");
@@ -72,6 +73,7 @@
       chooseBatchRow: (value: string) => { batchRows.choose = value; },
       chooseOther: () => { listenerValues.change = "other"; },
       chooseRow: () => { handlerReset = listenerReset = oneWay = "row"; },
+      chooseRows: (values: string[]) => { selectedRows = values; },
       raiseUpper: () => { high = 85; },
       releaseBindings: () => { releaseBindings = true; },
       get submits() { return submits; },
@@ -162,10 +164,15 @@
     <ListItem value="row">Listener row</ListItem>
   </List>
   <output id="listener-reset-value">{String(listenerReset)}</output>
-  <List id="one-way" value={oneWay}>
+  <List id="single-direction" value={oneWay}>
     <ListItem value="row">One way row</ListItem>
   </List>
-  <output id="one-way-value">{String(oneWay)}</output>
+  <output id="single-direction-value">{String(oneWay)}</output>
+  <List id="array-selection" bind:values={selectedRows}>
+    <ListItem value="a">First</ListItem>
+    <ListItem value="b">Second</ListItem>
+  </List>
+  <output id="array-selection-value">{selectedRows.join(",")}</output>
   <Slider id="listener-range" ariaLabel="Range" range bind:value={low} bind:secondValue={high} />
   <output id="listener-range-value">{low},{high}</output>
   <List id="transient" ariaLabel="Actions" bind:value={transient} onactivate={() => { bindingEvents.push(transient); transient = releaseBindings ? undefined : null; }}
