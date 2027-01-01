@@ -523,11 +523,8 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
   }
   if (graph) recordCatalogueInputs(graph.members, "dist/elements/css/hosts/scaffold.css", ["src/components/scaffold/element.ts"]);
   await writeFile(`${dir}/hosts/scaffold.css`, SCAFFOLD_HOST_STYLES);
-  for (const auto of [false, true]) {
-    const file = auto ? "scaffold-page-auto.css" : "scaffold-page.css";
-    if (graph) recordCatalogueInputs(graph.members, `dist/elements/css/${file}`, ["src/components/scaffold/element.ts"]);
-    await writeFile(`${dir}/${file}`, scaffoldPageRules(undefined, undefined, auto));
-  }
+  if (graph) recordCatalogueInputs(graph.members, "dist/elements/css/scaffold-page.css", ["src/components/scaffold/element.ts"]);
+  await writeFile(`${dir}/scaffold-page.css`, scaffoldPageRules(undefined, undefined, true));
 
   // The standalone sheets stay scoped to one tag. The combined sheet can
   // share a single copy of the pre-upgrade rules for the two app bar names.

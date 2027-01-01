@@ -70,7 +70,9 @@ describe("the registered stylesheet is raw text", () => {
     expect(renderScaffold()).not.toContain(pair);
     expect(renderScaffold({ navigation: "auto" })).toContain(pair);
     const options = { styles: "link", cssBase: "/css" } as const;
-    expect(renderScaffold({ navigation: "auto" }, "", options)).toContain('href="/css/scaffold-page-auto.css"');
+    for (const attributes of [{}, { navigation: "auto" }]) {
+      expect(renderScaffold(attributes, "", options)).toContain('href="/css/scaffold-page.css"');
+    }
   });
 
   test("linked roots share the stock sheets and keep layout-specific rules", () => {

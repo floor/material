@@ -242,6 +242,8 @@ const PANE_TOP_BARS = PANE_NAMES.map((name) => `${name}-top`);
  * page writes it in a `<style>` of the same scope, so the bar is in the flow
  * before any script runs. A server needs the pane-bar rules only for the
  * declared slots, while the connected element also supports dynamic bars.
+ * When writing markup by hand, pass `auto` for `navigation="auto"` to let
+ * the rail open before scripts run. Otherwise it opens only on upgrade.
  */
 export const scaffoldPageRules = (prefix: string = DEFAULT_PREFIX, paneBars?: string | readonly string[], auto = false): string =>
   pageRules(prefix, paneBars) + (auto ? pairRule(prefix) : "");

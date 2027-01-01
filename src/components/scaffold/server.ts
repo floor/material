@@ -287,7 +287,9 @@ export function scaffoldTemplate(attributes: ScaffoldRenderAttributes = {}, opti
  * The page rule as a style element or stylesheet link, placed as the host's first light child so a bar
  * in `top` is in the flow at first paint, in the document or in the app's own
  * shadow root. It is rendered on the client too, so a framework's hydration
- * compares it.
+ * compares it. When writing markup by hand, pass `auto` for `navigation="auto"`
+ * so the rail can open before scripts run. The shared linked sheet always
+ * includes the conditional rule.
  */
 export function scaffoldPageStyle(prefix: string = DEFAULT_PREFIX, paneBars?: string, options: ScaffoldRenderOptions = {}, auto = false): string {
   if (typeof prefix !== "string" || !PREFIX.test(prefix)) throw new TypeError("Invalid tag prefix");
@@ -297,9 +299,9 @@ export function scaffoldPageStyle(prefix: string = DEFAULT_PREFIX, paneBars?: st
 function writePageStyle(prefix: string, paneBars: string | undefined, styles: ResolvedStyles, auto: boolean): string {
   const css = scaffoldPageRules(prefix, paneBars, auto);
   if (styles.cssBase === undefined) return `<style>${css}</style>`;
-  const name = auto ? "scaffold-page-auto" : "scaffold-page";
+  // The shared sheet covers both modes. Its pair selector only matches auto.
   return css === scaffoldPageRules(DEFAULT_PREFIX, undefined, auto)
-    ? stylesheetLink(`${styles.cssBase}/${name}.css`) : generatedLink(styles, css, "page");
+    ? stylesheetLink(`${styles.cssBase}/scaffold-page.css`) : generatedLink(styles, css, "page");
 }
 
 /**
