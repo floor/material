@@ -1,8 +1,8 @@
 {
-  "version": "3.23.26",
+  "version": "3.23.28",
   "measured": {
-    "commit": "611405a52bc79727fd3bf9ee5ada548689da53f1",
-    "date": "2026-12-31"
+    "commit": "e93fac378fc12a13d798d444495e3f73e92b5ada",
+    "date": "2027-01-01"
   },
   "method": {
     "browser": "HeadlessChrome/161.0.8219.4",
@@ -16,12 +16,12 @@
       "component": "textField",
       "instances": 1000,
       "factory": {
-        "bytes": 9626.476,
+        "bytes": 9626.024,
         "ceilingBytes": 9875,
         "pass": true
       },
       "element": {
-        "bytes": 11056.432,
+        "bytes": 11022.916,
         "ceilingBytes": 11579,
         "pass": true
       }
@@ -30,12 +30,12 @@
       "component": "carousel",
       "instances": 200,
       "factory": {
-        "bytes": 12934.36,
+        "bytes": 12932.32,
         "ceilingBytes": 13312,
         "pass": true
       },
       "element": {
-        "bytes": 13950.64,
+        "bytes": 13948.58,
         "ceilingBytes": 14530,
         "pass": true
       }
@@ -44,12 +44,12 @@
       "component": "button",
       "instances": 1000,
       "factory": {
-        "bytes": 4914.832,
+        "bytes": 4914.772,
         "ceilingBytes": 5217,
         "pass": true
       },
       "element": {
-        "bytes": 5753.32,
+        "bytes": 5752.68,
         "ceilingBytes": 6250,
         "pass": true
       }
@@ -58,12 +58,12 @@
       "component": "switch",
       "instances": 1000,
       "factory": {
-        "bytes": 4917.588,
+        "bytes": 4917.64,
         "ceilingBytes": 5315,
         "pass": true
       },
       "element": {
-        "bytes": 5651.848,
+        "bytes": 5651.776,
         "ceilingBytes": 6337,
         "pass": true
       }
@@ -72,12 +72,12 @@
       "component": "checkbox",
       "instances": 1000,
       "factory": {
-        "bytes": 4477.624,
+        "bytes": 4477.592,
         "ceilingBytes": 4867,
         "pass": true
       },
       "element": {
-        "bytes": 5256.1,
+        "bytes": 5256.308,
         "ceilingBytes": 5898,
         "pass": true
       }

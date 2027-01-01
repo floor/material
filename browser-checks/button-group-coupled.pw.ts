@@ -122,6 +122,20 @@ window.groupFixture = {
     const duration = animation?.effect?.getTiming().duration;
     return typeof duration === "number" ? duration : null;
   },
+  pressAt(time) {
+    const animations = buttons.map(pressAnimation);
+    if (animations.some(animation => !animation)) throw new Error("Missing press animation");
+    const times = animations.map(animation => animation.currentTime);
+    try {
+      for (const animation of animations) {
+        animation.pause();
+        animation.currentTime = time;
+      }
+      return read();
+    } finally {
+      animations.forEach((animation, index) => { animation.currentTime = times[index]; });
+    }
+  },
   start() {
     const sample = frameTime => { record("frame", undefined, frameTime); tick = requestAnimationFrame(sample); };
     tick = requestAnimationFrame(sample);
@@ -186,6 +200,15 @@ window.groupFixture = {
   resting() {
     return { box: read(), moving: buttons.some(button => button.getAnimations().some(isTransfer)) };
   },
+  destroy() {
+    const cues = buttons.flatMap(button => button.getAnimations().filter(isTransfer));
+    component.destroy();
+    return {
+      listed: buttons.some(button => button.getAnimations().some(isTransfer)),
+      states: cues.map(cue => cue.playState),
+    };
+  },
+  disableButton(index) { component.disableButton(index); },
   roundingBox() {
     this.mount("factory", { zoom: 0.84109 });
     const button = buttons[0];
@@ -241,6 +264,7 @@ declare global {
     width(index: number): number;
     pressTiming(index: number): { time: number | null; finished: boolean };
     pressDuration(index: number): number | null;
+    pressAt(time: number): Reading;
     start(): void;
     stop(): Frame[];
     update(kind: "label" | "font" | "font-family" | "resize" | "density"): Promise<void>;
@@ -254,6 +278,8 @@ declare global {
     callerWidthState(): { style: string; running: boolean; width: string };
     pointer(type: string, id: number, index?: number): Reading;
     resting(): { box: Reading; moving: boolean };
+    destroy(): { listed: boolean; states: string[] };
+    disableButton(index: number): void;
     roundingBox(): { delta: number | null; integerClip: number; overflow: number; clip: number };
     forceClip(): number;
   } }
@@ -376,10 +402,13 @@ async function rapid(page: Page, mode: string, setup: Setup, gap: number, logCol
 }
 
 async function expressivePressSpring(page: Page, engineName: string, mode: string): Promise<void> {
+  const limit = 145;
   const rest = await page.evaluate(mode => window.groupFixture.mount(mode, {}), mode);
   await page.evaluate(() => window.groupFixture.start());
   let durations: (number | null)[] = [];
   let settled: Reading | undefined;
+  let atZero: Reading | undefined;
+  let atLimit: Reading | undefined;
   let failure: unknown;
   try {
     await press(page, 1);
@@ -390,13 +419,18 @@ async function expressivePressSpring(page: Page, engineName: string, mode: strin
       const timing = window.groupFixture.pressTiming(1);
       return timing.finished || (timing.time !== null && timing.time >= targetDuration) || !window.groupFixture.resting().moving;
     }, targetDuration, motionTimeout);
-    settled = await page.evaluate(() => window.groupFixture.resting().box);
+    // The start reading verifies that seeking actually moves the settled animation.
+    ({ settled, atZero, atLimit } = await page.evaluate(time => ({
+      settled: window.groupFixture.resting().box,
+      atZero: window.groupFixture.pressAt(0),
+      atLimit: window.groupFixture.pressAt(time),
+    }), limit));
   } catch (error) {
     failure = error;
   }
   const frames = await page.evaluate(() => window.groupFixture.stop());
   await page.mouse.up();
-  if (failure || !settled) {
+  if (failure || !settled || !atZero || !atLimit) {
     throw new Error(`${String(failure ?? "missing settled reading")}; durations ${JSON.stringify(durations)}; frames ${describeFrames(frames)}`);
   }
   const downIndex = frames.findIndex(frame => frame.phase === "pointerdown");
@@ -408,19 +442,20 @@ async function expressivePressSpring(page: Page, engineName: string, mode: strin
     const w0 = rest.buttons[index].width;
     const wSettled = settled!.buttons[index].width;
     const narrowing = w0 - wSettled;
-    const at95 = during.find(frame => narrowing > 0 && (w0 - frame.buttons[index].width) / narrowing >= 0.95);
-    const t95 = at95?.animationTimes[index] ?? null;
-    return { index, w0, wSettled, narrowing, t95 };
+    const initial = (w0 - atZero!.buttons[index].width) / narrowing;
+    const fraction = (w0 - atLimit!.buttons[index].width) / narrowing;
+    return { index, w0, wSettled, narrowing, initial, fraction };
   });
   console.log(
     `  expressive press spring (${engineName} ${mode}): durations=${JSON.stringify(durations)} ms, ` +
-    neighbours.map(n => `b${n.index} ${n.w0.toFixed(1)}->${n.wSettled.toFixed(1)} px (t95=${n.t95 === null ? "n/a" : n.t95.toFixed(1)} ms)`).join(", ") +
+    neighbours.map(n => `b${n.index} ${n.w0.toFixed(1)}->${n.wSettled.toFixed(1)} px (${(100 * n.initial).toFixed(2)}% at 0 ms, ${(100 * n.fraction).toFixed(2)}% at ${limit} ms)`).join(", ") +
     `, drift=${drift.toFixed(2)} px, frames=${during.length}`,
   );
   assert.deepEqual(durations, [425, 425, 425], `standard press width must run on the 425 ms fast spatial spring (got ${JSON.stringify(durations)} ms)`);
   for (const n of neighbours) {
     assert.ok(n.narrowing > 1, `neighbour ${n.index} must narrow while button 1 is pressed (narrowing ${n.narrowing.toFixed(2)} px)`);
-    assert.ok(n.t95 !== null && n.t95 <= 145, `neighbour ${n.index} must reach 95% narrowing within 145 ms on the fast spatial spring (got t95=${n.t95 === null ? "n/a" : n.t95.toFixed(1)} ms)`);
+    assert.ok(n.initial < 0.05, `neighbour ${n.index} must be below 5% narrowing at 0 ms (got ${(100 * n.initial).toFixed(2)}%)`);
+    assert.ok(n.fraction >= 0.95, `neighbour ${n.index} must reach 95% narrowing within ${limit} ms on the fast spatial spring (got ${(100 * n.fraction).toFixed(2)}%)`);
   }
   assert.ok(drift <= 0.5, `group width drifted by ${drift.toFixed(2)} px during expressive press`);
 }
@@ -576,6 +611,89 @@ test("button group coupled release", async ({ launchBrowser, browserName }) => {
     }
     await check("percentage width during release", () => measureChangedLayout(page, "resize", true));
     await check("padded host during release", () => measureChangedLayout(page, "resize", false, "element"));
+    for (const end of ["pointerup", "pointercancel", "two pointers", "destroy"]) {
+      await check("failed motion import: " + end, async () => {
+        const failed = await browser.newPage({ viewport: { width: 1200, height: 600 }, reducedMotion: "no-preference" });
+        try {
+          await failed.route(/press-motion/, route => route.abort());
+          await failed.goto(server.url.href);
+          await failed.waitForFunction(() => window.groupFixture);
+          const refused = failed.waitForEvent("requestfailed", request => request.url().includes("press-motion"));
+          const rest = await failed.evaluate(two => {
+            const fixture = window.groupFixture;
+            const rest = fixture.mount("factory", {});
+            if (two) fixture.pointer("pointerdown", 4, 0);
+            fixture.pointer("pointerdown", 7, 1);
+            return rest;
+          }, end === "two pointers");
+          await refused;
+          await failed.waitForFunction(() => window.groupFixture.pressTiming(1).finished, undefined, motionTimeout);
+          const held = await failed.evaluate(() => window.groupFixture.resting());
+          assert.ok(held.box.buttons[1].width > rest.buttons[1].width + 1, "the failed import leaves a visible cue while held");
+          if (end === "destroy") {
+            const destroyed = await failed.evaluate(() => window.groupFixture.destroy());
+            assert.deepEqual(destroyed, { listed: false, states: ["idle", "idle", "idle"] });
+          } else {
+            const released = await failed.evaluate(type => {
+              const fixture = window.groupFixture;
+              if (type === "two pointers") {
+                fixture.pointer("pointerup", 4);
+                const first = fixture.resting();
+                fixture.pointer("pointerup", 7);
+                return [first, fixture.resting()];
+              }
+              fixture.pointer(type, 7);
+              return [fixture.resting()];
+            }, end);
+            const detail = JSON.stringify({ browserName, end, rest, held, released });
+            for (const state of released) {
+              assert.equal(state.moving, false, "the cue must be cancelled: " + detail);
+              for (const [index, button] of state.box.buttons.entries()) {
+                assert.ok(Math.abs(button.width - rest.buttons[index].width) <= 0.5, "button " + index + " returns to rest: " + detail);
+              }
+            }
+          }
+        } finally {
+          await failed.close();
+        }
+      });
+    }
+    await check("motion import: disabled before handover", async () => {
+      const delayed = await browser.newPage({ viewport: { width: 1200, height: 600 }, reducedMotion: "no-preference" });
+      const gate = Promise.withResolvers<void>();
+      try {
+        await delayed.route(/press-motion/, async route => {
+          await gate.promise;
+          await route.continue();
+        });
+        await delayed.goto(server.url.href);
+        await delayed.waitForFunction(() => window.groupFixture);
+        const request = delayed.waitForRequest(/press-motion/);
+        const rest = await delayed.evaluate(() => {
+          const fixture = window.groupFixture;
+          const rest = fixture.mount("factory", {});
+          fixture.pointer("pointerdown", 7, 1);
+          fixture.disableButton(1);
+          return rest;
+        });
+        const url = (await request).url();
+        await delayed.waitForFunction(() => window.groupFixture.pressTiming(1).finished, undefined, motionTimeout);
+        const held = await delayed.evaluate(() => window.groupFixture.resting());
+        assert.ok(held.moving, "the cue is still held before the chunk arrives");
+        gate.resolve();
+        const after = await delayed.evaluate(async url => {
+          await import(url);
+          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+          return window.groupFixture.resting();
+        }, url);
+        assert.ok(!after.moving && after.box.buttons.every((button, index) =>
+          Math.abs(button.width - rest.buttons[index].width) <= 0.5),
+        "the disabled button must not keep the cue: " + JSON.stringify({ browserName, rest, held, after }));
+      } finally {
+        gate.resolve();
+        await delayed.close();
+      }
+    });
     if (browserName === "chromium") {
       await check("delayed motion chunk: the first press animates on its first frame", async () => {
         const delayed = await browser.newPage({ viewport: { width: 1200, height: 600 } });
@@ -631,7 +749,7 @@ test("button group coupled release", async ({ launchBrowser, browserName }) => {
         } finally { await session.detach(); }
       });
     }
-    console.log(`${browserName}: ${passed} / ${browserName === "chromium" ? 42 : 39} cases passed`);
+    console.log(`${browserName}: ${passed} / ${passed + failures.length} cases passed`);
   } finally { await browser.close(); }
   if (failures.length) throw new Error(failures.join("\n"));
   console.log("Coupled release passed in Chromium, Firefox and WebKit.");

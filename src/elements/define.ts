@@ -52,6 +52,12 @@ export const offWhenPresent = (host: HTMLElement, key: string, ...attributes: st
 
 export interface AttributeSpec<C> {
   type: AttributeType;
+  /**
+   * @internal Live property superseded by this attribute when its name differs.
+   * Use only for attributes with an `update` and never for a model property,
+   * since an edited form value is guarded by the attribute's name.
+   */
+  property?: string;
   /** @internal Value the reflecting getter reports while the attribute is absent. */
   default?: boolean;
   /** Config key the attribute feeds at creation. Omitted: the attribute is not passed to the factory. */
@@ -775,7 +781,16 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         if (next !== null) forgetBooleanOff(this, name);
         else if (!clearing && booleanDefault(attribute) !== undefined) rememberBooleanOff(this, name);
       }
-      if (!this.component) return;
+      if (!this.component) {
+        if (!(this.#dirty && backing.has(name))) {
+          const property = attribute?.property ?? camel(name);
+          if (spec.properties?.[property]) {
+            this.#pending?.delete(property);
+            if (next === null && attribute?.type === "boolean" && booleanDefault(attribute)) this.#queue(property, false);
+          }
+        }
+        return;
+      }
       if (spec.slot && name === spec.slot.attribute) {
         // The slot's fallback text; place in place when the spec supports it, else rebuild.
         if (this.#slot) {
@@ -803,7 +818,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         if (updated === false) this.#rebuild(true);
         else this.#syncForm();
       } else {
-        this.#rebuild(true);
+        this.#rebuild(true, camel(name));
       }
     }
 
@@ -1170,9 +1185,10 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
      * Recreates the component, keeping its live state when asked. A clean
      * model's state is its attributes', which the new component reads again.
      */
-    #rebuild(keepState: boolean): void {
+    #rebuild(keepState: boolean, skipProperty?: string): void {
       if (this.component && keepState) {
         for (const [name, property] of Object.entries(spec.properties ?? {})) {
+          if (name === skipProperty) continue;
           if (!this.#dirty && backed.includes(name)) continue;
           this.#queue(name, property.get(this.component));
         }
