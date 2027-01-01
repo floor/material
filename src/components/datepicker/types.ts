@@ -150,7 +150,10 @@ export interface DatePickerConfig {
   dateFormat?: string;
   
   /** 
-   * Label text for the datepicker
+   * Label text for the datepicker field and dialog title.
+   * This is separate from `selectDateText`, which changes the modal headline
+   * when no date is selected; set both to translate the whole picker.
+   * @default 'Select date'
    * @example 'Select Date'
    */
   label?: string;
@@ -163,7 +166,72 @@ export interface DatePickerConfig {
    * @example 'MM/DD/YYYY'
    */
   placeholder?: string;
-  
+
+  /** Cancel button text. @default 'Cancel' */
+  cancelText?: string;
+
+  /** Confirm button text in the modal footer. @default 'OK' */
+  confirmText?: string;
+
+  /** Save button text in the full-screen picker. @default 'Save' */
+  saveText?: string;
+
+  /**
+   * Headline when no date is chosen. This does not change the field label or
+   * dialog title; those come from `label`, so set both when translating.
+   * @default 'Select date'
+   */
+  selectDateText?: string;
+
+  /**
+   * Headline when no range is chosen. This does not change the field label or
+   * dialog title; those come from `label`, so set both when translating.
+   * @default 'Select range'
+   */
+  selectRangeText?: string;
+
+  /** Input label for a single date. @default 'Date' */
+  dateText?: string;
+
+  /** Input label for the start of a range. @default 'Start date' */
+  startDateText?: string;
+
+  /** Input label for the end of a range. @default 'End date' */
+  endDateText?: string;
+
+  /**
+   * Input message for text that is not a date. `{format}` is replaced with the
+   * picker's date format.
+   * @default 'Enter a valid date ({format}).'
+   */
+  invalidDateText?: string;
+
+  /** Input message for a date outside the bounds or disabled in specialDates. @default 'Date is not selectable.' */
+  unselectableDateText?: string;
+
+  /** Input message when a range's end is before its start. @default 'End date must be on or after start date.' */
+  rangeOrderText?: string;
+
+  /**
+   * Docked input message for text that is not a selectable date. `{format}`
+   * is replaced with the picker's date format.
+   * @default 'Enter a selectable date ({format}).'
+   */
+  selectableDateText?: string;
+
+  /**
+   * Docked input message for text that is not a selectable range. `{format}`
+   * is replaced with the picker's date format.
+   * @default 'Enter a selectable date range ({format}).'
+   */
+  selectableRangeText?: string;
+
+  /** Required message for a single date. @default 'Select a date.' */
+  requiredDateText?: string;
+
+  /** Required message for a range. @default 'Select a date range.' */
+  requiredRangeText?: string;
+
   /** 
    * Additional CSS classes to add to the datepicker
    * @example 'form-field event-date'
@@ -424,8 +492,28 @@ export interface DatePickerComponent<V = DatePickerValue> {
   off: <K extends keyof DatePickerEvents<V>>(event: K, handler: DatePickerEvents<V>[K]) => DatePickerComponent<V>;
 }
 
+/** The visible words of a date picker, defaults applied. @internal */
+export interface DatePickerLabels {
+  cancel: string;
+  confirm: string;
+  save: string;
+  selectDate: string;
+  selectRange: string;
+  date: string;
+  startDate: string;
+  endDate: string;
+  invalidDate: string;
+  unselectableDate: string;
+  rangeOrder: string;
+  selectableDate: string;
+  selectableRange: string;
+  requiredDate: string;
+  requiredRange: string;
+}
+
 /** Internal calendar view model. Dates are local civil dates, without a time. */
 export interface DatePickerState {
+  labels: DatePickerLabels;
   selectedDate: Date | null;
   rangeEndDate: Date | null;
   currentView: DatePickerView;

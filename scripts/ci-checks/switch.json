@@ -8,6 +8,7 @@
     "md2:check",
     "spring-tokens:check",
     "switch-transition:check",
+    "switch-unselected-icon:check",
     "upgrade-checked-state:check",
     "upgrade-control-focus:check"
   ]

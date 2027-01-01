@@ -3014,6 +3014,7 @@
     "--medium",
     "--modal",
     "--mtrl-app-bar-icon-button-size",
+    "--mtrl-bottom-sheet-top-clearance-default",
     "--mtrl-button-group-gap",
     "--mtrl-button-group-height",
     "--mtrl-button-group-height-scale",

@@ -136,7 +136,7 @@ export const describe = (spec: ComponentSpec): Described => {
       written: !shadowed && isConfiguredBoolean(attribute) ? new WeakMap() : undefined,
     };
     attributes.set(shadowed ? `default${pascal(key)}` : key, descriptor);
-    if (shadowed) shadowedBy.set(name, descriptor);
+    if (shadowed) shadowedBy.set(key, descriptor);
   }
   if (spec.slot) attributes.set(spec.slot.attribute, { name: spec.slot.attribute, type: "string", shadowed: false });
   return {

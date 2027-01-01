@@ -177,7 +177,7 @@ test("the scroll field keeps its adapter names and live disabled property", () =
   expect(properties).toEqual(["value", "values", "mode", "disabled", "labelPosition", "labelAlign"]);
   expect(writeOrder).toEqual(["values", "value", "mode", "disabled", "labelPosition", "labelAlign"]);
   expect(events).toEqual(["change", "input", "mode"]);
-  expect([...shadowedBy.keys()]).toEqual(["values", "value", "mode", "label-position", "label-align", "disabled"]);
+  expect([...shadowedBy.keys()]).toEqual(["values", "value", "mode", "labelPosition", "labelAlign", "disabled"]);
 });
 
 describe("scroll field disabled before connection", () => {
