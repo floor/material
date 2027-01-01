@@ -418,6 +418,22 @@ describe("mounted navigation elements", () => {
     expect(rail.value).toBe("search");
   });
 
+  test("selection during the expanded attribute update leaves the rail clean", () => {
+    const rail = document.createElement("m-navigation-rail");
+    rail.setAttribute("value", "a");
+    rail.innerHTML = '<m-navigation-rail-item value="a" icon="<svg></svg>">A</m-navigation-rail-item>' +
+      '<m-navigation-rail-item value="b" icon="<svg></svg>">B</m-navigation-rail-item>' +
+      '<m-navigation-rail-item value="c" icon="<svg></svg>">C</m-navigation-rail-item>';
+    document.body.append(rail);
+    const component = rail.component!;
+    component.on("expand", () => { component.setActive("b"); });
+    rail.setAttribute("expanded", "");
+    expect(rail.value).toBe("b");
+    expect(rail.dirty).toBe(false);
+    rail.setAttribute("value", "c");
+    expect(rail.value).toBe("c");
+  });
+
   test("an old rail component cannot mark its successor after a header rebuild", async () => {
     const rail = document.createElement("m-navigation-rail");
     rail.setAttribute("value", "home");
