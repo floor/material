@@ -639,6 +639,71 @@ describe('tabs panel linking', () => {
 });
 
 
+// JSDOM does not lay out the row. Supply the changed geometry and check
+// whether the observer asks the indicator to animate or snap.
+for (const change of ['selection', 'badge']) {
+  test(`an addition before the first frame after a ${change}`, async () => {
+    const tabs = mount({ scrollable: false });
+    const active = byValue(tabs, change === 'selection' ? 'flights' : 'trips');
+    const moves: boolean[] = [];
+    tabs.getIndicator!().moveToTab = (_tab, immediate = false) => { moves.push(immediate); };
+    // Keep the frame pending across the timer task, unlike the suite's timer-based shim.
+    const original = globalThis.requestAnimationFrame;
+    globalThis.requestAnimationFrame = () => 1;
+    try {
+      if (change === 'selection') active.element.click();
+      else active.element.setAttribute('data-has-badge', 'true');
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(moves).toContain(false);
+      moves.length = 0;
+      Object.defineProperty(active.element, 'offsetLeft', { value: 80 });
+      tabs.addTab({ text: 'Cars', value: 'cars' });
+      await Promise.resolve();
+      expect(moves).toEqual([change === 'badge']);
+    } finally {
+      tabs.destroy();
+      globalThis.requestAnimationFrame = original;
+    }
+  });
+}
+
+test('a removal ends the slide before an addition in the next microtask', async () => {
+  const tabs = mount({ scrollable: false });
+  const active = byValue(tabs, 'trips');
+  const indicator = tabs.getIndicator!();
+  const moves: boolean[] = [];
+  indicator.moveToTab = (_tab, immediate = false) => { moves.push(immediate); };
+  indicator.element.dispatchEvent(Object.assign(new Event('transitionrun'), { propertyName: 'left' }));
+  Object.defineProperty(active.element, 'offsetLeft', { value: 80, configurable: true });
+  tabs.removeTab('flights');
+  await Promise.resolve();
+  Object.defineProperty(active.element, 'offsetLeft', { value: 120 });
+  tabs.addTab({ text: 'Cars', value: 'cars' });
+  await Promise.resolve();
+  expect(moves).toEqual([true, true]);
+});
+
+for (const change of ['add at rest', 'add', 'remove', 'replace', 'add after end', 'add after cancel']) {
+  test(`indicator follows a changed tab offset after ${change}`, async () => {
+    const tabs = mount({ scrollable: false });
+    const active = byValue(tabs, 'trips');
+    const indicator = tabs.getIndicator!();
+    const moves: boolean[] = [];
+    indicator.moveToTab = (tab, immediate = false) => {
+      if (tab === active) moves.push(immediate);
+    };
+    Object.defineProperty(active.element, 'offsetLeft', { value: 80 });
+    const transition = (type: string) => indicator.element.dispatchEvent(Object.assign(new Event(type), { propertyName: 'left' }));
+    if (change !== 'add at rest') transition('transitionrun');
+    if (change === 'add after end') transition('transitionend');
+    if (change === 'add after cancel') transition('transitioncancel');
+    if (change === 'remove' || change === 'replace') tabs.removeTab('flights');
+    if (change !== 'remove') tabs.addTab({ text: 'Cars', value: 'cars' });
+    await Promise.resolve();
+    expect(moves).toEqual([change !== 'add']);
+  });
+}
+
 // The group passes its indicator options on; visible and color stopped short.
 describe('tabs indicator options', () => {
   test('indicator.visible and indicator.color reach the indicator', () => {
