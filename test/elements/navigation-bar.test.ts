@@ -9,6 +9,9 @@ import {
   type NavigationBarElement,
 } from "../../src/elements/navigation-bar";
 import { callbacksFixture } from "../components/callbacks.fixture";
+import { defineNavigationDrawer } from "../../src/elements/navigation-drawer";
+import { defineNavigationRail } from "../../src/elements/navigation-rail";
+import { registerStyles } from "../../src/elements/styles";
 
 const elementSpec = navigationBarElement.spec;
 
@@ -225,7 +228,7 @@ describe("navigation-bar element spec", () => {
   });
 });
 
-describe("mounted <m-navigation-bar> element", () => {
+describe("mounted navigation elements", () => {
   const dom = new JSDOM("<!doctype html><body></body>", { pretendToBeVisual: true });
   const globals = {
     window: dom.window,
@@ -258,6 +261,9 @@ describe("mounted <m-navigation-bar> element", () => {
       "m-navigation-bar",
       createElementClass(navigationBarElement.spec),
     );
+    registerStyles({ ripple: "", "navigation-rail": "", "navigation-drawer": "" });
+    defineNavigationRail();
+    defineNavigationDrawer();
   });
 
   afterEach(async () => {
@@ -330,22 +336,27 @@ describe("mounted <m-navigation-bar> element", () => {
     expect(changes).toEqual([]);
   });
 
-  for (const source of ["component", "property"] as const) {
-    test.each(["label", "addition"])("keeps the " + source + " selection after an item %s", async change => {
-      const element = mount({ value: "a" },
-        '<m-navigation-bar-item value="a" icon="<svg></svg>">A</m-navigation-bar-item>' +
-        '<m-navigation-bar-item value="b" icon="<svg></svg>">B</m-navigation-bar-item>');
-      if (source === "component") element.component!.setActive("b");
-      else element.value = "b";
-      expect(element.value).toBe("b");
+  for (const tag of ["m-navigation-bar", "m-navigation-rail", "m-navigation-drawer"] as const) {
+    for (const source of ["component", "property"] as const) {
+      test.each(["label", "addition"])(`${tag} keeps the ${source} selection after an item %s`, async change => {
+        const element = document.createElement(tag);
+        const item = (id: string) => `<${tag}-item value="${id}" icon="<svg></svg>">${id.toUpperCase()}</${tag}-item>`;
+        element.setAttribute("value", "a");
+        element.innerHTML = item("a") + item("b");
+        document.body.append(element);
+        if (source === "component") element.component!.setActive("b");
+        else element.value = "b";
+        expect(element.value).toBe("b");
 
-      if (change === "label") element.firstElementChild!.setAttribute("label", "Updated");
-      else element.insertAdjacentHTML("beforeend", '<m-navigation-bar-item value="c" icon="<svg></svg>">C</m-navigation-bar-item>');
-      await settle();
-      expect(element.component!.getItems().map(item => item.label)).toEqual(change === "label" ? ["Updated", "B"] : ["A", "B", "C"]);
-      expect(element.value).toBe("b");
-      expect(destination(element, "b").getAttribute("aria-current")).toBe("page");
-    });
+        if (change === "label") element.firstElementChild!.setAttribute("label", "Updated");
+        else element.insertAdjacentHTML("beforeend", item("c"));
+        await settle();
+        const labels = element.component!.getItems().map(entry => entry.label);
+        expect(labels).toEqual(change === "label" ? ["Updated", "B"] : ["A", "B", "C"]);
+        expect(element.value).toBe("b");
+        expect(element.shadowRoot!.querySelector('[data-id="b"]')!.getAttribute("aria-current")).toBe("page");
+      });
+    }
   }
 
   test("observes added and updated navigation bar item children on a connected bar", async () => {
