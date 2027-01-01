@@ -257,6 +257,26 @@ describe("<m-tabs> value attribute (#2395)", () => {
     expect(changes).toEqual([]);
   });
 
+  test.each(["one", "two"])("does not revive the default after replacing a component-selected tab in %s update(s)", async updates => {
+    const host = createTabsHost("d", ["a", "b"]);
+    host.component!.setActiveTab("b");
+    expect(host.value).toBe("b");
+    expect(selected(host)).toEqual(["false", "true"]);
+    const replacement = document.createElement(TAB_TAG);
+    replacement.setAttribute("value", "d");
+    replacement.textContent = "Tab d";
+    host.lastElementChild!.remove();
+    if (updates === "two") {
+      await Promise.resolve();
+      expect(host.value).toBeNull();
+    }
+    host.append(replacement);
+    await Promise.resolve();
+    expect(tabsOf(host).map(tab => tab.getAttribute("data-value"))).toEqual(["a", "d"]);
+    expect(host.value).toBeNull();
+    expect(selected(host)).toEqual(["false", "false"]);
+  });
+
   test("keeps a tab selected through the component when the tab named by value is added later", async () => {
     const host = createTabsHost("a");
     host.setAttribute("value", "d");
