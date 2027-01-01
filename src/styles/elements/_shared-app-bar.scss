@@ -178,6 +178,35 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
     }
   }
 
+  &:is([type='medium'], [type='large'])[inset-layout='wide'] {
+    @include expanded-rows;
+    grid-template-rows: auto 1fr auto;
+    padding-block-start: 20px;
+    padding-inline: 32px 16px;
+    --#{base.$prefix}-app-bar-action-size: 40px;
+    --#{base.$prefix}-app-bar-action-inset: 0px;
+    > [slot='leading'] { margin-inline-start: -16px; }
+
+    @media not (width >= v.breakpoint('medium')) {
+      padding-inline: 44px 28px;
+      --#{base.$prefix}-app-bar-action-size: 44px;
+    }
+
+    &[subtitle]:not([subtitle='']) {
+      height: auto;
+      min-block-size: 112px;
+      padding-block-end: 16px;
+      &::before {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+    &[type='large'][subtitle]:not([subtitle='']) {
+      min-block-size: 152px;
+      padding-block-end: 20px;
+    }
+  }
+
   &:not([inset-layout='wide'], [type$='-flexible']) {
     contain: layout;
     overflow: visible;
