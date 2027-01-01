@@ -59,7 +59,7 @@ ${bindable}    children,
     ...props
   }: { ${live.map((p) => `${p}?: unknown; `).join("")}children?: Snippet; [key: string]: unknown } = $props();
   // \`bind:this\` on the component reads \`element\`, as Vue's template ref does.
-  let node = $state<HTMLElement | null>(null);
+  let node = $state.raw<HTMLElement | null>(null);
   export { node as element };
   let shadow = $derived(shadowMarkup(runtime, props, children, ${liveObject}));
 </script>
