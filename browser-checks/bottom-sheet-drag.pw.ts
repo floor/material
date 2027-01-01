@@ -173,7 +173,11 @@ test("bottom sheet drag", async ({ launch }) => {
     await frames(2);
     // A dialog enters in a later frame, so its open spring actually runs.
     // Wait until that spring has landed on the anchor before dragging it.
-    const band = open === "expanded" ? [0, 24] : [220, 260];
+    const clearance = await page.evaluate(() => {
+      const container = (window as unknown as PageState).containerOf();
+      return Number.parseFloat(getComputedStyle(container).getPropertyValue("--mtrl-bottom-sheet-top-clearance")) || 0;
+    });
+    const band = open === "expanded" ? [clearance - 1, clearance + 1] : [220, 260];
     await page.waitForFunction((range) => {
       const top = (window as unknown as PageState).containerOf().getBoundingClientRect().top;
       return top >= range[0] && top <= range[1];
@@ -195,7 +199,7 @@ test("bottom sheet drag", async ({ launch }) => {
       container.style.maxHeight = value;
       return container.getBoundingClientRect().height;
     };
-    const expanded = heightOf("100%");
+    const expanded = heightOf("calc(100% - var(--mtrl-bottom-sheet-top-clearance, 72px))");
     const partial = heightOf("var(--mtrl-bottom-sheet-peek-height, 50%)");
     container.style.maxHeight = savedHeight;
     container.style.transition = savedTransition;

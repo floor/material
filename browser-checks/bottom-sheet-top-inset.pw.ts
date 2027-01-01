@@ -96,3 +96,57 @@ test("bottom sheet top inset", async ({ page, browserName }) => {
     "First content has a 24 px inset without a handle. The 48 px handle keeps its original position.",
   );
 });
+
+test("expanded bottom sheet keeps its top clearance", async ({ page, browserName }) => {
+  const engine = browserName === "webkit" ? "WebKit" : "Chromium";
+  await page.setContent("<!doctype html><html><body></body></html>");
+  await page.addStyleTag({ content: css });
+  for (const [width, height, clearance] of [[600, 600, 72], [800, 600, 56]] as const) {
+    await page.setViewportSize({ width, height });
+    const rows = await page.evaluate(async ({ factory }) => {
+      const { createBottomSheet } = await import(factory) as typeof import("../src/components/bottom-sheet");
+      const mount = async (contentHeight: number) => {
+        const content = document.createElement("div");
+        content.style.height = `${contentHeight}px`;
+        content.textContent = "Sheet content";
+        const sheet = createBottomSheet({ variant: "modal", content, ariaLabel: "Sheet" });
+        document.body.append(sheet.element);
+        const container = sheet.element.querySelector<HTMLElement>(".mtrl-bottom-sheet__container")!;
+        const read = () => {
+          const rect = container.getBoundingClientRect();
+          const style = getComputedStyle(container);
+          return {
+            top: rect.top,
+            height: rect.height,
+            full: sheet.element.classList.contains("mtrl-bottom-sheet--full-height"),
+            radius: style.borderTopLeftRadius,
+          };
+        };
+        sheet.open();
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        const partial = read();
+        sheet.expand();
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        const expanded = read();
+        sheet.destroy();
+        return { partial, expanded };
+      };
+      return { tall: await mount(2000), short: await mount(100) };
+    }, { factory });
+    const label = `${engine} ${width}x${height}`;
+    assert.ok(Math.abs(rows.tall.expanded.top - clearance) <= 0.75,
+      `${label}: expanded tall sheet top is ${rows.tall.expanded.top.toFixed(1)} px, expected ${clearance} px`);
+    assert.ok(Math.abs(rows.tall.expanded.height - (height - clearance)) <= 0.75,
+      `${label}: expanded tall sheet height is ${rows.tall.expanded.height.toFixed(1)} px, expected ${height - clearance} px`);
+    assert.equal(rows.tall.expanded.full, false, `${label}: full-height class stays off while the clearance holds`);
+    assert.equal(rows.tall.expanded.radius, "28px", `${label}: expanded tall sheet keeps rounded top corners`);
+    assert.ok(rows.short.expanded.top > clearance + 1,
+      `${label}: short expanded sheet stops short of the top (top ${rows.short.expanded.top.toFixed(1)} px)`);
+    assert.ok(rows.short.expanded.height < height - clearance,
+      `${label}: short expanded sheet keeps its content height (${rows.short.expanded.height.toFixed(1)} px)`);
+    assert.equal(rows.short.expanded.full, false, `${label}: short expanded sheet stays rounded`);
+    assert.equal(rows.short.expanded.radius, "28px", `${label}: short expanded sheet keeps rounded top corners`);
+    assert.ok(Math.abs(rows.tall.partial.top - (height - height / 2)) <= 0.75,
+      `${label}: partial sheet top is ${rows.tall.partial.top.toFixed(1)} px, expected ${height / 2} px`);
+  }
+});

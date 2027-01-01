@@ -143,7 +143,10 @@ const installHelpers = async (page: Page): Promise<void> => {
           natural += el === content ? Math.max(el.scrollHeight, el.offsetHeight) : el.offsetHeight;
           natural += margins;
         }
-        const cap = rest === "expanded" ? viewport : peek ?? viewport * 0.5;
+        const clearance = rest === "expanded"
+          ? Number.parseFloat(getComputedStyle(box).getPropertyValue("--mtrl-bottom-sheet-top-clearance")) || 0
+          : 0;
+        const cap = rest === "expanded" ? Math.max(0, viewport - clearance) : peek ?? viewport * 0.5;
         return viewport - Math.min(natural, cap);
       },
       start() {
@@ -449,7 +452,7 @@ test("bottom sheet motion holds at rest: no handle, growing content, resize and 
     }
   }
 
-  // Children added while expanded: at rest max-height 100% stands and the sheet grows.
+  // Children added while expanded: at rest the expanded cap stands and the sheet grows.
   {
     await mount(page, false, 212);
     await page.evaluate(() => (window as unknown as FixtureWindow).__bm.host().show());
