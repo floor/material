@@ -261,3 +261,131 @@ test("flexible app bars", async ({ page, browserName }) => {
   console.log(`${browserName}: ${passed}/${expectedCases} flexible app bars`);
   assert.deepEqual(failures, [], failures.join("\n"));
 });
+
+test("flexible app bar treats an SVG image as a block", async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 600, height: 600 });
+  const svgServerMarkup = renderElement(
+    "m-app-bar",
+    { type: "medium-flexible", headline: "Inbox" },
+    '<svg slot="image" width="72" height="32" viewBox="0 0 72 32"><rect width="72" height="32"/></svg>',
+  );
+  await page.setContent(`<!doctype html><html lang="en" data-theme="baseline"><body>${svgServerMarkup}</body></html>`);
+  await page.addStyleTag({ content: mainSheet });
+  const serverHeight = await page.locator("m-app-bar").evaluate(host =>
+    host.shadowRoot!.querySelector(".mtrl-top-app-bar")!.getBoundingClientRect().height,
+  );
+  assert.equal(serverHeight, 144, `${browserName}: declarative flexible app bar with SVG image should be 144px`);
+  await page.addScriptTag({ content: js });
+  const upgradedHeight = await page.locator("m-app-bar").evaluate(host =>
+    host.shadowRoot!.querySelector(".mtrl-top-app-bar")!.getBoundingClientRect().height,
+  );
+  assert.equal(upgradedHeight, 144, `${browserName}: upgraded flexible app bar with SVG image should stay 144px`);
+
+  const rows = await page.evaluate(() => {
+    const { createAppBar } = (window as unknown as {
+      appBarCheck: { createAppBar: typeof factory };
+    }).appBarCheck;
+    const imgSrc = "data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2772%27%20height=%2732%27/%3E";
+    const makeImage = (kind: "img" | "svg" | "svg-viewbox"): Element => {
+      if (kind === "img") {
+        const img = document.createElement("img");
+        img.alt = "";
+        img.width = 72;
+        img.height = 32;
+        img.src = imgSrc;
+        return img;
+      }
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("width", "72");
+      svg.setAttribute("height", "32");
+      if (kind === "svg-viewbox") svg.setAttribute("viewBox", "0 0 72 32");
+      const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      rect.setAttribute("width", "72");
+      rect.setAttribute("height", "32");
+      svg.append(rect);
+      return svg;
+    };
+
+    const measure = (form: "factory" | "m-app-bar" | "m-top-app-bar", type: "medium-flexible" | "large-flexible", kind: "img" | "svg" | "svg-viewbox") => {
+      const frame = document.createElement("div");
+      frame.style.cssText = "position:relative;width:600px";
+      document.body.replaceChildren(frame);
+      const child = makeImage(kind);
+      let bar: HTMLElement;
+      let clean = () => {};
+      if (form === "factory") {
+        const component = createAppBar({ type, title: "Inbox", image: child as HTMLElement });
+        bar = component.element;
+        frame.append(bar);
+        clean = () => component.destroy();
+      } else {
+        const host = document.createElement(form);
+        host.setAttribute("type", type);
+        host.setAttribute("headline", "Inbox");
+        child.setAttribute("slot", "image");
+        host.append(child);
+        frame.append(host);
+        bar = host.shadowRoot!.querySelector<HTMLElement>(".mtrl-top-app-bar")!;
+        clean = () => host.remove();
+      }
+      const box = bar.querySelector<HTMLElement>(".mtrl-top-app-bar__image")!;
+      const out = {
+        form,
+        type,
+        kind,
+        barHeight: bar.getBoundingClientRect().height,
+        boxHeight: box.getBoundingClientRect().height,
+        childHeight: child.getBoundingClientRect().height,
+        display: getComputedStyle(child).display,
+      };
+      clean();
+      return out;
+    };
+
+    const results = [];
+    for (const form of ["factory", "m-app-bar", "m-top-app-bar"] as const) {
+      for (const type of ["medium-flexible", "large-flexible"] as const) {
+        const ref = measure(form, type, "img");
+        for (const kind of ["svg", "svg-viewbox"] as const) {
+          results.push({ ...measure(form, type, kind), expectedBarHeight: ref.barHeight });
+        }
+      }
+    }
+
+    // Wide SVG scales down proportionally inside a narrow bar instead of overflowing.
+    const narrow = document.createElement("div");
+    narrow.style.cssText = "position:relative;width:200px";
+    document.body.replaceChildren(narrow);
+    const wideHost = document.createElement("m-app-bar");
+    wideHost.setAttribute("type", "medium-flexible");
+    wideHost.setAttribute("headline", "Inbox");
+    const wideSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    wideSvg.setAttribute("slot", "image");
+    wideSvg.setAttribute("width", "400");
+    wideSvg.setAttribute("height", "100");
+    wideSvg.setAttribute("viewBox", "0 0 400 100");
+    wideHost.append(wideSvg);
+    narrow.append(wideHost);
+    const wideRect = wideSvg.getBoundingClientRect();
+    wideHost.remove();
+
+    return { results, wide: { width: wideRect.width, height: wideRect.height } };
+  });
+
+  for (const row of rows.results) {
+    assert.equal(row.display, "block", `${browserName} ${row.form} ${row.type} ${row.kind}: display ${row.display}`);
+    assert.equal(row.boxHeight, 32, `${browserName} ${row.form} ${row.type} ${row.kind}: box height ${row.boxHeight}`);
+    assert.equal(row.childHeight, 32, `${browserName} ${row.form} ${row.type} ${row.kind}: child height ${row.childHeight}`);
+    assert.equal(
+      row.barHeight,
+      row.expectedBarHeight,
+      `${browserName} ${row.form} ${row.type} ${row.kind}: bar height ${row.barHeight}, expected ${row.expectedBarHeight}`,
+    );
+    if (row.type === "medium-flexible") {
+      assert.equal(row.barHeight, 144, `${browserName} ${row.form} ${row.type} ${row.kind}: medium-flexible bar height ${row.barHeight}`);
+    }
+  }
+  assert.ok(rows.wide.width <= 200, `${browserName}: wide SVG width ${rows.wide.width} exceeds container`);
+  assert.ok(Math.abs(rows.wide.height - rows.wide.width / 4) < 0.5, `${browserName}: wide SVG lost aspect ratio (${rows.wide.width}x${rows.wide.height})`);
+  console.log(`${browserName}: ${rows.results.length}/${rows.results.length} flexible app bar SVG image cases`);
+});

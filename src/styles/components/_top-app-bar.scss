@@ -498,7 +498,7 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
     max-inline-size: 100%;
     align-self: start;
 
-    > img, slot::slotted(img) {
+    > :is(img, svg), slot::slotted(:is(img, svg)) {
       display: block;
       max-inline-size: 100%;
       block-size: auto;
