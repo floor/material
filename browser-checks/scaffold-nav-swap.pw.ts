@@ -182,6 +182,103 @@ test.afterAll(() => {
   server?.stop(true);
 });
 
+test("rail preview style query proof", async ({ page, browserName }) => {
+  const pair = (frame: string, rail: string) =>
+    `${frame}[navigation=auto]:has(> [slot=bottom]) > ${rail}[slot=leading] { --rail-pair: yes; }`;
+  const preview = (selector: string) => `
+    :host { --rail-pair: initial; --mtrl-navigation-rail-open: initial; }
+    @container style(--rail-pair: yes) and style(--mtrl-navigation-rail-open: inline-size) {
+      :host([slot=leading]:not(:defined)) ${selector} { width: 280px; }
+    }`;
+  const rail = (header: string) => `<probe-rail slot="leading">
+    <template shadowrootmode="open"><style>
+      :host { display: block; }
+      nav { width: 96px; }
+      header { display: flex; padding-inline-start: 20px; }
+      ${preview("nav")}
+    </style><nav><header><slot name="header"></slot></header></nav></template>${header}
+  </probe-rail>`;
+  const frame = (id: string, width: number, header: string, bottom = true) => `<probe-frame id="${id}" navigation="auto" style="width:${width}px">
+    <template shadowrootmode="open"><style>
+      :host { display: block; }
+      section { container: frame / inline-size; display: flex; }
+      @container frame (width >= 1200px) {
+        slot[name=leading]::slotted(probe-rail) { --mtrl-navigation-rail-open: inline-size; }
+      }
+    </style><section><slot name="leading"></slot><slot name="bottom"></slot></section></template>
+    ${rail(header)}${bottom ? '<div slot="bottom"></div>' : ""}
+  </probe-frame>`;
+  const header = '<button slot="header" style="flex:none;width:160px;height:56px">Compose</button>';
+  await page.setContent(`<style>${pair("probe-frame", "probe-rail")}</style>` +
+    frame("wide", 1200, header) + frame("narrow", 1199, header) + frame("lone", 1200, header, false) +
+    frame("nested", 1200, '<div slot="header">' + rail(header) + "</div>"));
+  const probe = async (phase: string) => {
+    await settle(page);
+    const readings = await page.evaluate(() => [...document.querySelectorAll("probe-rail")].map(host => {
+      const style = getComputedStyle(host);
+      const root = host.shadowRoot!;
+      const box = (node: Element) => {
+        const { x, width, height } = node.getBoundingClientRect();
+        return { x, width, height };
+      };
+      return {
+        frame: host.closest("probe-frame")!.id, nested: !!host.parentElement!.closest("probe-rail"),
+        pair: style.getPropertyValue("--rail-pair").trim(),
+        signal: style.getPropertyValue("--mtrl-navigation-rail-open").trim(),
+        host: box(host), nav: box(root.querySelector("nav")!), header: box(root.querySelector("header")!),
+        button: box(host.querySelector("button")!),
+      };
+    }));
+    console.log(JSON.stringify({ browserName, phase, readings }));
+    return readings;
+  };
+  const served = await probe("served");
+  await page.evaluate(() => customElements.define("probe-rail", class extends HTMLElement {}));
+  const live = await probe("live");
+
+  const realRail = renderElement("m-navigation-rail", { slot: "leading", value: "inbox" },
+    declaredNavItems("m-navigation-rail-item", true) + header)
+    .replace("</template>", `<style>${preview(".mtrl-navigation-rail")}</style></template>`);
+  const markup = navMarkup("list-detail", ' navigation="auto"', true)
+    .replace(/^<m-scaffold[^>]*>|<\/m-scaffold>$/g, "")
+    .replace(/<m-navigation-rail .*<\/m-navigation-rail>/, realRail);
+  const real = renderScaffold({ layout: "list-detail", navigation: "auto" }, markup);
+  await loadPage(page, wrapHtml("ltr", `<style>${pair("m-scaffold", "m-navigation-rail")}</style>` + real), 1200);
+  const realProbe = async (phase: string) => {
+    await settle(page);
+    const reading = await page.evaluate(() => {
+      const host = document.querySelector("m-navigation-rail")!;
+      const nav = host.shadowRoot!.querySelector(".mtrl-navigation-rail")!;
+      const header = nav.querySelector(".mtrl-navigation-rail__header")!;
+      const box = (el: Element) => {
+        const { x, width } = el.getBoundingClientRect();
+        return { x, width };
+      };
+      return { host: box(host), nav: box(nav), header: box(header), button: box(host.querySelector("button")!),
+        expanded: host.hasAttribute("expanded") };
+    });
+    console.log(JSON.stringify({ browserName, phase, reading }));
+    return reading;
+  };
+  const first = await realProbe("real-served");
+  await defineAll(page, "rail");
+  const between = await realProbe("real-rail-first");
+  await defineAll(page, "scaffold");
+  const both = await realProbe("real-both");
+
+  assert.deepEqual(served.map(row => row.nav.width), [280, 96, 96, 280, 96]);
+  assert.deepEqual(live.map(row => row.nav.width), Array(5).fill(96));
+  assert.deepEqual([served[4]!.pair, served[4]!.signal], ["", ""]);
+  for (const row of [...served, ...live]) {
+    assert.equal(row.header.x, row.nav.x);
+    assert.equal(row.header.width, row.nav.width);
+    assert.equal(row.button.x - row.host.x, 20);
+    assert.equal(row.button.width, 160);
+  }
+  assert.deepEqual([first.nav.width, between.nav.width, both.nav.width], [280, 280, 280]);
+  assert.deepEqual([first.expanded, between.expanded, both.expanded], [false, true, true]);
+});
+
 test("scaffold navigation swap by breakpoint", async ({ page, browserName: engineName }) => {
   let passed = 0;
   const failures: string[] = [];
