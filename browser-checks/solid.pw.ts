@@ -410,12 +410,45 @@ engines("chromium");
 
 test("solid scroll field input mode follows the prop and its removal (#2553)", async ({ page }) => {
   const client = await bundle("scripts/fixtures/solid-input-mode.tsx", "browser", false);
-  await page.setContent('<div id="root"></div>');
-  await page.addScriptTag({ content: client });
-  const readings = await page.evaluate(() =>
-    (window as unknown as { inputModeReadings: { inner: string | null }[] }).inputModeReadings
-  );
-  console.log(JSON.stringify(readings));
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  const read = () => page.evaluate(() => {
+    const host = document.querySelector("m-scroll-field");
+    const root = host?.shadowRoot;
+    return {
+      registered: !!customElements.get("m-scroll-field"),
+      shadow: !!root,
+      markup: root?.innerHTML.slice(0, 300) ?? "",
+      inputmode: host?.getAttribute("inputmode") ?? null,
+      "input-mode": host?.getAttribute("input-mode") ?? null,
+      inner: root?.querySelector("input")?.getAttribute("inputmode") ?? null,
+    };
+  });
+  const readings: Awaited<ReturnType<typeof read>>[] = [];
+  try {
+    await page.setContent('<div id="root"></div>');
+    await page.addScriptTag({ content: client });
+    for (const mode of ["decimal", "text", undefined] as const) {
+      if (mode !== "decimal") {
+        await page.evaluate(value => {
+          (window as unknown as { setInputMode(value: string | undefined): void }).setInputMode(value);
+        }, mode);
+      }
+      await page.waitForFunction(() => {
+        const host = document.querySelector("m-scroll-field") as HTMLElement & { component?: unknown } | null;
+        return !!host?.component;
+      }, undefined, { timeout: 5000 });
+      readings.push(await read());
+    }
+  } finally {
+    console.log(JSON.stringify({ errors, readings, last: await read() }));
+  }
+  assert.deepEqual(errors, []);
+  assert.deepEqual(readings.map(row => row["input-mode"]), ["decimal", "text", null]);
+  assert.deepEqual(readings.map(row => row.inputmode), [null, null, null]);
   assert.deepEqual(readings.map(row => row.inner), ["decimal", "text", "numeric"]);
 });
 
