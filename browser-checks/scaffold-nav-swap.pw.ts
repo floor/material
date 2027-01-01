@@ -358,6 +358,45 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
     });
     try {
       await loadPage(page, wrapHtml("ltr", frame(1200, rail(header, true, true))), 1200, "commit");
+      await page.waitForFunction(() => !!document.querySelector("m-navigation-rail")?.shadowRoot
+        ?.querySelector('link[rel="stylesheet"][href="/preview-css/navigation-rail.css"]'),
+      undefined, { polling: 50, timeout: 5000 });
+      const held = await page.evaluate(() => {
+        const root = document.querySelector("m-navigation-rail")!.shadowRoot!;
+        const nav = root.querySelector("nav");
+        const link = nav?.querySelector<HTMLAnchorElement>("a[href]");
+        link?.focus();
+        const drawn = Array.from(root.querySelectorAll("*")).filter(element => {
+          const { width, height } = element.getBoundingClientRect();
+          return width > 0 && height > 0;
+        }).map(element => element.localName);
+        // Text can paint outside a zero-sized box, including under display:contents.
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        const range = document.createRange();
+        let text = false;
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (!node.textContent?.trim() || (node.parentElement && getComputedStyle(node.parentElement).visibility !== "visible")) continue;
+          range.selectNodeContents(node);
+          if (Array.from(range.getClientRects()).some(rect => rect.width > 0 && rect.height > 0)) {
+            text = true;
+            break;
+          }
+        }
+        return {
+          nav: !!nav, link: !!link, display: nav ? getComputedStyle(nav).display : null,
+          width: nav?.getBoundingClientRect().width ?? null, focused: !!link && root.activeElement === link,
+          drawn, text,
+        };
+      });
+      const missing = !held.nav || !held.link;
+      const hidden = held.display === "none" && held.width === 0 && !held.focused;
+      assert.ok(!held.drawn.length && !held.text && (missing || hidden),
+        `Rail drawn before navigation-rail.css arrived: ${JSON.stringify(held)}`);
+      console.log(`${engineName}: held rail sheet, ${missing ? "destinations not parsed" : "navigation hidden"}`);
+      release.resolve();
+      await page.waitForLoadState("load", { timeout: 5000 });
+      await page.waitForFunction(() => !!document.querySelector("m-navigation-rail")?.shadowRoot?.querySelector("nav a[href]"),
+        undefined, { polling: 50, timeout: 5000 });
       const linkedState = () => page.locator("m-navigation-rail").evaluate(host => {
         const root = host.shadowRoot!;
         const nav = root.querySelector("nav")!;
@@ -365,32 +404,6 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
         link.focus();
         return { display: getComputedStyle(nav).display, width: nav.getBoundingClientRect().width, focused: root.activeElement === link };
       });
-      try {
-        await page.waitForFunction(() => !!document.querySelector("m-navigation-rail")?.shadowRoot?.querySelector("a[href]"),
-          undefined, { polling: 50, timeout: 5000 });
-      } catch (error) {
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        const state = await Promise.race([
-          page.evaluate(() => {
-            const rail = document.querySelector("m-navigation-rail");
-            const root = rail?.shadowRoot;
-            return JSON.stringify({
-              readyState: document.readyState,
-              rail: !!rail,
-              shadowRoot: !!root,
-              link: !!root?.querySelector("a[href]"),
-              lastBodyElement: document.body?.lastElementChild?.localName ?? null,
-            });
-          }).catch(reason => `page.evaluate failed: ${String(reason)}`),
-          new Promise<string>(resolve => {
-            timer = setTimeout(() => resolve("page.evaluate timed out after 2 seconds"), 2000);
-          }),
-        ]).finally(() => clearTimeout(timer));
-        throw new Error(`Waiting for the rail link with navigation-rail.css held back: ${state}; ${String(error)}`);
-      }
-      assert.deepEqual(await linkedState(), { display: "none", width: 0, focused: false });
-      release.resolve();
-      await page.waitForLoadState("load", { timeout: 5000 });
       assert.deepEqual(await linkedState(), { display: "flex", width: 280, focused: true });
     } finally {
       release.resolve();
