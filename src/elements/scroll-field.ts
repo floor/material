@@ -165,11 +165,6 @@ const reflectValues = (c: ScrollFieldElementComponent): void => {
   setHostAttr(hostOf(c), "values", serializeValues(c.getValues()));
 };
 
-const reflectDisabled = (c: ScrollFieldElementComponent): void => {
-  const host = hostOf(c);
-  if (host && host.hasAttribute("disabled") !== c.isDisabled()) host.toggleAttribute("disabled", c.isDisabled());
-};
-
 const validate = (c: ScrollFieldElementComponent): void => {
   const internals = hosts.get(c)?.internals;
   if (!internals) return;
@@ -227,8 +222,11 @@ const create = (config: ScrollFieldElementConfig): ScrollFieldElementComponent =
     },
     isDisabled: () => scroll.isDisabled(),
     setDisabled(disabled) {
-      scroll.setDisabled(disabled);
-      reflectDisabled(comp);
+      const host = hostOf(comp);
+      // The attribute update applies the fieldset's effective state. With no
+      // attribute change there is no callback to keep the control disabled.
+      if (host && host.hasAttribute("disabled") !== disabled) host.toggleAttribute("disabled", disabled);
+      else scroll.setDisabled(disabled || !!host?.matches(":disabled"));
       return comp;
     },
     setError(error) {

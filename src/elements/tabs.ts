@@ -117,7 +117,19 @@ const tabsSpec = {
       update: (c, v) => v === null ? c.element.removeAttribute("aria-label") : c.element.setAttribute("aria-label", String(v)),
     },
     variant: { type: "string", config: "variant" },
-    value: { type: "string" },
+    value: {
+      type: "string",
+      // The attribute is the default selection: move the live one in place,
+      // and only until the user or script has changed it (the model guard).
+      // A value no current tab carries asks for a rebuild, so a tab appended
+      // just before the change is read; removing the attribute is a no-op.
+      update: (c, v) => {
+        if (v === null) return;
+        const value = String(v);
+        if (!c.getTabs().some((tab) => tab.getValue() === value)) return false;
+        c.setActiveTab(value);
+      },
+    },
     // The factory's `scrollable`, true by default: `scrollable="false"` builds the
     // fixed row (no scroll container, the tabs dividing the row evenly). No
     // update, so a change rebuilds, as the two forms differ in structure.

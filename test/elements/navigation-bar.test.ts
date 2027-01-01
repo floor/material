@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
+import { clearGlobalDefaults, setComponentDefaults } from "../../src/core/config/global";
 import type { NavigationBarComponent } from "../../src/components/navigation-bar/types";
 import { createDeclarationClass, createElementClass, type ElementHost } from "../../src/elements/define";
 import {
@@ -233,6 +234,8 @@ describe("mounted <m-navigation-bar> element", () => {
     Element: dom.window.Element,
     Node: dom.window.Node,
     Event: dom.window.Event,
+    KeyboardEvent: dom.window.KeyboardEvent,
+    MouseEvent: dom.window.MouseEvent,
     CustomEvent: dom.window.CustomEvent,
     MutationObserver: dom.window.MutationObserver,
     customElements: dom.window.customElements,
@@ -258,6 +261,7 @@ describe("mounted <m-navigation-bar> element", () => {
   });
 
   afterEach(async () => {
+    clearGlobalDefaults();
     document.body.replaceChildren();
     await Promise.resolve();
   });
@@ -282,6 +286,27 @@ describe("mounted <m-navigation-bar> element", () => {
   const destination = (element: NavigationBarElement, id: string): HTMLElement =>
     barOf(element).querySelector<HTMLElement>(`[data-id="${id}"]`)!;
   const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+  for (const ripple of [false, true]) {
+    test(`no-ripple respects the ${ripple ? "library" : "app"} default across rebuilds`, () => {
+      if (!ripple) {
+        const setDefaults = setComponentDefaults as (name: string, config: object) => void;
+        setDefaults("navigation-bar", { ripple: false });
+      }
+      const element = mount();
+      const press = () => {
+        destination(element, "home").dispatchEvent(new dom.window.MouseEvent("pointerdown", { bubbles: true }));
+        return !!barOf(element).querySelector(".mtrl-navigation-bar__ripple");
+      };
+      const initial = press();
+      element.setAttribute("no-ripple", "");
+      const suppressed = press();
+      element.removeAttribute("no-ripple");
+      const restored = press();
+      element.setAttribute("item-layout", "horizontal");
+      expect([initial, suppressed, restored, press()]).toEqual([ripple, false, ripple, ripple]);
+    });
+  }
 
   test("updates value on a connected bar without replacing the inner bar or emitting change", () => {
     const element = mount({ value: "home" });
