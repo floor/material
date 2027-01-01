@@ -40,6 +40,22 @@ afterAll(() => {
   dom.window.close();
 });
 
+test("nested label text controls whether the icon is decorative", async () => {
+  const host = document.createElement("test-button");
+  host.setAttribute("icon", "<svg></svg>");
+  host.innerHTML = "<span><b>Save</b></span>";
+  document.body.append(host);
+  const label = host.querySelector("b")!;
+  const icon = host.shadowRoot!.querySelector(".mtrl-button__icon")!;
+  expect(icon.getAttribute("aria-hidden")).toBe("true");
+  label.firstChild!.textContent = "";
+  await Promise.resolve();
+  expect(icon.hasAttribute("aria-hidden")).toBe(false);
+  label.textContent = "Save";
+  await Promise.resolve();
+  expect(icon.getAttribute("aria-hidden")).toBe("true");
+});
+
 test("button retains focus when its icon changes, clears and returns", async () => {
   const host = document.createElement("test-button");
   host.textContent = "Save";
