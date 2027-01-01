@@ -11,6 +11,7 @@ import { withIcon } from "../../../../src/core/compose/features/icon";
 import type { IconComponent, IconManager } from "../../../../src/core/compose/features/icon";
 import type { ElementComponent } from "../../../../src/core/compose/component";
 import { PREFIX } from "../../../../src/core/config";
+import { createButton, createExtendedFab, createFab, createIconButton, createSlider, setIcons, getIcon } from "../../../../src";
 import "../../../setup"; // Import the jsdom setup
 
 const componentWithLabel = (name: string): { element: HTMLElement; label: HTMLElement } => {
@@ -22,6 +23,42 @@ const componentWithLabel = (name: string): { element: HTMLElement; label: HTMLEl
 };
 
 describe("withIcon", () => {
+  test("the five factories copy attached artwork without taking its ownership", () => {
+    const source = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    source.setAttribute("viewBox", "0 0 24 24");
+    document.body.append(source);
+    let clicks = 0;
+    source.addEventListener("click", () => clicks++);
+    const first = source.outerHTML;
+    const controls = [createButton, createExtendedFab, createFab, createIconButton, createSlider].map(factory =>
+      Reflect.apply(factory, undefined, [{ ariaLabel: "Search", text: "Search", icon: source }]));
+    try {
+      const copies = controls.map(control => control.element.querySelector("svg"));
+      expect(new Set(copies).size).toBe(5);
+      for (const copy of copies) {
+        expect(copy).not.toBe(source);
+        expect(copy?.outerHTML).toBe(first);
+      }
+      expect(source.parentNode).toBe(document.body);
+      source.dispatchEvent(new Event("click"));
+      expect(clicks).toBe(1);
+      source.setAttribute("data-version", "2");
+      for (const control of controls) {
+        expect(control.getIcon()).toBe(first);
+        expect(control.setIcon(source)).toBe(control);
+        expect(control.getIcon()).toBe(source.outerHTML);
+      }
+      Reflect.apply(setIcons, undefined, [{ close: source }]);
+      expect(getIcon("close", "")).toBe(source.outerHTML);
+      source.removeAttribute("data-version");
+      expect(getIcon("close", "")).toContain('data-version="2"');
+    } finally {
+      setIcons({ close: null });
+      controls.forEach(control => control.destroy());
+      source.remove();
+    }
+  });
+
   beforeEach(() => {
     document.body.innerHTML = "";
   });

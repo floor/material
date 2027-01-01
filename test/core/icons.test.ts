@@ -8,6 +8,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { JSDOM } from "jsdom";
 import { getIcon, setIcons } from "../../src/core/icons";
 import { getIcon as getIconFromCore, setIcons as setIconsFromCore } from "../../src/core";
 
@@ -19,6 +20,21 @@ const CLEAR = { menu: null, "menu-open": null, close: null, "expand-more": null 
 afterEach(() => setIcons(CLEAR));
 
 describe("the icon registry", () => {
+  test("all four registry keys snapshot artwork from a second realm", () => {
+    const dom = new JSDOM('<svg viewBox="0 0 24 24"><path d="M0 0"/></svg>');
+    try {
+      const source = dom.window.document.querySelector("svg")!;
+      const expected = source.outerHTML;
+      const names = ["menu", "menu-open", "close", "expand-more"] as const;
+      Reflect.apply(setIcons, undefined, [Object.fromEntries(names.map(name => [name, source]))]);
+      source.setAttribute("data-later", "true");
+      for (const name of names) expect(getIcon(name, "")).toBe(expected);
+      Reflect.apply(setIcons, undefined, [{ close: source }]);
+      expect(getIcon("close", "")).toBe(source.outerHTML);
+      expect(getIcon("menu", "")).toBe(expected);
+    } finally { dom.window.close(); }
+  });
+
   test("exports the exact expand-more fallback from the root and icons entry", () => {
     const expected = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>';
     expect(Reflect.get(material, "EXPAND_MORE_ICON")).toBe(expected);
