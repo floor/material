@@ -775,7 +775,11 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         if (next !== null) forgetBooleanOff(this, name);
         else if (!clearing && booleanDefault(attribute) !== undefined) rememberBooleanOff(this, name);
       }
-      if (!this.component) return;
+      if (!this.component) {
+        // A later attribute change supersedes the scroll field's queued disabled state.
+        if (name === "disabled") this.#pending?.delete(name);
+        return;
+      }
       if (spec.slot && name === spec.slot.attribute) {
         // The slot's fallback text; place in place when the spec supports it, else rebuild.
         if (this.#slot) {
