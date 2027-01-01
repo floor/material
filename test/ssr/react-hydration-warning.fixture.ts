@@ -68,12 +68,13 @@ test("the client only suppresses hydration warnings on hosts eligible for SSR", 
 });
 
 test("boolean icons clear the host and a later element is projected again", async () => {
+  const { buttonIcon } = await import("../../src/react/direct-slot");
   const { createElementClass } = await import("../../src/elements/define");
   const { buttonElement } = elementDefinitions;
   const ButtonClass = createElementClass(buttonElement.spec);
   Object.defineProperty(ButtonClass.prototype, "attachInternals", { value: undefined });
   window.customElements.define("m-button", ButtonClass);
-  const Button = createComponent<ButtonSpec, ButtonElement>(buttonElement.spec, () => "m-button", "Button");
+  const Button = createComponent<ButtonSpec, ButtonElement>(buttonElement.spec, () => "m-button", "Button", false, buttonIcon);
   const container = document.body.appendChild(document.createElement("div"));
   const root = createRoot(container);
   const render = async (icon: boolean | React.ReactElement) => {
@@ -101,7 +102,8 @@ test("boolean icons clear the host and a later element is projected again", asyn
 });
 
 test("a missing icon slot warns once per host until the slot recovers", async () => {
-  const Button = createComponent<ButtonSpec, ButtonElement>(elementDefinitions.buttonElement.spec, () => "m-button", "Button");
+  const { buttonIcon } = await import("../../src/react/direct-slot");
+  const Button = createComponent<ButtonSpec, ButtonElement>(elementDefinitions.buttonElement.spec, () => "m-button", "Button", false, buttonIcon);
   const root = createRoot(document.body.appendChild(document.createElement("div")));
   const warnings: string[] = [];
   const warn = console.warn;
