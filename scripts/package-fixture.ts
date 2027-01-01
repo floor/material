@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { stagePackage } from "./package-stage";
 
-export async function run(command: string[], cwd = process.cwd()) {
-  const child = Bun.spawn(command, { cwd, stdout: "pipe", stderr: "pipe" });
+export async function run(command: string[], cwd = process.cwd(), env?: Record<string, string>) {
+  const child = Bun.spawn(command, { cwd, env: env && { ...process.env, ...env }, stdout: "pipe", stderr: "pipe" });
   const [stdout, stderr, code] = await Promise.all([
     new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited,
   ]);

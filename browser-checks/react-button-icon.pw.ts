@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cp, writeFile } from "node:fs/promises";
+import { cp, mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import type { BunPlugin } from "bun";
 import { createPackageFixture, run } from "../scripts/package-fixture";
@@ -90,7 +90,12 @@ test("packed React Button projects Lucide icons through SSR, hydration and updat
   try {
     const directory = join(fixture.directory, "consumer");
     await cp(resolve("scripts/fixtures/react-button-icon"), directory, { recursive: true });
-    await run(["bun", "install", "--ignore-scripts"], directory);
+    const BUN_TMPDIR = join(directory, "tmp");
+    const BUN_INSTALL_CACHE_DIR = join(directory, "cache");
+    await Promise.all([mkdir(BUN_TMPDIR), mkdir(BUN_INSTALL_CACHE_DIR)]);
+    await run(["bun", "install", "--ignore-scripts", "--omit=peer", "--frozen-lockfile"], directory, {
+      BUN_TMPDIR, BUN_INSTALL_CACHE_DIR,
+    });
     await writeFile(join(directory, "bridge.jsx"), 'import "material/ssr/react"; export * from "./server.jsx";');
     const css = await Bun.file(join(fixture.installed, "dist/styles.css")).text();
     for (const version of [18, 19]) {
