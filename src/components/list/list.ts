@@ -13,11 +13,22 @@ import { createBaseConfig, getElementConfig, getApiConfig } from "./config";
 import { LIST_TONES } from "./tone";
 import type { ListComponent, ListConfig, ListItem } from "./types";
 
+/** Keep an explicit choice distinct from the 3.16 appearance default. */
+export const setListPadding = (root: HTMLElement, padding: boolean | undefined): void => {
+  root.classList.toggle(`${PREFIX}-list--no-padding`, padding === false);
+  root.classList.toggle(`${PREFIX}-list--padding`, padding === true);
+};
+
 /**
  * Creates a new List component
  *
  * The List component provides a simple way to render static arrays of data
  * with Material item anatomy and built-in selection capabilities.
+ *
+ * Rows keep 8px at each end. Set `--mtrl-list-padding-inline` for a different
+ * inset or `padding: false` to remove it. The 8px above and below stay.
+ * Full dividers still span the list. In the 3.16 appearance the rows are
+ * flush unless you set `padding: true`.
  *
  * `variant` is the list's style. `'standard'` (the default) is the baseline
  * list: no container, square rows, and a selected row with 16px corners.
@@ -59,6 +70,8 @@ const createList = (
       withLifecycle(),
       (comp) => withAPI(getApiConfig(comp, baseConfig))(comp) // Apply public API
     )(baseConfig);
+
+    setListPadding(component.element, baseConfig.padding);
 
     // A segmented row's space is 10dp whatever its lines; `rowSpacing: 'lines'`
     // keeps the row's earlier space, through one class on the list.

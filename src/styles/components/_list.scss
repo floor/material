@@ -12,7 +12,8 @@
 // the first and the last row, the hovered row, the active row (focused,
 // pressed, selected) and the gap between rows. The row's colour,
 // `--<prefix>-list-item-container-color`, is read in both variants. The rules
-// read them and do not declare them, so a value on the list, on any
+// also read `--<prefix>-list-padding-inline` (8px) for the space beside rows.
+// They do not declare these properties, so a value on the list, on any
 // ancestor, or on the `<m-list>` element inherits.
 @use "../abstract/base" as base;
 @use "../base/directional-icon";
@@ -38,6 +39,13 @@ $divider-height: 1px;
     --#{$component}-target-gap: 0px;
     display: flex;
     flex-direction: column;
+  }
+  &:not(&--no-padding) > &__content {
+    padding-inline: var(--#{$component}-padding-inline, 8px);
+
+    > .#{$component}__divider:not(.#{$component}__divider--inset) {
+      margin-inline: calc(-1 * var(--#{$component}-padding-inline, 8px));
+    }
   }
   &__item {
     position: relative;

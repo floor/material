@@ -109,7 +109,7 @@ test.beforeAll(async () => {
 
   const ssrHtml = renderElement(
     "m-list",
-    { "aria-label": "Results" },
+    { "aria-label": "Results", padding: "false" },
     item("Result 1", "Details 1", iconControl("More actions")) + item("Result 2", "Details 2", iconControl("Filter results")) + implicitItem + commentItem,
   );
 
@@ -124,7 +124,7 @@ test.beforeAll(async () => {
 <body style="margin:0;width:360px">
   <section id="ssr">${ssrHtml}</section>
   <section id="client">
-    <m-list aria-label="Client results">
+    <m-list padding="false" aria-label="Client results">
       ${item("Result 1", "Details 1", iconControl("More actions"))}
       ${item("Result 2", "Details 2", iconControl("Filter results"))}
       ${implicitItem}
@@ -171,6 +171,7 @@ test.beforeAll(async () => {
       createAssistChip({ label: "Filter results" }),
     ];
     const list = createList({
+      padding: false,
       ariaLabel: "Factory results",
       items: controls.map((content, index) => ({
         id: index + 1, headline: "Result " + (index + 1), supportingText: "Details " + (index + 1),

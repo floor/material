@@ -42,6 +42,12 @@ export interface ListConfig<T = unknown> {
   variant?: ListVariant;
 
   /**
+   * Leave room at the start and end of the rows. The 8px above and below stay.
+   * @default true
+   */
+  padding?: boolean;
+
+  /**
    * A segmented list's row space. `'uniform'` is what
    * ListTokens.ItemTopSpace and ItemBottomSpace name, 10dp on every row;
    * `'lines'` keeps the space rows took before 3.17.0, 8dp and 12dp on a

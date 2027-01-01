@@ -21,8 +21,8 @@ export const rtlTwins: readonly Twin[] = [
   { id: "carousel/item-gap/multi-browse/rest", case: "multi-browse/rtl", probe: { part: "second", relativeTo: "first", gap: "right" } },
   { id: "carousel/item-gap/uncontained/rest", case: "uncontained/rtl", probe: { part: "second", relativeTo: "first", gap: "right" } },
   // The standard list fixture defaults to three lines in its RTL case.
-  { id: "list/divider-leading-space/standard/rest", case: "standard/rtl", probe: { part: "divider", relativeTo: "content", inset: "right" } },
-  { id: "list/divider-trailing-space/inset/rest", case: "standard/rtl", probe: { part: "divider", relativeTo: "content", inset: "left" } },
+  { id: "list/divider-leading-space/standard/rest", case: "standard/rtl", probe: { part: "divider", relativeTo: "row", inset: "right" } },
+  { id: "list/divider-trailing-space/inset/rest", case: "standard/rtl", probe: { part: "divider", relativeTo: "row", inset: "left" } },
   { id: "list/trailing-space/three-line/rest", case: "standard/rtl", probe: { part: "trailing", relativeTo: "row", inset: "left" } },
   { id: "menu/item-leading-space/segmented/rest", case: "segmented/rtl", probe: { part: "item", style: "paddingRight" } },
   { id: "menu/item-padding-left/baseline/rest", case: "baseline/rtl", probe: { part: "item", style: "paddingRight" } },
