@@ -6,6 +6,7 @@ import { JSDOM } from "jsdom";
 import { datepickerElement, type DatepickerElement } from "../../src/elements/datepicker";
 import { timepickerElement, type TimepickerElement } from "../../src/elements/timepicker";
 import { createElementClass } from "../../src/elements/define";
+import { clearGlobalDefaults, setComponentDefaults } from "../../src/core/config/global";
 
 const dom = new JSDOM("<!doctype html><body></body>", { pretendToBeVisual: true, url: "http://localhost/" });
 const previous = new Map<string, PropertyDescriptor | undefined>();
@@ -199,6 +200,22 @@ test("m-timepicker defaults to the current words", () => {
     .toEqual(["Hour", "Minute", "Second"]);
   expect(Array.from([".mtrl-time-picker__period-am", ".mtrl-time-picker__period-pm"], selector => dialog.querySelector(selector)!.textContent))
     .toEqual(["AM", "PM"]);
+});
+
+test("the elements take spoken phrases from app defaults before creation", () => {
+  setComponentDefaults("datepicker", { chooseDateLabel: "Pick a day" });
+  setComponentDefaults("time-picker", { timeGroupLabel: "Clock", hour12SelectorLabel: n => `Hour ${n}` });
+  try {
+    const date = datepicker();
+    expect(date.component!.element.querySelector('[data-action="open"]')!.getAttribute("aria-label")).toBe("Pick a day");
+    const time = timepicker({ value: "10:30" });
+    time.show();
+    const dialog = time.component!.picker.dialogElement;
+    expect(dialog.querySelector(".mtrl-time-picker__selectors")!.getAttribute("aria-label")).toBe("Clock");
+    expect(dialog.querySelector('[data-type="hour"]')!.getAttribute("aria-label")).toBe("Hour 10");
+  } finally {
+    clearGlobalDefaults();
+  }
 });
 
 test("m-timepicker reads the locale and an explicit period override", () => {

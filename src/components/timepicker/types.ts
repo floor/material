@@ -570,3 +570,10 @@ export interface TimePickerComponent {
    */
   off: <K extends keyof TimePickerEvents>(event: K, handler: TimePickerEvents[K]) => TimePickerComponent;
 }
+
+/** Register the time picker's options with the component-defaults map. */
+declare module "../../core/config/global" {
+  interface ComponentConfigMap {
+    "time-picker"?: Partial<TimePickerConfig>;
+  }
+}
