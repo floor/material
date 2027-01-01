@@ -355,6 +355,29 @@ $snap: 0s linear $midpoint;
     @include m.typography('label-large');
   }
   &--full-width-indicator.#{$component}--expanded .#{$component}__label { inline-size: calc(100% - 104px); }
+
+  // Before the first measurement, let the label size the box containing the
+  // pill. Its 20px insets leave 48px before the text and 16px after it.
+  :host(:not(:defined)) &--expanded:not(.#{$component}--modal, .#{$component}--full-width-indicator) {
+    .#{$component}__content {
+      display: block;
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: 0;
+      box-sizing: border-box;
+      inline-size: max-content;
+      max-inline-size: 100%;
+      padding-inline: 68px 36px;
+    }
+
+    .#{$component}__label {
+      display: block;
+      position: static;
+      inline-size: auto;
+      margin-block-start: 18px;
+    }
+  }
+
   &--switching &__label {
     animation: #{$component}-swap v.motion('spring-default-spatial-duration') linear;
   }

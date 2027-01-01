@@ -93,12 +93,12 @@ const navMarkup = (layout: "list-detail" | "split-pane", navigationAttr = ' navi
 };
 
 const defineAll = async (p: Page, stage: "all" | "rail" | "scaffold" = "all", prefix = "m"): Promise<void> => {
-  await p.evaluate(({stage, prefix}) => {
+  await p.evaluate(({ stage, prefix }) => {
     const { defineScaffold, defineNavigationBar, defineNavigationRail, registerStyles } = (window as unknown as {
       __navSwapTest: {
-        defineScaffold: (opts: {prefix: string}) => void;
-        defineNavigationBar: (opts: {prefix: string}) => void;
-        defineNavigationRail: (opts: {prefix: string}) => void;
+        defineScaffold: (opts: { prefix: string }) => void;
+        defineNavigationBar: (opts: { prefix: string }) => void;
+        defineNavigationRail: (opts: { prefix: string }) => void;
         registerStyles: (s: Record<string, string>) => void;
       };
     }).__navSwapTest;
@@ -107,10 +107,10 @@ const defineAll = async (p: Page, stage: "all" | "rail" | "scaffold" = "all", pr
       "navigation-bar": document.getElementById("nb-css")!.textContent!,
       "navigation-rail": document.getElementById("nr-css")!.textContent!,
     });
-    defineNavigationBar({prefix});
-    if (stage !== "scaffold") defineNavigationRail({prefix});
-    if (stage !== "rail") defineScaffold({prefix});
-  }, {stage, prefix});
+    defineNavigationBar({ prefix });
+    if (stage !== "scaffold") defineNavigationRail({ prefix });
+    if (stage !== "rail") defineScaffold({ prefix });
+  }, { stage, prefix });
   await settle(p);
 };
 
@@ -261,6 +261,63 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
       await resizeTo(page, 1200);
       const later = await read("resize");
       assert(later.expanded && later.switching && later.rail.length && later.fab.length, "a later expansion must animate");
+    }
+  });
+
+  await runRow("served-rail-indicator", async () => {
+    const icon = '<svg width="24" height="24" viewBox="0 0 24 24"><path d="M2 4H22V20H2Z"/></svg>';
+    for (const dir of DIRECTIONS) {
+      for (const width of [280, 360]) {
+        for (const variant of ["short", "long", "full-width"] as const) {
+          const label = variant === "long" ? "A very long destination that needs to be truncated" : "Inbox";
+          const item = `<m-navigation-rail-item value="inbox" label="${label}" badge="${variant === "long" ? "" : 3}"
+            icon="${icon.replaceAll('"', "&quot;")}">${label}</m-navigation-rail-item>`;
+          const rail = renderElement("m-navigation-rail", {
+            expanded: true, value: "inbox", "expanded-width": width,
+            ...(variant === "full-width" ? { "indicator-width": "full-width" } : {}),
+          }, item);
+          await loadPage(page, wrapHtml(dir, rail), 1200);
+          await page.evaluate(async () => {
+            await document.fonts.ready;
+            const read = () => {
+              const root = document.querySelector("m-navigation-rail")!.shadowRoot!;
+              const box = (part: string) => root.querySelector(".mtrl-navigation-rail__" + part)!.getBoundingClientRect();
+              const item = box("item");
+              const indicator = box("indicator");
+              const label = box("label");
+              const rtl = getComputedStyle(root.host).direction === "rtl";
+              const start = (r: DOMRect) => rtl ? item.right - r.right : r.left - item.left;
+              return [item.width, item.height, start(indicator), indicator.width, start(label),
+                label.top - item.top, label.width, start(box("icon")), start(box("badge"))];
+            };
+            const samples = [read()];
+            const host = document.querySelector("m-navigation-rail")!;
+            const observer = new MutationObserver(() => {
+              if (!host.matches(":defined")) return;
+              observer.disconnect();
+              requestAnimationFrame(() => samples.push(read()));
+            });
+            observer.observe(host.shadowRoot!, { childList: true });
+            (window as unknown as { samples: number[][]; readRail: typeof read }).samples = samples;
+            (window as unknown as { readRail: typeof read }).readRail = read;
+          });
+          await settle(page);
+          await defineAll(page, "rail");
+          const samples = await page.evaluate(() => {
+            const state = window as unknown as { samples: number[][]; readRail: () => number[] };
+            return [...state.samples, state.readRail()];
+          });
+          assert.equal(samples.length, 3);
+          const settled = samples[2]!;
+          assert.equal(settled[0], width);
+          assert.equal(settled[1], 56);
+          assert(Math.abs(settled[3]! - (variant === "short" ? settled[6]! + 64 : width - 40)) <= 1);
+          for (const sample of samples) {
+            assert(sample.every((value, i) => Math.abs(value - settled[i]!) <= 1),
+              JSON.stringify({ dir, width, variant, samples }));
+          }
+        }
+      }
     }
   });
 
