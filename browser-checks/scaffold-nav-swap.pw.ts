@@ -75,10 +75,10 @@ const settle = async (p: Page): Promise<void> => {
 
 const waitForRailTransitions = async (page: Page): Promise<void> => {
   await page.evaluate(async () => {
-    const rail = document.querySelector("m-navigation-rail")!;
-    const roots = [rail, rail.shadowRoot!, rail.querySelector("m-extended-fab")?.shadowRoot];
+    const rails = [...document.querySelectorAll("m-navigation-rail")];
+    const roots = rails.flatMap(rail => [rail, rail.shadowRoot!, rail.querySelector("m-extended-fab")?.shadowRoot]);
     // Flush the new width before collecting transitions. The spring crosses its target before settling.
-    void rail.getBoundingClientRect();
+    for (const rail of rails) void rail.getBoundingClientRect();
     const transitions = roots.flatMap(root => root?.getAnimations({ subtree: true }) ?? [])
       .filter(animation => "transitionProperty" in animation);
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -282,6 +282,8 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
         this.shadowRoot!.querySelector('button[aria-expanded="true"]')?.remove();
       }
     }));
+    // The stand-in keeps the served nodes, so losing the preview animates their width.
+    await waitForRailTransitions(page);
     const live = await read("defined");
     assert.deepEqual(served.map(row => row.nav.width), [280, 96, 96, 280, 96]);
     assert.deepEqual(live.map(row => row.nav.width), Array(5).fill(96));
@@ -485,14 +487,17 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
                   label.top - item.top, label.width, start(box("icon")), start(box("badge")),
                   start([...root.querySelectorAll(".mtrl-navigation-rail__toggle")]
                     .find(toggle => getComputedStyle(toggle).display !== "none")!.getBoundingClientRect()),
-                  fab?.getBoundingClientRect().width ?? 0];
+                  fab?.getBoundingClientRect().width ?? 0, root.host.getBoundingClientRect().width];
               };
               const samples = [read()];
               const host = document.querySelector("m-navigation-rail")!;
               const observer = new MutationObserver(() => {
                 if (!host.matches(":defined")) return;
                 observer.disconnect();
-                requestAnimationFrame(() => samples.push(read()));
+                requestAnimationFrame(() => {
+                  samples.push(read());
+                  requestAnimationFrame(() => samples.push(read()));
+                });
               });
               observer.observe(host.shadowRoot!, { childList: true });
               (window as unknown as { samples: number[][]; readRail: typeof read }).samples = samples;
@@ -505,8 +510,12 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
               const state = window as unknown as { samples: number[][]; readRail: () => number[] };
               return [...state.samples, state.readRail()];
             });
-            assert.equal(samples.length, 3);
-            const settled = samples[2]!;
+            assert.equal(samples.length, 4);
+            if (preview) {
+              assert(samples.slice(1, 3).every(sample => sample.at(-1)! >= width),
+                JSON.stringify({ dir, width, variant, samples }));
+            }
+            const settled = samples[3]!;
             assert.equal(settled[0], width);
             assert.equal(settled[1], 56);
             assert(Math.abs(settled[3]! - (variant === "short" ? settled[6]! + 64 : width - 40)) <= 1);
