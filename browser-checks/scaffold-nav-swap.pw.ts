@@ -270,8 +270,13 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
       return rows;
     };
     const served = await read("served");
-    // Isolate the CSS handover from the factory's own first decision.
-    await page.evaluate(() => customElements.define("m-navigation-rail", class extends HTMLElement {}));
+    // Isolate the CSS handover from the factory's own first decision. Like the
+    // real upgrade, discard the server-only button when the rail is defined.
+    await page.evaluate(() => customElements.define("m-navigation-rail", class extends HTMLElement {
+      connectedCallback() {
+        this.shadowRoot!.querySelector('button[aria-expanded="true"]')?.remove();
+      }
+    }));
     const live = await read("defined");
     assert.deepEqual(served.map(row => row.nav.width), [280, 96, 96, 280, 96]);
     assert.deepEqual(live.map(row => row.nav.width), Array(5).fill(96));
@@ -304,6 +309,12 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
           `${part} moved from ${first[0]!.positions[index]} to ${positions[index]}`);
       }
     }
+    const disabledDisplay = await page.locator("m-navigation-rail").evaluate(host => {
+      const toggle = host.shadowRoot!.querySelector<HTMLButtonElement>("button[aria-expanded]")!;
+      toggle.disabled = true;
+      return getComputedStyle(toggle).display;
+    });
+    assert.equal(disabledDisplay, "grid");
   });
 
   await runRow("first-rail-decision", async () => {
