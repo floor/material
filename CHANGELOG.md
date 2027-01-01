@@ -31,6 +31,23 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.29] - 2027-01-01
+
+#### Thanks again, everyone!
+
+- **@jay23606** — treats an unknown or empty `type` of the top app bar as `small` (#2422; the commit carries the author name `@pr-ai`)
+- **@Valoux-sec** — keeps the colour of the library's buttons in a top app bar (#2469)
+- **@tahakuzgun** — keeps the colour of the library's buttons in a bottom app bar (#2470), and the title of a medium or large bar in its place while the page loads (#2595)
+
+### Fixed
+
+- **Top app bar**: a medium or large bar keeps a plain-text title and its `headline` in place when it upgrades. (#2595)
+- **Top app bar**: a medium or large bar with a subtitle keeps its slotted title in place when it upgrades. (#2607)
+- **Bottom app bar**: Library buttons in the bar keep the label colour of their variant. (#2470)
+- **Top app bar**: Library buttons in the bar keep the label colour of their variant. (#2469)
+- **Top app bar**: Unknown or empty `type` values now normalize to `small` at creation and in `setType()`, with no stray modifier class. (#2422)
+- **Top app bar**: Long plain-text titles in small, medium and large baseline bars show an ellipsis. (#2544)
+
 ## [3.23.28] - 2027-01-01
 
 ### Fixed
@@ -993,7 +1010,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.28...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.29...HEAD
+[3.23.29]: https://github.com/floor/material/compare/v3.23.28...v3.23.29
 [3.23.28]: https://github.com/floor/material/compare/v3.23.27...v3.23.28
 [3.23.27]: https://github.com/floor/material/compare/v3.23.26...v3.23.27
 [3.23.26]: https://github.com/floor/material/compare/v3.23.25...v3.23.26
