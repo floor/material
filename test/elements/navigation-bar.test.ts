@@ -9,8 +9,8 @@ import {
   type NavigationBarElement,
 } from "../../src/elements/navigation-bar";
 import { callbacksFixture } from "../components/callbacks.fixture";
-import { defineNavigationDrawer } from "../../src/elements/navigation-drawer";
-import { defineNavigationRail } from "../../src/elements/navigation-rail";
+import { navigationDrawerElement, navigationDrawerItemDeclaration } from "../../src/elements/navigation-drawer";
+import { navigationRailElement, navigationRailItemDeclaration } from "../../src/elements/navigation-rail";
 import { registerStyles } from "../../src/elements/styles";
 
 const elementSpec = navigationBarElement.spec;
@@ -253,17 +253,15 @@ describe("mounted navigation elements", () => {
       previous.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
       Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
     }
-    dom.window.customElements.define(
-      "m-navigation-bar-item",
-      createDeclarationClass(navigationBarItemDeclaration.attributes),
-    );
-    dom.window.customElements.define(
-      "m-navigation-bar",
-      createElementClass(navigationBarElement.spec),
-    );
     registerStyles({ ripple: "", "navigation-rail": "", drawer: "" });
-    defineNavigationRail();
-    defineNavigationDrawer();
+    // Each JSDOM needs constructors based on its own HTMLElement.
+    const registry = dom.window.customElements;
+    registry.define("m-navigation-bar-item", createDeclarationClass(navigationBarItemDeclaration.attributes));
+    registry.define("m-navigation-bar", createElementClass(navigationBarElement.spec));
+    registry.define("m-navigation-rail-item", createDeclarationClass(navigationRailItemDeclaration.attributes));
+    registry.define("m-navigation-rail", createElementClass(navigationRailElement.spec));
+    registry.define("m-navigation-drawer-item", createDeclarationClass(navigationDrawerItemDeclaration.attributes));
+    registry.define("m-navigation-drawer", createElementClass(navigationDrawerElement.spec));
   });
 
   afterEach(async () => {
