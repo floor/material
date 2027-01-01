@@ -1,5 +1,5 @@
 {
   "extends": "./base.json",
   "compilerOptions": { "jsx": "react-jsx" },
-  "files": ["react.tsx"]
+  "files": ["react-button.tsx", "react.tsx"]
 }

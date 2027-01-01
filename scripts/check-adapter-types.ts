@@ -44,7 +44,7 @@ console.log(`${adapter} declarations, skipLibCheck ${legacy}, against ${installe
 
 const tsc = spawnSync(
   process.execPath,
-  ["node_modules/typescript/bin/tsc", "-p", `scripts/fixtures/peer-types/${adapter}.json`, ...(legacy ? ["--skipLibCheck"] : [])],
+  ["node_modules/typescript/bin/tsc", "-p", `scripts/fixtures/peer-types/${legacy ? "react-legacy" : adapter}.json`],
   { stdio: "inherit" },
 );
 process.exit(tsc.status ?? 1);
