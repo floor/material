@@ -99,50 +99,6 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
   }
 }
 
-// Occupy the action row even when empty, so anonymous text flows into the
-// title row. With a generated headline there is no anonymous title to place.
-@mixin expanded-rows {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: end;
-  overflow: visible;
-
-  &::after {
-    content: '';
-    grid-area: 1 / 1;
-  }
-
-  &[headline]:not(:has(> :not([slot])))::after {
-    content: attr(headline);
-    grid-row: 2;
-  }
-
-  > :not([slot]) { grid-area: 2 / 1; }
-
-  > :is([slot='leading'], [slot='trailing']) {
-    grid-area: 1 / 1;
-    align-self: center;
-    margin: 0;
-  }
-  > [slot='leading'] { justify-self: start; }
-  > [slot='trailing'] {
-    justify-self: end;
-    margin-inline-end: var(--#{base.$prefix}-app-bar-action-inset);
-  }
-  > :nth-last-child(2 of [slot='trailing']) { margin-inline-end: calc(var(--#{base.$prefix}-app-bar-action-inset) + var(--#{base.$prefix}-app-bar-action-size)); }
-  > :nth-last-child(3 of [slot='trailing']) { margin-inline-end: calc(var(--#{base.$prefix}-app-bar-action-inset) + 2 * var(--#{base.$prefix}-app-bar-action-size)); }
-
-  &[subtitle]:not([subtitle=''])::before {
-    content: attr(subtitle);
-    grid-area: 3 / 1;
-    color: t.color('on-surface-variant');
-    @include m.typography('label-large');
-  }
-  &[type^='large'][subtitle]:not([subtitle=''])::before {
-    @include m.typography('title-medium');
-  }
-}
-
 // Fixed bars keep `bar`'s `position: absolute` (0 px flow contribution when
 // out of flow) and its 64/112/152 px height, so any container that places the
 // bar in flow (`position: static`) reserves the upgraded bar's full height at
@@ -154,8 +110,61 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
   $action: ':is([slot="leading"], [slot="trailing"]):not([hidden])';
   $title: ':not([slot])';
 
+  // Reserve the action row even when empty. Keep the shared selector at
+  // one attribute of specificity so the layout-specific rules win below.
+  &:is([type='medium-flexible'], [type='large-flexible'], :where([type='medium'], [type='large'])[inset-layout='wide']) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: end;
+    overflow: visible;
+
+    &::after {
+      content: '';
+      grid-area: 1 / 1;
+    }
+
+    &[headline]:not(:has(> :not([slot])))::after {
+      content: attr(headline);
+      grid-row: 2;
+    }
+
+    > :not([slot]) { grid-area: 2 / 1; }
+
+    > :is([slot='leading'], [slot='trailing']) {
+      grid-area: 1 / 1;
+      align-self: center;
+      margin: 0;
+    }
+    > [slot='leading'] { justify-self: start; }
+    > [slot='trailing'] {
+      justify-self: end;
+      margin-inline-end: var(--#{base.$prefix}-app-bar-action-inset);
+    }
+    > :nth-last-child(2 of [slot='trailing']) { margin-inline-end: calc(var(--#{base.$prefix}-app-bar-action-inset) + var(--#{base.$prefix}-app-bar-action-size)); }
+    > :nth-last-child(3 of [slot='trailing']) { margin-inline-end: calc(var(--#{base.$prefix}-app-bar-action-inset) + 2 * var(--#{base.$prefix}-app-bar-action-size)); }
+
+    &[subtitle]:not([subtitle=''])::before {
+      content: attr(subtitle);
+      grid-area: 3 / 1;
+      color: t.color('on-surface-variant');
+      @include m.typography('label-large');
+    }
+    &[type^='large'][subtitle]:not([subtitle=''])::before {
+      @include m.typography('title-medium');
+    }
+
+    --#{base.$prefix}-app-bar-action-size: 48px;
+    &[inset-layout='wide'] {
+      @media not (width >= v.breakpoint('medium')) {
+        --#{base.$prefix}-app-bar-action-size: 44px;
+      }
+    }
+
+    &[subtitle]:not([subtitle='']) { padding-block-end: 16px; }
+    &[type^='large'][subtitle]:not([subtitle='']) { padding-block-end: 20px; }
+  }
+
   &:is([type='medium-flexible'], [type='large-flexible']) {
-    @include expanded-rows;
     grid-template-rows: 64px auto auto;
     padding-inline: 16px;
     overflow-wrap: anywhere;
@@ -176,42 +185,33 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
     }
 
     &[headline-align='center'] { text-align: center; }
-    &[subtitle]:not([subtitle='']) { padding-block-end: 16px; }
-    &[type='large-flexible'][subtitle]:not([subtitle='']) { padding-block-end: 20px; }
 
     --#{base.$prefix}-app-bar-action-inset: -12px;
-    --#{base.$prefix}-app-bar-action-size: 48px;
     > [slot='leading'] { margin-inline-start: var(--#{base.$prefix}-app-bar-action-inset); }
 
     &[inset-layout='wide'] {
       padding-inline: 28px;
-      --#{base.$prefix}-app-bar-action-size: 48px;
       @media not (width >= v.breakpoint('medium')) {
         padding-inline: 24px;
-        --#{base.$prefix}-app-bar-action-size: 44px;
       }
     }
   }
 
   &:is([type='medium'], [type='large'])[inset-layout='wide'] {
-    @include expanded-rows;
     > [slot='image'] { display: none; }
     grid-template-rows: auto 1fr auto;
     padding-block-start: 20px;
     padding-inline: 32px 16px;
-    --#{base.$prefix}-app-bar-action-size: 48px;
     --#{base.$prefix}-app-bar-action-inset: 0px;
     > [slot='leading'] { margin-inline-start: -16px; }
 
     @media not (width >= v.breakpoint('medium')) {
       padding-inline: 44px 28px;
-      --#{base.$prefix}-app-bar-action-size: 44px;
     }
 
     &[subtitle]:not([subtitle='']) {
       height: auto;
       min-block-size: 112px;
-      padding-block-end: 16px;
       &::before {
         overflow: hidden;
         text-overflow: ellipsis;
@@ -219,7 +219,6 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
     }
     &[type='large'][subtitle]:not([subtitle='']) {
       min-block-size: 152px;
-      padding-block-end: 20px;
     }
   }
 
