@@ -5,6 +5,7 @@ import * as React from "react";
 import { renderToString } from "react-dom/server";
 import { buttonElement, cardElement, type ButtonElement, type ButtonSpec, type CardElement, type CardSpec } from "../../src/elements";
 import { createComponent } from "../../src/react/create";
+import { sliderElement, type SliderElement, type SliderSpec } from "../../src/elements/slider";
 import { assertGlobalHost, GLOBAL_ATTRS_WITH_IS } from "../../scripts/fixtures/ssr-global-host";
 
 const Button = createComponent<ButtonSpec, ButtonElement>(buttonElement.spec, () => "m-button", "MButton");
@@ -55,4 +56,14 @@ test("ordinary host attributes render through the React bridge and stay out of t
   expect(innerTemplate![1]).toContain("mtrl-button");
   expect(innerTemplate![1]).not.toContain("popover");
   expect(nested.slice(nested.lastIndexOf("<", innerAt), nested.indexOf("<template", innerAt))).toMatch(/popover="auto"/);
+});
+
+test("a live upper slider handle sets the server attribute and shadow without a lower value", async () => {
+  await import("../../scripts/fixtures/ssr-css");
+  await import("../../src/ssr/react");
+  const Slider = createComponent<SliderSpec, SliderElement>(sliderElement.spec, () => "m-slider", "MSlider");
+  const html = renderToString(React.createElement(Slider, { range: true, secondValue: 75 }));
+  expect([html.match(/second-value="\d+"/)?.[0], html.match(/aria-valuenow="\d+"/g)]).toEqual([
+    'second-value="75"', ['aria-valuenow="0"', 'aria-valuenow="75"'],
+  ]);
 });
