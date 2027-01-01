@@ -2849,6 +2849,90 @@
       "\"fast-spatial\""
     ]
   },
+  "TimePickerConfig.hour12DialLabel": {
+    "kind": "union",
+    "members": [
+      "((value: number) => string)",
+      "string"
+    ]
+  },
+  "TimePickerConfig.hour12ScrollLabel": {
+    "kind": "union",
+    "members": [
+      "((value: number) => string)",
+      "string"
+    ]
+  },
+  "TimePickerConfig.hour12SelectorLabel": {
+    "kind": "union",
+    "members": [
+      "((value: number) => string)",
+      "string"
+    ]
+  },
+  "TimePickerConfig.hour24DialLabel": {
+    "kind": "union",
+    "members": [
+      "((value: number) => string)",
+      "string"
+    ]
+  },
+  "TimePickerConfig.hour24ScrollLabel": {
+    "kind": "union",
+    "members": [
+      "((value: number) => string)",
+      "string"
+    ]
+  },
+  "TimePickerConfig.hour24SelectorLabel": {
+    "kind": "union",
+    "members": [
+      "((value: number) => string)",
+      "string"
+    ]
+  },
+  "TimePickerConfig.minuteDialLabel": {
+    "kind": "union",
+    "members": [
+      "((value: number) => string)",
+      "string"
+    ]
+  },
+  "TimePickerConfig.minuteScrollLabel": {
+    "kind": "union",
+    "members": [
+      "((value: number) => string)",
+      "string"
+    ]
+  },
+  "TimePickerConfig.minuteSelectorLabel": {
+    "kind": "union",
+    "members": [
+      "((value: number) => string)",
+      "string"
+    ]
+  },
+  "TimePickerConfig.secondDialLabel": {
+    "kind": "union",
+    "members": [
+      "((value: number) => string)",
+      "string"
+    ]
+  },
+  "TimePickerConfig.secondScrollLabel": {
+    "kind": "union",
+    "members": [
+      "((value: number) => string)",
+      "string"
+    ]
+  },
+  "TimePickerConfig.secondSelectorLabel": {
+    "kind": "union",
+    "members": [
+      "((value: number) => string)",
+      "string"
+    ]
+  },
   "TimePickerInputEvent": {
     "kind": "extends",
     "bases": [
