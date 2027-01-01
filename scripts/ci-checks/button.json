@@ -10,6 +10,7 @@
     "form-reconnect:check",
     "heap-budgets:check",
     "md2:check",
+    "react-button-icon:check",
     "ripple-zoom:check",
     "spring-tokens:check",
     "toolbar-collapse-label:check",
