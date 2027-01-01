@@ -52,6 +52,8 @@ export const offWhenPresent = (host: HTMLElement, key: string, ...attributes: st
 
 export interface AttributeSpec<C> {
   type: AttributeType;
+  /** @internal Live property superseded by this attribute when its name differs. */
+  property?: string;
   /** @internal Value the reflecting getter reports while the attribute is absent. */
   default?: boolean;
   /** Config key the attribute feeds at creation. Omitted: the attribute is not passed to the factory. */
@@ -777,7 +779,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       }
       if (!this.component) {
         if (!(this.#dirty && backing.has(name))) {
-          const property = camel(name);
+          const property = attribute?.property ?? camel(name);
           if (spec.properties?.[property]) {
             this.#pending?.delete(property);
             if (next === null && attribute?.type === "boolean" && booleanDefault(attribute)) this.#queue(property, false);
