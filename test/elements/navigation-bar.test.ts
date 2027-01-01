@@ -330,6 +330,24 @@ describe("mounted <m-navigation-bar> element", () => {
     expect(changes).toEqual([]);
   });
 
+  for (const source of ["component", "property"] as const) {
+    test.each(["label", "addition"])("keeps the " + source + " selection after an item %s", async change => {
+      const element = mount({ value: "a" },
+        '<m-navigation-bar-item value="a" icon="<svg></svg>">A</m-navigation-bar-item>' +
+        '<m-navigation-bar-item value="b" icon="<svg></svg>">B</m-navigation-bar-item>');
+      if (source === "component") element.component!.setActive("b");
+      else element.value = "b";
+      expect(element.value).toBe("b");
+
+      if (change === "label") element.firstElementChild!.setAttribute("label", "Updated");
+      else element.insertAdjacentHTML("beforeend", '<m-navigation-bar-item value="c" icon="<svg></svg>">C</m-navigation-bar-item>');
+      await settle();
+      expect(element.component!.getItems().map(item => item.label)).toEqual(change === "label" ? ["Updated", "B"] : ["A", "B", "C"]);
+      expect(element.value).toBe("b");
+      expect(destination(element, "b").getAttribute("aria-current")).toBe("page");
+    });
+  }
+
   test("observes added and updated navigation bar item children on a connected bar", async () => {
     const element = mount({ value: "home" });
     const bar = barOf(element);
