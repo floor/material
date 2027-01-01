@@ -87,6 +87,8 @@ export interface RemovableIconManager extends IconManager {
    * @returns The manager, for chaining
    */
   removeIcon: () => RemovableIconManager;
+  /** @internal A renderer owns the assigned child, never the markup writer. */
+  setSlot: (slot: HTMLSlotElement | null) => void;
 }
 
 /**
@@ -112,6 +114,8 @@ const createIcon = (
   config: IconConfig = {},
 ): RemovableIconManager => {
   let iconElement: HTMLElement | null = null;
+  let live: HTMLSlotElement | null = null;
+  let fallback = "";
   let directional = Boolean(config.iconDirectional);
   const PREFIX = config.prefix || DEFAULT_PREFIX;
   const directionalClass = `${PREFIX}-icon--directional`;
@@ -119,7 +123,7 @@ const createIcon = (
   /**
    * Creates the actual icon DOM element
    */
-  const createIconElement = (html: string): HTMLElement => {
+  const createIconElement = (): HTMLElement => {
     const iconEl = document.createElement("span");
     iconEl.className = `${PREFIX}-icon`;
 
@@ -146,8 +150,53 @@ const createIcon = (
       iconEl.classList.add(directionalClass);
     }
 
-    setHTML(iconEl, html);
     return iconEl;
+  };
+
+  const writeIcon = (html: string, slot?: HTMLSlotElement): void => {
+    // An element the page took out of the document is not the icon any
+    // more: writing to it would show nothing. It is built again below.
+    if (iconElement && !iconElement.parentNode) iconElement = null;
+    if (!iconElement) {
+      // Create new icon element
+      const next = createIconElement();
+      if (slot) next.append(slot);
+      else setHTML(next, html);
+      iconElement = next;
+
+      // Insert at the appropriate position
+      if (config.iconPosition === "end") {
+        const ripple = Array.from(element.children).find((child) =>
+          child.classList.contains(`${LIB_PREFIX}-ripple`),
+        );
+        if (ripple) element.insertBefore(iconElement, ripple);
+        else element.appendChild(iconElement);
+      } else {
+        // For 'start' position, insert after any existing label. The label
+        // class is built from the configured componentName and prefix,
+        // which are data, not selector syntax: a quote or a backslash in
+        // either made the interpolated `[class*=...]` selector throw.
+        // getElementsByClassName compares the literal token, so every
+        // name reaches its label.
+        const labelElement = element.getElementsByClassName(
+          `${PREFIX}-${config.componentName || "component"}__label`,
+        )[0];
+        const next = labelElement?.nextSibling;
+        if (labelElement && !next) {
+          // A label with nothing after it: the icon goes last.
+          element.appendChild(iconElement);
+        } else if (next && next.parentNode === element) {
+          // Insert after the label
+          element.insertBefore(iconElement, next);
+        } else {
+          // No label, or one nested in another child with a sibling of its
+          // own (the node after it is not a child of the element, and
+          // inserting before it threw): insert as first child.
+          element.insertBefore(iconElement, element.firstChild);
+        }
+      }
+    } else if (slot) iconElement.replaceChildren(slot);
+    else setHTML(iconElement, html);
   };
 
   return {
@@ -157,49 +206,26 @@ const createIcon = (
      * @returns IconManager instance for chaining
      */
     setIcon(html: string): IconManager {
-      // An element the page took out of the document is not the icon any
-      // more: writing to it would show nothing. It is built again below.
-      if (iconElement && !iconElement.parentNode) iconElement = null;
-      if (!iconElement && html) {
-        // Create new icon element
-        iconElement = createIconElement(html);
-
-        // Insert at the appropriate position
-        if (config.iconPosition === "end") {
-          const ripple = Array.from(element.children).find((child) =>
-            child.classList.contains(`${LIB_PREFIX}-ripple`),
-          );
-          if (ripple) element.insertBefore(iconElement, ripple);
-          else element.appendChild(iconElement);
-        } else {
-          // For 'start' position, insert after any existing label. The label
-          // class is built from the configured componentName and prefix,
-          // which are data, not selector syntax: a quote or a backslash in
-          // either made the interpolated `[class*=...]` selector throw.
-          // getElementsByClassName compares the literal token, so every
-          // name reaches its label.
-          const labelElement = element.getElementsByClassName(
-            `${PREFIX}-${config.componentName || "component"}__label`,
-          )[0];
-          const next = labelElement?.nextSibling;
-          if (labelElement && !next) {
-            // A label with nothing after it: the icon goes last.
-            element.appendChild(iconElement);
-          } else if (next && next.parentNode === element) {
-            // Insert after the label
-            element.insertBefore(iconElement, next);
-          } else {
-            // No label, or one nested in another child with a sibling of its
-            // own (the node after it is not a child of the element, and
-            // inserting before it threw): insert as first child.
-            element.insertBefore(iconElement, element.firstChild);
-          }
-        }
-      } else if (iconElement && html) {
-        // Update existing icon
-        setHTML(iconElement, html);
+      if (live) {
+        fallback = html;
+        return this;
       }
+      if (html) writeIcon(html);
       return this;
+    },
+
+    setSlot(slot: HTMLSlotElement | null): void {
+      if (slot === live) return;
+      if (slot) {
+        if (!live) fallback = this.getIcon();
+        live = slot;
+        writeIcon("", slot);
+      } else {
+        live = null;
+        if (fallback) this.setIcon(fallback);
+        else this.removeIcon();
+        fallback = "";
+      }
     },
 
     /**
@@ -208,6 +234,10 @@ const createIcon = (
      * @returns IconManager instance for chaining
      */
     removeIcon(): RemovableIconManager {
+      if (live) {
+        fallback = "";
+        return this;
+      }
       iconElement?.remove();
       iconElement = null;
       return this;
@@ -218,7 +248,7 @@ const createIcon = (
      * @returns Current icon HTML
      */
     getIcon(): string {
-      return iconElement ? iconElement.innerHTML : "";
+      return !live && iconElement ? iconElement.innerHTML : "";
     },
 
     /**

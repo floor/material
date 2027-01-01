@@ -81,8 +81,17 @@ const elementModule = (framework: Framework, { name, module: from, styles }: (ty
   const C = framework.component(name);
   const note = elementDeprecations[name]?.(framework.component);
   const options = componentOptions(framework, name, dependentLive(elements[name as keyof typeof elements].spec));
-  const body = `${note ? `/** @deprecated ${note} */\n` : ""}export const ${C}: MComponent<${P}Spec, ${P}Element> = /*#__PURE__*/ createComponent(${camel(name)}Element.spec, define${P}, "${C}"${options.args});`;
+  const liveButton = framework.dir === "react" && name === "button";
+  const signature = liveButton ? `type Original = MComponent<ButtonSpec, ButtonElement>;
+type LiveProps = Omit<React.ComponentProps<Original>, "icon"> & { icon?: string | React.ReactElement };
+// A method keeps old string-only stand-ins assignable. Keep the original signature last for ComponentProps.
+type LiveButton = { render(props: LiveProps): React.ReactNode }["render"] & Original;
+
+` : "";
+  const type = liveButton ? "LiveButton" : `MComponent<${P}Spec, ${P}Element>`;
+  const body = `${signature}${note ? `/** @deprecated ${note} */\n` : ""}export const ${C}: ${type} = /*#__PURE__*/ createComponent(${camel(name)}Element.spec, define${P}, "${C}"${options.args});`;
   return module(framework, name, body, [
+    ...(liveButton ? ['import type * as React from "react";'] : []),
     ...styles.map((style) => `import "${pkg.name}/elements/css/${style}";`),
     `import { ${camel(name)}Element, define${P}, type ${P}Spec, type ${P}Element } from "../elements/${from}";`,
     ...options.imports,
