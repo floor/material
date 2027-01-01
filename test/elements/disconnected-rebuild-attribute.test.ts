@@ -7,6 +7,8 @@ import {
   type ElementComponent,
   type ElementSpec,
 } from "../../src/elements/define";
+import { registerStyles } from "../../src/elements/styles";
+import { defineTooltip } from "../../src/elements/tooltip";
 
 const dom = new JSDOM("<!doctype html><body></body>", { pretendToBeVisual: true });
 const globals = {
@@ -18,6 +20,9 @@ const globals = {
   Event: dom.window.Event,
   CustomEvent: dom.window.CustomEvent,
   MutationObserver: dom.window.MutationObserver,
+  customElements: dom.window.customElements,
+  requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window),
+  cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window),
   getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
 };
 const previous = new Map<string, PropertyDescriptor | undefined>();
@@ -98,6 +103,8 @@ beforeAll(() => {
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
   }
   Object.defineProperty(dom.window.HTMLElement.prototype, "attachInternals", { value: undefined });
+  registerStyles({ button: "", tooltip: "", ripple: "" });
+  defineTooltip();
   dom.window.customElements.define(
     "test-fake-field",
     createElementClass(fakeSpec),
@@ -164,4 +171,33 @@ describe("disconnected rebuild preserves later attribute changes (#2653)", () =>
 
     expect(field.getProperty("value")).toBe("user-edited");
   });
+});
+
+test.each([
+  ["the tooltip follows for", false],
+  ["an explicit tooltip target wins over for", true],
+] as const)("%s after a disconnected rebuild", (_, explicit) => {
+  const a = document.createElement("button");
+  const b = document.createElement("button");
+  const c = document.createElement("button");
+  const d = document.createElement("button");
+  a.id = "a";
+  b.id = "b";
+  c.id = "c";
+  d.id = "d";
+  const host = document.createElement("m-tooltip");
+  host.setAttribute("text", "Help");
+  host.setAttribute("for", "a");
+  document.body.append(a, b, c, d, host);
+  if (explicit) host.target = d;
+  expect(host.target?.id).toBe(explicit ? "d" : "a");
+
+  host.remove();
+  host.setAttribute("variant", "rich");
+  expect(host.component).toBeNull();
+  host.setAttribute("for", "b");
+  document.body.append(host);
+  const reconnected = host.target?.id;
+  host.setAttribute("for", "c");
+  expect([reconnected, host.target?.id]).toEqual(explicit ? ["d", "d"] : ["b", "c"]);
 });
