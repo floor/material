@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { fileURLToPath } from "node:url";
+import { stripVTControlCharacters } from "node:util";
 
 // The Solid client build and its element registry need a fresh DOM and the browser condition.
 test("Solid browser components put hyphenated host attributes on the element reactively", async () => {
@@ -11,4 +12,6 @@ test("Solid browser components put hyphenated host attributes on the element rea
     new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited,
   ]);
   expect(code, stdout + stderr).toBe(0);
+  const output = stripVTControlCharacters(stdout + stderr);
+  expect(output).toMatch(/^\(pass\) Solid component own attributes without a JS property are written as HTML attributes(?:\s|$)/m);
 }, 60000);
