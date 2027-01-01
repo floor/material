@@ -257,6 +257,55 @@ describe("<m-tabs> value attribute (#2395)", () => {
     expect(changes).toEqual([]);
   });
 
+  test.each(["one", "two"])("does not revive the default after replacing a component-selected tab in %s update(s)", async updates => {
+    const host = createTabsHost("d", ["a", "b"]);
+    host.component!.setActiveTab("b");
+    expect(host.value).toBe("b");
+    expect(selected(host)).toEqual(["false", "true"]);
+    const replacement = document.createElement(TAB_TAG);
+    replacement.setAttribute("value", "d");
+    replacement.textContent = "Tab d";
+    host.lastElementChild!.remove();
+    if (updates === "two") {
+      await Promise.resolve();
+      expect(host.value).toBeNull();
+    }
+    host.append(replacement);
+    await Promise.resolve();
+    expect(tabsOf(host).map(tab => tab.getAttribute("data-value"))).toEqual(["a", "d"]);
+    expect(host.value).toBeNull();
+    expect(selected(host)).toEqual(["false", "false"]);
+  });
+
+  test.each(["a", "b", "missing"])("a component selection of %s wins over the next attribute and rebuild", value => {
+    const host = createTabsHost("a");
+    const changes = changesOf(host);
+    const component = host.component!;
+    component.getTabs()[1]!.disable();
+    expect(component.setActiveTab(value)).toBe(component);
+    expect(host.dirty).toBe(true);
+    host.setAttribute("value", "c");
+    const expected = value === "missing" ? null : value;
+    expect(host.value).toBe(expected);
+    host.setAttribute("scrollable", "false");
+    expect(host.component).not.toBe(component);
+    expect(host.value).toBe(expected);
+    host.value = "c";
+    expect(host.value).toBe("c");
+    expect(changes).toEqual([]);
+  });
+
+  test("a tab object counts as a selection and teardown restores the method", () => {
+    const host = createTabsHost("a");
+    const component = host.component!;
+    const setActiveTab = component.setActiveTab;
+    expect(component.setActiveTab(component.getTabs()[1]!)).toBe(component);
+    host.setAttribute("value", "c");
+    expect(host.value).toBe("b");
+    host.setAttribute("scrollable", "false");
+    expect(component.setActiveTab).not.toBe(setActiveTab);
+  });
+
   test("keeps a tab selected through the component when the tab named by value is added later", async () => {
     const host = createTabsHost("a");
     host.setAttribute("value", "d");

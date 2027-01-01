@@ -19,6 +19,7 @@
  */
 
 import { keepingDeclaredControl } from "./keep-declarations";
+import type { SelectionChanged } from "./navigation-selection";
 import { PREFIX } from "../core/config";
 import createTabs from "../components/tabs";
 import type { TabConfig, TabsComponent, TabsConfig } from "../components/tabs/types";
@@ -29,7 +30,8 @@ import {
 
 const declaredTabs = (host: HTMLElement): TabConfig[] => {
   const tabTag = host.localName.replace(/tabs$/, "tab");
-  const active = host.getAttribute("value");
+  // A dirty rebuild replays the live value. A queued null means no selection.
+  const active = (host as ElementHost<TabsComponent>).dirty ? null : host.getAttribute("value");
   const tabs: TabConfig[] = [];
   for (const child of Array.from(host.children)) {
     if (child.localName !== tabTag) continue;
@@ -92,8 +94,7 @@ const updateTabs = (host: ElementHost<TabsComponent>, component: TabsComponent):
     else tab.enable();
   }
   // `value` can name a tab before it is added. Until the user or script has
-  // changed the selection, the tab it names is the selected one. The component's
-  // setActiveTab() leaves the host clean, so a tab already selected stays too.
+  // changed the selection, the tab it names is the selected one.
   const value = host.dirty || component.getActiveTab() ? null : host.getAttribute("value");
   if (value !== null && !existing.has(value) && values.includes(value)) component.setActiveTab(value);
   return true;
@@ -103,6 +104,16 @@ const tabsSpec = {
   name: "tabs",
   keep: keepingDeclaredControl("tabs"),
   create: (config) => createTabs(config as TabsConfig),
+  setup: (host, component, changed?: SelectionChanged<TabsComponent>) => {
+    const original = component.setActiveTab;
+    component.setActiveTab = tab => {
+      const result = original.call(component, tab);
+      // Even an unknown value is an explicit selection: it clears the active tab.
+      changed?.(host, component);
+      return result;
+    };
+    return () => { component.setActiveTab = original; };
+  },
   styles: ["badge", "progress", "button", "tabs"],
   // A `dir` on the page does not reach the [dir='rtl'] mirror of the tab badges
   // (styles/components/_tabs.scss) inside the shadow root; the host's direction
