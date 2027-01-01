@@ -109,7 +109,7 @@
   }
  },
  "bottom-sheet/top-clearance/modal/expanded": {
-  "reason": "The measured fixture fills the available window; the website uses 72 dp in compact windows and 56 dp above 640 dp. Compose states no top clearance for an expanded sheet (SheetValue is a state enum, not a clearance).",
+  "reason": "The 900 px fixture is above 640 dp, where the website gives an expanded sheet a 56 dp top clearance, matching the measured value; compact windows use 72 dp. Compose states no top clearance for an expanded sheet (SheetValue is a state enum, not a clearance).",
   "compose": {
    "value": null,
    "file": null,
@@ -125,7 +125,7 @@
   }
  },
  "bottom-sheet/top-clearance/standard/expanded": {
-  "reason": "The measured fixture fills the available window; the website uses 72 dp in compact windows and 56 dp above 640 dp. Compose states no top clearance for an expanded sheet (SheetValue is a state enum, not a clearance).",
+  "reason": "The 900 px fixture is above 640 dp, where the website gives an expanded sheet a 56 dp top clearance, matching the measured value; compact windows use 72 dp. Compose states no top clearance for an expanded sheet (SheetValue is a state enum, not a clearance).",
   "spec": {
    "value": "56dp",
    "url": "https://m3.material.io/components/bottom-sheets/specs",
