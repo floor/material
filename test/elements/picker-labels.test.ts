@@ -218,6 +218,16 @@ test("the elements take spoken phrases from app defaults before creation", () =>
   }
 });
 
+test("m-timepicker uses the locale when format changes from 24h to 12h", () => {
+  const host = timepicker({ locale: "zh-CN", format: "24h", value: "16:30" });
+  host.show();
+  expect(host.component!.picker.dialogElement.querySelector(".mtrl-time-picker__period")).toBeNull();
+  host.setAttribute("format", "12h");
+  const dialog = host.component!.picker.dialogElement;
+  expect(dialog.querySelector(".mtrl-time-picker__period-am")!.textContent).toBe("上午");
+  expect(dialog.querySelector(".mtrl-time-picker__period-pm")!.textContent).toBe("下午");
+});
+
 test("m-timepicker reads the locale and an explicit period override", () => {
   const host = timepicker({ locale: "zh-CN", "pm-text": "Late" });
   host.show();

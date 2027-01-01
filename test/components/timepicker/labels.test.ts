@@ -52,11 +52,26 @@ const periods = (picker: TimePickerComponent) =>
     .map(selector => picker.dialogElement.querySelector(selector)!.textContent);
 
 describe("time picker labels", () => {
+  test("switching from 24 to 12 hours uses the configured locale", () => {
+    const picker = mount({ locale: "zh-CN", format: "24h", value: "16:30" });
+    expect(picker.dialogElement.querySelector(".mtrl-time-picker__period")).toBeNull();
+    picker.setFormat("12h");
+    expect(periods(picker)).toEqual(["上午", "下午"]);
+  });
+
   test("a locale supplies day periods unless explicitly overridden", () => {
     const picker = mount({ locale: "zh-CN", value: "10:30" });
     expect(periods(picker)).toEqual(["上午", "下午"]);
     expect(periods(mount({ locale: "zh-CN", amText: "Early" }))).toEqual(["Early", "下午"]);
     expect(periods(mount({ locale: "invalid_tag" }))).toEqual(["AM", "PM"]);
+  });
+
+  test.each([false, true])("input names the return to the dial or scroll picker (inline: %s)", inline => {
+    const picker = mount({
+      type: TIME_PICKER_TYPE.INPUT, inline, toggleDialLabel: "Clock", toggleScrollLabel: "Scroll",
+    });
+    expect(picker.dialogElement.querySelector(".mtrl-time-picker__toggle-type")!.getAttribute("aria-label"))
+      .toBe(inline ? "Scroll" : "Clock");
   });
 
   test("the visible words default to the strings rendered today", () => {

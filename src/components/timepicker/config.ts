@@ -56,7 +56,7 @@ export const createBaseConfig = (
     "time-picker"
   ) as ResolvedTimePickerConfig;
   // Resolve periods after merging so explicit options and app defaults win.
-  if (resolved.locale && resolved.format === TIME_FORMAT.AMPM && (!resolved.amText || !resolved.pmText)) {
+  if (resolved.locale && (!resolved.amText || !resolved.pmText)) {
     try {
       const clock = new Intl.DateTimeFormat(resolved.locale, { hour: "numeric", hour12: true });
       const period = (hour: number) => clock.formatToParts(new Date(2026, 0, 1, hour))
