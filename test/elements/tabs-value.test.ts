@@ -222,4 +222,53 @@ describe("<m-tabs> value attribute (#2395)", () => {
     expect(selected(host)).toEqual(["false", "false", "false", "true"]);
     expect(changes).toEqual([]);
   });
+
+  test("selects a tab added after the value that names it", async () => {
+    const host = createTabsHost("a");
+    const changes = changesOf(host);
+    host.setAttribute("value", "d");
+    const tab = document.createElement(TAB_TAG);
+    tab.setAttribute("value", "d");
+    tab.textContent = "Tab d";
+    host.append(tab);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(tabsOf(host).map((item) => item.getAttribute("data-value"))).toEqual(["a", "b", "c", "d"]);
+    expect(host.value).toBe("d");
+    expect(selected(host)).toEqual(["false", "false", "false", "true"]);
+    expect(stops(host)).toEqual(["-1", "-1", "-1", "0"]);
+    expect(changes).toEqual([]);
+  });
+
+  test("keeps the user's selection when the tab named by value is added later", async () => {
+    const host = createTabsHost("a");
+    host.setAttribute("value", "d");
+    tabsOf(host)[1]!.click();
+    const changes = changesOf(host);
+    const tab = document.createElement(TAB_TAG);
+    tab.setAttribute("value", "d");
+    tab.textContent = "Tab d";
+    host.append(tab);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(tabsOf(host)).toHaveLength(4);
+    expect(host.value).toBe("b");
+    expect(selected(host)).toEqual(["false", "true", "false", "false"]);
+    expect(changes).toEqual([]);
+  });
+
+  test("keeps a tab selected through the component when the tab named by value is added later", async () => {
+    const host = createTabsHost("a");
+    host.setAttribute("value", "d");
+    host.component!.setActiveTab("b");
+    const tab = document.createElement(TAB_TAG);
+    tab.setAttribute("value", "d");
+    tab.textContent = "Tab d";
+    host.append(tab);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(tabsOf(host)).toHaveLength(4);
+    expect(host.value).toBe("b");
+    expect(selected(host)).toEqual(["false", "true", "false", "false"]);
+  });
 });
