@@ -112,6 +112,24 @@ describe("the component subpaths' exports", () => {
 
 describe("the manifest lists each component subpath", () => {
   const keys = Object.keys(pkg.exports).filter((key) => key.startsWith("./components/"));
+  const aliases = {
+    "navigation-drawer": "drawer",
+    "navigation-drawer/constants": "drawer/constants",
+  } as const;
+
+  test("both navigation drawer paths resolve to the same factory and constants", async () => {
+    for (const [alias, target] of Object.entries(aliases)) {
+      const entry = pkg.exports[`./components/${alias}`];
+      expect(entry).toEqual(pkg.exports[`./components/${target}`]);
+      const source = entry.import.replace("./dist/", "../src/").replace(/\.js$/, ".ts");
+      const module = await import(source);
+      if (alias === "navigation-drawer") {
+        expect(module.createNavigationDrawer).toBe((await import("../src/components/drawer")).createNavigationDrawer);
+      } else {
+        expect(module).toBe(await import("../src/components/drawer/constants"));
+      }
+    }
+  });
 
   test("no wildcard: a pattern would also expose the folders inside a component", () => {
     expect(keys.filter((key) => key.includes("*"))).toEqual([]);
@@ -123,12 +141,14 @@ describe("the manifest lists each component subpath", () => {
       ...(existsSync(join(ROOT, `src/components/${name}/constants.ts`)) ? [`./components/${name}/constants`] : []),
     ]);
     const extra = [...extraSubpaths(), ...deferredNames()].map((name) => `./components/${name}`);
-    expect([...keys].sort()).toEqual([...expected, ...extra].sort());
+    const aliasKeys = Object.keys(aliases).map(name => `./components/${name}`);
+    expect([...keys].sort()).toEqual([...expected, ...extra, ...aliasKeys].sort());
   });
 
   test("each entry points at the module it names", () => {
     const wrong = keys.filter((key) => {
-      const inner = key.slice("./components/".length);
+      const name = key.slice("./components/".length);
+      const inner = aliases[name as keyof typeof aliases] ?? name;
       const file = inner.endsWith("/constants") || inner.endsWith("/deferred") || extraSubpaths().includes(inner)
         ? `components/${inner}`
         : `components/${inner}/index`;
