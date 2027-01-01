@@ -158,7 +158,7 @@ export const createComponent = <S, E extends HTMLElement>(
     }
 
     if (!isBrowser) {
-      serverDefaults(described, live, host);
+      serverDefaults(spec, described.properties, live, host);
     }
 
     // The latest handlers and controlled values, read by listeners that are

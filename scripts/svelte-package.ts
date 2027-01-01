@@ -28,7 +28,7 @@ const component = (name: string, from: string, styles: string[], spec: Component
   const configured = [...attributes].filter(([, attribute]) => attribute.written).map(([key]) => key);
   const defaults = Object.fromEntries([...attributes].filter(([, attribute]) => attribute.shadowed)
     .map(([key, attribute]) => [attribute.name, key]));
-  const plan = JSON.stringify({ properties: live, writeOrder: writeOrder === live ? undefined : writeOrder, events, form, defaults, configured });
+  const plan = JSON.stringify({ properties: live, writeOrder: writeOrder === live ? undefined : writeOrder, events, form, defaults });
   const dependent = shadowedBy.has("second-value");
   const slider = name === "slider";
   const plain = live.length === 0;
