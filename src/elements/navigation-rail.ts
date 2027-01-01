@@ -36,7 +36,7 @@
 import createNavigationRail from "../components/navigation-rail";
 import { destinationKey } from "../core/navigation/destinations";
 import { keeping } from "./keep";
-import { trackSelection, type SelectionChanged } from "./navigation-selection";
+import { trackSelection, type SelectionChanged } from "./selection";
 import { PREFIX } from "../core/config";
 import type {
   NavigationRailComponent, NavigationRailConfig, NavigationRailItemConfig,

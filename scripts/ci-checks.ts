@@ -924,6 +924,7 @@ const ELEMENT_HELPER_FILES = new Set([
   "src/elements/keep.ts",
   "src/elements/lifecycle.ts",
   "src/elements/menu-entry.ts",
+  "src/elements/selection.ts",
   "src/elements/sheet.ts",
   "src/elements/styles.ts",
 ]);

@@ -19,7 +19,7 @@
  */
 
 import { keepingDeclaredControl } from "./keep-declarations";
-import type { SelectionChanged } from "./navigation-selection";
+import { trackTabSelection } from "./selection";
 import { PREFIX } from "../core/config";
 import createTabs from "../components/tabs";
 import type { TabConfig, TabsComponent, TabsConfig } from "../components/tabs/types";
@@ -104,16 +104,7 @@ const tabsSpec = {
   name: "tabs",
   keep: keepingDeclaredControl("tabs"),
   create: (config) => createTabs(config as TabsConfig),
-  setup: (host, component, changed?: SelectionChanged<TabsComponent>) => {
-    const original = component.setActiveTab;
-    component.setActiveTab = tab => {
-      const result = original.call(component, tab);
-      // Even an unknown value is an explicit selection: it clears the active tab.
-      changed?.(host, component);
-      return result;
-    };
-    return () => { component.setActiveTab = original; };
-  },
+  setup: trackTabSelection,
   styles: ["badge", "progress", "button", "tabs"],
   // A `dir` on the page does not reach the [dir='rtl'] mirror of the tab badges
   // (styles/components/_tabs.scss) inside the shadow root; the host's direction

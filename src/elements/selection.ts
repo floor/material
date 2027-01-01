@@ -1,4 +1,5 @@
 import type { ElementComponent, ElementHost } from "./define";
+import type { TabsComponent } from "../components/tabs/types";
 
 type Navigation = ElementComponent & {
   getActive(): string | null;
@@ -6,6 +7,19 @@ type Navigation = ElementComponent & {
 };
 
 export type SelectionChanged<C extends ElementComponent> = (host: ElementHost<C>, component: C) => void;
+
+export function trackTabSelection(
+  host: ElementHost<TabsComponent>, component: TabsComponent, changed?: SelectionChanged<TabsComponent>,
+): () => void {
+  const original = component.setActiveTab;
+  component.setActiveTab = tab => {
+    const result = original.call(component, tab);
+    // Even an unknown value is an explicit selection: it clears the active tab.
+    changed?.(host, component);
+    return result;
+  };
+  return () => { component.setActiveTab = original; };
+}
 
 /** Silent component writes count only when the destination was accepted. */
 export function trackSelection<C extends Navigation>(

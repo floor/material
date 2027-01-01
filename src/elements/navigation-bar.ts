@@ -30,7 +30,7 @@ import {
   type ElementHost, type ElementInstance, type ElementSpec,
 } from "./define";
 import { declaredItems } from "./navigation-rail";
-import { trackSelection, type SelectionChanged } from "./navigation-selection";
+import { trackSelection, type SelectionChanged } from "./selection";
 
 const readBar = (host: HTMLElement): Config =>
   ({

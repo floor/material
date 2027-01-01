@@ -33,7 +33,7 @@
  */
 
 import { createShadowDrawer } from "../components/drawer/drawer";
-import { trackSelection, type SelectionChanged } from "./navigation-selection";
+import { trackSelection, type SelectionChanged } from "./selection";
 import type { NavigationDrawerComponent, NavigationDrawerConfig, NavigationDrawerItemConfig, NavigationDrawerSectionEvent } from "../components/drawer/types";
 import {
   createDeclarationClass, defineElement, DEFAULT_PREFIX, reflectConfiguredBoolean,
