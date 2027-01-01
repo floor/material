@@ -26,7 +26,8 @@ const component = (name: string, live: string[], from: string, styles: string[],
   const slider = name === "slider";
   const plain = live.length === 0;
   const factory = plain ? "createPlainAdapter" : "createAdapter";
-  const writer = dependent ? "writeLive" : "writeOrdinaryLive";
+  const writer = name === "list" ? "writeListLive" : dependent ? "writeLive" : "writeOrdinaryLive";
+  const writerModule = name === "list" ? "./adapter.js" : "../elements/adapter.js";
   // The setters' parameter is `next`: a live property of that name would
   // shadow it, as `value` once did.
   if (live.includes("next")) throw new Error(`${name}: a live property named "next" clashes with the generated setters`);
@@ -51,7 +52,7 @@ const component = (name: string, live: string[], from: string, styles: string[],
   import type { Snippet } from "svelte";
 ${styles.map((style) => `  import "${pkg.name}/elements/css/${style}";\n`).join("")}  import { ${camel(name)}Element, define${P} } from "../${from.includes("/") ? from : `elements/${from}`}.js";
   import { ${factory}, shadowMarkup${slider ? ", prepareSliderDefaults" : ""} } from "./runtime.js";
-${plain ? "" : `  import { ${writer} } from "../elements/adapter.js";\n`}${hasSlots ? '  import { namedSlots } from "./slots.js";\n' : ""}
+${plain ? "" : `  import { ${writer} } from "${writerModule}";\n`}${hasSlots ? '  import { namedSlots } from "./slots.js";\n' : ""}
   const runtime = ${factory}(${camel(name)}Element.spec, define${P}${plain ? "" : `, ${writer}`}${slotArgument}${slider ? ", false, prepareSliderDefaults" : ""});
   const action = runtime.action;
   let {

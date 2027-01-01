@@ -226,13 +226,8 @@ export const createAdapter = (
       const { props } = binding;
       applyPreparedDefaults?.(props);
       writeDefaults(node, described, props);
-      // List.value and List.values select the same rows. An unchanged array
-      // must not undo an explicit value written earlier in the same pass.
-      const sameSelection = live.values !== undefined && !described.shadowedBy.has("values") &&
-        sameModelValue(live.values, target.values);
       writeLive(node, described, property =>
-        (sameSelection && property === "values") || (published && sameModelValue(published[property], live[property]))
-          ? undefined : live[property]);
+        published && sameModelValue(published[property], live[property]) ? undefined : live[property]);
     };
 
     const released: Record<string, unknown> = {};
@@ -254,11 +249,14 @@ export const createAdapter = (
         if (edited) live[key] = value;
         binding.set[key]?.(value);
       }
-      // Setters queue Svelte's update first. A reset to the old value or a
-      // no-op setter can leave no update to consume this batch.
+      // Reconcile after all synchronous listeners, even if flushSync has
+      // already run update. This microtask cannot wait for an async parent.
       if (!previous && published) {
-        const batch = published;
-        queueMicrotask(() => { if (published === batch) published = undefined; });
+        queueMicrotask(() => {
+          const batch = published;
+          published = undefined;
+          publish(binding.live, undefined, batch);
+        });
       }
     };
     const forwardLive = (event: Event): void => {
@@ -293,12 +291,7 @@ export const createAdapter = (
     return {
       update(next: Binding) {
         binding = next;
-        const live = next.live;
-        sync(live);
-        if (published) {
-          publish(live, undefined, published);
-          published = undefined;
-        }
+        sync(next.live);
       },
       destroy() {
         for (const event of events) node.removeEventListener(event, forwardLive);

@@ -14,10 +14,11 @@ test("every generated Svelte element emits the server shadow branch, and declara
     const spec = elements[name as keyof typeof elements].spec;
     const live = Object.keys(spec.properties ?? {});
     const source = componentSource(name, live, module, styles, configuredProps(spec), spec.slots, dependentLive(spec));
-    const writer = name === "slider" ? "writeLive" : "writeOrdinaryLive";
+    const writer = name === "list" ? "writeListLive" : name === "slider" ? "writeLive" : "writeOrdinaryLive";
+    const writerModule = name === "list" ? "./adapter.js" : "../elements/adapter.js";
     if (live.length) {
       expect(source, name).toContain("const runtime = createAdapter(");
-      expect(source, name).toContain(`import { ${writer} } from "../elements/adapter.js"`);
+      expect(source, name).toContain(`import { ${writer} } from "${writerModule}"`);
     } else {
       expect(spec.model, name).toBeUndefined();
       expect(spec.defaults, name).toBeUndefined();

@@ -13,7 +13,7 @@ import { compile } from "svelte/compiler";
 import type { BunPlugin } from "bun";
 import { checkAdapterEventValues } from "../scripts/check-adapter-event-values";
 import { engines, test, type Page } from "./fixtures";
-import { listBindingOverride, listListenerRows, listResetThenChoose } from "./svelte-list-listener";
+import { listBatchRows, listBindingOverride, listListenerRows, listResetThenChoose } from "./svelte-list-listener";
 import { sliderListenerRow } from "./svelte-slider-listener";
 import { switchListenerRows } from "./svelte-switch-listener";
 
@@ -452,6 +452,17 @@ test("svelte", async ({ page }) => {
       check("a later assignment selects the same row after a handler or listener reset");
       assert.deepEqual(await sliderListenerRow(page), [21, 85, "21,85"]);
       check("a slider event and a binding edit update the two handles together");
+      const batches = await listBatchRows(page);
+      console.log(JSON.stringify({ batches }));
+      for (const row of batches) {
+        assert.deepEqual(row.events, row.kind === "twice" ? ["activate", "change"] : ["activate"]);
+        assert.deepEqual(row.afterReset, [null, "null", "false", "false"], row.kind);
+        if (row.kind === "choose") {
+          assert.deepEqual(row.first, ["a", "a", "true", "false"]);
+          assert.deepEqual(row.final, ["b", "b", "false", "true"]);
+        }
+      }
+      check("list resets survive a synchronous flush, repeated events and later selections");
       assert.deepEqual(problems, [], "no errors, hydration warnings or Svelte warnings");
       check("no errors or warnings, hydration included");
     } finally {

@@ -1,7 +1,7 @@
 <!-- The app scripts/check-svelte.ts renders on the server and hydrates in the
      browser. Built against dist/svelte. -->
 <script lang="ts">
-  import { onMount, tick } from "svelte";
+  import { flushSync, onMount, tick } from "svelte";
   import {
     Button, Checkbox, Chip, Chips, List, ListItem, NavigationRail, NavigationRailItem, Progress, Radio, Radios, Slider,
     Switch, Tab, Tabs, TextField,
@@ -40,6 +40,7 @@
   let fruit = $state<string | null>("b");
   let listenerValues = $state<Record<string, string | null>>({ change: null, activate: null, parent: null });
   let listenerChecked = $state(false);
+  let batchRows = $state<Record<string, string | null>>({ choose: null, flush: null, twice: null });
   let handlerReset = $state<string | null>(null);
   let listenerReset = $state<string | null>(null);
   let oneWay = $state<string | null>(null);
@@ -67,6 +68,8 @@
       modelLog,
       bindingEvents,
       tick,
+      flushSync,
+      chooseBatchRow: (value: string) => { batchRows.choose = value; },
       chooseOther: () => { listenerValues.change = "other"; },
       chooseRow: () => { handlerReset = listenerReset = oneWay = "row"; },
       raiseUpper: () => { high = 85; },
@@ -144,6 +147,13 @@
   <Switch id="bound-switch" bind:checked={listenerChecked}>Bound listener</Switch>
   <output id="bound-switch-value">{String(listenerChecked)}</output>
   <Switch id="unbound-switch">Unbound listener</Switch>
+  {#each ["choose", "flush", "twice"] as kind}
+    <List id={`batch-${kind}`} bind:value={batchRows[kind]}>
+      <ListItem value="a">A</ListItem>
+      <ListItem value="b">B</ListItem>
+    </List>
+    <output id={`batch-${kind}-value`}>{String(batchRows[kind])}</output>
+  {/each}
   <List id="handler-reset" bind:value={handlerReset} onactivate={() => { handlerReset = null; }}>
     <ListItem value="row">Handler row</ListItem>
   </List>

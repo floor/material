@@ -80,3 +80,44 @@ export async function listResetThenChoose(page: Page) {
   });
   return { reset, chosen: await read() };
 }
+
+export async function listBatchRows(page: Page) {
+  const rows = [];
+  for (const kind of ["choose", "flush", "twice"]) {
+    const id = "batch-" + kind;
+    const list = page.locator("#" + id);
+    const result = await list.evaluate(async (node, kind) => {
+      const host = node as HTMLElement & { value: string | null };
+      const { api } = window as unknown as {
+        api: { tick(): Promise<void>; flushSync(): void; chooseBatchRow(value: string): void };
+      };
+      const events: string[] = [];
+      const reset = (event: Event) => { events.push(event.type); host.value = null; };
+      if (kind === "flush") host.addEventListener("activate", () => api.flushSync());
+      host.addEventListener("activate", reset);
+      if (kind === "twice") host.addEventListener("change", reset);
+      const [a, b] = host.shadowRoot!.querySelectorAll<HTMLButtonElement>("button[aria-pressed]");
+      a!.click();
+      if (kind === "twice") {
+        // Resetting during activate suppresses the list's own change.
+        host.value = "b";
+        host.dispatchEvent(new CustomEvent("change", { bubbles: true, detail: { value: "b", values: ["b"] } }));
+      }
+      const read = () => [host.value, document.getElementById(host.id + "-value")!.textContent,
+        a!.getAttribute("aria-pressed"), b!.getAttribute("aria-pressed")];
+      await api.tick();
+      const afterReset = read();
+      if (kind === "choose") {
+        api.chooseBatchRow("a");
+        await api.tick();
+        const first = read();
+        api.chooseBatchRow("b");
+        await api.tick();
+        return { kind, events, afterReset, first, final: read() };
+      }
+      return { kind, events, afterReset };
+    }, kind);
+    rows.push(result);
+  }
+  return rows;
+}
