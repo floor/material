@@ -102,7 +102,6 @@ export type MComponent<S, E extends HTMLElement> = React.ForwardRefExoticCompone
 
 const useIsomorphicLayoutEffect = isBrowser ? React.useLayoutEffect : React.useEffect;
 
-
 const assignRef = <E>(ref: React.ForwardedRef<E>, value: E | null): void => {
   if (typeof ref === "function") ref(value);
   else if (ref) ref.current = value;
