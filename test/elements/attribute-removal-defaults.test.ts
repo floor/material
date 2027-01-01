@@ -315,8 +315,13 @@ describe("opt-out attributes", () => {
         }
         component.show();
         if (action === "blur") {
-          root.querySelector("input")!.dispatchEvent(new Event("focusout", { bubbles: true }));
+          // Let show() focus the input before taking focus away.
+          const input = root.querySelector("input")!;
+          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+          expect(root.activeElement).toBe(input);
+          input.blur();
           await new Promise(resolve => setTimeout(resolve, 0));
+          expect(root.activeElement).not.toBe(input);
           return !component.isExpanded();
         }
         if (action === "select") root.querySelector<HTMLElement>(".mtrl-menu__item")!.click();

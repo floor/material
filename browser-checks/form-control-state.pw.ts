@@ -25,6 +25,7 @@ import { registerStyles } from "./elements/styles";
 registerStyles(${JSON.stringify(styles)});
 window.defineControls = () => { defineTextField(); defineSearch(); defineSelect(); defineButton(); defineCheckbox(); defineScrollField(); };
 window.disableButtonsByDefault = () => setComponentDefaults("button", { disabled: true });
+window.disableScrollFieldsByDefault = () => setComponentDefaults("scroll-field", { disabled: true });
 `;
   const path = resolve(root, "src/form-control-state-fixture.ts");
   const build = await Bun.build({
@@ -54,6 +55,7 @@ declare global {
   interface Window {
     defineControls: () => void;
     disableButtonsByDefault: () => void;
+    disableScrollFieldsByDefault: () => void;
     formControlWrites: Record<string, Write[]>;
   }
 }
@@ -389,6 +391,61 @@ test("form control state", async ({ launchBrowser, browserName: name }) => {
     for (const disabled of [false, true]) {
       await check(`scroll field setDisabled(${disabled}) in a disabled fieldset`, page => checkScrollDisabled(page, disabled));
     }
+    await check("removing scroll field disabled keeps the inner control disabled by the fieldset", async page => {
+      await setup(page, '<fieldset disabled><m-scroll-field disabled values="1,2"></m-scroll-field></fieldset>');
+      const state = await page.evaluate(() => {
+        const host = document.querySelector("m-scroll-field")!;
+        host.removeAttribute("disabled");
+        return {
+          own: host.disabled, effective: host.isDisabled(),
+          inner: host.shadowRoot!.querySelector("input")!.disabled,
+        };
+      });
+      assert.deepEqual(state, { own: false, effective: true, inner: true });
+    });
+    for (const withDefault of [false, true]) {
+      await check(`scroll field returns to a disabled fieldset after attribute removal (default=${withDefault})`, async page => {
+        await setup(page, '<m-scroll-field disabled values="1,2"></m-scroll-field><fieldset disabled></fieldset>',
+          withDefault ? p => p.evaluate(() => window.disableScrollFieldsByDefault()) : undefined);
+        const state = await page.evaluate(() => {
+          const host = document.querySelector("m-scroll-field")!;
+          const fieldset = document.querySelector("fieldset")!;
+          host.remove();
+          host.setAttribute("size", "large");
+          host.removeAttribute("disabled");
+          const pending = host.disabled;
+          fieldset.append(host);
+          const read = () => ({
+            own: host.disabled, effective: host.isDisabled(),
+            inner: host.shadowRoot!.querySelector("input")!.disabled,
+          });
+          const during = read();
+          fieldset.disabled = false;
+          return { pending, during, released: read() };
+        });
+        assert.deepEqual(state, {
+          pending: withDefault ? false : undefined,
+          during: { own: false, effective: true, inner: true },
+          released: { own: false, effective: false, inner: false },
+        });
+      });
+    }
+    await check("writing back scroll field disabled does not copy the fieldset state", async page => {
+      await setup(page, '<fieldset disabled><m-scroll-field values="1,2"></m-scroll-field></fieldset>');
+      const state = await page.evaluate(() => {
+        const host = document.querySelector("m-scroll-field")!;
+        const read = () => ({ attribute: host.hasAttribute("disabled"), effective: host.isDisabled() });
+        const own = host.disabled;
+        host.disabled = own;
+        const during = read();
+        host.closest("fieldset")!.disabled = false;
+        return { during, released: read() };
+      });
+      assert.deepEqual(state, {
+        during: { attribute: false, effective: true },
+        released: { attribute: false, effective: false },
+      });
+    });
     for (const control of ["text-field", "scroll-field"] as const) {
       await check(`rebuild ${control} in a disabled fieldset`, page => checkRebuild(page, control));
     }

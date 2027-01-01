@@ -363,7 +363,18 @@ export const withIndicator =
 
     // The tab the indicator was last sent to, and where that tab stood in the row.
     let sent: { tab: TabComponent; left: number; width: number } | undefined;
+    const moving = new Set<string>();
+    let frame: number | undefined;
     const sendTo = (tab: TabComponent, immediate = false): void => {
+      // Bridge the frames before transitionrun, including a retarget's cancellation.
+      if (immediate) moving.clear();
+      if (!immediate && (tab !== sent?.tab || moving.size) && typeof requestAnimationFrame === "function") {
+        if (frame !== undefined) cancelAnimationFrame(frame);
+        moving.add("pending");
+        frame = requestAnimationFrame(() => {
+          frame = requestAnimationFrame(() => { moving.delete("pending"); frame = undefined; });
+        });
+      }
       indicator.moveToTab(tab, immediate);
       sent = { tab, left: tab.element.offsetLeft, width: tab.element.offsetWidth };
     };
@@ -407,14 +418,24 @@ export const withIndicator =
 
     resizeObserver?.observe(scrollContainer);
 
-    // A tab added or removed can move the active one within the row, and takes
-    // the indicator along. Otherwise a slide to a newly selected tab goes on.
-    const rowObserver = new MutationObserver(() => {
+    // Reading layout after an insertion can itself start an anchor transition.
+    // Only transitions already running before the row changed count as a slide.
+    const trackMotion = (event: TransitionEvent): void => {
+      if (event.target !== indicator.element || !["left", "transform", "width"].includes(event.propertyName)) return;
+      if (event.type === "transitionrun") moving.add(event.propertyName);
+      else moving.delete(event.propertyName);
+    };
+    const motionEvents = ["transitionrun", "transitionend", "transitioncancel"] as const;
+    for (const type of motionEvents) indicator.element.addEventListener(type, trackMotion);
+
+    const rowObserver = new MutationObserver((mutations) => {
       const tab = component.tabs.find((tab) => tab.isActive());
       if (!tab) return;
       const { offsetLeft, offsetWidth } = tab.element;
       if (tab !== sent?.tab) sendTo(tab);
-      else if (offsetLeft !== sent.left || offsetWidth !== sent.width) sendTo(tab, true);
+      else if (offsetLeft !== sent.left || offsetWidth !== sent.width) {
+        sendTo(tab, !moving.size || mutations.some(mutation => mutation.removedNodes.length > 0));
+      }
     });
     rowObserver.observe(scrollContainer, { childList: true });
 
@@ -454,6 +475,8 @@ export const withIndicator =
 
     // Override destroy to clean up resources
     component.destroy = function () {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      for (const type of motionEvents) indicator.element.removeEventListener(type, trackMotion);
       indicator.destroy();
       resizeObserver?.disconnect();
       rowObserver.disconnect();

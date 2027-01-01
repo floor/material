@@ -31,6 +31,35 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.28] - 2027-01-01
+
+### Fixed
+
+- **Scaffold**: The Solid component keeps its pane labels when rendering in the browser. (#2553)
+- **Scaffold**: A Solid app that sets `paneBars` or `snapAnchors` on its scaffold now renders in the browser instead of stopping with an error. (#2668)
+- **Scroll field**: The Solid component now passes `inputMode` to the field, so the on-screen keyboard fits the values. (#2553)
+
+## [3.23.27] - 2027-01-01
+
+#### Thanks again, everyone!
+
+- **@kvikitareddy-git** — keeps the name of `<m-navigation-drawer>` in step with its `aria-label` and headline (#2431)
+- **@imanhaikal** — changes the `size` of `<m-dialog>` without building it again, except to and from `fullscreen` (#2413)
+- **@ciweilanqiu** — lets the headline name a dialog or sheet whose `aria-label` is empty (#2491)
+- **@Valoux-sec** — opens a closed `<m-bottom-sheet expanded>` at full height from `show()`, and wrote its first unit tests (#2493, #2494)
+
+### Changed
+
+- **Components**: An element made with `defineElement` is rebuilt when the `update` of one of its attributes returns `false`. (#2413)
+
+### Fixed
+
+- **Bottom sheet**: `show()` on a closed `<m-bottom-sheet expanded>` now opens the sheet at full height, matching the `open` attribute. (#2494)
+- **Dialog**: `<m-dialog>` changes `size` in place, except to or from `fullscreen`. The factory `setSize()` clears the class of an unknown size. (#2413)
+- **Navigation drawer**: A custom `aria-label` takes priority over the headline. Clearing it lets the accessible name follow headline changes. (#2431)
+- **Dialog**: An empty `aria-label` on `<m-dialog>`, `<m-side-sheet>`, or `<m-bottom-sheet>` counts as absent, so a headline can name it. (#2491)
+- **Side sheet**: In right-to-left pages, a closed `<m-side-sheet>` from the server no longer shows on the page before the script has loaded. (#1473)
+
 ## [3.23.26] - 2026-12-31
 
 #### Thanks to our contributors
@@ -964,7 +993,9 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.26...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.28...HEAD
+[3.23.28]: https://github.com/floor/material/compare/v3.23.27...v3.23.28
+[3.23.27]: https://github.com/floor/material/compare/v3.23.26...v3.23.27
 [3.23.26]: https://github.com/floor/material/compare/v3.23.25...v3.23.26
 [3.23.25]: https://github.com/floor/material/compare/v3.23.24...v3.23.25
 [3.23.24]: https://github.com/floor/material/compare/v3.23.23...v3.23.24

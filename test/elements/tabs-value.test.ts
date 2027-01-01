@@ -123,6 +123,36 @@ describe("<m-tabs> value attribute (#2395)", () => {
     expect(changes).toEqual([]);
   });
 
+  test("a tab appended during a value-attribute slide retargets the indicator without snapping", async () => {
+    const host = createTabsHost("a");
+    const component = host.component!;
+    const active = component.getTabs()[1]!;
+    const moves: boolean[] = [];
+    // JSDOM has no layout. Record the observer's motion requests and supply
+    // the changed offset a fixed row gets when another tab joins it.
+    component.getIndicator!().moveToTab = (tab, immediate = false) => {
+      if (tab === active) moves.push(immediate);
+    };
+    host.setAttribute("value", "b");
+    await Promise.resolve();
+    expect(moves).toContain(false);
+    expect(moves).not.toContain(true);
+    moves.length = 0;
+
+    Object.defineProperty(active.element, "offsetLeft", { value: 80 });
+    const added = document.createElement(TAB_TAG);
+    added.setAttribute("value", "d");
+    added.textContent = "Tab d";
+    host.append(added);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(host.component).toBe(component);
+    expect(host.value).toBe("b");
+    expect(tabsOf(host)).toHaveLength(4);
+    expect(moves).toContain(false);
+    expect(moves).not.toContain(true);
+  });
+
   test("removing value keeps the selection and the tab bar in place", () => {
     const host = createTabsHost("a");
     const list = tablistOf(host);
@@ -191,5 +221,54 @@ describe("<m-tabs> value attribute (#2395)", () => {
     expect(host.value).toBe("d");
     expect(selected(host)).toEqual(["false", "false", "false", "true"]);
     expect(changes).toEqual([]);
+  });
+
+  test("selects a tab added after the value that names it", async () => {
+    const host = createTabsHost("a");
+    const changes = changesOf(host);
+    host.setAttribute("value", "d");
+    const tab = document.createElement(TAB_TAG);
+    tab.setAttribute("value", "d");
+    tab.textContent = "Tab d";
+    host.append(tab);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(tabsOf(host).map((item) => item.getAttribute("data-value"))).toEqual(["a", "b", "c", "d"]);
+    expect(host.value).toBe("d");
+    expect(selected(host)).toEqual(["false", "false", "false", "true"]);
+    expect(stops(host)).toEqual(["-1", "-1", "-1", "0"]);
+    expect(changes).toEqual([]);
+  });
+
+  test("keeps the user's selection when the tab named by value is added later", async () => {
+    const host = createTabsHost("a");
+    host.setAttribute("value", "d");
+    tabsOf(host)[1]!.click();
+    const changes = changesOf(host);
+    const tab = document.createElement(TAB_TAG);
+    tab.setAttribute("value", "d");
+    tab.textContent = "Tab d";
+    host.append(tab);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(tabsOf(host)).toHaveLength(4);
+    expect(host.value).toBe("b");
+    expect(selected(host)).toEqual(["false", "true", "false", "false"]);
+    expect(changes).toEqual([]);
+  });
+
+  test("keeps a tab selected through the component when the tab named by value is added later", async () => {
+    const host = createTabsHost("a");
+    host.setAttribute("value", "d");
+    host.component!.setActiveTab("b");
+    const tab = document.createElement(TAB_TAG);
+    tab.setAttribute("value", "d");
+    tab.textContent = "Tab d";
+    host.append(tab);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(tabsOf(host)).toHaveLength(4);
+    expect(host.value).toBe("b");
+    expect(selected(host)).toEqual(["false", "true", "false", "false"]);
   });
 });

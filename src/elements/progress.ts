@@ -59,6 +59,7 @@ const progressSpec = {
     "show-label": { type: "boolean", config: "showLabel", update: (c, v) => void (v ? c.showLabel() : c.hideLabel()) },
     [HIDE_STOP_INDICATOR]: {
       type: "boolean",
+      property: "showStopIndicator",
       update: (c, v) => {
         const defaults = getComponentDefaults("progress" as keyof ComponentConfigMap) as ProgressConfig;
         c.setStopIndicator(!v && defaults.showStopIndicator !== false);
