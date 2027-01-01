@@ -92,8 +92,9 @@ const updateTabs = (host: ElementHost<TabsComponent>, component: TabsComponent):
     else tab.enable();
   }
   // `value` can name a tab before it is added. Until the user or script has
-  // changed the selection, the tab it names is the selected one.
-  const value = host.dirty ? null : host.getAttribute("value");
+  // changed the selection, the tab it names is the selected one. The component's
+  // setActiveTab() leaves the host clean, so a tab already selected stays too.
+  const value = host.dirty || component.getActiveTab() ? null : host.getAttribute("value");
   if (value !== null && !existing.has(value) && values.includes(value)) component.setActiveTab(value);
   return true;
 };

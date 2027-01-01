@@ -256,4 +256,19 @@ describe("<m-tabs> value attribute (#2395)", () => {
     expect(selected(host)).toEqual(["false", "true", "false", "false"]);
     expect(changes).toEqual([]);
   });
+
+  test("keeps a tab selected through the component when the tab named by value is added later", async () => {
+    const host = createTabsHost("a");
+    host.setAttribute("value", "d");
+    host.component!.setActiveTab("b");
+    const tab = document.createElement(TAB_TAG);
+    tab.setAttribute("value", "d");
+    tab.textContent = "Tab d";
+    host.append(tab);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(tabsOf(host)).toHaveLength(4);
+    expect(host.value).toBe("b");
+    expect(selected(host)).toEqual(["false", "true", "false", "false"]);
+  });
 });
