@@ -34,6 +34,9 @@
  */
 
 import createNavigationRail from "../components/navigation-rail";
+import { createBaseConfig } from "../components/navigation-rail/config";
+import { isServerDocument } from "../core/dom/server-document";
+import { setHTML } from "../core/dom/html";
 import { openedBeforeScaffold } from "../components/scaffold/rail-start";
 import { getComponentDefaults } from "../core/config/global";
 import { destinationKey } from "../core/navigation/destinations";
@@ -180,6 +183,22 @@ const navigationRailSpec = {
       host.setAttribute("expanded", "");
     }
     const rail = createNavigationRail({ ...rest, layout: layout === "modal" ? "modal" : "standard" });
+    // The frame width is unknown on the server. CSS can swap buttons but cannot
+    // change the accessible name, icon or expanded state of the original.
+    if (isServerDocument(host.ownerDocument) && host.slot === "leading" && layout !== "modal" && !rail.isExpanded()) {
+      const toggle = rail.element.querySelector(`.${PREFIX}-navigation-rail__toggle`);
+      const options = createBaseConfig(rest);
+      if (toggle && !options.hideWhenCollapsed) {
+        const preview = host.ownerDocument.createElement("button");
+        preview.className = toggle.className;
+        preview.type = "button";
+        preview.disabled = true;
+        preview.setAttribute("aria-label", options.collapseLabel!);
+        preview.setAttribute("aria-expanded", "true");
+        setHTML(preview, options.collapseIcon);
+        toggle.after(preview);
+      }
+    }
     // `expanded` reflects the state the menu button changes, before the
     // element dispatches `expand` or `collapse`, so a listener reads it.
     // Setting it back to the same value is a no-op for the factory.

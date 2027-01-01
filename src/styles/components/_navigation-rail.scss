@@ -529,11 +529,15 @@ $shadow-preview: false !default;
     --#{$component}-open: initial;
   }
 
+  .#{$component}__toggle:disabled { display: none; }
+
   @container style(--#{$component}-pair: yes) and style(--#{$component}-open: inline-size) {
     :host([slot=leading]:not(:defined)) .#{$component}:not(.#{$component}--modal, .#{$component}--hide-collapsed) {
       @include expanded;
       @include served-pill;
       @include silent;
+      .#{$component}__toggle[aria-expanded="false"] { display: none; }
+      .#{$component}__toggle:disabled { display: grid; }
     }
   }
 }

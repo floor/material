@@ -249,8 +249,12 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
           return { x, width };
         };
         const style = getComputedStyle(host);
+        const toggles = [...header.querySelectorAll<HTMLButtonElement>("button[aria-expanded]")]
+          .filter(toggle => getComputedStyle(toggle).display !== "none")
+          .map(toggle => [toggle.getAttribute("aria-label"), toggle.getAttribute("aria-expanded"), toggle.disabled]);
         return {
           host: box(host), nav: box(nav), header: box(header), button: box(button),
+          toggles,
           pair: style.getPropertyValue("--mtrl-navigation-rail-pair").trim(),
           signal: style.getPropertyValue("--mtrl-navigation-rail-open").trim(),
           expanded: host.hasAttribute("expanded"),
@@ -265,6 +269,10 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
     const live = await read("defined");
     assert.deepEqual(served.map(row => row.nav.width), [280, 96, 96, 280, 96]);
     assert.deepEqual(live.map(row => row.nav.width), Array(5).fill(96));
+    const collapsed = [["Expand navigation", "false", false]];
+    const preview = [["Collapse navigation", "true", true]];
+    assert.deepEqual(served.map(row => row.toggles), [preview, collapsed, collapsed, preview, collapsed]);
+    assert.deepEqual(live.map(row => row.toggles), Array(5).fill(collapsed));
     assert.deepEqual([served[4]!.pair, served[4]!.signal], ["", ""]);
     for (const row of [...served, ...live]) {
       assert.equal(row.header.x, row.nav.x);
@@ -281,6 +289,8 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
     const both = await read("both");
     assert.deepEqual([first, between, both].map(rows => rows[0]!.nav.width), [280, 280, 280]);
     assert.deepEqual([first, between, both].map(rows => rows[0]!.expanded), [false, true, true]);
+    assert.deepEqual(first[0]!.toggles, preview);
+    for (const rows of [between, both]) assert.deepEqual(rows[0]!.toggles, [["Collapse navigation", "true", false]]);
   });
 
   await runRow("first-rail-decision", async () => {
@@ -382,7 +392,9 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
                 const fab = root.host.querySelector("m-extended-fab")?.shadowRoot?.querySelector(".mtrl-extended-fab");
                 return [item.width, item.height, start(indicator), indicator.width, start(label),
                   label.top - item.top, label.width, start(box("icon")), start(box("badge")),
-                  start(box("toggle")), fab?.getBoundingClientRect().width ?? 0];
+                  start([...root.querySelectorAll(".mtrl-navigation-rail__toggle")]
+                    .find(toggle => getComputedStyle(toggle).display !== "none")!.getBoundingClientRect()),
+                  fab?.getBoundingClientRect().width ?? 0];
               };
               const samples = [read()];
               const host = document.querySelector("m-navigation-rail")!;
