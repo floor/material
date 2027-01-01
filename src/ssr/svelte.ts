@@ -10,6 +10,7 @@
  */
 import type { Component } from "svelte";
 import { render } from "svelte/server";
+import type { Adapter } from "../svelte/runtime";
 /**
  * The identity HTML policy is not a sanitizer; configure a synchronous sanitizer for untrusted markup.
  * @module ssr/svelte
@@ -26,6 +27,13 @@ type ServerSnippet = (renderer: MarkupRenderer, ...args: unknown[]) => void;
 
 const bridge = (globalThis as unknown as Record<symbol, {
   shadow: (tag: string, markup: string, prefix: string) => string;
+  svelteMarkup?: (
+    runtime: Pick<Adapter, "tag" | "attributes" | "snippets">,
+    props: Record<string, unknown>,
+    children: ServerSnippet | undefined,
+    live: Record<string, unknown>,
+    prefix: string,
+  ) => string;
   svelte?: (
     tag: string,
     attributes: Record<string, unknown>,
@@ -111,3 +119,7 @@ bridge.svelte = (tag, attributes, children, slots, prefix) => {
   const html = bridge.shadow(tag, markup, prefix);
   return html ? `<template shadowrootmode="open" shadowrootdelegatesfocus="">${html}</template>` : "";
 };
+
+bridge.svelteMarkup = (runtime, props, children, live, prefix) =>
+  bridge.svelte!(runtime.tag, runtime.attributes(props, live), children,
+    runtime.snippets(props) as unknown as Array<[string, ServerSnippet]>, prefix);

@@ -146,6 +146,22 @@ test("the slider writes new bounds before a value outside the old range", () => 
   action.destroy?.();
 });
 
+test("both handles can move past the old maximum in the same update", () => {
+  const doc = setup("<m-slider></m-slider>");
+  const host = doc.querySelector("m-slider")!;
+  const runtime = adapter(sliderElement.spec, defineSlider, false, prepareSliderDefaults);
+  const action = runtime.action(host, {
+    props: { range: true, max: 100 }, live: { value: 25, secondValue: 75 }, set: {},
+  });
+  if (!action) throw new Error("Expected a slider action");
+  expect([host.value, host.secondValue]).toEqual([25, 75]);
+  action.update?.({
+    props: { range: true, max: 200 }, live: { value: 120, secondValue: 160 }, set: {},
+  });
+  expect([host.getAttribute("max"), host.value, host.secondValue]).toEqual(["200", 120, 160]);
+  action.destroy?.();
+});
+
 test("adopts a range slider changed after upgrade but before hydration", () => {
   const doc = setup('<m-slider data-mtrl-ssr value="25" range second-value="75"></m-slider>');
   const host = doc.querySelector("m-slider")!;

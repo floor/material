@@ -7,6 +7,23 @@ import { namedSlots } from "../../src/svelte/slots";
 
 type Push = { push: (html: string) => void };
 
+test("a bridge with only the old renderer leaves a new button unmarked", () => {
+  const globals = globalThis as unknown as Record<symbol, unknown>;
+  const key = Symbol.for("mtrl.ssr");
+  const previous = globals[key];
+  globals[key] = { svelte: () => { throw new Error("Old renderer called"); } };
+  try {
+    const button = createPlainAdapter(buttonElement.spec, () => "m-button");
+    const props = { disabled: true };
+    const shadow = shadowMarkup(button, props, undefined, {});
+    expect(shadow).toBe("");
+    expect(button.attributes(props, {}, shadow)).not.toHaveProperty("data-mtrl-ssr");
+  } finally {
+    if (previous === undefined) delete globals[key];
+    else globals[key] = previous;
+  }
+});
+
 test("an unregistered server returns no template; registration renders one and opt-outs render none", async () => {
   const button = adapter(buttonElement.spec, () => "m-button");
   const props = { variant: "filled", disabled: true, onclick: () => undefined };
