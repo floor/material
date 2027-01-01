@@ -141,6 +141,10 @@ const paintedTitle = async (page: Page, phase: "before" | "after") => {
     };
     return {
       height: surface.getBoundingClientRect().height,
+      actions: [...host.querySelectorAll("m-icon-button")].map(button => {
+        const { x, y, width, height } = button.getBoundingClientRect();
+        return { x, y, width, height };
+      }),
       title: read(title), before: read(host, "::before"), after: read(host, "::after"),
     };
   });
@@ -178,7 +182,7 @@ const expandedBars = [
   ["medium-flexible", "wide"], ["large-flexible", "wide"], ["medium", "wide"], ["large", "wide"],
 ] as const;
 const expandedTitles = ["plain", "single", "headline", "two-line"] as const;
-const expandedActions = ["none", "leading", "trailing", "three"] as const;
+const expandedActions = ["none", "leading", "trailing", "three", "two"] as const;
 
 test("expanded app bars keep their painted title and height through upgrade", async ({ page, browserName }, testInfo) => {
   const errors: string[] = [];
@@ -186,15 +190,21 @@ test("expanded app bars keep their painted title and height through upgrade", as
   // Cross every layout, title and action. Rotate the other axes through
   // each group so each pair occurs without taking the full product.
   for (const [i, [type, inset]] of expandedBars.entries()) {
-    for (const [j, title] of expandedTitles.entries()) {
+    const flexible = type.endsWith("-flexible");
+    const titles = flexible ? [...expandedTitles, "headline", "plain"] as const : expandedTitles;
+    for (const [j, title] of titles.entries()) {
+      const image = j >= expandedTitles.length;
       for (const [k, action] of expandedActions.entries()) {
+        // Two image cases per flexible layout, each in both directions.
+        if (image && k > 1) continue;
         const tag = (j + k) % 2 ? "m-top-app-bar" : "m-app-bar";
-        const dir = (j + Math.floor(k / 2)) % 2 ? "rtl" : "ltr";
-        const subtitle = (Math.floor(j / 2) + k) % 2 !== 0;
+        const dir = (image ? k : j + Math.floor(k / 2)) % 2 ? "rtl" : "ltr";
+        const subtitle = image ? title === "plain" : (Math.floor(j / 2) + k) % 2 !== 0;
         const width = [599, 600, 880][(i + j + k) % 3]!;
-        const center = type.endsWith("-flexible") && (i + Math.floor(j / 2) + Math.floor(k / 2)) % 2 !== 0;
-        const row = [tag, type, inset, width, dir, title, action, subtitle, center].join("/");
-        const html = markup(tag, type, title, action === "leading", action === "three" ? 3 : Number(action === "trailing"))
+        const center = flexible && (image ? k === 1 : (i + Math.floor(j / 2) + Math.floor(k / 2)) % 2 !== 0);
+        const row = [tag, type, inset, width, dir, title, action, subtitle, center, image].join("/");
+        const html = markup(tag, type, title, action === "leading", action === "three" ? 3 : action === "two" ? 2 : Number(action === "trailing"))
+          .replace(">", image ? '><svg slot="image" width="72" height="32"></svg>' : ">")
           .replace(' subtitle="Latest"', "")
           .replace(` type="${type}"`, ` type="${type}" inset-layout="${inset}" no-scroll${subtitle ? ' subtitle="Latest"' : ""}${center ? ' headline-align="center"' : ""}`);
         await page.setViewportSize({ width, height: 800 });
@@ -211,6 +221,15 @@ test("expanded app bars keep their painted title and height through upgrade", as
               if (Math.abs(a - b) > LIMIT) failures.push(`${axis} ${a} → ${b}`);
             }
           }
+          assert.equal(before.details.actions.length, after.details.actions.length, row);
+          before.details.actions.forEach((prior, index) => {
+            const now = after.details.actions[index]!;
+            for (const axis of ["x", "y", "width", "height"] as const) {
+              if (Math.abs(prior[axis] - now[axis]) > LIMIT) {
+                failures.push(`action ${index + 1} ${axis} ${prior[axis]} → ${now[axis]}`);
+              }
+            }
+          });
           if (failures.length && !errors.length) {
             for (const [phase, result] of [["before", before], ["after", after]] as const) {
               console.log(browserName, row, phase, JSON.stringify({ ...result.details, ink: result.box }));

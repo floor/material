@@ -160,6 +160,21 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
     padding-inline: 16px;
     overflow-wrap: anywhere;
 
+    // The image occupies the first content row. Anonymous text flows into
+    // the next free row, just as it does when there is no image.
+    &:has(> [slot='image']) {
+      grid-template-rows: 64px auto auto auto;
+      > [slot='image'] {
+        grid-area: 2 / 1;
+        justify-self: start;
+        max-inline-size: 100%;
+      }
+      > img[slot='image'] { block-size: auto; }
+      &[headline-align='center'] > [slot='image'] { justify-self: center; }
+      &[headline]:not(:has(> :not([slot])))::after, > :not([slot]) { grid-row: 3; }
+      &[subtitle]:not([subtitle=''])::before { grid-row: 4; }
+    }
+
     &[headline-align='center'] { text-align: center; }
     &[subtitle]:not([subtitle='']) { padding-block-end: 16px; }
     &[type='large-flexible'][subtitle]:not([subtitle='']) { padding-block-end: 20px; }
@@ -170,7 +185,7 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
 
     &[inset-layout='wide'] {
       padding-inline: 28px;
-      --#{base.$prefix}-app-bar-action-size: 40px;
+      --#{base.$prefix}-app-bar-action-size: 48px;
       @media not (width >= v.breakpoint('medium')) {
         padding-inline: 24px;
         --#{base.$prefix}-app-bar-action-size: 44px;
@@ -180,10 +195,11 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
 
   &:is([type='medium'], [type='large'])[inset-layout='wide'] {
     @include expanded-rows;
+    > [slot='image'] { display: none; }
     grid-template-rows: auto 1fr auto;
     padding-block-start: 20px;
     padding-inline: 32px 16px;
-    --#{base.$prefix}-app-bar-action-size: 40px;
+    --#{base.$prefix}-app-bar-action-size: 48px;
     --#{base.$prefix}-app-bar-action-inset: 0px;
     > [slot='leading'] { margin-inline-start: -16px; }
 
