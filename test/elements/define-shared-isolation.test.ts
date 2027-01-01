@@ -8,7 +8,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { checkboxElement } from "../../src/elements/checkbox";
-import { createElementClass, type ElementComponent, type ElementSpec } from "../../src/elements/define";
+import { createElementClass, defineElement, type ElementComponent, type ElementSpec } from "../../src/elements/define";
 
 const dom = new JSDOM("<!doctype html><body></body>", { pretendToBeVisual: true });
 const globals = {
@@ -63,6 +63,19 @@ const waitFor = async (condition: () => boolean): Promise<void> => {
 };
 
 const slotIn = (host: Element): HTMLSlotElement | null => host.shadowRoot?.querySelector("slot") ?? null;
+
+test("a custom element's setup reads its spec as the receiver", () => {
+  let name: string | undefined;
+  const definition = defineElement({
+    name: "receiver-probe",
+    styles: [],
+    create: () => ({ element: document.createElement("div"), destroy() {} }),
+    setup() { name = this?.name; },
+  });
+  dom.window.customElements.define("test-receiver-probe", definition.element);
+  document.body.append(document.createElement("test-receiver-probe"));
+  expect(name).toBe("receiver-probe");
+});
 
 describe("shared per-class callbacks stay per instance", () => {
   test("a change event marks only its own host dirty", async () => {

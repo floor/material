@@ -1095,10 +1095,10 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       }
 
       // Internal setup hook for silent component methods that change the model.
-      const setup: ((
+      const internal: { setup?: (
         host: ElementHost<C>, component: C, changed: (host: ElementHost<C>, component: C) => void,
-      ) => (() => void) | void) | undefined = spec.setup;
-      const cleanup = setup?.(this, component, MElement.#componentChanged);
+      ) => (() => void) | void } = spec;
+      const cleanup = internal.setup?.(this, component, MElement.#componentChanged);
       if (cleanup) (this.#cleanup ??= []).push(cleanup);
 
       if (!staticServer || !isServerMount(this)) {
