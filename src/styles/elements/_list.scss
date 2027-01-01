@@ -13,8 +13,19 @@
 // the same property. After upgrade the host does not paint: `::part(list)`
 // is `.mtrl-list` and carries the radius.
 @include c.host('list') {
+  // Only the 3.16 sheet sets --mtrl-list-preupgrade-room.
+  $room: var(--#{base.$prefix}-list-preupgrade-room, var(--#{base.$prefix}-list-padding-inline, 8px));
   display: block;
   padding: 8px 0;
+
+  &:not([padding='false']) > :not([kind='divider']:not([inset])) {
+    margin-inline: $room;
+  }
+
+  > [kind='divider'][inset] { margin-inline: 16px; }
+  &:not([padding='false']) > [kind='divider'][inset] {
+    margin-inline: calc(16px + $room);
+  }
   background-color: t.color('surface');
   border-radius: var(--#{base.$prefix}-list-item-shape-outer, v.shape('large'));
 }

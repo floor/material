@@ -689,7 +689,7 @@ export const bindings: FixtureBinding[] = [
     ...listCoverageSpecs,
     ["container-colour/segmented/rest", "Segmented row tone", "colour", "segmented/light/unselected/rest", colour("row")],
     ["between-space/segmented-one-line/rest", "Segmented item gap", "spacing", "segmented/lines-1/density-0", gap("row", "second", "bottom"), "ListTokens.SegmentedGap"],
-    ["divider-trailing-space/inset/rest", "Inset divider end spacing", "spacing", "standard/lines-3/density-0", inset("divider", "content", "right")],
+    ["divider-trailing-space/inset/rest", "Inset divider end spacing", "spacing", "standard/lines-3/density-0", inset("divider", "row", "right")],
     ["label-left-padding", "Label start inset without leading content", "spacing", "standard/no-leading", inset("headline", "row", "left"), "ListTokens.ItemLeadingSpace"],
     ["leading-icon-top-padding", "Leading icon top inset", "spacing", "standard/lines-1/density-0", inset("leadingChild", "row", "top")],
     ["trailing-element-left-padding", "Gap before trailing content", "spacing", "standard/lines-1/density-0", gap("text", "trailing", "right")],

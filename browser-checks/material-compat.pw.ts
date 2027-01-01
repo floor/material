@@ -90,6 +90,40 @@ for (const includeCompat of [false, true]) {
     return headline.getBoundingClientRect().left - bar.getBoundingClientRect().left;
   });
   const beforeUpgrade = await srTitleInset();
+  const listEdges = () => page.evaluate(() => Array.from(document.querySelectorAll("m-list"), host => {
+    const root = host.shadowRoot?.querySelector(".mtrl-list") ?? host;
+    const box = root.getBoundingClientRect();
+    const rows = host.shadowRoot?.querySelector(".mtrl-list__content") ?? host;
+    return Array.from(rows.children, child => {
+      const rect = child.getBoundingClientRect();
+      return [rect.left - box.left, box.right - rect.right];
+    });
+  }));
+  await page.evaluate(() => {
+    for (const zone of ["current", "previous"]) {
+      for (const padding of [undefined, "true", "false"]) {
+        const host = document.createElement("m-list");
+        if (padding !== undefined) host.setAttribute("padding", padding);
+        host.innerHTML = '<m-list-item>Row</m-list-item><m-list-item kind="divider"></m-list-item>' +
+          '<m-list-item kind="divider" inset></m-list-item>';
+        document.getElementById(zone)!.append(host);
+      }
+    }
+  });
+  const beforeLists = await listEdges();
+  const nestedInsets = await page.evaluate(() => {
+    const outer = document.createElement("m-list");
+    outer.innerHTML = '<m-list-item><m-list padding="true"><m-list-item>Nested</m-list-item></m-list></m-list-item>';
+    document.getElementById("previous")!.append(outer);
+    const inner = outer.querySelector("m-list")!;
+    const measure = () => inner.firstElementChild!.getBoundingClientRect().left - inner.getBoundingClientRect().left;
+    const standard = measure();
+    inner.style.setProperty("--mtrl-list-padding-inline", "16px");
+    const custom = measure();
+    outer.remove();
+    return [standard, custom];
+  });
+  assert.deepEqual(nestedInsets, [8, 16], "nested explicit list padding before definition");
   const hydrated = await page.evaluate(async () => {
     const host = document.querySelector("#ssr m-app-bar")!;
     const root = host.shadowRoot;
@@ -98,6 +132,11 @@ for (const includeCompat of [false, true]) {
     return root === host.shadowRoot;
   });
   const afterUpgrade = await srTitleInset();
+  const expectedLists = [8, 8, 0, includeCompat ? 0 : 8, 8, 0].map(inset =>
+    [[inset, inset], [0, 0], [inset + 16, inset + 16]]);
+  assert.deepEqual(beforeLists, expectedLists, "list edges before definition");
+  assert.deepEqual(await listEdges(), expectedLists, "list edges after definition");
+  await page.evaluate(() => document.querySelectorAll("m-list").forEach(host => host.remove()));
 
   const checkboxReadings = await page.evaluate(() => {
     const { createCheckbox } = (window as unknown as CompatWindow).compatMaterial;
@@ -485,6 +524,23 @@ for (const includeCompat of [false, true]) {
       }),
     ));
 
+    const listInsets = [false, true].map(element => [current, previous].flatMap(ancestor =>
+      [undefined, true, false].map(padding => {
+        const host = element ? document.createElement("m-list") : createList({
+          padding, items: [{ id: "one", text: "One" }],
+        }).element;
+        if (element) {
+          if (padding !== undefined) host.setAttribute("padding", String(padding));
+          host.innerHTML = "<m-list-item>One</m-list-item>";
+        }
+        ancestor.append(host);
+        const row = (host.shadowRoot ?? host).querySelector(".mtrl-list__item")!;
+        const inset = row.getBoundingClientRect().left - host.getBoundingClientRect().left;
+        host.remove();
+        return inset;
+      }),
+    ));
+
     const cardRipples = [false, true].map(element => [undefined, true, false].map(ripple => {
       const host = element ? document.createElement("m-card") : createCard({ clickable: true, ripple }).element;
       if (element) {
@@ -512,7 +568,7 @@ for (const includeCompat of [false, true]) {
     element.setAttribute("variant", "filled");
     element.textContent = "Element card";
     previous.append(factory, element);
-    return { drawerWeights, listSpacing, cardRipples };
+    return { drawerWeights, listSpacing, listInsets, cardRipples };
   });
   const pressedCards = [];
   const mountedBeforePress = [];
@@ -818,6 +874,7 @@ for (const includeCompat of [false, true]) {
   assert.deepEqual(changedLooks, {
     drawerWeights: [weights, weights],
     listSpacing: [spacings, spacings],
+    listInsets: [false, true].map(() => [8, 8, 0, includeCompat ? 0 : 8, 8, 0]),
     cardRipples: [ripples, ripples],
   }, "drawer weight, list padding, and card press respect the zone and explicit overrides");
   for (const pressed of pressedCards) {

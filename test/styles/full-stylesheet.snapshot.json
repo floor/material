@@ -1294,6 +1294,8 @@
     ".mtrl-list--segmented>.mtrl-list__content>.mtrl-list__item:not(.mtrl-list__item--selected)",
     ".mtrl-list--segmented>.mtrl-list__content>.mtrl-list__item:not(.mtrl-list__item--selected)>.mtrl-list__trailing--icon",
     ".mtrl-list--segmented>.mtrl-list__content>.mtrl-list__item>.mtrl-list__leading--icon,.mtrl-list--segmented>.mtrl-list__content>.mtrl-list__item>.mtrl-list__trailing--icon",
+    ".mtrl-list:not(.mtrl-list--no-padding)>.mtrl-list__content",
+    ".mtrl-list:not(.mtrl-list--no-padding)>.mtrl-list__content>.mtrl-list__divider:not(.mtrl-list__divider--inset)",
     ".mtrl-list:not(.mtrl-list--segmented) .mtrl-list__leading--image,.mtrl-list:not(.mtrl-list--segmented) .mtrl-list__leading--video",
     ".mtrl-list:not(.mtrl-list--segmented)>.mtrl-list__content>.mtrl-list__item.mtrl-list__item--selected",
     ".mtrl-list__action",

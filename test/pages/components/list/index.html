@@ -242,6 +242,30 @@ scenario(edge, {
 });
 
 scenario(edge, {
+  title: "Space beside rows",
+  lookFor: "the selected row and the full-width divider in each list",
+  expected: "8 px at both ends by default, flush with padding off, 16 px with a custom inset",
+  measure: () => ["default", "flush", "wide"].map(id => {
+    const list = document.getElementById("list-padding-" + id);
+    const row = list.querySelector(".mtrl-list__item").getBoundingClientRect();
+    const box = list.getBoundingClientRect();
+    return id + " " + (row.left - box.left) + "/" + (box.right - row.right) + " px";
+  }).join(" · "),
+  mount: (body) => {
+    for (const id of ["default", "flush", "wide"]) {
+      const list = createList({
+        ariaLabel: id, padding: id === "flush" ? false : undefined,
+        items: [{ id: "one", headline: "One" }, { kind: "divider" }, { id: "two", headline: "Two" }],
+      });
+      list.selectItem("one");
+      list.element.id = "list-padding-" + id;
+      if (id === "wide") list.element.style.setProperty("--mtrl-list-padding-inline", "16px");
+      body.append(list.element);
+    }
+  },
+});
+
+scenario(edge, {
   title: "Segmented row space, and the row-spacing option",
   lookFor: "a one-line and a three-line segmented row's top and bottom space, uniform and with row-spacing lines",
   expected: "10/10 for both rows by default; 8/8 and 12/12 with row-spacing lines",
