@@ -480,7 +480,10 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
   const elementNames = specs.map(element => element.spec.name);
   const missing = [...preupgrade.keys()].filter(name => !names.includes(name) && !elementNames.includes(name));
   assert.deepEqual(missing, [], "Pre-upgrade rules for an element without a CSS module");
-  for (const name of names) await write(name, componentStyles[name].source, ["ripple", ...componentStyles[name].dependencies]);
+  for (const name of names) {
+    const entry = componentStyles[name];
+    await write(name, entry.shadowSource ?? entry.source, ["ripple", ...entry.dependencies]);
+  }
   await writeFile(`${dir}/index.js`, names.map(name => `import "./${name}.js";`).join("\n") + "\n");
   await writeFile(`${dir}/index.d.ts`, "export {};\n");
   // An opt-in entry that asks for it gets a shadow stylesheet module too, for an

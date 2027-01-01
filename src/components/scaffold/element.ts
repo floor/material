@@ -23,6 +23,7 @@ import { parseLayoutAttribute, presetNameOf, resolveLayout, serializeLayout, typ
 import { createPaneBannerRoles, declaredPaneBars, paneBarSlots, PANE_BARS, PANE_BAR_EDGES } from "./pane-bars";
 import { EXTRA_WIDTH, extraWidthOption, FIXED_PANE_WIDTH, frameLayoutWidth, INITIAL_WIDTHS_ATTRIBUTE, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
 import { acquireLayoutRules, acquirePaneWidths } from "./width-sheets";
+import { openedBeforeScaffold } from "./rail-start";
 import type { ScaffoldEvents, ScaffoldLayout, ScaffoldMargins, ScaffoldPane, ScaffoldPaneRequest, ScaffoldPaneResizeDetail, ScaffoldResizeMode, ScaffoldResizeToggle, ScaffoldRulers, ScaffoldSize, ScaffoldSnapAnchor } from "./types";
 
 const blockClass = (): string => `${PREFIX}-scaffold`;
@@ -265,7 +266,10 @@ const pageRules = (prefix: string, paneBars?: string | readonly string[], dynami
   // Relative in flow keeps the bar the containing block for its centred title;
   // z-index stays auto so the bar forms no stacking context. :where lowers the
   // host specificity so a page rule m-app-bar::part(top-app-bar) still wins.
-  return `${part}{position:relative;z-index:auto}${preview}{position:static}`;
+  // Only a direct pair counts. The rail's shadow sheet combines this with the frame's width signal.
+  const pair = `${scaffold}[navigation=auto]:has(>[slot=bottom])>${prefix}-navigation-rail[slot=leading]`;
+  return `${part}{position:relative;z-index:auto}${preview}{position:static}` +
+    `${pair}{--${PREFIX}-navigation-rail-pair:yes}`;
 };
 
 // A constructed stylesheet belongs to the document whose constructor made it.
@@ -982,6 +986,9 @@ const createScaffoldClass = (): CustomElementConstructor => {
 
     #syncNavSwap(size: ScaffoldSize): void {
       const { bar, rail } = this.#slottedNavs();
+      if (rail && (this.navigation !== "auto" || openedBeforeScaffold.get(rail) !== this)) {
+        openedBeforeScaffold.delete(rail);
+      }
       if (!bar || !rail) return;
       if (this.navigation !== "auto") {
         bar.inert = false;
@@ -1022,25 +1029,22 @@ const createScaffoldClass = (): CustomElementConstructor => {
 
       shown.inert = false;
       shown.removeAttribute("inert");
+      const railInner = wantRail && !this.#navInitialized
+        ? rail.shadowRoot?.querySelector<HTMLElement>(`.${PREFIX}-navigation-rail`) : null;
+      railInner?.setAttribute("data-scaffold-initial", "");
       this.#navSyncing = true;
       try {
         if (activeVal !== null && shown.value !== activeVal) shown.value = activeVal;
         this.#setHiddenNavAriaCurrent(shown, false, activeVal);
+        if (!wantExpanded) openedBeforeScaffold.delete(rail);
+        if (wantRail && !openedBeforeScaffold.has(rail)) rail.toggleAttribute("expanded", wantExpanded);
+        if (railInner) void railInner.offsetWidth;
       } finally {
         this.#navSyncing = false;
+        railInner?.removeAttribute("data-scaffold-initial");
       }
-
-      if (wantRail) {
-        const railInner = !this.#navInitialized ? rail.shadowRoot?.querySelector<HTMLElement>(`.${PREFIX}-navigation-rail`) : null;
-        if (railInner) railInner.style.transition = "none";
-        if (wantExpanded) rail.setAttribute("expanded", "");
-        else rail.removeAttribute("expanded");
-        if (railInner) {
-          void railInner.offsetWidth;
-          railInner.style.transition = "";
-        }
-      }
-      this.#navInitialized = true;
+      // A hidden or zero-width frame has yet to make its first layout decision.
+      if (!this.#navInitialized && this.getClientRects().length && frameLayoutWidth(this) > 0) this.#navInitialized = true;
 
       if (moveFocusId) {
         this.#focusNavDest(shown, moveFocusId);
@@ -1315,7 +1319,18 @@ const createScaffoldClass = (): CustomElementConstructor => {
       this.#applyRulerAttrs();
       this.#syncPaneBars();
       if (!this.#childObserver && typeof MutationObserver === "function") {
-        this.#childObserver = new MutationObserver(() => this.#syncPaneBars());
+        let leading = this.#slottedNavs().rail;
+        this.#childObserver = new MutationObserver(() => {
+          this.#syncPaneBars();
+          // A reorder can remove and reinsert the same rail in one delivery.
+          const next = this.#slottedNavs().rail;
+          const changed = leading !== next;
+          if (changed && leading && openedBeforeScaffold.get(leading) === this) {
+            openedBeforeScaffold.delete(leading);
+          }
+          leading = next;
+          if (this.navigation === "auto" && (!this.#navInitialized || changed)) this.#syncNavSwap(this.size);
+        });
         // A slot attribute change on a direct child moves it between regions as
         // surely as adding or removing it does, so both are observed.
         this.#childObserver.observe(this, { childList: true, attributes: true, attributeFilter: ["slot"], subtree: true });
