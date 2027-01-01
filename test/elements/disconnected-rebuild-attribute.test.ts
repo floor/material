@@ -3,12 +3,13 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test
 import { JSDOM } from "jsdom";
 import {
   createElementClass,
+  defineElement,
   type Config,
   type ElementComponent,
   type ElementSpec,
 } from "../../src/elements/define";
 import { registerStyles } from "../../src/elements/styles";
-import { defineTooltip } from "../../src/elements/tooltip";
+import { tooltipElement, type TooltipElement } from "../../src/elements/tooltip";
 
 const dom = new JSDOM("<!doctype html><body></body>", { pretendToBeVisual: true });
 const globals = {
@@ -104,7 +105,8 @@ beforeAll(() => {
   }
   Object.defineProperty(dom.window.HTMLElement.prototype, "attachInternals", { value: undefined });
   registerStyles({ button: "", tooltip: "", ripple: "" });
-  defineTooltip();
+  // The shared definition caches its constructor against the first DOM's HTMLElement.
+  defineElement(tooltipElement.spec).define({ prefix: "rebuild" });
   dom.window.customElements.define(
     "test-fake-field",
     createElementClass(fakeSpec),
@@ -180,7 +182,7 @@ test.each(["a", "d"])("a target set to %s after ordinary removal wins over for",
   a.id = "a";
   b.id = "b";
   d.id = "d";
-  const host = document.createElement("m-tooltip");
+  const host = document.createElement("rebuild-tooltip") as TooltipElement;
   host.setAttribute("text", "Help");
   host.setAttribute("for", "a");
   document.body.append(a, b, d, host);
@@ -212,7 +214,7 @@ for (const detached of [true, false]) {
     b.id = "b";
     c.id = "c";
     d.id = "d";
-    const host = document.createElement("m-tooltip");
+    const host = document.createElement("rebuild-tooltip") as TooltipElement;
     host.setAttribute("text", "Help");
     host.setAttribute("for", "a");
     document.body.append(a, b, c, d, host);
