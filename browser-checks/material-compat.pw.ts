@@ -90,6 +90,27 @@ for (const includeCompat of [false, true]) {
     return headline.getBoundingClientRect().left - bar.getBoundingClientRect().left;
   });
   const beforeUpgrade = await srTitleInset();
+  const listEdges = () => page.evaluate(() => Array.from(document.querySelectorAll("m-list"), host => {
+    const root = host.shadowRoot?.querySelector(".mtrl-list") ?? host;
+    const box = root.getBoundingClientRect();
+    const rows = host.shadowRoot?.querySelector(".mtrl-list__content") ?? host;
+    return Array.from(rows.children, child => {
+      const rect = child.getBoundingClientRect();
+      return [rect.left - box.left, box.right - rect.right];
+    });
+  }));
+  await page.evaluate(() => {
+    for (const zone of ["current", "previous"]) {
+      for (const padding of [undefined, "true", "false"]) {
+        const host = document.createElement("m-list");
+        if (padding !== undefined) host.setAttribute("padding", padding);
+        host.innerHTML = '<m-list-item>Row</m-list-item><m-list-item kind="divider"></m-list-item>' +
+          '<m-list-item kind="divider" inset></m-list-item>';
+        document.getElementById(zone)!.append(host);
+      }
+    }
+  });
+  const beforeLists = await listEdges();
   const hydrated = await page.evaluate(async () => {
     const host = document.querySelector("#ssr m-app-bar")!;
     const root = host.shadowRoot;
@@ -98,6 +119,11 @@ for (const includeCompat of [false, true]) {
     return root === host.shadowRoot;
   });
   const afterUpgrade = await srTitleInset();
+  const expectedLists = [8, 8, 0, includeCompat ? 0 : 8, 8, 0].map(inset =>
+    [[inset, inset], [0, 0], [inset + 16, inset + 16]]);
+  assert.deepEqual(beforeLists, expectedLists, "list edges before definition");
+  assert.deepEqual(await listEdges(), expectedLists, "list edges after definition");
+  await page.evaluate(() => document.querySelectorAll("m-list").forEach(host => host.remove()));
 
   const checkboxReadings = await page.evaluate(() => {
     const { createCheckbox } = (window as unknown as CompatWindow).compatMaterial;

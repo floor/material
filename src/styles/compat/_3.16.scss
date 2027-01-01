@@ -71,6 +71,13 @@ m-tabs:not(:defined, [data-mtrl-ssr]) {
   line-height: var(--#{$p}-tabs-label-line-height, size($height, 1.2em));
 }
 
+// Match the live list before upgrade, leaving explicit padding and SSR alone.
+m-list:not(:defined, [data-mtrl-ssr], [padding]) {
+  $space: var(--#{$p}-list-padding-inline, 8px);
+  > :not([kind='divider']:not([inset])) { margin-inline: size($space, 0px); }
+  > [kind='divider'][inset] { margin-inline: size(calc(16px + $space), 16px); }
+}
+
 // An explicit padding option wins over the inherited 3.16 appearance.
 .#{$p}-list:not(.#{$p}-list--padding, .#{$p}-list--no-padding) > .#{$p}-list__content {
   $space: var(--#{$p}-list-padding-inline, 8px);
