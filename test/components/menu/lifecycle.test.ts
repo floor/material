@@ -241,6 +241,45 @@ test.each(["none", "moved", "closed", "reopened", "kept failing"] as const)(
   },
 );
 
+test("a keyboard point request supersedes a pending pointer open and keeps an active item", () => {
+  const menu = make(false, FLAT);
+  const key = new KeyboardEvent("keydown", { key: "ContextMenu" });
+  opener.focus();
+  menu.openAt(10, 10);
+  menu.openAt(20, 20, key);
+  tick();
+  tick();
+  const items = menu.element.querySelectorAll<HTMLElement>(".mtrl-menu__item");
+  expect(document.activeElement).toBe(items[0]);
+  items[1]!.focus();
+  menu.openAt(30, 30, key);
+  menu.openAt(40, 40, new MouseEvent("contextmenu"));
+  tick();
+  expect(document.activeElement).toBe(items[1]);
+});
+
+test.each(["ready", "moved", "closed"])("a keyboard open waits for an inert container: %s", outcome => {
+  const container = document.createElement("div");
+  container.setAttribute("inert", "");
+  document.body.append(container);
+  const menu = createMenu({ opener, container, items: FLAT });
+  menus.push(menu);
+  opener.focus();
+  menu.openAt(10, 10, new KeyboardEvent("keydown", { key: "ContextMenu" }));
+  tick();
+  tick();
+  tick();
+  expect(document.activeElement).toBe(opener);
+  const outside = document.createElement("button");
+  document.body.append(outside);
+  if (outcome === "moved") outside.focus();
+  if (outcome === "closed") menu.close();
+  container.removeAttribute("inert");
+  tick();
+  expect(document.activeElement).toBe(outcome === "ready" ? menu.element.querySelector(".mtrl-menu__item")
+    : outcome === "moved" ? outside : opener);
+});
+
 test("initial focus respects an arrow inside a shadow-root menu", () => {
   const host = document.createElement("div");
   const root = host.attachShadow({ mode: "open" });
