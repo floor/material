@@ -630,6 +630,11 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       return this.#dirty;
     }
 
+    static #componentChanged(host: ElementHost<C>, component: C): void {
+      const element = host as MElement;
+      if (!element.#silent && element.component === component) element.#dirty = true;
+    }
+
     /** One dirty marker for every instance: the host is the listener's current target. */
     static #userChanged(event: Event): void {
       const host = event.currentTarget as MElement;
@@ -1089,7 +1094,11 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         (this.#cleanup ??= []).push(() => this.removeEventListener("click", MElement.#activateClicked));
       }
 
-      const cleanup = spec.setup?.(this, component);
+      // Internal setup hook for silent component methods that change the model.
+      const setup: ((
+        host: ElementHost<C>, component: C, changed: (host: ElementHost<C>, component: C) => void,
+      ) => (() => void) | void) | undefined = spec.setup;
+      const cleanup = setup?.(this, component, MElement.#componentChanged);
       if (cleanup) (this.#cleanup ??= []).push(cleanup);
 
       if (!staticServer || !isServerMount(this)) {
