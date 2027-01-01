@@ -775,7 +775,13 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         if (next !== null) forgetBooleanOff(this, name);
         else if (!clearing && booleanDefault(attribute) !== undefined) rememberBooleanOff(this, name);
       }
-      if (!this.component) return;
+      if (!this.component) {
+        if (this.#pending && !(this.#dirty && backing.has(name))) {
+          const property = camel(name);
+          if (spec.properties?.[property]) this.#pending.delete(property);
+        }
+        return;
+      }
       if (spec.slot && name === spec.slot.attribute) {
         // The slot's fallback text; place in place when the spec supports it, else rebuild.
         if (this.#slot) {
@@ -803,7 +809,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         if (updated === false) this.#rebuild(true);
         else this.#syncForm();
       } else {
-        this.#rebuild(true);
+        this.#rebuild(true, camel(name));
       }
     }
 
@@ -1170,9 +1176,10 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
      * Recreates the component, keeping its live state when asked. A clean
      * model's state is its attributes', which the new component reads again.
      */
-    #rebuild(keepState: boolean): void {
+    #rebuild(keepState: boolean, skipProperty?: string): void {
       if (this.component && keepState) {
         for (const [name, property] of Object.entries(spec.properties ?? {})) {
+          if (name === skipProperty) continue;
           if (!this.#dirty && backed.includes(name)) continue;
           this.#queue(name, property.get(this.component));
         }
