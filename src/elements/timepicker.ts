@@ -227,6 +227,7 @@ const timepickerSpec = {
     max: { type: "string", config: "maxTime" },
     step: { type: "number", config: "step" },
     "show-seconds": { type: "boolean", config: "showSeconds" },
+    locale: { type: "string", config: "locale" },
     // In the page instead of a dialog. Read once as well.
     inline: { type: "boolean", config: "inline" },
     // The dial's visual style: expressive by default, baseline as the labelled opt-in. Read once.

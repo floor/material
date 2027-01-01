@@ -52,6 +52,13 @@ const periods = (picker: TimePickerComponent) =>
     .map(selector => picker.dialogElement.querySelector(selector)!.textContent);
 
 describe("time picker labels", () => {
+  test("a locale supplies day periods unless explicitly overridden", () => {
+    const picker = mount({ locale: "zh-CN", value: "10:30" });
+    expect(periods(picker)).toEqual(["上午", "下午"]);
+    expect(periods(mount({ locale: "zh-CN", amText: "Early" }))).toEqual(["Early", "下午"]);
+    expect(periods(mount({ locale: "invalid_tag" }))).toEqual(["AM", "PM"]);
+  });
+
   test("the visible words default to the strings rendered today", () => {
     const picker = mount({ type: TIME_PICKER_TYPE.INPUT, showSeconds: true, value: "10:30:15" });
     expect(actionText(picker, "cancel")).toBe("Cancel");

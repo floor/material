@@ -153,6 +153,9 @@ export interface TimePickerConfig {
    */
   format?: TimeFormat;
 
+  /** Locale for day periods in the 12-hour picker. Omit for AM and PM. */
+  locale?: string;
+
   /**
    * Layout orientation for the time picker
    * @default TIME_PICKER_ORIENTATION.VERTICAL

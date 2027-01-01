@@ -201,6 +201,14 @@ test("m-timepicker defaults to the current words", () => {
     .toEqual(["AM", "PM"]);
 });
 
+test("m-timepicker reads the locale and an explicit period override", () => {
+  const host = timepicker({ locale: "zh-CN", "pm-text": "Late" });
+  host.show();
+  const dialog = host.component!.picker.dialogElement;
+  expect(dialog.querySelector(".mtrl-time-picker__period-am")!.textContent).toBe("上午");
+  expect(dialog.querySelector(".mtrl-time-picker__period-pm")!.textContent).toBe("Late");
+});
+
 test("m-timepicker applies every label attribute", () => {
   const host = timepicker({ type: "input", format: "12h", "show-seconds": "", ...timeWords });
   host.show();
