@@ -59,6 +59,7 @@ export const createBaseConfig = (
   ) as ProgressConfig;
   return {
     ...base,
+    max: Number.isNaN(base.max) ? PROGRESS_DEFAULTS.MAX : base.max,
     value: base.value === undefined ? undefined : numberOrZero(base.value),
     buffer: base.buffer === undefined ? undefined : numberOrZero(base.buffer),
     shape: normalizeShape(base.shape),
@@ -74,6 +75,7 @@ export const createBaseConfig = (
  */
 export const getElementConfig = (config: ProgressConfig) => {
   const isIndeterminate = config.indeterminate === true;
+  const max = config.max ?? PROGRESS_DEFAULTS.MAX;
 
   // Create the attributes object. The label says what is loading, as the M3
   // accessibility guidance asks.
@@ -81,13 +83,13 @@ export const getElementConfig = (config: ProgressConfig) => {
     role: "progressbar",
     "aria-label": config.ariaLabel || PROGRESS_DEFAULTS.LABEL,
     "aria-valuemin": "0",
-    "aria-valuemax": (config.max || 100).toString(),
+    "aria-valuemax": max.toString(),
   };
 
   // Only add aria-valuenow if not indeterminate
   if (!isIndeterminate && config.value !== undefined) {
     // The value the bar draws, clamped to 0…max
-    attributes["aria-valuenow"] = Math.max(0, Math.min(config.max || 100, config.value)).toString();
+    attributes["aria-valuenow"] = Math.max(0, Math.min(max, config.value)).toString();
   }
 
   // Only add disabled attribute if it's explicitly true
