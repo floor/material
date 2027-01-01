@@ -200,6 +200,15 @@ window.groupFixture = {
   resting() {
     return { box: read(), moving: buttons.some(button => button.getAnimations().some(isTransfer)) };
   },
+  destroy() {
+    const cues = buttons.flatMap(button => button.getAnimations().filter(isTransfer));
+    component.destroy();
+    return {
+      listed: buttons.some(button => button.getAnimations().some(isTransfer)),
+      states: cues.map(cue => cue.playState),
+    };
+  },
+  disableButton(index) { component.disableButton(index); },
   roundingBox() {
     this.mount("factory", { zoom: 0.84109 });
     const button = buttons[0];
@@ -269,6 +278,8 @@ declare global {
     callerWidthState(): { style: string; running: boolean; width: string };
     pointer(type: string, id: number, index?: number): Reading;
     resting(): { box: Reading; moving: boolean };
+    destroy(): { listed: boolean; states: string[] };
+    disableButton(index: number): void;
     roundingBox(): { delta: number | null; integerClip: number; overflow: number; clip: number };
     forceClip(): number;
   } }
@@ -600,6 +611,89 @@ test("button group coupled release", async ({ launchBrowser, browserName }) => {
     }
     await check("percentage width during release", () => measureChangedLayout(page, "resize", true));
     await check("padded host during release", () => measureChangedLayout(page, "resize", false, "element"));
+    for (const end of ["pointerup", "pointercancel", "two pointers", "destroy"]) {
+      await check("failed motion import: " + end, async () => {
+        const failed = await browser.newPage({ viewport: { width: 1200, height: 600 }, reducedMotion: "no-preference" });
+        try {
+          await failed.route(/press-motion/, route => route.abort());
+          await failed.goto(server.url.href);
+          await failed.waitForFunction(() => window.groupFixture);
+          const refused = failed.waitForEvent("requestfailed", request => request.url().includes("press-motion"));
+          const rest = await failed.evaluate(two => {
+            const fixture = window.groupFixture;
+            const rest = fixture.mount("factory", {});
+            if (two) fixture.pointer("pointerdown", 4, 0);
+            fixture.pointer("pointerdown", 7, 1);
+            return rest;
+          }, end === "two pointers");
+          await refused;
+          await failed.waitForFunction(() => window.groupFixture.pressTiming(1).finished, undefined, motionTimeout);
+          const held = await failed.evaluate(() => window.groupFixture.resting());
+          assert.ok(held.box.buttons[1].width > rest.buttons[1].width + 1, "the failed import leaves a visible cue while held");
+          if (end === "destroy") {
+            const destroyed = await failed.evaluate(() => window.groupFixture.destroy());
+            assert.deepEqual(destroyed, { listed: false, states: ["idle", "idle", "idle"] });
+          } else {
+            const released = await failed.evaluate(type => {
+              const fixture = window.groupFixture;
+              if (type === "two pointers") {
+                fixture.pointer("pointerup", 4);
+                const first = fixture.resting();
+                fixture.pointer("pointerup", 7);
+                return [first, fixture.resting()];
+              }
+              fixture.pointer(type, 7);
+              return [fixture.resting()];
+            }, end);
+            const detail = JSON.stringify({ browserName, end, rest, held, released });
+            for (const state of released) {
+              assert.equal(state.moving, false, "the cue must be cancelled: " + detail);
+              for (const [index, button] of state.box.buttons.entries()) {
+                assert.ok(Math.abs(button.width - rest.buttons[index].width) <= 0.5, "button " + index + " returns to rest: " + detail);
+              }
+            }
+          }
+        } finally {
+          await failed.close();
+        }
+      });
+    }
+    await check("motion import: disabled before handover", async () => {
+      const delayed = await browser.newPage({ viewport: { width: 1200, height: 600 }, reducedMotion: "no-preference" });
+      const gate = Promise.withResolvers<void>();
+      try {
+        await delayed.route(/press-motion/, async route => {
+          await gate.promise;
+          await route.continue();
+        });
+        await delayed.goto(server.url.href);
+        await delayed.waitForFunction(() => window.groupFixture);
+        const request = delayed.waitForRequest(/press-motion/);
+        const rest = await delayed.evaluate(() => {
+          const fixture = window.groupFixture;
+          const rest = fixture.mount("factory", {});
+          fixture.pointer("pointerdown", 7, 1);
+          fixture.disableButton(1);
+          return rest;
+        });
+        const url = (await request).url();
+        await delayed.waitForFunction(() => window.groupFixture.pressTiming(1).finished, undefined, motionTimeout);
+        const held = await delayed.evaluate(() => window.groupFixture.resting());
+        assert.ok(held.moving, "the cue is still held before the chunk arrives");
+        gate.resolve();
+        const after = await delayed.evaluate(async url => {
+          await import(url);
+          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+          return window.groupFixture.resting();
+        }, url);
+        assert.ok(!after.moving && after.box.buttons.every((button, index) =>
+          Math.abs(button.width - rest.buttons[index].width) <= 0.5),
+        "the disabled button must not keep the cue: " + JSON.stringify({ browserName, rest, held, after }));
+      } finally {
+        gate.resolve();
+        await delayed.close();
+      }
+    });
     if (browserName === "chromium") {
       await check("delayed motion chunk: the first press animates on its first frame", async () => {
         const delayed = await browser.newPage({ viewport: { width: 1200, height: 600 } });
@@ -655,7 +749,7 @@ test("button group coupled release", async ({ launchBrowser, browserName }) => {
         } finally { await session.detach(); }
       });
     }
-    console.log(`${browserName}: ${passed} / ${browserName === "chromium" ? 42 : 39} cases passed`);
+    console.log(`${browserName}: ${passed} / ${passed + failures.length} cases passed`);
   } finally { await browser.close(); }
   if (failures.length) throw new Error(failures.join("\n"));
   console.log("Coupled release passed in Chromium, Firefox and WebKit.");
