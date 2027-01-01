@@ -30,8 +30,9 @@ describe("withIcon", () => {
     let clicks = 0;
     source.addEventListener("click", () => clicks++);
     const first = source.outerHTML;
-    const controls = [createButton, createExtendedFab, createFab, createIconButton, createSlider].map(factory =>
-      Reflect.apply(factory, undefined, [{ ariaLabel: "Search", text: "Search", icon: source }]));
+    const config = { ariaLabel: "Search", text: "Search", icon: source };
+    const controls = [createButton(config), createExtendedFab(config), createFab(config),
+      createIconButton(config), createSlider(config)];
     try {
       const copies = controls.map(control => control.element.querySelector("svg"));
       expect(new Set(copies).size).toBe(5);
@@ -48,7 +49,7 @@ describe("withIcon", () => {
         expect(control.setIcon(source)).toBe(control);
         expect(control.getIcon()).toBe(source.outerHTML);
       }
-      Reflect.apply(setIcons, undefined, [{ close: source }]);
+      setIcons({ close: source });
       expect(getIcon("close", "")).toBe(source.outerHTML);
       source.removeAttribute("data-version");
       expect(getIcon("close", "")).toContain('data-version="2"');
@@ -57,6 +58,30 @@ describe("withIcon", () => {
       controls.forEach(control => control.destroy());
       source.remove();
     }
+  });
+
+  test("a toggle caches ordinary artwork once, including replacements while selected", () => {
+    const source = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const selectedIcon = "<i>Selected</i>";
+    const config = { ariaLabel: "Favourite", toggle: true, icon: source, selectedIcon };
+    const button = createIconButton(config);
+    try {
+      expect(config.icon).toBe(source);
+      const initial = source.outerHTML;
+      source.setAttribute("data-version", "2");
+      button.select();
+      expect(button.getIcon()).toBe(selectedIcon);
+      button.deselect();
+      expect(button.getIcon()).toBe(initial);
+      button.select();
+      button.icon.setIcon(source);
+      const replacement = source.outerHTML;
+      source.setAttribute("data-version", "3");
+      expect(button.getIcon()).toBe(selectedIcon);
+      button.deselect();
+      expect(button.getIcon()).toBe(replacement);
+      expect(button.getSelectedIcon()).toBe(selectedIcon);
+    } finally { button.destroy(); }
   });
 
   beforeEach(() => {

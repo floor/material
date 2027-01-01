@@ -1,9 +1,11 @@
 // src/components/icon-button/icon-button.ts
 
+import type { IconFactory } from "../../core/icons/types";
 import { pipe } from '../../core/compose/pipe';
 import { createBase, withElement } from '../../core/compose/component';
 import { withEvents } from '../../core/compose/features/events';
 import { withIcon } from '../../core/compose/features/icon';
+import { snapshotIcon } from '../../core/icons/input';
 import { withVariant } from '../../core/compose/features/variant';
 import { withSize } from '../../core/compose/features/size';
 import { withRipple } from '../../core/compose/features/ripple';
@@ -98,8 +100,10 @@ import { createBaseConfig, getElementConfig, getApiConfig } from './config';
  *
  * @category Components
  */
-const createIconButton = (config: IconButtonConfig): IconButtonComponent => {
-  const baseConfig = createBaseConfig(config);
+const createIconButton: IconFactory<IconButtonConfig, IconButtonComponent> = (config: IconButtonConfig): IconButtonComponent => {
+  const resolved = createBaseConfig(config);
+  const icon = snapshotIcon(resolved.icon);
+  const baseConfig = icon === resolved.icon ? resolved : { ...resolved, icon };
 
   try {
     const iconButton = pipe(

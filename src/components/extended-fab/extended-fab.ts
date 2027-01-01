@@ -1,4 +1,5 @@
 // src/components/extended-fab/extended-fab.ts
+import type { OptionalIconFactory } from "../../core/icons/types";
 import { pipe } from '../../core/compose/pipe';
 import { createBase, withElement } from '../../core/compose/component';
 import { withEvents } from '../../core/compose/features/events';
@@ -70,7 +71,7 @@ import { createBaseConfig, getElementConfig, getApiConfig } from './config';
  * });
  * ```
  */
-const createExtendedFab = (config: ExtendedFabConfig = {}): ExtendedFabComponent => {
+const createExtendedFab: OptionalIconFactory<ExtendedFabConfig, ExtendedFabComponent> = (config: ExtendedFabConfig = {}): ExtendedFabComponent => {
   const fabConfig = createBaseConfig(config);
 
   // Set up scroll collapse handler if needed

@@ -76,6 +76,22 @@ const html = (element: Element | null | undefined): string => element?.innerHTML
 beforeEach(policy);
 afterEach(() => configureHTML(null));
 
+test("the icon sink receives copied markup and still enforces the app policy", () => {
+  const source = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  source.setAttribute("viewBox", "0 0 24 24");
+  const button = createButton({ text: "Search" });
+  calls = [];
+  button.setIcon(source);
+  expect(calls).toEqual([source.outerHTML]);
+  expect(button.getIcon()).toBe(source.outerHTML);
+  configureHTML({ sanitize: html => {
+    expect(html).toBe(source.outerHTML);
+    throw new Error("Rejected artwork");
+  } });
+  expect(() => button.setIcon(source)).toThrow("Rejected artwork");
+  button.destroy();
+});
+
 type Path = {
   path: string;
   render: (value: unknown) => Element | null | undefined | Promise<Element | null | undefined>;
@@ -294,6 +310,11 @@ describe("the shared sink and values that are not strings", () => {
       setHTML(host, branded as unknown as string);
       expect(calls).toEqual([]);
       expect(host.innerHTML).toBe(MARKER);
+      const button = createButton();
+      Reflect.apply(button.setIcon, button, [branded]);
+      expect(calls).toEqual([]);
+      expect(button.getIcon()).toBe(MARKER);
+      button.destroy();
     } finally {
       delete (globalThis as unknown as { trustedTypes?: unknown }).trustedTypes;
     }

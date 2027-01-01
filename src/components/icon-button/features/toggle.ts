@@ -3,6 +3,7 @@
 import { getCleanup } from "../../../core/compose/cleanup";
 import { ElementComponent } from "../../../core/compose/component";
 import { PREFIX } from "../../../core/config";
+import { snapshotIcon } from "../../../core/icons/input";
 
 /**
  * Configuration for toggle feature
@@ -259,7 +260,7 @@ export const withToggle =
       },
 
       setIcon(html: string) {
-        unselectedIcon = html;
+        unselectedIcon = snapshotIcon(html);
         if (!isSelected || !selectedIcon) {
           updateIcon();
         }

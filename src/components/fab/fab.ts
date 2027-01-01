@@ -1,4 +1,5 @@
 // src/components/fab/fab.ts
+import type { IconFactory } from "../../core/icons/types";
 import { pipe } from '../../core/compose/pipe';
 import { createBase, withElement } from '../../core/compose/component';
 import { withEvents } from '../../core/compose/features/events';
@@ -53,7 +54,7 @@ import { createBaseConfig, getElementConfig, getApiConfig } from './config';
  * fab.setPosition('bottom-left');
  * ```
  */
-const createFab = (config: FabConfig): FabComponent => {
+const createFab: IconFactory<FabConfig, FabComponent> = (config: FabConfig): FabComponent => {
   const fabConfig = createBaseConfig(config);
 
   try {

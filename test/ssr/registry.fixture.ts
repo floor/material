@@ -5,6 +5,7 @@ import { afterEach, expect, test } from "bun:test";
 import "./css.fixture";
 import { renderElement } from "../../src/ssr";
 import { setIcons } from "../../src/core/icons/registry";
+import { JSDOM } from "jsdom";
 
 // The same exact glyph strings the client-side pin tests hold, so the server
 // renders what the browser renders.
@@ -13,6 +14,18 @@ const MENU_OPEN_PATH = 'd="M120-240v-80h520v80H120Zm664-40L584-480l200-200 56 56
 const CLOSE_PATH = 'd="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z"';
 
 afterEach(() => setIcons({ menu: null, "menu-open": null, close: null, "expand-more": null }));
+
+test("the server reads a copied override without installing the source realm", () => {
+  const dom = new JSDOM('<svg data-copy="original"></svg>');
+  try {
+    const source = dom.window.document.querySelector("svg")!;
+    setIcons({ close: source });
+    source.setAttribute("data-copy", "later");
+    const html = renderElement("m-dialog", { headline: "Dialog", "close-button": true }, "Content");
+    expect(html).toContain('data-copy="original"');
+    expect(html).not.toContain('data-copy="later"');
+  } finally { dom.window.close(); }
+});
 
 test("the server renders the registry's glyph", () => {
   setIcons({ menu: "<i>server-menu</i>", "menu-open": "<i>server-open</i>", close: "<i>server-close</i>" });

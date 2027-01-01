@@ -3,7 +3,8 @@
  * resolved once at component creation. It imports no glyph — the components
  * keep their own built-in strings and pass them as the fallback.
  */
-import type { IconName, IconOverrides } from "./types";
+import type { IconName, IconOverrides, IconInput } from "./types";
+import { snapshotIcon } from "./input";
 
 const overrides = new Map<IconName, string>();
 
@@ -13,9 +14,11 @@ const overrides = new Map<IconName, string>();
  * the built-in. Call it once at application start-up, before components or
  * hydration: it is process configuration, not per-render state.
  */
-export const setIcons = (icons: IconOverrides): void => {
+export const setIcons: {
+  set(icons: Partial<Record<IconName, IconInput | null | undefined>>): void;
+}["set"] & ((icons: IconOverrides) => void) = (icons: IconOverrides): void => {
   for (const name of Object.keys(icons) as IconName[]) {
-    const value = icons[name];
+    const value = snapshotIcon(icons[name]);
     if (typeof value === "string" && value.length > 0) overrides.set(name, value);
     else overrides.delete(name);
   }

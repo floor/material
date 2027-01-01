@@ -4,6 +4,7 @@ import { BaseComponent, ElementComponent } from "../component";
 import { PREFIX as LIB_PREFIX } from "../../config";
 
 import { setHTML } from "../../dom/html";
+import { snapshotIcon } from "../../icons/input";
 import { PREFIX as DEFAULT_PREFIX } from "../../config";
 /**
  * Icon manager interface
@@ -213,6 +214,7 @@ const createIcon = (
      * @returns IconManager instance for chaining
      */
     setIcon(html: string): IconManager {
+      html = snapshotIcon(html);
       forgetRemoved();
       if (!html) return this;
       if (live) {

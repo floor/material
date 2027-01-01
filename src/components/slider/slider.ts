@@ -1,4 +1,5 @@
 // src/components/slider/slider.ts
+import type { OptionalIconFactory } from "../../core/icons/types";
 import { pipe } from "../../core/compose/pipe";
 import { createBase, withElement } from "../../core/compose/component";
 import { withEvents } from "../../core/compose/features/events";
@@ -38,7 +39,7 @@ import { createBaseConfig, getElementConfig } from "./config";
  * const scrub = createSlider({ min: 0, max: 100, value: 35, ariaLabel: "Playback position" });
  * island.append(scrub.element);
  */
-const createSlider = (config: SliderConfig = {}): SliderComponent => {
+const createSlider: OptionalIconFactory<SliderConfig, SliderComponent> = (config: SliderConfig = {}): SliderComponent => {
   // Process configuration with defaults
   const baseConfig = createBaseConfig(config);
 

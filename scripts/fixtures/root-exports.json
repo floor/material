@@ -648,6 +648,21 @@
     "status": "public"
   },
   {
+    "name": "IconInput",
+    "kind": "type",
+    "status": "public"
+  },
+  {
+    "name": "IconInputConfig",
+    "kind": "type",
+    "status": "public"
+  },
+  {
+    "name": "IconInputResult",
+    "kind": "type",
+    "status": "public"
+  },
+  {
     "name": "IconName",
     "kind": "type",
     "status": "public"

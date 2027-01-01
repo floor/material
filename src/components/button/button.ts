@@ -1,4 +1,5 @@
 // src/components/button/button.ts
+import type { OptionalIconFactory } from "../../core/icons/types";
 import { withProgress } from "./features/progress";
 import { composeButton } from "./compose";
 import { ButtonConfig, ButtonComponent } from "./types";
@@ -67,7 +68,7 @@ import { ButtonConfig, ButtonComponent } from "./types";
  */
 // withProgress no-ops unless configured. Keeping its import on this entry
 // lets the other composeButton callers build without reaching progress.
-const createButton = (config: ButtonConfig = {}): ButtonComponent =>
+const createButton: OptionalIconFactory<ButtonConfig, ButtonComponent> = (config: ButtonConfig = {}): ButtonComponent =>
   composeButton(config, withProgress as (config: ButtonConfig) => (component: ButtonComponent) => ButtonComponent);
 
 export default createButton;

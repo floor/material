@@ -1315,6 +1315,13 @@
       "BaseComponent"
     ]
   },
+  "IconInput": {
+    "kind": "union",
+    "members": [
+      "Element",
+      "string"
+    ]
+  },
   "IconName": {
     "kind": "union",
     "members": [

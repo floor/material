@@ -26,10 +26,10 @@ describe("the icon registry", () => {
       const source = dom.window.document.querySelector("svg")!;
       const expected = source.outerHTML;
       const names = ["menu", "menu-open", "close", "expand-more"] as const;
-      Reflect.apply(setIcons, undefined, [Object.fromEntries(names.map(name => [name, source]))]);
+      setIcons({ menu: source, "menu-open": source, close: source, "expand-more": source });
       source.setAttribute("data-later", "true");
       for (const name of names) expect(getIcon(name, "")).toBe(expected);
-      Reflect.apply(setIcons, undefined, [{ close: source }]);
+      setIcons({ close: source });
       expect(getIcon("close", "")).toBe(source.outerHTML);
       expect(getIcon("menu", "")).toBe(expected);
     } finally { dom.window.close(); }
