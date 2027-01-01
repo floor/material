@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Components**: After `setActive()` on bar, rail or drawer or `setActiveTab()` on tabs, use the `value` property. The attribute no longer selects. (#2678)
+**Navigation and tabs**: A selection made with `setActive()` or `setActiveTab()` stays when items change; the `value` attribute no longer replaces it. (#2678)
