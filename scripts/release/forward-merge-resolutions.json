@@ -1,0 +1,70 @@
+{
+  "version": "3.23.27",
+  "rules": "42e7815b0328775f4ece8540d42a84004c08fbaf",
+  "resolutions": [
+    {
+      "path": "src/elements/define.ts",
+      "mode": "100644",
+      "base": "08dc6052ec79df092cbf74f213c14cff6da05179",
+      "next": "b101b9b73daab28b52887e4598f0985b13b6e6f2",
+      "release": "4d91640dca8fdde2587c278c6a75b9442bf0319e",
+      "tests": [
+        {
+          "path": "test/elements/define-update-false.test.ts",
+          "mode": "100644",
+          "next": "6fa5cf3661c38f0a508e94d111174a817f2de651",
+          "release": "6fa5cf3661c38f0a508e94d111174a817f2de651",
+          "merged": "6fa5cf3661c38f0a508e94d111174a817f2de651"
+        }
+      ]
+    },
+    {
+      "path": "src/elements/navigation-drawer.ts",
+      "mode": "100644",
+      "base": "31702e4466e491aa05d8f131d18f7dff54cf1021",
+      "next": "9daed0380a0cc0daa35befe713b4dcd9a5ceb515",
+      "release": "66c2957c43552837c8f4e0dee69370f38d58f7fe",
+      "tests": [
+        {
+          "path": "test/elements/drawer.test.ts",
+          "mode": "100644",
+          "next": "7c89bc4e4b0a35c8bc741be813e30d6caecc3934",
+          "release": "b738407950df7c59100205e41ccac3f124f6acca",
+          "merged": "7c89bc4e4b0a35c8bc741be813e30d6caecc3934"
+        }
+      ]
+    },
+    {
+      "path": "src/elements/bottom-sheet.ts",
+      "mode": "100644",
+      "base": "56e281858c5fc4ccc3efa1a5852d6685ddbd4491",
+      "next": "e2e315836ea1a7b50e345083abeb5388b6a3b380",
+      "release": "4bae2217c7e35e539b8438787c4ea30d3f85fbe2",
+      "tests": [
+        {
+          "path": "test/elements/bottom-sheet.test.ts",
+          "mode": "100644",
+          "next": "8095748add30c7504103f3d3c554701e751bcf50",
+          "release": "8095748add30c7504103f3d3c554701e751bcf50",
+          "merged": "8095748add30c7504103f3d3c554701e751bcf50"
+        }
+      ]
+    },
+    {
+      "path": "src/elements/side-sheet.ts",
+      "mode": "100644",
+      "base": "0bbc6b9c9e2c0acf9d35fdd42b0ebd7cdf318a4f",
+      "next": "5140037096786fd2466eb7b83e07102b11bf11be",
+      "release": "87e11376d99602bc93bfe121f7d957bf51d9bcb3",
+      "tests": [
+        {
+          "path": "test/styles/side-sheet.test.ts",
+          "mode": "100644",
+          "next": "d15c73937a8ee8b72c37fbc9a6034a2cb6180403",
+          "release": "d15c73937a8ee8b72c37fbc9a6034a2cb6180403",
+          "merged": "d15c73937a8ee8b72c37fbc9a6034a2cb6180403"
+        }
+      ]
+    }
+  ]
+}
