@@ -61,3 +61,16 @@ test.each([
   expect(host.indeterminate).toBe(readd);
   if (name === "checkbox") expect(host.shadowRoot!.querySelector("input")!.indeterminate).toBe(readd);
 });
+
+test("removing hide-stop-indicator after a detached rebuild restores the progress stop indicator", () => {
+  const host = document.createElement("m-progress");
+  host.setAttribute("hide-stop-indicator", "");
+  document.body.append(host);
+  expect(host.showStopIndicator).toBe(false);
+  host.remove();
+  host.setAttribute("variant", "circular");
+  expect(host.component).toBeNull();
+  host.removeAttribute("hide-stop-indicator");
+  document.body.append(host);
+  expect(host.showStopIndicator).toBe(true);
+});
