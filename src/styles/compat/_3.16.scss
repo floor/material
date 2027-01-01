@@ -71,11 +71,10 @@ m-tabs:not(:defined, [data-mtrl-ssr]) {
   line-height: var(--#{$p}-tabs-label-line-height, size($height, 1.2em));
 }
 
-// Match the live list before upgrade, leaving explicit padding and SSR alone.
+// Supply the room, leaving the element sheet to place rows and dividers.
+// Explicit padding and server markup keep their own geometry.
 m-list:not(:defined, [data-mtrl-ssr], [padding]) {
-  $space: var(--#{$p}-list-padding-inline, 8px);
-  > :not([kind='divider']:not([inset])) { margin-inline: size($space, 0px); }
-  > [kind='divider'][inset] { margin-inline: size(calc(16px + $space), 16px); }
+  --#{$p}-list-preupgrade-room: #{size(var(--#{$p}-list-padding-inline, 8px), 0px)};
 }
 
 // An explicit padding option wins over the inherited 3.16 appearance.
