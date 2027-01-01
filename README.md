@@ -249,7 +249,7 @@ Every component comes three ways:
 | Containment | Card, Carousel, List, Divider, Dialog, Bottom sheet, Side sheet |
 | Communication | Badge, Progress, Loading indicator, Snackbar, Tooltip |
 
-Each component has a page on [md3.io](https://md3.io/components/) with a playground, its options, events and methods. The factories, all exported from `material`:
+Each component has a page on [md3.io](https://md3.io/components/) with a playground, its options, events and methods. The factories, all exported from `material` except `createScaffold`, which comes from `material/components/scaffold`:
 
 | Group | Factories |
 |-------|-----------|
