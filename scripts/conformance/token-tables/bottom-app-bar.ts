@@ -2,10 +2,9 @@ import type { ComponentTables } from "../token-tables";
 
 /**
  * The bottom app bar fixture renders the plain bar and the bar with an end or
- * centred FAB. Material 3's baseline bottom app bar uses one 80 dp container
- * height for every configuration; the old with-fab height token is deprecated
- * in favour of `md.comp.bottom-app-bar.container.height`. The approved rows
- * record that single 80 dp bar.
+ * centred FAB. Material's measurements drawing shows one 80 dp container height
+ * for every configuration, matching Compose; the published with-fab token
+ * table lists 72 dp. The approved rows record the 80 dp bar.
  */
 const tables: ComponentTables = {
   parts: {
@@ -24,7 +23,7 @@ const tables: ComponentTables = {
     "md.comp.bottom-app-bar.with-fab.container.height": "bottom-app-bar/container-height/end-fab/rest",
   },
   manual: [
-    { suffix: "with-fab.container.height", reason: "the shared property table has no rule for the with-fab.* tail; the approved end-FAB row measures the same 80dp container height as the plain bar" },
+    { suffix: "with-fab.container.height", reason: "the shared property table has no rule for the with-fab.* tail; the approved end-FAB row measures the 80dp container height shown in the measurements drawing and Compose" },
     { suffix: "container.surface-tint-layer.color", reason: "The shared table has no surface-tint-layer rule; the library paints no surface tint layer on the plain bar." },
   ],
 };

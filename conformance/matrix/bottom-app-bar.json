@@ -60,10 +60,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "80dp",
+          "value": "72dp",
           "url": "https://m3.material.io/components/toolbars/specs",
           "section": "Bottom app bar (baseline) · Tokens & specs · Bottom app bar with FAB container height",
-          "read": "2026-12-27"
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "80.0dp",
@@ -77,10 +77,10 @@
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "match"
         },
-        "note": "",
+        "note": "Material's measurements drawing shows 12 dp above and below the 56 dp FAB (80 dp total) and Compose uses 80 dp; the published token table lists 72 dp.",
         "issue": null
       },
       {
@@ -94,10 +94,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "80dp",
+          "value": "72dp",
           "url": "https://m3.material.io/components/toolbars/specs",
           "section": "Bottom app bar (baseline) · Tokens & specs · Bottom app bar with FAB container height",
-          "read": "2026-12-27"
+          "read": "2026-11-26"
         },
         "compose": {
           "value": "80.0dp",
@@ -111,10 +111,10 @@
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "match"
         },
-        "note": "",
+        "note": "Material's measurements drawing shows 12 dp above and below the 56 dp FAB (80 dp total) and Compose uses 80 dp; the published token table lists 72 dp.",
         "issue": null
       },
       {
