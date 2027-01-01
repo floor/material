@@ -210,16 +210,19 @@ describe('carousel', () => {
     carousel.destroy();
   });
 
-  // `class` keeps the type it had: code that reads it from a carousel config
-  // as a string still compiles. The base config's list form is not taken
-  // here; it would change what a consumer reads.
-  test('class is a string in the config type, as before', () => {
+  test('class accepts one string or a list of strings and applies each entry', () => {
+    const single = createCarousel({ slides, class: 'wide' });
+    expect(single.element.classList.contains('wide')).toBe(true);
+    single.destroy();
+    const list = createCarousel({ slides, class: ['wide', 'tall'] });
+    expect(list.element.classList.contains('wide')).toBe(true);
+    expect(list.element.classList.contains('tall')).toBe(true);
+    list.destroy();
     const config: CarouselConfig = { slides, class: 'wide' };
-    const read: string | undefined = config.class;
+    const read: string | string[] | undefined = config.class;
     expect(read).toBe('wide');
-    // @ts-expect-error a list of classes is not part of the carousel's config type
-    const list: CarouselConfig = { slides, class: ['wide'] };
-    expect(list.slides).toBe(slides);
+    const listed: CarouselConfig = { slides, class: ['wide', 'tall'] };
+    expect(listed.class).toEqual(['wide', 'tall']);
   });
 
   test('is named once: the given label, or "Carousel"', () => {
