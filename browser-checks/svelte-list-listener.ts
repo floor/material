@@ -51,3 +51,32 @@ export async function listBindingOverride(page: Page) {
     await list.getByRole("button", { name: "Other action" }).getAttribute("aria-pressed"),
   ];
 }
+
+export async function listResetThenChoose(page: Page) {
+  const ids = ["handler-reset", "listener-reset", "one-way"];
+  const read = async () => Promise.all(ids.map(async id => {
+    const list = page.locator("#" + id);
+    return [
+      await list.evaluate(host => (host as HTMLElement & { value: string | null }).value),
+      await page.locator("#" + id + "-value").textContent(),
+      await list.getByRole("button").getAttribute("aria-pressed"),
+    ];
+  }));
+  for (const id of ids) {
+    const list = page.locator("#" + id);
+    if (id !== "handler-reset") {
+      await list.evaluate(host => {
+        host.addEventListener("activate", () => { (host as HTMLElement & { value: string | null }).value = null; }, { once: true });
+      });
+    }
+    await list.getByRole("button").click();
+  }
+  await page.evaluate(() => (window as unknown as { api: { tick(): Promise<void> } }).api.tick());
+  const reset = await read();
+  await page.evaluate(async () => {
+    const { api } = window as unknown as { api: { chooseRow(): void; tick(): Promise<void> } };
+    api.chooseRow();
+    await api.tick();
+  });
+  return { reset, chosen: await read() };
+}

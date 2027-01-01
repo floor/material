@@ -226,22 +226,39 @@ export const createAdapter = (
       const { props } = binding;
       applyPreparedDefaults?.(props);
       writeDefaults(node, described, props);
+      // List.value and List.values select the same rows. An unchanged array
+      // must not undo an explicit value written earlier in the same pass.
+      const sameSelection = live.values !== undefined && !described.shadowedBy.has("values") &&
+        sameModelValue(live.values, target.values);
       writeLive(node, described, property =>
-        published && sameModelValue(published[property], live[property]) ? undefined : live[property]);
+        (sameSelection && property === "values") || (published && sameModelValue(published[property], live[property]))
+          ? undefined : live[property]);
     };
 
     const released: Record<string, unknown> = {};
     const publish = (live: Binding["live"], edited?: readonly string[], pending?: Binding["live"]): void => {
+      const previous = published;
       for (const key of edited ?? properties) {
         // A later DOM listener can edit the host before Svelte flushes. Only
         // adopt that edit if the app still holds the value we just published.
         if (pending && (live[key] === undefined || !sameModelValue(pending[key], live[key]))) continue;
         const value = target[key];
+        if (!edited && !pending) {
+          // A following event may report the same host state after an app
+          // changed the binding of the other slider handle.
+          if (previous && sameModelValue(previous[key], value)) continue;
+          (published ??= {})[key] = value;
+        }
         if (sameModelValue(value, live[key]) || (live[key] === undefined && sameModelValue(released[key], value))) continue;
         delete released[key];
         if (edited) live[key] = value;
-        else if (!pending) (published ??= {})[key] = value;
         binding.set[key]?.(value);
+      }
+      // Setters queue Svelte's update first. A reset to the old value or a
+      // no-op setter can leave no update to consume this batch.
+      if (!previous && published) {
+        const batch = published;
+        queueMicrotask(() => { if (published === batch) published = undefined; });
       }
     };
     const forwardLive = (event: Event): void => {

@@ -13,7 +13,8 @@ import { compile } from "svelte/compiler";
 import type { BunPlugin } from "bun";
 import { checkAdapterEventValues } from "../scripts/check-adapter-event-values";
 import { engines, test, type Page } from "./fixtures";
-import { listBindingOverride, listListenerRows } from "./svelte-list-listener";
+import { listBindingOverride, listListenerRows, listResetThenChoose } from "./svelte-list-listener";
+import { sliderListenerRow } from "./svelte-slider-listener";
 import { switchListenerRows } from "./svelte-switch-listener";
 
 const svelte = (generate: "client" | "server"): BunPlugin => ({
@@ -444,6 +445,13 @@ test("svelte", async ({ page }) => {
       check("a later DOM listener can reset a live property and its binding");
       assert.deepEqual(await listBindingOverride(page), ["other", "other", "true"]);
       check("a binding changed in the same batch takes precedence over a direct host reset");
+      const replay = await listResetThenChoose(page);
+      console.log(JSON.stringify({ replay }));
+      assert.deepEqual(replay.reset, Array(3).fill([null, "null", "false"]));
+      assert.deepEqual(replay.chosen, Array(3).fill(["row", "row", "true"]));
+      check("a later assignment selects the same row after a handler or listener reset");
+      assert.deepEqual(await sliderListenerRow(page), [21, 85, "21,85"]);
+      check("a slider event and a binding edit update the two handles together");
       assert.deepEqual(problems, [], "no errors, hydration warnings or Svelte warnings");
       check("no errors or warnings, hydration included");
     } finally {

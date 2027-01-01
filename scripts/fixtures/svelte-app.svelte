@@ -40,6 +40,11 @@
   let fruit = $state<string | null>("b");
   let listenerValues = $state<Record<string, string | null>>({ change: null, activate: null, parent: null });
   let listenerChecked = $state(false);
+  let handlerReset = $state<string | null>(null);
+  let listenerReset = $state<string | null>(null);
+  let oneWay = $state<string | null>(null);
+  let low = $state(20);
+  let high = $state(70);
   let pet = $state<string | null>("cat");
   let dialog = $state(false);
   let rail = $state(false);
@@ -63,6 +68,8 @@
       bindingEvents,
       tick,
       chooseOther: () => { listenerValues.change = "other"; },
+      chooseRow: () => { handlerReset = listenerReset = oneWay = "row"; },
+      raiseUpper: () => { high = 85; },
       releaseBindings: () => { releaseBindings = true; },
       get submits() { return submits; },
       setBound: (v: boolean) => (bound = v),
@@ -137,6 +144,20 @@
   <Switch id="bound-switch" bind:checked={listenerChecked}>Bound listener</Switch>
   <output id="bound-switch-value">{String(listenerChecked)}</output>
   <Switch id="unbound-switch">Unbound listener</Switch>
+  <List id="handler-reset" bind:value={handlerReset} onactivate={() => { handlerReset = null; }}>
+    <ListItem value="row">Handler row</ListItem>
+  </List>
+  <output id="handler-reset-value">{String(handlerReset)}</output>
+  <List id="listener-reset" bind:value={listenerReset}>
+    <ListItem value="row">Listener row</ListItem>
+  </List>
+  <output id="listener-reset-value">{String(listenerReset)}</output>
+  <List id="one-way" value={oneWay}>
+    <ListItem value="row">One way row</ListItem>
+  </List>
+  <output id="one-way-value">{String(oneWay)}</output>
+  <Slider id="listener-range" ariaLabel="Range" range bind:value={low} bind:secondValue={high} />
+  <output id="listener-range-value">{low},{high}</output>
   <List id="transient" ariaLabel="Actions" bind:value={transient} onactivate={() => { bindingEvents.push(transient); transient = releaseBindings ? undefined : null; }}
     onchange={() => bindingEvents.push("list change")}>
     <ListItem value="action">Run action</ListItem>
