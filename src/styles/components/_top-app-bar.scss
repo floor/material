@@ -57,6 +57,9 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
       font-size 0.3s ease-in-out,
       margin 0.3s ease-in-out,
       padding 0.3s ease-in-out;
+
+    // Plain text needs a line box for the ellipsis. Keep the row for title elements.
+    &:where(:not(:has(> *)), :has(> slot:not([name], [data-has-elements]))) { display: block; }
   }
   
   // Supporting text below the title in the native sizes and flexible layouts.
@@ -73,10 +76,10 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
     align-items: center;
     color: t.color('on-surface');
     --#{base.$prefix}-icon-button-standard-color: #{t.color('on-surface')};
-    // A slotted bare button keeps the UA's buttontext unless it inherits: the
-    // element selector ties that rule and beats it, and any component class
-    // still outranks it.
-    button { color: inherit; }
+    // A bare button keeps the UA's buttontext unless it inherits: the element
+    // selector ties that rule and beats it. A library button keeps the colour
+    // of its own variant.
+    #{$bare-button} { color: inherit; }
     // The end gap belongs to an icon that is there: an empty leading must not
     // shift the title (AppBar.kt:3512-3516, 16dp title inset without one).
     &:not(:empty):not([data-empty]) {
@@ -86,8 +89,8 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
 
   // The element's slots: a slotted bare button inherits its slot's container
   // colour, which the document's buttontext rule cannot reach through the
-  // shadow boundary.
-  slot::slotted(button) { color: inherit; }
+  // shadow boundary. A library button keeps its own variant colour.
+  slot::slotted(#{$bare-button}) { color: inherit; }
 
   // Trailing section (usually action icons): TrailingIconColor is
   // OnSurfaceVariant (tokens/AppBarTokens.kt:37).
@@ -98,7 +101,7 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
     margin-inline-start: auto;
     color: t.color('on-surface-variant');
     --#{base.$prefix}-icon-button-standard-color: #{t.color('on-surface-variant')};
-    button { color: inherit; }
+    #{$bare-button} { color: inherit; }
   }
   
   // Native small app bar with a subtitle: the title and subtitle stack in the

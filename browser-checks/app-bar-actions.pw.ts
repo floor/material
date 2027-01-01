@@ -24,20 +24,35 @@ const directions = [
   { name: "direction:rtl", dir: "", css: "html { direction: rtl }" },
 ] as const;
 
-type Title = "single" | "wrapped" | "text";
-const markup = (tag: string, type: string, titleKind: Title, leading: boolean, trailing: number): string => {
-  const typeAttr = type ? ` type="${type}"` : "";
-  const button = (slot: string, label: string) =>
-    `<m-icon-button slot="${slot}" aria-label="${label}" icon="${ICON}"></m-icon-button>`;
+// `plain` is a short title given as plain text, which no selector can place.
+// `headline` is the attribute, with a subtitle.
+type Title = "single" | "wrapped" | "text" | "plain" | "headline" | "subtitle" | "two-line";
+// A plain button after the actions: a text one, 24px high, or one that holds an
+// svg, which the upgrade makes 48px high unless it has the library's classes.
+// `hidden` is an icon button nobody sees; `link` and `count` are no buttons.
+type Plain = "" | "text" | "svg" | "library" | "hidden" | "link" | "count";
+const markup = (tag: string, type: string, titleKind: Title, leading: boolean, trailing: number, xs = 0, plain: Plain = ""): string => {
+  const typeAttr = (type ? ` type="${type}"` : "") + (titleKind === "headline" ? ' headline="Inbox"' : "")
+    + (titleKind === "headline" || titleKind === "subtitle" || titleKind === "two-line" ? ' subtitle="Latest"' : "");
+  const button = (slot: string, label: string, size = "") =>
+    `<m-icon-button slot="${slot}"${size} aria-label="${label}" icon="${ICON}"></m-icon-button>`;
   const title = titleKind === "wrapped" ? `<span id="title" style="white-space:normal">${TITLE}</span>`
-    : titleKind === "single" ? '<span id="title">Inbox</span>' : TITLE;
-  const actions = Array.from({ length: trailing }, (_, index) => button("trailing", `Action ${index + 1}`)).join("");
+    : titleKind === "two-line" ? '<span id="title">Inbox<br>Archive</span>'
+    : titleKind === "single" || titleKind === "subtitle" ? '<span id="title">Inbox</span>' : titleKind === "plain" ? "Inbox" : titleKind === "headline" ? "" : TITLE;
+  const classes = plain === "library" ? ' class="mtrl-icon-button mtrl-icon-button--xs"' : "";
+  const actions = Array.from({ length: trailing }, (_, index) => button("trailing", `Action ${index + 1}`, index < xs ? ' size="xs"' : "")).join("")
+    + (plain === "text" ? '<button slot="trailing" style="height:24px">Edit</button>' : "")
+    + (plain === "svg" || plain === "library" ? `<button slot="trailing"${classes} aria-label="Edit"><svg width="24" height="24" viewBox="0 0 24 24"></svg></button>` : "")
+    + (plain === "hidden" ? `<m-icon-button slot="trailing" hidden aria-label="Hidden" icon="${ICON}"></m-icon-button>` : "")
+    + (plain === "link" ? '<a slot="trailing" href="#">Edit</a>' : "")
+    + (plain === "count" ? '<span slot="trailing">3</span>' : "");
   return `<${tag}${typeAttr}>${leading ? button("leading", "Menu") : ""}${title}${actions}</${tag}>`;
 };
 
-const pageHtml = (body: string, dir: string, css: string, width: number): string => `<!doctype html>
+const pageHtml = (body: string, dir: string, css: string, width: number, iconStyles = false): string => `<!doctype html>
 <html data-theme="baseline"${dir ? ` dir="${dir}"` : ""}><head>
 <link rel="stylesheet" href="/base.css">
+${iconStyles ? '<link rel="stylesheet" href="/icon-button.css">' : ""}
 <link rel="stylesheet" href="/preupgrade.css">
 <style>html, body { margin: 0 } body { width: ${width}px } ${css}</style>
 </head><body>${body}<div id="following">Following content</div></body></html>`;
@@ -62,11 +77,30 @@ const measure = (page: Page) => page.evaluate(() => {
   const host = document.querySelector("m-app-bar, m-top-app-bar")!;
   const surface = host.shadowRoot?.querySelector(".mtrl-top-app-bar") ?? host;
   const leading = host.querySelector("[slot=leading]");
+  const text = document.createRange();
+  const node = [...host.childNodes].find((child) => child.nodeType === Node.TEXT_NODE && child.nodeValue!.trim());
+  text.selectNodeContents(node ?? host);
+  const words = text.getBoundingClientRect();
+  // Before the upgrade the headline is generated content, which has no box to
+  // read: it starts at the host's padding.
+  const headline = () => {
+    const upgraded = host.shadowRoot?.querySelector(".mtrl-top-app-bar__headline");
+    if (upgraded) {
+      text.selectNodeContents(upgraded);
+      const [words, line] = [text.getBoundingClientRect(), upgraded.getBoundingClientRect()];
+      return { x: words.x, y: line.y, w: words.width, h: line.height };
+    }
+    const [style, line, bar] = [getComputedStyle(host), getComputedStyle(host, "::after"), host.getBoundingClientRect()];
+    const w = parseFloat(line.width), h = parseFloat(line.height), start = parseFloat(style.paddingInlineStart);
+    return { x: style.direction === "rtl" ? bar.right - start - w : bar.left + start, y: bar.top + parseFloat(style.paddingBlockStart), w, h };
+  };
   return {
     host: box(host),
     surface: box(surface),
     following: box(document.querySelector("#following")!),
     title: host.querySelector("#title") ? box(host.querySelector("#title")!) : undefined,
+    plain: { x: words.x, y: words.y, w: words.width, h: words.height },
+    headline: host.hasAttribute("headline") ? headline() : undefined,
     leading: leading ? box(leading) : undefined,
     trailing: [...host.querySelectorAll("[slot='trailing']")].map(box),
   };
@@ -106,38 +140,84 @@ const compare = (engine: string, direction: string, bar: string, action: string,
 };
 
 const checkActions = async (page: Page, engine: string) => {
-  const cases: { title: Title; leading: boolean; trailing: number }[] = [
+  // `xs` is how many of the trailing actions have that size.
+  const cases: { title: Title; leading: boolean; trailing: number; xs?: number; plain?: Plain; only?: string }[] = [
     { title: "text", leading: true, trailing: 2 },
+    ...[false, true].flatMap(leading => [0, 1].flatMap(trailing => (["plain", "headline"] as const).map(title => ({ title, leading, trailing })))),
+    { title: "headline", leading: false, trailing: 1, xs: 1 },
+    { title: "headline", leading: false, trailing: 2, xs: 1 },
+    { title: "headline", leading: false, trailing: 1, xs: 1, plain: "text" },
+    { title: "headline", leading: false, trailing: 0, plain: "text" },
+    { title: "headline", leading: false, trailing: 1, xs: 1, plain: "svg" },
+    { title: "headline", leading: false, trailing: 0, plain: "svg" },
+    { title: "headline", leading: false, trailing: 1, xs: 1, plain: "library" },
+    { title: "subtitle", leading: false, trailing: 0, only: "medium" },
+    { title: "subtitle", leading: false, trailing: 0, only: "large" },
+    { title: "subtitle", leading: false, trailing: 1, only: "medium" },
+    { title: "subtitle", leading: false, trailing: 1, xs: 1, only: "medium" },
+    { title: "subtitle", leading: false, trailing: 0, plain: "text", only: "medium" },
+    { title: "subtitle", leading: true, trailing: 0, only: "large" },
+    { title: "subtitle", leading: false, trailing: 1, only: "large" },
+    { title: "subtitle", leading: false, trailing: 0, plain: "hidden", only: "medium" },
+    { title: "two-line", leading: false, trailing: 1, only: "medium" },
+    { title: "two-line", leading: false, trailing: 1, xs: 1, only: "medium" },
+    { title: "two-line", leading: false, trailing: 0, only: "medium" },
+    { title: "two-line", leading: false, trailing: 0, plain: "hidden", only: "medium" },
+    { title: "two-line", leading: false, trailing: 1, only: "large" },
+    { title: "two-line", leading: false, trailing: 0, only: "large" },
+    { title: "headline", leading: false, trailing: 0, plain: "library", only: "medium" },
+    { title: "headline", leading: false, trailing: 0, plain: "hidden", only: "medium" },
+    { title: "headline", leading: false, trailing: 1, xs: 1, plain: "hidden", only: "medium" },
+    { title: "headline", leading: false, trailing: 0, plain: "link", only: "medium" },
+    { title: "headline", leading: false, trailing: 0, plain: "count", only: "medium" },
     ...(["single", "wrapped"] as const).flatMap(title =>
       [false, true].flatMap(leading => [1, 2, 3].map(trailing => ({ title, leading, trailing })))),
   ];
   for (const [barIndex, bar] of bars.entries()) {
     for (const [dirIndex, direction] of directions.entries()) {
-      for (const { title, leading, trailing } of cases) {
+      for (const { title, leading, trailing, xs = 0, plain = "", only } of cases) {
+        if (only && bar.type !== only) continue;
+        if (title === "headline" && bar.type !== "medium" && bar.type !== "large") continue;
+        if (title === "plain" && bar.type !== "medium" && bar.type !== "large") continue;
         await page.setViewportSize({ width: title === "wrapped" ? 280 : 400, height: 800 });
-        const url = `${server.url.href}?bar=${barIndex}&dir=${dirIndex}&title=${title}&leading=${Number(leading)}&trailing=${trailing}`;
-        await page.goto(url, { waitUntil: "load" });
+        const url = `${server.url.href}?bar=${barIndex}&dir=${dirIndex}&title=${title}&leading=${Number(leading)}&trailing=${trailing}&xs=${xs}&plain=${plain}`;
+        const iconStyles = plain === "library" && trailing === 0;
+        await page.goto(iconStyles ? `${url}&iconStyles` : url, { waitUntil: "load" });
         const before = await measure(page);
         await page.addScriptTag({ url: "/elements.js", type: "module" });
         await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
         await page.evaluate(() => new Promise<void>((resolve) => {
           requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
         }));
-        const row = `${bar.name} ${title}, ${leading ? "with" : "no"} leading, ${trailing} trailing`;
+        const row = `${bar.name} ${title}, ${leading ? "with" : "no"} leading, ${trailing} trailing${xs ? `, ${xs} of them xs` : ""}${plain ? `, beside: ${plain}` : ""}`;
         const after = await measure(page);
+        if (title === "two-line") {
+          // The second line can grow the upgraded bar. Only the title's start must hold.
+          assert(before.title && after.title, `${row} title`);
+          compare(engine, direction.name, row, "title start", { ...after.title, y: before.title.y }, after.title);
+          continue;
+        }
         if (leading) {
           assert(before.leading && after.leading, `${row} leading action`);
           compare(engine, direction.name, row, "leading", before.leading, after.leading);
         }
         compare(engine, direction.name, row, "surface", before.surface, after.surface);
         compare(engine, direction.name, row, "following content", before.following, after.following);
-        if (title !== "text") {
+        if (title === "plain") compare(engine, direction.name, row, "plain text", before.plain, after.plain);
+        else if (title === "headline") {
+          assert(before.headline && after.headline, `${row} headline`);
+          compare(engine, direction.name, row, "headline", before.headline, after.headline);
+        } else if (title !== "text") {
           assert(before.title && after.title, `${row} title`);
           compare(engine, direction.name, row, "title", before.title, after.title);
         }
         assert.equal(before.trailing.length, after.trailing.length, `${row} trailing count`);
         before.trailing.forEach((prior, index) => {
-          compare(engine, direction.name, row, `trailing ${index + 1}`, prior, after.trailing[index]!);
+          const now = after.trailing[index]!;
+          // The places along the bar are those of 48px actions, so beside a
+          // plain button only the xs action's height in the bar is compared.
+          if (!plain) compare(engine, direction.name, row, `trailing ${index + 1}`, prior, now);
+          else if (index < xs) compare(engine, direction.name, row, `trailing ${index + 1}`, { ...prior, x: now.x }, now);
         });
       }
     }
@@ -210,6 +290,7 @@ test.beforeAll(async () => {
     fetch(request) {
       const url = new URL(request.url);
       if (url.pathname === "/base.css") return new Response(Bun.file("dist/styles/base.css"));
+      if (url.pathname === "/icon-button.css") return new Response(Bun.file("dist/styles/icon-button.css"));
       if (url.pathname === "/preupgrade.css") return new Response(Bun.file("dist/elements/preupgrade.css"));
       if (url.pathname === "/elements.js") return new Response(elementsJs, { headers: { "Content-Type": "text/javascript" } });
       if (url.searchParams.get("bottom") !== null) {
@@ -233,7 +314,8 @@ test.beforeAll(async () => {
       const title = url.searchParams.get("title") as Title;
       const leading = url.searchParams.get("leading") === "1";
       const trailing = Number(url.searchParams.get("trailing"));
-      return new Response(pageHtml(markup(bar.tag, bar.type, title, leading, trailing), direction.dir, direction.css, title === "wrapped" ? 280 : 400), {
+      const body = markup(bar.tag, bar.type, title, leading, trailing, Number(url.searchParams.get("xs")), url.searchParams.get("plain") as Plain);
+      return new Response(pageHtml(body, direction.dir, direction.css, title === "wrapped" ? 280 : 400, url.searchParams.has("iconStyles")), {
         headers: { "Content-Type": "text/html" },
       });
     },
