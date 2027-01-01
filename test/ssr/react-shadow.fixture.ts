@@ -11,6 +11,14 @@ import { assertGlobalHost, GLOBAL_ATTRS_WITH_IS } from "../../scripts/fixtures/s
 const Button = createComponent<ButtonSpec, ButtonElement>(buttonElement.spec, () => "m-button", "MButton");
 const Card = createComponent<CardSpec, CardElement>(cardElement.spec, () => "m-card", "MCard");
 
+test("a live Button icon reaches light DOM before the bridge is installed", () => {
+  const glyph = React.createElement("svg", { "aria-hidden": true });
+  // Exercise the runtime independently of the installed declarations.
+  const html = renderToString(Reflect.apply(React.createElement, React, [Button, { icon: glyph }, "Search"]));
+  expect(html).toContain('<svg aria-hidden="true" slot="icon"');
+  expect(html).not.toContain("[object Object]");
+});
+
 const hostProps: React.ComponentProps<typeof Button> = {
   id: "globals",
   label: "Save",

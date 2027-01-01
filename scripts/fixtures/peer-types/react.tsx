@@ -2,6 +2,29 @@ import type * as React from "react";
 import { defineLayout, supportingPane, type ScaffoldLayout } from "material/components/scaffold";
 import { Button } from "material/react";
 import { Scaffold } from "material/react/scaffold";
+import { createButton, type ButtonConfig } from "material/components/button";
+import type { ButtonElement } from "material/elements";
+
+type ButtonProps = React.ComponentProps<typeof Button>;
+type Assert<T extends true> = T;
+export type StringIcon = Assert<ButtonProps["icon"] extends string | undefined ? true : false>;
+export type FactoryInput = Assert<Parameters<typeof createButton>[0] extends ButtonConfig | undefined ? true : false>;
+export const wrapped = (icon: ButtonProps["icon"]) => <Button icon={icon} />;
+export const stringIcon = <Button icon="search" />;
+export const liveIcon = <Button icon={<svg />} ref={el => {
+  const button: ButtonElement | null = el;
+  void button;
+}} onChange={event => {
+  const value: string = event.detail.value;
+  void value;
+}}>Search</Button>;
+declare const oldDouble: React.ForwardRefExoticComponent<ButtonProps>;
+export const assigned: typeof Button = oldDouble;
+// @ts-expect-error a number is neither markup nor an element
+export const badIcon = <Button icon={42} />;
+declare const numeric: React.ForwardRefExoticComponent<Omit<ButtonProps, "icon"> & { icon?: number }>;
+// @ts-expect-error a number-only stand-in cannot accept Button icons
+export const badDouble: typeof Button = numeric;
 
 export const ok = <Button disabled={false} onChange={(event) => { const value: string = event.detail.value; void value; }} />;
 
