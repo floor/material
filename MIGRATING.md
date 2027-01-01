@@ -10,6 +10,10 @@ Changes below took effect in **3.0.0**, unless another version is stated. Canoni
 
 If you type a test double as `typeof Button`, TypeScript no longer warns when its `icon` takes only a string; `Button` itself accepts a React element there now.
 
+For `createButton`, `createExtendedFab`, `createFab`, `createIconButton`, `createSlider` and `setIcons`, TypeScript also accepts a test double that only handles string icons. Check that the double handles elements if your app passes them.
+
+`Parameters<typeof createButton>[0]["icon"]` now includes `Element`; use `ButtonConfig["icon"]` for the string.
+
 ## Upgrading to 3.23.0
 
 See [LAYOUT.md](LAYOUT.md) for the full 3.23 layout guide, presets, nesting contract, and framework adapter reference. Existing scaffold preset strings (`"list-detail"`, `"supporting-pane"`, `"split-pane"`, `"feed"`, `"single-pane"`) continue to work unchanged.
