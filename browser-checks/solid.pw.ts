@@ -408,6 +408,53 @@ const run = async (page: Page): Promise<void> => {
 
 engines("chromium");
 
+test("solid scaffold pane bars and snap anchors accept arrays before and after registration (#2668)", async ({ page }) => {
+  const client = await bundle("scripts/fixtures/solid-panebars.tsx", "browser", false);
+  const http = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch(request) {
+      const path = new URL(request.url).pathname;
+      if (path === "/client.js") return new Response(client, { headers: { "Content-Type": "text/javascript" } });
+      if (path === "/styles.css") return new Response(Bun.file("dist/styles.css"));
+      return new Response(
+        `<!doctype html><html data-theme="baseline"><head><link rel="stylesheet" href="/styles.css"></head>
+<body><div id="root"></div><div id="second"></div><script type="module" src="/client.js"></script></body></html>`,
+        { headers: { "Content-Type": "text/html" } }
+      );
+    },
+  });
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  try {
+    await page.goto(`http://127.0.0.1:${http.port}`);
+    assert.deepEqual(errors, [], "page errors during mount");
+    for (const id of ["early", "late"]) {
+      const feed = page.locator("#" + id + "-feed");
+      const detail = page.locator("#" + id + "-detail");
+      const read = async () => [await feed.getAttribute("pane-bars"), await detail.getAttribute("snap-anchors")];
+      const step = (action: "update" | "clear") => page.evaluate(({ id, action }) => {
+        const api = (window as unknown as Record<string, { update(): void; clear(): void }>)[id]!;
+        api[action]();
+      }, { id, action });
+      assert.equal(await page.evaluate(id => (window as unknown as Record<string, { registered: boolean }>)[id]!.registered, id),
+        id === "late", id);
+      assert.deepEqual(await read(), ["feed-top", "0.3,0.5"], id);
+      const header = feed.locator('[slot="feed-top"]');
+      assert.equal(await header.evaluate(node => node.assignedSlot?.parentElement?.classList.contains("mtrl-scaffold__pane-bar")), true);
+      assert.equal(await header.isVisible(), true);
+      await step("update");
+      assert.deepEqual(errors, [], "page errors during update");
+      assert.deepEqual(await read(), ["feed-top feed-bottom", "0.4,0.6"], id);
+      await step("clear");
+      assert.deepEqual(errors, [], "page errors during removal");
+      assert.deepEqual(await read(), [null, "0.4,0.6"], id);
+    }
+  } finally {
+    http.stop(true);
+  }
+});
+
 test("solid", async ({ page }) => {
   await run(page);
   console.log(`solid: ${checks} checks passed`);
