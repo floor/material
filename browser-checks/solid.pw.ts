@@ -408,6 +408,17 @@ const run = async (page: Page): Promise<void> => {
 
 engines("chromium");
 
+test("solid scroll field input mode follows the prop and its removal (#2553)", async ({ page }) => {
+  const client = await bundle("scripts/fixtures/solid-input-mode.tsx", "browser", false);
+  await page.setContent('<div id="root"></div>');
+  await page.addScriptTag({ content: client });
+  const readings = await page.evaluate(() =>
+    (window as unknown as { inputModeReadings: { inner: string | null }[] }).inputModeReadings
+  );
+  console.log(JSON.stringify(readings));
+  assert.deepEqual(readings.map(row => row.inner), ["decimal", "text", "numeric"]);
+});
+
 test("solid scaffold accepts pane bars as a list and snap anchors as text before and after registration (#2668)", async ({ page }) => {
   const client = await bundle("scripts/fixtures/solid-panebars.tsx", "browser", false);
   const http = Bun.serve({
