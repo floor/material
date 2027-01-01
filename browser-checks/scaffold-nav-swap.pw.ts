@@ -5,6 +5,8 @@ import { resolve } from "node:path";
 import * as sass from "sass";
 import { engines, test, type Page } from "./fixtures";
 import { registerStyles } from "../src/elements/styles";
+import { hostStyleText } from "../src/elements/define";
+import { navigationRailElement } from "../src/elements/navigation-rail";
 import { renderScaffold } from "../src/components/scaffold/server";
 import { renderElement } from "../src/ssr/index";
 
@@ -60,10 +62,10 @@ const wrapHtml = (
   </style><style id="pre-css">${sheets.preupgrade}</style><style id="sc-css">${sheets.scaffold}</style><style id="nb-css">${sheets.bar}</style><style id="nr-css">${sheets.rail}</style><style>${sheets.recipe}</style></head><body><div id="host">${body}</div><script src="/bundle.js"></script></body></html>`;
 };
 
-const loadPage = async (p: Page, html: string, width: number): Promise<void> => {
+const loadPage = async (p: Page, html: string, width: number, waitUntil: "load" | "commit" = "load"): Promise<void> => {
   await p.setViewportSize({ width, height: 600 });
   await p.route(`${origin}/test`, (route) => route.fulfill({ body: html, contentType: "text/html" }));
-  await p.goto(`${origin}/test`, { waitUntil: "load" });
+  await p.goto(`${origin}/test`, { waitUntil });
   await p.unroute(`${origin}/test`);
 };
 
@@ -225,10 +227,11 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
 
   await runRow("served-rail-preview", async () => {
     const header = '<button slot="header" style="flex:none;width:160px;height:56px">Compose</button>';
-    const rail = (content: string, hide = false) => renderElement("m-navigation-rail", {
+    const rail = (content: string, hide = false, linked = false) => renderElement("m-navigation-rail", {
       slot: "leading", value: "inbox", "hide-when-collapsed": hide,
     },
-      declaredNavItems("m-navigation-rail-item", true).replace('value="inbox"', 'value="inbox" href="#inbox"') + content);
+      declaredNavItems("m-navigation-rail-item", true).replace('value="inbox"', 'value="inbox" href="#inbox"') + content,
+      linked ? { styles: "link", cssBase: "/preview-css" } : {});
     const frame = (width: number, servedRail: string, bottom = true) => {
       const children = servedRail + '<div slot="list">List</div><div slot="detail">Detail</div>' +
         (bottom ? '<m-navigation-bar slot="bottom"></m-navigation-bar>' : "");
@@ -314,6 +317,11 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
       assert.deepEqual(accessibility, { inert: false, hidden: false, focused: true }, name);
       await defineAll(page, "rail");
       const between = await read(name + "-rail-first");
+      const handover = await page.locator("m-navigation-rail").evaluate(host => {
+        const root = host.shadowRoot!;
+        return { hidden: root.querySelector("nav")!.hasAttribute("hidden"), focused: root.activeElement === root.querySelector("a[href]") };
+      });
+      assert.deepEqual(handover, { hidden: false, focused: true }, name);
       await defineAll(page, "scaffold");
       const both = await read(name + "-both");
       assert.deepEqual([first, between, both].map(rows => rows[0]!.nav.width), [280, 280, 280]);
@@ -336,6 +344,35 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
     const afterRail = await hiddenDisplay();
     await defineAll(page, "scaffold");
     assert.deepEqual([before, afterRail, await hiddenDisplay()], ["none", "none", "none"]);
+
+    const release = Promise.withResolvers<void>();
+    const sheets = `${origin}/preview-css/**`;
+    await page.route(sheets, async route => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === "/preview-css/navigation-rail.css") await release.promise;
+      const body = path.endsWith("/hosts/navigation-rail.css") ? hostStyleText(navigationRailElement.spec)
+        : path.endsWith("/ripple.css") ? rippleCss : navRailCss;
+      await route.fulfill({ contentType: "text/css", body });
+    });
+    try {
+      await loadPage(page, wrapHtml("ltr", frame(1200, rail(header, true, true))), 1200, "commit");
+      const linkedState = () => page.locator("m-navigation-rail").evaluate(host => {
+        const root = host.shadowRoot!;
+        const nav = root.querySelector("nav")!;
+        const link = nav.querySelector<HTMLAnchorElement>("a[href]")!;
+        link.focus();
+        return { display: getComputedStyle(nav).display, width: nav.getBoundingClientRect().width, focused: root.activeElement === link };
+      });
+      await page.waitForFunction(() => !!document.querySelector("m-navigation-rail")?.shadowRoot?.querySelector("a[href]"),
+        undefined, { timeout: 5000 });
+      assert.deepEqual(await linkedState(), { display: "none", width: 0, focused: false });
+      release.resolve();
+      await page.waitForLoadState("load", { timeout: 5000 });
+      assert.deepEqual(await linkedState(), { display: "flex", width: 280, focused: true });
+    } finally {
+      release.resolve();
+      await page.unroute(sheets);
+    }
 
     await loadPage(page, wrapHtml("ltr", wide), 1200);
     await defineAll(page);

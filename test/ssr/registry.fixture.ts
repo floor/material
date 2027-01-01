@@ -29,6 +29,7 @@ test("only a collapsed leading standard rail with a toggle serves the disabled c
   }
   const hidden = render({ slot: "leading", "hide-when-collapsed": true });
   expect(hidden).toContain('aria-label="Collapse navigation" disabled=""');
+  expect(hidden.match(/<nav [^>]+>/)![0]).toContain('hidden=""');
   expect(hidden.match(/<nav [^>]+>/)![0]).not.toMatch(/inert|aria-hidden/);
   expect(render({ "hide-when-collapsed": true }).match(/<nav [^>]+>/)![0]).toContain("inert");
 });

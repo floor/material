@@ -189,6 +189,9 @@ const navigationRailSpec = {
       // The closed rail is display:none. Its wide preview must be available
       // to assistive technology before the live rail takes over.
       if (options.hideWhenCollapsed) {
+        // Keep the closed rail out of layout and focus even before a linked
+        // stylesheet arrives. The expanded preview overrides the UA rule.
+        rail.element.setAttribute("hidden", "");
         rail.element.removeAttribute("inert");
         rail.element.removeAttribute("aria-hidden");
       }
