@@ -101,6 +101,8 @@ export type MComponent<S, E extends HTMLElement> = React.ForwardRefExoticCompone
 
 const useIsomorphicLayoutEffect = isBrowser ? React.useLayoutEffect : React.useEffect;
 
+const missingSlots = new WeakSet<HTMLElement>();
+
 const assignRef = <E>(ref: React.ForwardedRef<E>, value: E | null): void => {
   if (typeof ref === "function") ref(value);
   else if (ref) ref.current = value;
@@ -202,6 +204,15 @@ export const createComponent = <S, E extends HTMLElement>(
       if (!el) return;
       edited ??= editedProperties(el);
       writeLive(el, described, excludingEdits(property => live[property], edited));
+      if (typeof process !== "undefined" && process.env != null && process.env.NODE_ENV !== "production" && spec.directSlot) {
+        const name = spec.directSlot.name;
+        if (!direct || Array.from(el.children).some(child => child.getAttribute("slot") === name)) {
+          missingSlots.delete(el);
+        } else if (!missingSlots.has(el)) {
+          missingSlots.add(el);
+          console.warn(`[mtrl] ${displayName} ${name}: no direct child with slot="${name}" after render. The glyph may enter the label. Forward slot to the root or wrap it in a slotted element.`);
+        }
+      }
     });
 
     React.useEffect(() => {

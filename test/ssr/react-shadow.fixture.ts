@@ -87,3 +87,24 @@ test("live scroll field label placement reaches the server host and shadow", asy
   expect(host).toContain('label-align="center"');
   expect(shadow).toMatch(/class="[^"]*mtrl-scroll-field--label-bottom[^"]*mtrl-scroll-field--label-center/);
 });
+
+test("the bridge reserves a slot without rendering a provider-owned glyph twice", async () => {
+  await import("../../scripts/fixtures/ssr-css");
+  await import("../../src/ssr/react");
+  const Context = React.createContext<string | null>(null);
+  let renders = 0;
+  const Glyph = ({ slot }: { slot?: string }) => {
+    const id = React.useContext(Context);
+    if (!id) throw new Error("Missing provider");
+    renders++;
+    return React.createElement("svg", { id, slot });
+  };
+  const node = Reflect.apply(React.createElement, React, [Button, { icon: React.createElement(Glyph) }, "Search"]);
+  const html = renderToString(React.createElement(Context.Provider, { value: "search-glyph" }, node));
+  const template = html.match(/<template shadowrootmode="open"[^>]*>([\s\S]*?)<\/template>/)![1]!;
+  expect(template).toContain('<slot name="icon"');
+  expect(template).not.toContain("search-glyph");
+  expect(template).not.toContain('<span slot="icon"');
+  expect(html).toContain('<svg id="search-glyph" slot="icon"');
+  expect(renders).toBe(1);
+});

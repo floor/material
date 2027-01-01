@@ -66,3 +66,30 @@ test("the client only suppresses hydration warnings on hosts eligible for SSR", 
   expect(menu.suppressHydrationWarning).toBe(true);
   expect(fab.suppressHydrationWarning).toBe(true);
 });
+
+test("a missing icon slot warns once per host until the slot recovers", async () => {
+  const Button = createComponent<ButtonSpec, ButtonElement>(elementDefinitions.buttonElement.spec, () => "m-button", "Button");
+  const root = createRoot(document.body.appendChild(document.createElement("div")));
+  const warnings: string[] = [];
+  const warn = console.warn;
+  const render = async (icon: React.ReactElement | string) => {
+    const node = Reflect.apply(React.createElement, React, [Button, { icon }, "Search"]);
+    await React.act(async () => root.render(React.createElement(React.StrictMode, null, node)));
+  };
+  const Dropped = () => React.createElement("svg");
+  try {
+    console.warn = message => warnings.push(String(message));
+    await render(React.createElement(Dropped));
+    await render(React.createElement(Dropped));
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('Button icon: no direct child with slot="icon"');
+    await render(React.createElement("svg"));
+    await render(React.createElement(Dropped));
+    expect(warnings).toHaveLength(2);
+    await render("markup");
+    expect(warnings).toHaveLength(2);
+  } finally {
+    console.warn = warn;
+    await React.act(async () => root.unmount());
+  }
+});
