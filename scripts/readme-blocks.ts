@@ -50,6 +50,16 @@ export function* readmeSentences(prose: string): Iterable<{ text: string; codeSp
   if (start < prose.length) yield { text: prose.slice(start), codeSpans };
 }
 
+/** Only this file's inline component paths can supply a factory missing from the root. */
+export function hasReadmeFactory(
+  name: string,
+  spans: readonly string[],
+  exports: { root: string[]; components: Record<string, string[]> },
+): boolean {
+  return exports.root.includes(name) || spans.some(path =>
+    Object.hasOwn(exports.components, path) && exports.components[path].includes(name));
+}
+
 export interface Block {
   file: string;
   line: number;
