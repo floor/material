@@ -120,3 +120,80 @@ test("datepicker range outside days", async ({ launch }) => {
     assert.deepEqual(errors, [], "datepicker browser errors");
   } finally { await browser.close(); }
 });
+
+test("datepicker outside-month days meet the contrast floor", async ({ launch }) => {
+  const browser = await launch() as BrowserContext;
+  try {
+    for (const mode of ["light", "dark"] as const) {
+      const page = await browser.browser()!.newPage({ reducedMotion: "reduce" });
+      const errors: string[] = [];
+      page.on("pageerror", error => errors.push(error.message));
+      await page.setContent(`<!doctype html><html data-theme="baseline" data-theme-mode="${mode}"><head></head><body></body></html>`);
+      await page.addStyleTag({ content: css });
+      await page.evaluate(async entry => {
+        (window as unknown as PickerWindow).core = { createDatePicker: (await import(entry)).default };
+      }, entryUrl);
+      const report = await page.evaluate(async () => {
+        const state = window as unknown as PickerWindow;
+        state.picker = state.core.createDatePicker({ variant: "modal", animate: false, locale: "en-US", value: "2025-10-01" });
+        document.body.append(state.picker.element);
+        state.picker.calendar.goToDate(new Date(2025, 9, 15));
+        state.picker.open();
+        const gridSelector = '[role="grid"][aria-label="October 2025"]';
+        for (let i = 0; i < 20 && !document.querySelector(gridSelector); i += 1) {
+          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+        }
+        const grid = document.querySelector<HTMLElement>(gridSelector)!;
+        const calendar = grid.closest<HTMLElement>(".mtrl-datepicker__calendar") ?? grid;
+        const outside = grid.querySelector<HTMLElement>(".mtrl-datepicker__day--outside")!;
+        const inside = grid.querySelector<HTMLElement>('[data-date="2025-10-15"]')!;
+        const selected = grid.querySelector<HTMLElement>(".mtrl-datepicker__day--selected")!;
+        const probe = (role: string): string => {
+          const value = getComputedStyle(document.documentElement).getPropertyValue(`--mtrl-sys-color-${role}`).trim();
+          const hex = value.startsWith("#") ? value.slice(1) : "";
+          if (!/^[0-9a-f]{6}$/i.test(hex)) return value;
+          const channels = [0, 2, 4].map(index => Number.parseInt(hex.slice(index, index + 2), 16));
+          return `rgb(${channels.join(", ")})`;
+        };
+        const rgb = (color: string): [number, number, number, number] => {
+          const values = color.match(/[\d.]+/g)!.map(Number);
+          const channels = (color.startsWith("color(") ? values.slice(0, 3).map(value => value * 255) : values.slice(0, 3)) as [number, number, number];
+          return [...channels, values[3] ?? 1];
+        };
+        const luminance = (channels: [number, number, number]): number => {
+          const [r, g, b] = channels.map(value => {
+            const c = value / 255;
+            return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+          }) as [number, number, number];
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const contrast = (foreground: string, background: string): number => {
+          const fg = rgb(foreground);
+          const bg = rgb(background);
+          const blended = fg.slice(0, 3).map((value, index) => value * fg[3] + bg[index]! * (1 - fg[3])) as [number, number, number];
+          const [hi, lo] = [luminance(blended), luminance([bg[0], bg[1], bg[2]])].sort((x, y) => y - x) as [number, number];
+          return (hi + 0.05) / (lo + 0.05);
+        };
+        const outsideColor = getComputedStyle(outside).color;
+        const background = getComputedStyle(calendar).backgroundColor;
+        return {
+          outsideColor,
+          background,
+          contrast: contrast(outsideColor, background),
+          insideColor: getComputedStyle(inside).color,
+          selectedColor: getComputedStyle(selected).color,
+          expectedInside: probe("on-surface"),
+          expectedSelected: probe("on-primary"),
+          expectedOutside: probe("on-surface-variant"),
+        };
+      });
+      assert.ok(report.contrast >= 4.5,
+        `${mode}: outside-month day contrast ${report.contrast.toFixed(2)}:1 is below 4.5:1 (${report.outsideColor} on ${report.background})`);
+      assert.equal(report.outsideColor, report.expectedOutside, `${mode}: outside-month day uses on-surface-variant`);
+      assert.equal(report.insideColor, report.expectedInside, `${mode}: in-month day keeps on-surface (got ${report.insideColor}, expected ${report.expectedInside})`);
+      assert.equal(report.selectedColor, report.expectedSelected, `${mode}: selected day keeps on-primary (got ${report.selectedColor}, expected ${report.expectedSelected})`);
+      assert.deepEqual(errors, [], `${mode}: datepicker browser errors`);
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});

@@ -162,7 +162,7 @@ export async function checkDatePicker(page: Page, artifacts: string): Promise<vo
   await remount({ variant: 'modal', value: '2026-09-15' });
   assert.equal(await page.locator('dialog').evaluate(el => el.getBoundingClientRect().height), 568, 'the modal is 568dp, as in Compose');
   assert.equal(await page.locator('[data-date="2026-10-01"]').count() + await page.locator('.mtrl-datepicker__track > :not([aria-hidden]) .mtrl-datepicker__day--outside').count() > 0, true);
-  assert.equal(await page.locator('.mtrl-datepicker__track > :not([aria-hidden]) .mtrl-datepicker__day--outside').first().evaluate(el => getComputedStyle(el).color), await mix('on-surface', 38), 'outside-month days: on-surface 38%');
+  assert.equal(await page.locator('.mtrl-datepicker__track > :not([aria-hidden]) .mtrl-datepicker__day--outside').first().evaluate(el => getComputedStyle(el).color), await role('on-surface-variant'), 'outside-month days: on-surface-variant');
   await page.keyboard.press('ArrowRight');
   assert.deepEqual(await layer('2026-09-16'), { background: await mix('on-surface-variant', 10), ring: `3px solid ${await role('secondary')} 2px` }, 'a focused day: a 0.10 layer and the 3dp focus ring');
   await page.locator('[data-date="2026-09-17"]').hover();

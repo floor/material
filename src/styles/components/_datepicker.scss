@@ -269,7 +269,11 @@ $calendar-width: 360px;
     &:hover:not(:disabled)::after { background: color-mix(in srgb, var(--#{$component}-day-layer) #{v.state('hover-state-layer-opacity') * 100%}, transparent); }
     &:focus-visible { outline: none; &::after { background: color-mix(in srgb, var(--#{$component}-day-layer) #{v.state('focus-state-layer-opacity') * 100%}, transparent); outline: 3px solid t.color('secondary'); outline-offset: 2px; } }
     &:active:not(:disabled)::after { background: color-mix(in srgb, var(--#{$component}-day-layer) #{v.state('pressed-state-layer-opacity') * 100%}, transparent); }
-    &--outside { color: t.alpha('on-surface', 0.38); }
+    // Outside-month days are still selectable dates, so their muted label
+    // keeps the 4.5:1 text contrast floor (WCAG 1.4.3): on-surface-variant on
+    // surface-container-high measures 7.63:1 in light and 8.42:1 in dark,
+    // while on-surface at 38% measured 2.28:1 and 2.91:1 (#1475).
+    &--outside { color: t.color('on-surface-variant'); }
     &--today {
       color: t.color('primary');
       // md.comp.date-picker.{modal,docked}.date.today.{focus,hover,pressed}.state-layer.color = Primary.
