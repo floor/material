@@ -15,24 +15,24 @@ import type { BunPlugin } from "bun";
 import { checkAdapterEventValues } from "../scripts/check-adapter-event-values";
 import { engines, test, type Page } from "./fixtures";
 
-const solid = (generate: "dom" | "ssr"): BunPlugin => ({
+const solid = (generate: "dom" | "ssr", hydratable = true): BunPlugin => ({
   name: "solid",
   setup(build) {
-    build.onLoad({ filter: /fixtures\/solid-[a-z]+\.tsx$/ }, async ({ path }) => {
+    build.onLoad({ filter: /fixtures\/solid-[a-z-]+\.tsx$/ }, async ({ path }) => {
       const result = await transformAsync(await Bun.file(path).text(), {
         filename: path,
-        presets: [["babel-preset-solid", { generate, hydratable: true }], "@babel/preset-typescript"],
+        presets: [["babel-preset-solid", { generate, hydratable }], "@babel/preset-typescript"],
       });
       return { contents: result?.code ?? "", loader: "js" };
     });
   },
 });
 
-const bundle = async (entry: string, target: "browser" | "bun"): Promise<string> => {
+const bundle = async (entry: string, target: "browser" | "bun", hydratable = true): Promise<string> => {
   const result = await Bun.build({
     entrypoints: [entry],
     target,
-    plugins: [solid(target === "bun" ? "ssr" : "dom")],
+    plugins: [solid(target === "bun" ? "ssr" : "dom", hydratable)],
     conditions: ["development"],
   });
   assert(result.success, String(result.logs));
@@ -408,7 +408,140 @@ const run = async (page: Page): Promise<void> => {
 
 engines("chromium");
 
+test("solid scaffold accepts pane bars as a list and snap anchors as text before and after registration (#2668)", async ({ page }) => {
+  const client = await bundle("scripts/fixtures/solid-panebars.tsx", "browser", false);
+  const http = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch(request) {
+      const path = new URL(request.url).pathname;
+      if (path === "/client.js") return new Response(client, { headers: { "Content-Type": "text/javascript" } });
+      if (path === "/styles.css") return new Response(Bun.file("dist/styles.css"));
+      return new Response(
+        `<!doctype html><html data-theme="baseline"><head><link rel="stylesheet" href="/styles.css"></head>
+<body><div id="root"></div><div id="second"></div><script type="module" src="/client.js"></script></body></html>`,
+        { headers: { "Content-Type": "text/html" } }
+      );
+    },
+  });
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  try {
+    await page.goto(`http://127.0.0.1:${http.port}`);
+    assert.deepEqual(errors, [], "page errors during mount");
+    for (const id of ["early", "late"]) {
+      const feed = page.locator("#" + id + "-feed");
+      const detail = page.locator("#" + id + "-detail");
+      const read = async () => [await feed.getAttribute("pane-bars"), await detail.getAttribute("snap-anchors")];
+      const step = (action: "update" | "clear") => page.evaluate(({ id, action }) => {
+        const api = (window as unknown as Record<string, { update(): void; clear(): void }>)[id]!;
+        api[action]();
+      }, { id, action });
+      assert.equal(await page.evaluate(id => (window as unknown as Record<string, { registered: boolean }>)[id]!.registered, id),
+        id === "late", id);
+      assert.deepEqual(await read(), ["feed-top", "0.3,0.5"], id);
+      const header = feed.locator('[slot="feed-top"]');
+      assert.equal(await header.evaluate(node => node.assignedSlot?.parentElement?.classList.contains("mtrl-scaffold__pane-bar")), true);
+      assert.equal(await header.isVisible(), true);
+      await step("update");
+      assert.deepEqual(errors, [], "page errors during update");
+      assert.deepEqual(await read(), ["feed-top feed-bottom", "0.4,0.6"], id);
+      await step("clear");
+      assert.deepEqual(errors, [], "page errors during removal");
+      assert.deepEqual(await read(), [null, "0.4,0.6"], id);
+    }
+  } finally {
+    http.stop(true);
+  }
+});
+
 test("solid", async ({ page }) => {
   await run(page);
   console.log(`solid: ${checks} checks passed`);
+});
+
+test("solid client-rendered scaffold labels and list item attributes (#2553)", async ({ page }) => {
+  const client = await bundle("scripts/fixtures/solid-client-attrs.tsx", "browser", false);
+  const http = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch(request) {
+      const path = new URL(request.url).pathname;
+      if (path === "/client.js") return new Response(client, { headers: { "Content-Type": "text/javascript" } });
+      if (path === "/styles.css") return new Response(Bun.file("dist/styles.css"));
+      return new Response(
+        `<!doctype html><html data-theme="baseline"><head><link rel="stylesheet" href="/styles.css"></head>
+<body><div id="root"></div><script type="module" src="/client.js"></script></body></html>`,
+        { headers: { "Content-Type": "text/html" } }
+      );
+    },
+  });
+
+  const problems: string[] = [];
+  page.on("pageerror", (error) => problems.push(error.message));
+  try {
+    await page.goto(`http://127.0.0.1:${http.port}`);
+    await page.waitForFunction(() => (window as unknown as { solidAttrsReady?: boolean }).solidAttrsReady === true);
+    await page.waitForTimeout(100);
+
+    const initial = await page.evaluate(() => {
+      const item = document.getElementById("csr-item")!;
+      const list = document.getElementById("csr-list")!;
+      const scaffold = document.getElementById("csr-scaffold")!;
+      return {
+        listItemHeadlineAttr: item.getAttribute("headline"),
+        listItemValueAttr: item.getAttribute("value"),
+        listShadowText: list.shadowRoot?.textContent?.trim() ?? "",
+        scaffoldListLabelAttr: scaffold.getAttribute("list-label"),
+        scaffoldDetailLabelAttr: scaffold.getAttribute("detail-label"),
+        scaffoldListAriaLabel: scaffold.shadowRoot?.querySelector('[aria-label="Conversations"]')?.getAttribute("aria-label") ?? null,
+      };
+    });
+
+    assert.equal(initial.listItemHeadlineAttr, "Inbox", "ListItem headline attr");
+    assert.equal(initial.listItemValueAttr, "row-1", "ListItem value attr");
+    assert.ok(initial.listShadowText.includes("Inbox"), `List renders headline: ${JSON.stringify(initial.listShadowText)}`);
+    assert.equal(initial.scaffoldListLabelAttr, "Conversations", "Scaffold list-label attr");
+    assert.equal(initial.scaffoldDetailLabelAttr, "Message", "Scaffold detail-label attr");
+    assert.equal(initial.scaffoldListAriaLabel, "Conversations", "Scaffold shadow aria-label");
+
+    // Reactive update, post-upgrade snap-anchors write, and removal
+    const updated = await page.evaluate(async () => {
+      const api = (window as unknown as {
+        solidAttrsApi: {
+          setHeadline: (v: string) => void;
+          setListLabel: (v: string | undefined) => void;
+          setSnapAnchors: (v: string | undefined) => void;
+        };
+      }).solidAttrsApi;
+      api.setHeadline("Archive");
+      api.setListLabel("Threads");
+      api.setSnapAnchors("0.3,0.5");
+      await new Promise((r) => setTimeout(r, 60));
+      const scaffold = document.getElementById("csr-scaffold")!;
+      const mid = {
+        listLabelAttr: scaffold.getAttribute("list-label"),
+        snapAnchorsAttr: scaffold.getAttribute("snap-anchors"),
+      };
+      api.setListLabel(undefined);
+      await new Promise((r) => setTimeout(r, 60));
+      const item = document.getElementById("csr-item")!;
+      const list = document.getElementById("csr-list")!;
+      return {
+        mid,
+        listItemHeadlineAttr: item.getAttribute("headline"),
+        listShadowText: list.shadowRoot?.textContent?.trim() ?? "",
+        scaffoldHasListLabel: scaffold.hasAttribute("list-label"),
+      };
+    });
+
+    assert.equal(updated.mid.listLabelAttr, "Threads", "reactive Scaffold list-label update");
+    assert.equal(updated.mid.snapAnchorsAttr, "0.3,0.5", "post-upgrade Scaffold snap-anchors attr");
+    assert.equal(updated.listItemHeadlineAttr, "Archive", "reactive ListItem headline");
+    assert.ok(updated.listShadowText.includes("Archive"), "reactive List shadow text");
+    assert.equal(updated.scaffoldHasListLabel, false, "reactive Scaffold list-label removal");
+    assert.deepEqual(problems, [], "no page errors");
+  } finally {
+    http.stop(true);
+  }
 });
