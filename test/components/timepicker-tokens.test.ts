@@ -35,10 +35,10 @@ const root = join(import.meta.dir, "../..");
 /** The component's stylesheet, compiled with the theme it depends on. */
 const css = (() => {
   const source = `
-    @use "${root}/src/styles/abstract/base" as base;
-    @use "${root}/src/styles/components/timepicker";
+    @use "abstract/base" as base;
+    @use "components/timepicker";
   `;
-  return compileString(source, { loadPaths: [root, join(root, "src/styles")] }).css;
+  return compileString(source, { loadPaths: [join(root, "src/styles")] }).css;
 })();
 
 /**
