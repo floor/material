@@ -100,6 +100,7 @@ describe("public configure-once Sass", () => {
   // The forced-colours states in components/_icon-button.scss (#2359) move main.
   // The forced-colours states in components/_segmented-button.scss (#2359) move main.
   // The slotted title above a subtitle in elements/_shared-app-bar.scss moves elements (#2607).
+  // The measured indicator fallback in components/_tabs.scss moves main (#2646).
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);

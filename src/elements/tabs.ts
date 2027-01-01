@@ -19,7 +19,8 @@
  */
 
 import { keepingDeclaredControl } from "./keep-declarations";
-import { trackTabSelection } from "./selection";
+import { trackTabSelection, type SelectionChanged } from "./selection";
+import { onDirectionChange } from "../core/dom/direction";
 import { PREFIX } from "../core/config";
 import createTabs from "../components/tabs";
 import type { TabConfig, TabsComponent, TabsConfig } from "../components/tabs/types";
@@ -107,7 +108,6 @@ const tabsSpec = {
   name: "tabs",
   keep: keepingDeclaredControl("tabs"),
   create: (config) => createTabs(config as TabsConfig),
-  setup: trackTabSelection,
   styles: ["badge", "progress", "button", "tabs"],
   // A `dir` on the page does not reach the [dir='rtl'] mirror of the tab badges
   // (styles/components/_tabs.scss) inside the shadow root; the host's direction
@@ -158,6 +158,17 @@ const tabsSpec = {
     },
   },
   config: readTabs,
+  setup: (host, component, changed?: SelectionChanged<TabsComponent>) => {
+    const stopSelection = trackTabSelection(host, component, changed);
+    const stopDirection = onDirectionChange(host, () => {
+      const indicator = component.getIndicator?.();
+      if (indicator?.element.hasAttribute("data-measured")) indicator.update();
+    });
+    return () => {
+      stopDirection();
+      stopSelection();
+    };
+  },
   observeChildren: updateTabs,
 } satisfies ElementSpec<TabsComponent>;
 
