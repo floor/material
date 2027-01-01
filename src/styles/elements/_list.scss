@@ -13,6 +13,7 @@
 // the same property. After upgrade the host does not paint: `::part(list)`
 // is `.mtrl-list` and carries the radius.
 @include c.host('list') {
+  // Only the 3.16 sheet sets --mtrl-list-preupgrade-room.
   $room: var(--#{base.$prefix}-list-preupgrade-room, var(--#{base.$prefix}-list-padding-inline, 8px));
   display: block;
   padding: 8px 0;

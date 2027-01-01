@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import createList, { renderListRow, withSingleSelectListbox } from "../../../src/components/list";
 import createSwitch from "../../../src/components/switch";
+import { createElementClass } from "../../../src/elements/define";
+import { listElement } from "../../../src/elements/list";
 import type { ListComponent, ListConfig, ListItem } from "../../../src/components/list/types";
 
 let dom: JSDOM;
@@ -819,6 +821,41 @@ describe("a rebuilt row's control name", () => {
     control.setAttribute("aria-labelledby", `app\u00A0title\t${control.getAttribute("aria-labelledby")}`);
     await list.refresh();
     expect(control.getAttribute("aria-labelledby")).toBe(`app\u00A0title ${row(list).querySelector(".mtrl-list__headline")!.id}`);
+  });
+});
+
+describe("list padding", () => {
+  const classes = (root: Element) => [
+    root.classList.contains("mtrl-list--padding"),
+    root.classList.contains("mtrl-list--no-padding"),
+  ];
+
+  test("the default leaves both modifiers unset", () => {
+    expect(classes(mount([{ headline: "One" }]).element)).toEqual([false, false]);
+  });
+
+  test("padding false marks the list as flush", () => {
+    expect(classes(mount([{ headline: "One" }], { padding: false }).element)).toEqual([false, true]);
+  });
+
+  test("padding true marks an explicit inset", () => {
+    expect(classes(mount([{ headline: "One" }], { padding: true }).element)).toEqual([true, false]);
+  });
+
+  test("changing padding keeps the mounted list and clears the previous modifier", () => {
+    dom.window.customElements.define("m-list", createElementClass(listElement.spec));
+    const host = document.createElement("m-list");
+    host.innerHTML = "<m-list-item>One</m-list-item>";
+    document.body.append(host);
+    const root = host.shadowRoot!.querySelector(".mtrl-list")!;
+    host.setAttribute("padding", "false");
+    expect(classes(root)).toEqual([false, true]);
+    host.setAttribute("padding", "true");
+    expect(classes(root)).toEqual([true, false]);
+    host.removeAttribute("padding");
+    expect(classes(root)).toEqual([false, false]);
+    expect(host.shadowRoot!.querySelector(".mtrl-list")).toBe(root);
+    host.remove();
   });
 });
 
