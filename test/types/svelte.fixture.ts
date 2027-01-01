@@ -40,5 +40,6 @@ assert<Equals<SvelteProps<DialogSpec>["headline"], string | Snippet | undefined>
 assert<Equals<SvelteProps<CardSpec>["headerAction"], Snippet | undefined>>();
 // A text prop without a slot of its name stays text.
 assert<Equals<SwitchProps["supportingText"], string | undefined>>();
+assert<Equals<SwitchProps["unselectedIcon"], string | undefined>>();
 // @ts-expect-error -- the switch has no actions slot
 export const noSlot: SwitchProps = { actions: (() => {}) as unknown as Snippet };

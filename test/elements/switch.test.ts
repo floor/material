@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { switchElement, type SwitchElement } from "../../src/elements/switch";
 import { createElementClass } from "../../src/elements/define";
+import { configureHTML } from "../../src/core/dom/html";
 
 const dom = new JSDOM("<!doctype html><body></body>", { pretendToBeVisual: true, url: "http://localhost/" });
 const globals = {
@@ -108,6 +109,30 @@ test("supporting-text is added, updated and removed with its description referen
   expect(helper.isConnected).toBe(false);
   expect(host.component!.supportingTextElement).toBeNull();
   expect(input.hasAttribute("aria-describedby")).toBe(false);
+});
+
+test("unselected-icon renders the off-state icon through the same markup path as icon", () => {
+  const seen: string[] = [];
+  configureHTML({
+    sanitize(html) {
+      seen.push(html);
+      return html.replace("<svg", '<svg data-sanitized="1"');
+    },
+  });
+  try {
+    const host = make({ icon: '<svg data-on="1"></svg>', "unselected-icon": '<svg data-off="1"></svg>', "aria-label": "Sync" });
+    const root = host.shadowRoot!;
+    const selected = root.querySelector(".mtrl-switch__thumb-icon:not(.mtrl-switch__thumb-icon--unselected) svg")!;
+    const unselected = root.querySelector(".mtrl-switch__thumb-icon--unselected svg")!;
+    expect(root.querySelector(".mtrl-switch")!.classList.contains("mtrl-switch--icons")).toBe(true);
+    expect(selected.getAttribute("data-sanitized")).toBe("1");
+    expect(unselected.getAttribute("data-sanitized")).toBe("1");
+    expect(unselected.getAttribute("data-off")).toBe("1");
+    expect(seen).toContain('<svg data-on="1"></svg>');
+    expect(seen).toContain('<svg data-off="1"></svg>');
+  } finally {
+    configureHTML(null);
+  }
 });
 
 test("value reaches the native input without changing the checked model", () => {
