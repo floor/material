@@ -144,6 +144,14 @@ describe("disconnected rebuild preserves later attribute changes (#2653)", () =>
     expect(field.getProperty("labelPosition")).toBe("top");
   });
 
+  test("a connected rebuild takes the new attribute instead of replaying the old property", () => {
+    const field = dom.window.document.createElement("test-fake-field") as FakeHost;
+    dom.window.document.body.append(field);
+    expect(field.getProperty("labelPosition")).toBe("bottom");
+    field.setAttribute("label-position", "top");
+    expect(field.getProperty("labelPosition")).toBe("top");
+  });
+
   test("dirty model property still wins over its backing attribute across a disconnected rebuild", () => {
     const field = dom.window.document.createElement("test-fake-field") as FakeHost;
     dom.window.document.body.append(field);
