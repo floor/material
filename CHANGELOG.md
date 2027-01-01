@@ -31,6 +31,14 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.28] - 2027-01-01
+
+### Fixed
+
+- **Scaffold**: The Solid component keeps its pane labels when rendering in the browser. (#2553)
+- **Scaffold**: A Solid app that sets `paneBars` or `snapAnchors` on its scaffold now renders in the browser instead of stopping with an error. (#2668)
+- **Scroll field**: The Solid component now passes `inputMode` to the field, so the on-screen keyboard fits the values. (#2553)
+
 ## [3.23.27] - 2027-01-01
 
 #### Thanks again, everyone!
@@ -985,7 +993,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.27...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.28...HEAD
+[3.23.28]: https://github.com/floor/material/compare/v3.23.27...v3.23.28
 [3.23.27]: https://github.com/floor/material/compare/v3.23.26...v3.23.27
 [3.23.26]: https://github.com/floor/material/compare/v3.23.25...v3.23.26
 [3.23.25]: https://github.com/floor/material/compare/v3.23.24...v3.23.25

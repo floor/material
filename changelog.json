@@ -1,42 +1,24 @@
 {
-  "version": "3.23.27",
+  "version": "3.23.28",
   "date": "2027-01-01",
   "entries": [
     {
-      "type": "Changed",
-      "component": "Components",
-      "summary": "An element made with `defineElement` is rebuilt when the `update` of one of its attributes returns `false`.",
-      "pr": 2413
+      "type": "Fixed",
+      "component": "Scaffold",
+      "summary": "The Solid component keeps its pane labels when rendering in the browser.",
+      "pr": 2553
     },
     {
       "type": "Fixed",
-      "component": "Bottom sheet",
-      "summary": "`show()` on a closed `<m-bottom-sheet expanded>` now opens the sheet at full height, matching the `open` attribute.",
-      "pr": 2494
+      "component": "Scaffold",
+      "summary": "A Solid app that sets `paneBars` or `snapAnchors` on its scaffold now renders in the browser instead of stopping with an error.",
+      "pr": 2668
     },
     {
       "type": "Fixed",
-      "component": "Dialog",
-      "summary": "`<m-dialog>` changes `size` in place, except to or from `fullscreen`. The factory `setSize()` clears the class of an unknown size.",
-      "pr": 2413
-    },
-    {
-      "type": "Fixed",
-      "component": "Navigation drawer",
-      "summary": "A custom `aria-label` takes priority over the headline. Clearing it lets the accessible name follow headline changes.",
-      "pr": 2431
-    },
-    {
-      "type": "Fixed",
-      "component": "Dialog",
-      "summary": "An empty `aria-label` on `<m-dialog>`, `<m-side-sheet>`, or `<m-bottom-sheet>` counts as absent, so a headline can name it.",
-      "pr": 2491
-    },
-    {
-      "type": "Fixed",
-      "component": "Side sheet",
-      "summary": "In right-to-left pages, a closed `<m-side-sheet>` from the server no longer shows on the page before the script has loaded.",
-      "pr": 1473
+      "component": "Scroll field",
+      "summary": "The Solid component now passes `inputMode` to the field, so the on-screen keyboard fits the values.",
+      "pr": 2553
     }
   ]
 }
