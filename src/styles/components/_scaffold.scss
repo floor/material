@@ -779,7 +779,7 @@ $fixed-large: v.pane-fixed-width("large");
 }
 
 @container #{$component}-frame (width >= #{$bp-large}) {
-  :host(:has(> [slot="bottom"])) .#{$component}[data-navigation="auto"] > .#{$component}__leading > slot::slotted(:not([layout="modal"], [hide-when-collapsed])) {
+  .#{$component}[data-navigation="auto"] > .#{$component}__leading > slot::slotted(:not([layout="modal"], [hide-when-collapsed])) {
     --#{base.$prefix}-navigation-rail-open: inline-size;
   }
 

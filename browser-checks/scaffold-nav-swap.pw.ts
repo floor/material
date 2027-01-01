@@ -460,6 +460,16 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
     await defineAll(page, "rail", "x");
     assert.equal(await page.locator("x-navigation-rail").getAttribute("expanded"), "", "published shadow sheet");
 
+    const withoutBar = renderScaffold({ layout: "list-detail", navigation: "auto" },
+      children.replace(/<x-navigation-bar .*<\/x-navigation-bar>/, ""), { prefix: "x" });
+    await loadPage(page, wrapHtml("ltr", withoutBar), 1200);
+    await defineAll(page, "rail", "x");
+    const unpaired = page.locator("x-navigation-rail");
+    assert.equal(await unpaired.getAttribute("expanded"), null);
+    assert.equal(await unpaired.evaluate(node => node.getBoundingClientRect().width), 96);
+    await defineAll(page, "scaffold", "x");
+    assert.equal(await unpaired.evaluate(node => node.getBoundingClientRect().width), 96);
+
     const custom = compileStyle(`@use "abstract/element-prefix" with ($tag-prefix: "x");
       @use "abstract/variables" with ($breakpoints: ("compact": 0, "medium": 600px, "expanded": 840px, "large": 1100px, "extra-large": 1600px));
       @use "components/scaffold";`);
