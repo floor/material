@@ -14,7 +14,8 @@
  * - every `material/…` specifier, in a block or in inline code, resolves through
  *   the package's `exports` to a file the package ships, and every `dist/…` path
  *   named in inline code exists;
- * - every `createX` named in inline code is an export of `material`;
+ * - every `createX` named in inline code is exported by `material` or by a
+ *   `material/components/…` subpath named in inline code in the same file;
  * - every `<m-…>` tag is an element or a declaration child the package defines,
  *   and each attribute written on it is one its spec declares;
  * - the install line is `npm install material`; the install section never names
@@ -46,7 +47,7 @@ import { join, resolve } from "node:path";
 import * as sass from "sass";
 
 import { createPackageFixture, run } from "./package-fixture";
-import { FILES, headingSlugs, installSectionProblems, parse, readmeSentences, type Block } from "./readme-blocks";
+import { FILES, hasReadmeFactory, headingSlugs, installSectionProblems, parse, readmeSentences, type Block } from "./readme-blocks";
 import { classifyLink } from "./readme-links";
 import { createReadmeOnlineFetch, md3AnchorFound } from "./readme-online";
 import { README_SIZE_ROWS, formatReadmeSize, readmeSizeTable } from "./readme-sizes";
@@ -214,11 +215,19 @@ try {
     import { existsSync } from 'node:fs';
     import { fileURLToPath } from 'node:url';
     const specifiers = JSON.parse(process.argv[2]);
+    const componentPaths = JSON.parse(process.argv[3]);
+    const components = {};
     const resolved = {};
     for (const specifier of specifiers) {
       try {
         const url = import.meta.resolve(specifier);
         resolved[specifier] = existsSync(fileURLToPath(url)) ? 'ok' : 'resolves to a file the package does not ship';
+        if (resolved[specifier] === 'ok' && componentPaths.includes(specifier)) {
+          const entry = await import(specifier);
+          const names = Object.keys(entry);
+          if (typeof entry.default === 'function') names.push(entry.default.name);
+          components[specifier] = names;
+        }
       } catch (error) {
         resolved[specifier] = error.code ?? String(error);
       }
@@ -226,6 +235,7 @@ try {
     const attributes = spec => Object.keys(spec.attributes ?? {});
     console.log(JSON.stringify({
       root: Object.keys(root),
+      components,
       resolved,
       tags: Object.fromEntries([
         ...Object.values(elements).map(entry => [entry.spec.name, attributes(entry.spec)]),
@@ -273,8 +283,12 @@ try {
   for (const { code } of scripts) {
     for (const match of code.matchAll(IMPORTED)) specifiers.add(match[1]);
   }
-  const report = JSON.parse(await run(["node", probe, JSON.stringify([...specifiers].sort())], directory)) as {
-    root: string[]; resolved: Record<string, string>; tags: Record<string, string[]>;
+  const componentPaths = new Set(docs.flatMap(doc => doc.spans.filter(span =>
+    SUBPATH.test(span) && span.startsWith(`${NAME}/components/`))));
+  const report = JSON.parse(await run([
+    "node", probe, JSON.stringify([...specifiers].sort()), JSON.stringify([...componentPaths]),
+  ], directory)) as {
+    root: string[]; components: Record<string, string[]>; resolved: Record<string, string>; tags: Record<string, string[]>;
   };
   for (const [specifier, result] of Object.entries(report.resolved)) {
     // Types only: nothing to load, and the compile below reads it.
@@ -283,7 +297,9 @@ try {
   }
   for (const doc of docs) {
     for (const span of doc.spans) {
-      if (/^create[A-Z]\w*$/.test(span) && !report.root.includes(span)) fail(`${doc.file}: \`${span}\` is not an export of the package root`);
+      if (/^create[A-Z]\w*$/.test(span) && !hasReadmeFactory(span, doc.spans, report)) {
+        fail(`${doc.file}: \`${span}\` is not exported by ${NAME} or any ${NAME}/components/… path named in inline code in this file`);
+      }
     }
   }
   // Attributes every element takes: HTML's own, and the form attributes a
