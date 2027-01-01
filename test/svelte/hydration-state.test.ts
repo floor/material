@@ -96,6 +96,56 @@ const key = (node: Element, value: string) => node.dispatchEvent(new w.KeyboardE
 
 const defineSlider = defineElement(sliderElement.spec).define;
 
+test("the action ignores bubbled child events when only the host owns the binding", () => {
+  const doc = setup("<m-slider><span></span></m-slider>");
+  const host = doc.querySelector("m-slider")!;
+  const calls: string[] = [];
+  const action = adapter(sliderElement.spec, defineSlider, true).action(host, {
+    props: { oninput: () => calls.push("input") }, live: { value: 10 },
+    set: { value: () => calls.push("set") },
+  });
+  if (!action) throw new Error("Expected a slider action");
+  host.querySelector("span")!.dispatchEvent(new w.Event("input", { bubbles: true }));
+  expect(calls).toEqual([]);
+  host.dispatchEvent(new w.Event("input"));
+  expect(calls).toEqual(["input"]);
+  action.destroy?.();
+});
+
+test.each([10, undefined])("a handler can restore or release the binding (%p)", (override) => {
+  const doc = setup("<m-slider></m-slider>");
+  const host = doc.querySelector("m-slider")!;
+  let value: number | undefined = 10;
+  const published: unknown[] = [];
+  const action = adapter(sliderElement.spec, defineSlider).action(host, {
+    props: { oninput: () => { value = override; } },
+    get live() { return { value }; },
+    set: { value: next => { published.push(next); value = Number(next); } },
+  });
+  if (!action) throw new Error("Expected a slider action");
+  host.value = 20;
+  host.dispatchEvent(new w.Event("input"));
+  expect([host.value, value]).toEqual([override ?? 20, override]);
+  host.dispatchEvent(new w.Event("change"));
+  expect(published).toEqual([20]);
+  action.destroy?.();
+});
+
+test("the slider writes new bounds before a value outside the old range", () => {
+  const doc = setup('<m-slider min="10" max="50"></m-slider>');
+  const host = doc.querySelector("m-slider")!;
+  const action = adapter(sliderElement.spec, defineSlider, false, prepareSliderDefaults).action(host, {
+    props: {}, live: { value: 25 }, set: {},
+  });
+  if (!action) throw new Error("Expected a slider action");
+  expect([host.getAttribute("min"), host.getAttribute("max")]).toEqual(["10", "50"]);
+  action.update?.({ props: { min: 0, max: 200 }, live: { value: 150 }, set: {} });
+  expect([host.getAttribute("min"), host.getAttribute("max"), host.value]).toEqual(["0", "200", 150]);
+  action.update?.({ props: {}, live: { value: 25 }, set: {} });
+  expect([host.hasAttribute("min"), host.hasAttribute("max")]).toEqual([false, false]);
+  action.destroy?.();
+});
+
 test("adopts a range slider changed after upgrade but before hydration", () => {
   const doc = setup('<m-slider data-mtrl-ssr value="25" range second-value="75"></m-slider>');
   const host = doc.querySelector("m-slider")!;

@@ -123,6 +123,36 @@ describe("<m-tabs> value attribute (#2395)", () => {
     expect(changes).toEqual([]);
   });
 
+  test("a tab appended during a value-attribute slide retargets the indicator without snapping", async () => {
+    const host = createTabsHost("a");
+    const component = host.component!;
+    const active = component.getTabs()[1]!;
+    const moves: boolean[] = [];
+    // JSDOM has no layout. Record the observer's motion requests and supply
+    // the changed offset a fixed row gets when another tab joins it.
+    component.getIndicator!().moveToTab = (tab, immediate = false) => {
+      if (tab === active) moves.push(immediate);
+    };
+    host.setAttribute("value", "b");
+    await Promise.resolve();
+    expect(moves).toContain(false);
+    expect(moves).not.toContain(true);
+    moves.length = 0;
+
+    Object.defineProperty(active.element, "offsetLeft", { value: 80 });
+    const added = document.createElement(TAB_TAG);
+    added.setAttribute("value", "d");
+    added.textContent = "Tab d";
+    host.append(added);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(host.component).toBe(component);
+    expect(host.value).toBe("b");
+    expect(tabsOf(host)).toHaveLength(4);
+    expect(moves).toContain(false);
+    expect(moves).not.toContain(true);
+  });
+
   test("removing value keeps the selection and the tab bar in place", () => {
     const host = createTabsHost("a");
     const list = tablistOf(host);

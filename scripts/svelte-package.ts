@@ -37,14 +37,11 @@ const component = (name: string, live: string[], from: string, styles: string[],
   const actionProps = configured.length ? `(${configured.map(key => `props.${key}`).join(", ")}, props)` : "props";
   const setters = `{ ${live.map((p) => `${p}: (next: unknown) => (${p} = next)`).join(", ")} }`;
   const binding = plain ? "" : `, get live() { return ${liveObject}; }, set: ${setters}`;
-  // A spec with no named slots has an empty slot map, so runtime.snippets()
-  // is always empty: the loop would render nothing. Its server anchors are
-  // kept literally so the SSR bytes stay identical without shipping the loop.
   const hasSlots = !!slots?.length;
   const slotArgument = hasSlots ? `, namedSlots(${camel(name)}Element.spec.slots)` : slider ? ", undefined" : "";
   const snippets = hasSlots
     ? '{#each runtime.snippets(props) as [slot, snippet] (slot)}<span style="display: contents" {...{ slot }}>{@render snippet()}</span>{/each}'
-    : '{#each [] as []}{/each}';
+    : "";
   // Every host can emit a declarative shadow root. The value is ""
   // in the browser and for opted-out elements, so `{#if}` renders nothing
   // where the parser already consumed the template. `props` and `children`
@@ -62,7 +59,7 @@ ${bindable}    children,
     ...props
   }: { ${live.map((p) => `${p}?: unknown; `).join("")}children?: Snippet; [key: string]: unknown } = $props();
   // \`bind:this\` on the component reads \`element\`, as Vue's template ref does.
-  let node = $state<HTMLElement | null>(null);
+  let node = $state.raw<HTMLElement | null>(null);
   export { node as element };
   let shadow = $derived(shadowMarkup(runtime, props, children, ${liveObject}));
 </script>
