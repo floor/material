@@ -13,7 +13,7 @@ import { compile } from "svelte/compiler";
 import type { BunPlugin } from "bun";
 import { checkAdapterEventValues } from "../scripts/check-adapter-event-values";
 import { engines, test, type Page } from "./fixtures";
-import { listBatchRows, listBindingOverride, listListenerRows, listResetThenChoose, listValuesOnly } from "./svelte-list-listener";
+import { listBatchRows, listBindingOverride, listBothBindings, listListenerRows, listResetThenChoose, listValuesOnly } from "./svelte-list-listener";
 import { sliderListenerRow } from "./svelte-slider-listener";
 import { switchListenerRows } from "./svelte-switch-listener";
 
@@ -465,6 +465,13 @@ test("svelte", async ({ page }) => {
       check("list resets survive a synchronous flush, repeated events and later selections");
       assert.deepEqual(await listValuesOnly(page), [[["a"], "a", "true", "false"], [["b"], "b", "false", "true"]]);
       check("a values-only binding can select again after a reset");
+      const multiple = await listBothBindings(page);
+      console.log(JSON.stringify({ multiple }));
+      const selected = ["a", ["a", "b"], "a", "a,b", "true", "true", "false"];
+      assert.deepEqual(multiple.restored, selected);
+      assert.deepEqual(multiple.rendered, selected);
+      assert.deepEqual(multiple.reset, [null, [], "null", "", "false", "false", "false"]);
+      check("a multiple list preserves both bindings on restore and render, and clears both on reset");
       assert.deepEqual(problems, [], "no errors, hydration warnings or Svelte warnings");
       check("no errors or warnings, hydration included");
     } finally {

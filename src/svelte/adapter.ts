@@ -13,7 +13,12 @@ export const writeListLive: typeof writeOrdinaryLive = (node, described, read) =
   const previous = selections.get(node);
   let key = previous?.key ?? "values";
   if (value === undefined) key = "values";
-  else if (values === undefined || (previous && value !== previous.value)) key = "value";
+  else if (values === undefined) key = "value";
+  else if (previous && value !== previous.value) {
+    // Both bindings changed together: when they agree, the array also
+    // carries the remaining selections. A reset of value still wins.
+    key = values !== previous.values && Array.isArray(values) && values[0] === value ? "values" : "value";
+  }
   else if (values !== previous?.values) key = "values";
   selections.set(node, { value, values, key });
   writeOrdinaryLive(node, described, property => property === key ? read(key) : undefined);

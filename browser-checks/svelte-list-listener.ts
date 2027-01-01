@@ -141,3 +141,32 @@ export async function listValuesOnly(page: Page) {
     return rows;
   });
 }
+
+export async function listBothBindings(page: Page) {
+  return page.locator("#multiple-selection").evaluate(async node => {
+    const host = node as HTMLElement & { value: string | null; values: string[] };
+    const { api } = window as unknown as {
+      api: { tick(): Promise<void>; restoreRows(values: string[]): void; renderAgain(): void; resetOnActivate(): void };
+    };
+    const buttons = host.shadowRoot!.querySelectorAll<HTMLButtonElement>("button[aria-pressed]");
+    const read = () => [
+      host.value, host.values, document.getElementById("multiple-value")!.textContent,
+      document.getElementById("multiple-values")!.textContent,
+      ...[...buttons].map(button => button.getAttribute("aria-pressed")),
+    ];
+    api.restoreRows(["a", "b"]);
+    await api.tick();
+    const restored = read();
+    api.restoreRows(["a"]);
+    await api.tick();
+    buttons[1]!.click();
+    await api.tick();
+    api.renderAgain();
+    await api.tick();
+    const rendered = read();
+    api.resetOnActivate();
+    buttons[2]!.click();
+    await api.tick();
+    return { restored, rendered, reset: read() };
+  });
+}

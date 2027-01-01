@@ -45,6 +45,10 @@
   let listenerReset = $state<string | null>(null);
   let oneWay = $state<string | null>(null);
   let selectedRows = $state<string[]>([]);
+  let firstRow = $state<string | null>(null);
+  let allRows = $state<string[]>([]);
+  let resetMultiple = false;
+  let unrelated = $state(0);
   let low = $state(20);
   let high = $state(70);
   let pet = $state<string | null>("cat");
@@ -74,6 +78,9 @@
       chooseOther: () => { listenerValues.change = "other"; },
       chooseRow: () => { handlerReset = listenerReset = oneWay = "row"; },
       chooseRows: (values: string[]) => { selectedRows = values; },
+      restoreRows: (values: string[]) => { firstRow = "a"; allRows = values; },
+      renderAgain: () => { unrelated++; },
+      resetOnActivate: () => { resetMultiple = true; },
       raiseUpper: () => { high = 85; },
       releaseBindings: () => { releaseBindings = true; },
       get submits() { return submits; },
@@ -173,6 +180,14 @@
     <ListItem value="b">Second</ListItem>
   </List>
   <output id="array-selection-value">{selectedRows.join(",")}</output>
+  <List id="multiple-selection" selection="multiple" bind:value={firstRow} bind:values={allRows}
+    ariaLabel={`Multiple ${unrelated}`} onactivate={() => { if (resetMultiple) firstRow = null; }}>
+    <ListItem value="a">First</ListItem>
+    <ListItem value="b">Second</ListItem>
+    <ListItem value="c">Third</ListItem>
+  </List>
+  <output id="multiple-value">{String(firstRow)}</output>
+  <output id="multiple-values">{allRows.join(",")}</output>
   <Slider id="listener-range" ariaLabel="Range" range bind:value={low} bind:secondValue={high} />
   <output id="listener-range-value">{low},{high}</output>
   <List id="transient" ariaLabel="Actions" bind:value={transient} onactivate={() => { bindingEvents.push(transient); transient = releaseBindings ? undefined : null; }}
