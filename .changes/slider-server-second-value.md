@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Slider**: All four adapters now render a slider's `secondValue` and a scroll field's label position and alignment on the server. (#2672)
+**Slider**: On the server, React, Vue, Svelte and Solid now draw a slider's `secondValue` and a scroll field's label position and alignment. (#2672)
