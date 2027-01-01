@@ -28,6 +28,7 @@ const { setComponentDefaults, clearGlobalDefaults } = await import("../../src/co
 const { buttonElement, defineButton } = await import("../../src/elements/button");
 const { checkboxElement, defineCheckbox } = await import("../../src/elements/checkbox");
 const { defineSlider } = await import("../../src/elements/slider");
+const { scrollFieldElement, defineScrollField } = await import("../../src/elements/scroll-field");
 const { registerStyles } = await import("../../src/elements/styles");
 const { createComponent } = await import("../../src/react/create");
 const { act, createElement } = await import("react");
@@ -277,6 +278,34 @@ test("form reset preserves an explicit false over a true disabled default", () =
   expect(host.hasAttribute("disabled")).toBe(false);
   expect(host.disabled).toBe(false);
   expect(host.component!.input.disabled).toBe(false);
+});
+
+test("Vue keeps a disabled scroll field disabled after its fieldset is enabled", () => {
+  const ScrollField = vueComponent(scrollFieldElement.spec, defineScrollField, "ScrollField");
+  registerStyles({ "scroll-field": "" });
+  defineScrollField();
+  const fieldset = mount.appendChild(document.createElement("fieldset"));
+  fieldset.disabled = true;
+  // JSDOM does not match :disabled on form-associated custom elements.
+  const matches = w.HTMLElement.prototype.matches;
+  w.HTMLElement.prototype.matches = function (selector: string) {
+    return selector === ":disabled" && this.localName === "m-scroll-field"
+      ? fieldset.disabled || this.hasAttribute("disabled")
+      : matches.call(this, selector);
+  };
+  const app = createApp({ render: () => h(ScrollField, { disabled: true }) });
+  try {
+    app.mount(fieldset);
+    const host = fieldset.querySelector("m-scroll-field")!;
+    expect(host.isDisabled()).toBe(true);
+    fieldset.disabled = false;
+    if (!host.matches(":disabled")) Reflect.get(host, "formDisabledCallback").call(host, false);
+    expect(host.isDisabled()).toBe(true);
+    expect(host.hasAttribute("disabled")).toBe(true);
+  } finally {
+    app.unmount();
+    w.HTMLElement.prototype.matches = matches;
+  }
 });
 
 test("Vue keeps explicit false through form reset and a later render", async () => {
