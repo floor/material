@@ -161,8 +161,9 @@ export const createComponent = <S, E extends HTMLElement>(
   const { attributes, properties, events, form } = described;
   const eventProps = events.map((event) => `on${pascal(event)}`);
   const slots = described.slots.map((slot) => [camel(slot), slot] as const);
+  const slotKeys = new Set(slots.map(([key]) => key));
   const formKeys = !form ? [] : isServer ? ["name"] : ["name", "form"];
-  const own = [...attributes.keys(), ...properties, ...eventProps, ...slots.map(([key]) => key), ...formKeys, "ref", "children"];
+  const own = [...attributes.keys(), ...properties, ...eventProps, ...slotKeys, ...formKeys, "ref", "children"];
 
   const component = (props: Props): JSX.Element => {
     // splitProps excludes every owned key, including from reactive spreads.
@@ -184,7 +185,7 @@ export const createComponent = <S, E extends HTMLElement>(
       getter(host, isServer ? attribute.name : `attr:${attribute.name}`, () => {
         const value = slotted.get(key)?.() ?? props[key];
         // Nodes for the same-named slot are not the attribute's text.
-        if (slotted.has(key) && value != null && typeof value !== "string") return undefined;
+        if (slotKeys.has(key) && value != null && typeof value !== "string") return undefined;
         if (value === undefined && attribute.shadowed) {
           // On the server a live value is the markup's default, so the page
           // renders in that state before it hydrates.
