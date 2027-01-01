@@ -21,11 +21,12 @@ export interface NavigationBarEvents {
 
 /**
  * Where an item puts its icon. `'vertical'`: above the label, the compact bar.
- * `'horizontal'`: beside it, M3 Expressive's medium-width bar, with the items
- * centred. `'auto'` (the default) is vertical, and horizontal while the bar
- * itself is at least 600px wide: a CSS container query on the bar, so a bar in
- * a narrow pane stays vertical in a wide window. Compose leaves the choice to
- * the caller; MDC-Android puts the threshold at 600dp.
+ * `'horizontal'`: beside it, M3 Expressive's medium-width bar; the items
+ * share the bar's width equally, with each item's content centred. `'auto'`
+ * (the default) is vertical, and horizontal while the bar itself is at least
+ * 600px wide: a CSS container query on the bar, so a bar in a narrow pane
+ * stays vertical in a wide window. Compose leaves the choice to the caller;
+ * MDC-Android puts the threshold at 600dp.
  */
 export type NavigationBarItemLayout = 'auto' | 'vertical' | 'horizontal';
 

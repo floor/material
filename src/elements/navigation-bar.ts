@@ -11,7 +11,8 @@
  * the `value` property is the live one, and `change` carries it.
  *
  * `item-layout` is `auto` (the default: icon above the label, beside it once
- * the bar is 600px wide), `vertical` or `horizontal`. `hide-on-scroll` hides
+ * the bar is 600px wide, the items sharing the bar's width equally), `vertical`
+ * or `horizontal`. `hide-on-scroll` hides
  * the bar while the window scrolls down and shows it on the way back up;
  * `visibility` reports each change. A change to either recreates the bar.
  *
