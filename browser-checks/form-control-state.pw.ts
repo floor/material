@@ -8,7 +8,7 @@ const root = resolve(import.meta.dir, "..");
 let client: string;
 
 test.beforeAll(async () => {
-  const styles = Object.fromEntries(["ripple", "text-field", "search", "menu", "select", "button", "progress"].map(name => [name,
+  const styles = Object.fromEntries(["ripple", "text-field", "search", "menu", "select", "button", "progress", "checkbox", "scroll-field"].map(name => [name,
     sass.compileString(`@use "${name === "ripple" ? "utilities/" : "components/"}${name}";`, {
       loadPaths: [resolve(root, "src/styles")], style: "compressed", logger: sass.Logger.silent,
     }).css,
@@ -19,9 +19,11 @@ import { setComponentDefaults } from "./core/config/global";
 import { defineButton } from "./elements/button";
 import { defineSearch } from "./elements/search";
 import { defineSelect } from "./elements/select";
+import { defineCheckbox } from "./elements/checkbox";
+import { defineScrollField } from "./elements/scroll-field";
 import { registerStyles } from "./elements/styles";
 registerStyles(${JSON.stringify(styles)});
-window.defineControls = () => { defineTextField(); defineSearch(); defineSelect(); defineButton(); };
+window.defineControls = () => { defineTextField(); defineSearch(); defineSelect(); defineButton(); defineCheckbox(); defineScrollField(); };
 window.disableButtonsByDefault = () => setComponentDefaults("button", { disabled: true });
 `;
   const path = resolve(root, "src/form-control-state-fixture.ts");
@@ -210,6 +212,153 @@ async function checkEnter(page: Page, row: EnterCase): Promise<void> {
   if (row.name.startsWith("Enter on textarea")) assert.match(await keyTarget.inputValue(), /\n/);
 }
 
+const fieldsetCases = [
+  ["text-field", "", 'value="Ada"', "Ada"],
+  ["checkbox", "", 'checked value="yes"', "yes"],
+  ["select", '<m-select-option value="apple">Apple</m-select-option>', 'value="apple"', "apple"],
+  ["scroll-field", "", 'values="1,2" value="1"', "1"],
+] as const;
+
+async function checkFieldset(page: Page, row: typeof fieldsetCases[number], detached: boolean): Promise<void> {
+  const [name, children, filled, value] = row;
+  const tag = `m-${name}`;
+  const markup = `<fieldset disabled>
+    <legend><${tag} name="legend" ${filled}>${children}</${tag}></legend>
+    <${tag} name="empty" required>${children}</${tag}>
+    <${tag} name="filled" required ${filled}>${children}</${tag}>
+    <${tag} name="own" disabled ${filled}>${children}</${tag}>
+  </fieldset><fieldset></fieldset>`;
+  await setup(page, detached ? "" : markup);
+  const states = await page.evaluate(({ detached, markup }) => {
+    const form = document.querySelector("form")!;
+    if (detached) {
+      const container = document.createElement("div");
+      container.innerHTML = markup;
+      form.append(...container.children);
+    }
+    const [off, on] = Array.from(form.querySelectorAll("fieldset"));
+    const controls = Array.from(form.querySelectorAll("[name]")) as (HTMLElement & {
+      disabled: boolean; internals: ElementInternals;
+    })[];
+    const [, empty, filled, own] = controls;
+    const read = () => ({
+      valid: form.checkValidity(),
+      missing: empty!.internals.validity.valueMissing,
+      enabled: controls.map(host => host.internals.willValidate),
+      data: Object.fromEntries(new FormData(form)),
+    });
+    const initial = read();
+    own!.disabled = false;
+    filled!.disabled = false;
+    const cleared = read();
+    const ownAttribute = own!.hasAttribute("disabled");
+    off!.disabled = false;
+    const released = read();
+    off!.disabled = true;
+    on!.append(empty!, filled!, own!);
+    const moved = read();
+    off!.append(empty!, filled!, own!);
+    return { initial, cleared, ownAttribute, released, moved, returned: read() };
+  }, { detached, markup });
+  const barred = {
+    valid: true, enabled: [true, false, false, false], data: { legend: value },
+  };
+  const enabled = {
+    valid: false, missing: true, enabled: [true, true, true, true],
+    data: { legend: value, ...(name === "text-field" ? { empty: "" } : {}), filled: value, own: value },
+  };
+  for (const state of [states.initial, states.cleared, states.returned]) {
+    const { missing: _, ...rest } = state;
+    assert.deepEqual(rest, barred);
+  }
+  assert.equal(states.ownAttribute, false);
+  assert.deepEqual(states.released, enabled);
+  assert.deepEqual(states.moved, enabled);
+}
+
+async function checkNestedLegend(page: Page, detached: boolean, engine: string): Promise<void> {
+  const markup = `<fieldset disabled><fieldset disabled>
+    <legend><m-text-field name="field" value="Ada"></m-text-field><input name="native" value="Ada"></legend>
+  </fieldset></fieldset>`;
+  await setup(page, detached ? "" : markup);
+  const states = await page.evaluate(({ detached, markup }) => {
+    const form = document.querySelector("form")!;
+    if (detached) {
+      const container = document.createElement("div");
+      container.innerHTML = markup;
+      form.append(...container.children);
+    }
+    const outer = form.querySelector("fieldset")!;
+    const host = form.querySelector("m-text-field")!;
+    const native = form.querySelector<HTMLInputElement>('input[name="native"]')!;
+    const read = () => {
+      const data = new FormData(form);
+      return {
+        element: { disabled: host.component!.isDisabled(), willValidate: host.internals!.willValidate, entry: data.get("field") },
+        native: { disabled: native.matches(":disabled"), willValidate: native.willValidate, entry: data.get("native") },
+      };
+    };
+    const initial = read();
+    const original = host.component;
+    host.setAttribute("label", "New label");
+    const rebuilt = host.component !== original;
+    const afterRebuild = read();
+    outer.disabled = false;
+    const released = read();
+    outer.disabled = true;
+    const disabledAgain = read();
+    outer.disabled = false;
+    return { rebuilt, readings: [initial, afterRebuild, released, disabledAgain, read()] };
+  }, { detached, markup });
+  const native = states.readings.map(row => row.native);
+  if (engine === "webkit") {
+    const readings = native.map(row => `${row.disabled}/${row.willValidate}/${row.entry}`);
+    console.log(`webkit | nested legend ${detached ? "detached" : "HTML"} | native disabled/willValidate/entry: ${readings.join(" ")}`);
+  }
+  assert.equal(states.rebuilt, true);
+  assert.deepEqual(states.readings.map(row => row.element), native);
+  if (engine === "chromium" || engine === "firefox") {
+    const disabled = { disabled: true, willValidate: false, entry: null };
+    const enabled = { disabled: false, willValidate: true, entry: "Ada" };
+    assert.deepEqual(native, [disabled, disabled, enabled, disabled, enabled]);
+  }
+}
+
+async function checkScrollDisabled(page: Page, disabled: boolean): Promise<void> {
+  await setup(page, '<fieldset disabled><m-scroll-field name="choice" values="1,2" value="1"></m-scroll-field></fieldset>');
+  const states = await page.evaluate(disabled => {
+    const fieldset = document.querySelector("fieldset")!;
+    const host = document.querySelector("m-scroll-field")!;
+    const read = () => ({
+      attribute: host.hasAttribute("disabled"), disabled: host.component!.isDisabled(),
+      entry: new FormData(document.querySelector("form")!).get("choice"),
+    });
+    host.component!.setDisabled(disabled);
+    const during = read();
+    fieldset.disabled = false;
+    return { during, released: read() };
+  }, disabled);
+  assert.deepEqual(states.during, { attribute: disabled, disabled: true, entry: null });
+  assert.deepEqual(states.released, { attribute: disabled, disabled, entry: disabled ? null : "1" });
+}
+
+async function checkRebuild(page: Page, name: "text-field" | "scroll-field"): Promise<void> {
+  await setup(page, `<fieldset disabled><m-${name} name="field"></m-${name}></fieldset>`);
+  const states = await page.evaluate(name => {
+    const fieldset = document.querySelector("fieldset")!;
+    const host = document.querySelector(name === "text-field" ? "m-text-field" : "m-scroll-field")!;
+    const original = host.component!;
+    const before = original.isDisabled();
+    if (name === "text-field") host.setAttribute("label", "New label");
+    else host.setAttribute("size", "large");
+    const rebuilt = host.component !== original;
+    const after = host.component!.isDisabled();
+    fieldset.disabled = false;
+    return { before, rebuilt, after, released: host.component!.isDisabled() };
+  }, name);
+  assert.deepEqual(states, { before: true, rebuilt: true, after: true, released: false });
+}
+
 test("form control state", async ({ launchBrowser, browserName: name }) => {
   const failures: string[] = [];
   let passed = 0;
@@ -229,6 +378,48 @@ test("form control state", async ({ launchBrowser, browserName: name }) => {
   };
   try {
     for (const row of implicitCases) await check(row.name, page => checkEnter(page, row));
+    for (const row of fieldsetCases) {
+      for (const detached of [false, true]) {
+        await check(`${row[0]} in a fieldset, ${detached ? "detached" : "HTML"}`, page => checkFieldset(page, row, detached));
+      }
+    }
+    for (const detached of [false, true]) {
+      await check(`nested disabled fieldsets with a first legend, ${detached ? "detached" : "HTML"}`, page => checkNestedLegend(page, detached, name));
+    }
+    for (const disabled of [false, true]) {
+      await check(`scroll field setDisabled(${disabled}) in a disabled fieldset`, page => checkScrollDisabled(page, disabled));
+    }
+    await check("removing scroll field disabled keeps the inner control disabled by the fieldset", async page => {
+      await setup(page, '<fieldset disabled><m-scroll-field disabled values="1,2"></m-scroll-field></fieldset>');
+      const state = await page.evaluate(() => {
+        const host = document.querySelector("m-scroll-field")!;
+        host.removeAttribute("disabled");
+        return {
+          own: host.disabled, effective: host.isDisabled(),
+          inner: host.shadowRoot!.querySelector("input")!.disabled,
+        };
+      });
+      assert.deepEqual(state, { own: false, effective: true, inner: true });
+    });
+    await check("writing back scroll field disabled does not copy the fieldset state", async page => {
+      await setup(page, '<fieldset disabled><m-scroll-field values="1,2"></m-scroll-field></fieldset>');
+      const state = await page.evaluate(() => {
+        const host = document.querySelector("m-scroll-field")!;
+        const read = () => ({ attribute: host.hasAttribute("disabled"), effective: host.isDisabled() });
+        const own = host.disabled;
+        host.disabled = own;
+        const during = read();
+        host.closest("fieldset")!.disabled = false;
+        return { during, released: read() };
+      });
+      assert.deepEqual(state, {
+        during: { attribute: false, effective: true },
+        released: { attribute: false, effective: false },
+      });
+    });
+    for (const control of ["text-field", "scroll-field"] as const) {
+      await check(`rebuild ${control} in a disabled fieldset`, page => checkRebuild(page, control));
+    }
   await check("an edited value changes before submit", async page => {
     for (const native of [true, false]) {
       const markup = native ? '<input id="field" name="query" value="Ada">' : field;
@@ -270,6 +461,20 @@ test("form control state", async ({ launchBrowser, browserName: name }) => {
       await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 40)));
       assert.equal((await trace.jsonValue()).count, 3, key);
     }
+  });
+  await check("a host custom error survives fieldset release until an edit", async page => {
+    await setup(page, `<fieldset>${field}</fieldset>`);
+    const released = await page.locator("#field").evaluate((host: HTMLElement & { internals: ElementInternals }) => {
+      const { internals } = host;
+      internals.setValidity({ customError: true }, "Set by the app");
+      const fieldset = host.closest("fieldset")!;
+      fieldset.disabled = true;
+      fieldset.disabled = false;
+      return { message: internals.validationMessage, valid: internals.form!.checkValidity() };
+    });
+    assert.deepEqual(released, { message: "Set by the app", valid: false });
+    await edit(page, "field");
+    assert.equal(await page.locator("form").evaluate(form => (form as HTMLFormElement).checkValidity()), true);
   });
   await check("a host custom error survives entering a barred state", async page => {
     await setup(page, field);

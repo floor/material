@@ -44,6 +44,7 @@ const SNIPPETS = [
   },
 ];
 const SLOTTED = SNIPPETS.flatMap((item) => Object.entries(item.slots).map(([slot, id]) => ({ host: item.host, slot, id })));
+const ADOPTED = [...SLOTTED.map(({ id }) => id), "globals", "adjacent-button"];
 
 // Where each snippet's content sits in the browser, and which slot shows it.
 const slotted = (items: typeof SLOTTED) => items.map(({ id }) => {
@@ -127,7 +128,7 @@ test.beforeAll(async () => {
   }
   for (const name of ["Card", "TopAppBar", "Button"]) used.add(name);
   for (const item of SNIPPETS) pieces.push(item.markup);
-  pieces.push(`<Button id="globals" label="Globals" popover="auto" inputmode="numeric" enterkeyhint="send" itemprop="name" nonce="abc"></Button>`);
+  pieces.push(`<Button id="globals" label="Globals" popover="auto" inputmode="numeric" enterkeyhint="send" itemprop="name" nonce="abc"></Button><Button id="adjacent-button">Adjacent</Button>`);
   const SHAPE_ICON = "<svg viewBox='0 0 24 24'><path d='M4 4h16v16H4z'/></svg>";
   const shapeBar = parseHTML(`<html><body><m-toolbar aria-label="Shapes"><m-icon-button id="shape-sel-s" toggle selected icon="${SHAPE_ICON}" aria-label="Selected s"></m-icon-button><m-icon-button id="shape-sel-m" toggle selected size="m" icon="${SHAPE_ICON}" aria-label="Selected m"></m-icon-button><m-icon-button id="shape-overflow" toggle selected icon="${SHAPE_ICON}" aria-label="Overflow"></m-icon-button></m-toolbar></body></html>`).document.body.firstElementChild as DomElement;
   const [shapeSelS, shapeSelM, shapeOverflow] = [...shapeBar.children].map((child) => renderNode(child as DomElement));
@@ -156,10 +157,10 @@ import App from "./App.svelte";
 const ids = [...document.querySelectorAll("[id^='host-']")].map((node) => node.id);
 const before = new Map(ids.map((id) => [id, document.getElementById(id)?.shadowRoot ?? null]));
 // Snippet content the server sent: hydration must adopt these nodes, not replace them.
-const sent = new Map(${JSON.stringify(SLOTTED.map((item) => item.id))}.map((id: string) => [id, document.getElementById(id)]));
+const sent = new Map(${JSON.stringify(ADOPTED)}.map((id: string) => [id, document.getElementById(id)]));
 const state: { ready: boolean; same: Record<string, boolean | null>; adopted: Record<string, boolean> } = { ready: false, same: {}, adopted: {} };
 Object.assign(window, { svelteSSR: state });
-hydrate(App, { target: document.getElementById("root") as HTMLElement });
+hydrate(App, { target: document.getElementById("root") as HTMLElement, recover: false });
 for (const id of ids) {
   const previous = before.get(id) ?? null;
   state.same[id] = previous ? document.getElementById(id)?.shadowRoot === previous : null;
@@ -325,8 +326,8 @@ test("svelte ssr", async ({ launch }) => {
     assert.deepEqual(await page.evaluate(slotted, SLOTTED), expectedSlotted, "named snippets are slotted after hydration");
     assert.deepEqual(
       await page.evaluate(() => (window as unknown as { svelteSSR: { adopted: Record<string, boolean> } }).svelteSSR.adopted),
-      Object.fromEntries(SLOTTED.map(({ id }) => [id, true])),
-      "hydration adopts the server's snippet nodes",
+      Object.fromEntries(ADOPTED.map(id => [id, true])),
+      "hydration adopts the server's snippet nodes and adjacent buttons",
     );
     const upgraded = await page.evaluate(() => !!(document.getElementById("host-button") as HTMLElement & { component?: unknown }).component);
     assert.equal(upgraded, true, "button did not upgrade");

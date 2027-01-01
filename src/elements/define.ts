@@ -46,6 +46,10 @@ export type AttributeType = "string" | "boolean" | "boolean-value" | "number" | 
 export type AttributeValue = string | boolean | number | readonly string[] | null;
 export type Config = Record<string, unknown>;
 
+/** Leave the factory default intact until an attribute switches the option off. */
+export const offWhenPresent = (host: HTMLElement, key: string, ...attributes: string[]): Config =>
+  attributes.some(name => host.hasAttribute(name)) ? { [key]: false } : {};
+
 export interface AttributeSpec<C> {
   type: AttributeType;
   /** @internal Value the reflecting getter reports while the attribute is absent. */
@@ -771,7 +775,11 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         if (next !== null) forgetBooleanOff(this, name);
         else if (!clearing && booleanDefault(attribute) !== undefined) rememberBooleanOff(this, name);
       }
-      if (!this.component) return;
+      if (!this.component) {
+        // A later attribute change supersedes the scroll field's queued disabled state.
+        if (name === "disabled") this.#pending?.delete(name);
+        return;
+      }
       if (spec.slot && name === spec.slot.attribute) {
         // The slot's fallback text; place in place when the spec supports it, else rebuild.
         if (this.#slot) {
@@ -789,6 +797,8 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     #applyAttribute(name: string, attribute: AttributeSpec<C>, value: AttributeValue): void {
       // A default no longer moves a dirty state; a reset reads it again.
       if (!this.component || (this.#dirty && backing.has(name))) return;
+      // Removing the host's disabled attribute need not change the fieldset's state.
+      if (name === "disabled" && value === false && this.matches(":disabled")) value = true;
       if (attribute.update) {
         let updated: unknown;
         this.#quietly(() => {
@@ -861,6 +871,9 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       const attribute = spec.attributes?.disabled;
       const effective = disabled || !!(attribute && reflectsConfiguredBoolean("disabled", attribute) && Reflect.get(this, "disabled"));
       this.#quietly(() => form.disable?.(this.component as C, effective));
+      // Releasing a fieldset can restore a value or validity without an edit.
+      // A disabled build already syncs after applying the fieldset state.
+      if (!disabled) this.#syncForm(true);
     }
 
     getProperty(name: string): unknown {
@@ -1091,7 +1104,11 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       // The first build over server markup: back on the new nodes what was noted.
       const kept = this.#kept;
       this.#kept = null;
-      if (kept?.(root)) this.#keepHydrationEdit();
+      const restored = kept?.(root);
+      // The browser may have reported a disabled fieldset before creation, or
+      // the host may have rebuilt while its disabled state stayed the same.
+      if (this.matches(":disabled")) this.formDisabledCallback(true);
+      if (restored) this.#keepHydrationEdit();
       else this.#syncForm();
       kept?.focus?.(root);
     }
@@ -1168,7 +1185,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       if (this.isConnected) this.#build();
     }
 
-    #syncForm(): void {
+    #syncForm(releasing = false): void {
       const form = spec.form;
       const internals = this.internals;
       if (!form || !internals || !this.component) return;
@@ -1184,10 +1201,11 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       const control = form.control?.(this.component);
       if (control) {
         // A barred control can retain invalid flags with no validation message.
-        // Leave an explicit custom error set on the host in place while barred.
+        // A release is not an edit. Keep a host custom error when the control
+        // has no error of its own to report, as while the control is barred.
         const validity = control.willValidate ? control.validity : null;
         if (validity && !validity.valid) internals.setValidity(validity, control.validationMessage, control);
-        else if (!internals.validity.valid && (validity || !internals.validity.customError)) internals.setValidity({});
+        else if (!internals.validity.valid && ((validity && !releasing) || !internals.validity.customError)) internals.setValidity({});
       }
     }
   }

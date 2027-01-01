@@ -30,7 +30,7 @@ import type { TopAppBarConfig, TopAppBarType } from "../components/top-app-bar/t
 import { isFlexibleAppBar } from "../components/top-app-bar/config";
 import { TOP_APP_BAR_DEFAULTS } from "../components/top-app-bar/constants";
 import { PREFIX } from "../core/config";
-import { defineElement, type Config, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
+import { defineElement, offWhenPresent, type Config, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 
 const namedSlot = (name: string): HTMLSlotElement => {
   const slot = document.createElement("slot");
@@ -144,8 +144,8 @@ const headlineFallback = (component: TopAppBarComponent): (() => void) => {
 const readBar = (host: HTMLElement): Config =>
   ({
     // A scroll target replaces the window as what the bar follows.
-    scrollable: !host.hasAttribute("no-scroll") && !host.hasAttribute("scroll-target"),
-    compressible: !host.hasAttribute("no-compress"),
+    ...offWhenPresent(host, "scrollable", "no-scroll", "scroll-target"),
+    ...offWhenPresent(host, "compressible", "no-compress"),
   }) satisfies Partial<TopAppBarConfig>;
 
 const threshold = (host: HTMLElement): number => {
@@ -162,9 +162,10 @@ const followScrollTarget = (host: HTMLElement, component: TopAppBarComponent): (
   if (!id || host.hasAttribute("no-scroll")) return () => undefined;
   const update = (target: Element): void => {
     const position = target.scrollTop;
+    const bar = component.getClass("top-app-bar");
     const staysSmall = position > 0 && isFlexibleAppBar(host.getAttribute("type")) &&
-      !host.hasAttribute("no-compress") &&
-      component.element.classList.contains(`${component.getClass("top-app-bar")}--scrolled`);
+      component.element.classList.contains(`${bar}--compressible`) &&
+      component.element.classList.contains(`${bar}--scrolled`);
     component.setScrollState(position > threshold(host) || staysSmall);
   };
   const onScroll = (event: Event): void => {

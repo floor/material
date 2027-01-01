@@ -165,6 +165,7 @@
   <output id="query">{query}</output>
   <!-- A camelCase handler and a spread callback are not snippets -->
   <Button id="cbk" onClick={() => void renderCalls++} {...callbacks}>Callbacks</Button>
+  <Button id="empty-button" label="Empty" />
   <!-- bind:this reads the element; an attachment reaches it -->
   <Switch id="bt" bind:this={ref}>Ref</Switch>
   <Switch id="at" {@attach (node: HTMLElement) => { node.dataset.attached = "yes"; }}>Attached</Switch>
