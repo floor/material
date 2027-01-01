@@ -1,4 +1,3 @@
-import { pickerText } from "../picker-text";
 // src/components/datepicker/surface.ts
 //
 // The opt-in entry's calendar: its interaction with the days, months and
@@ -15,6 +14,7 @@ import { pickerText } from "../picker-text";
 // shell's open state, and the shell operations a calendar interaction calls
 // (commit, close, move the displayed date).
 
+import { pickerText } from "../../core/utils/picker-text";
 import { addIdRef, removeIdRef } from "../../core/dom/attributes";
 import { isImeComposing } from "../../core/dom/ime";
 import { activeElementOf } from "../../core/dom/focus";

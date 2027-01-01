@@ -1,4 +1,4 @@
-import { pickerText } from "../picker-text";
+import { pickerText } from "../../core/utils/picker-text";
 import { DATEPICKER_ICONS } from "./constants";
 import { setHTML } from "../../core/dom/html";
 import { createElement } from "../../core/dom/create";

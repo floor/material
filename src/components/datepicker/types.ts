@@ -232,37 +232,85 @@ export interface DatePickerConfig {
   /** Required message for a range. @default 'Select a date range.' */
   requiredRangeText?: string;
 
-  /** @default "Choose date" */
+  /**
+   * Names the button that opens the picker when the field is empty.
+   * @default "Choose date"
+   */
   chooseDateLabel?: string;
-  /** @default "Change date, {date}" */
+  /**
+   * Names the button that opens the picker with {date} set to the displayed date or full range.
+   * @default "Change date, {date}"
+   */
   changeDateLabel?: string;
-  /** @default "Previous month" */
+  /**
+   * Names the button that moves to the previous month.
+   * @default "Previous month"
+   */
   previousMonthLabel?: string;
-  /** @default "Next month" */
+  /**
+   * Names the button that moves to the next month.
+   * @default "Next month"
+   */
   nextMonthLabel?: string;
-  /** @default "Previous year" */
+  /**
+   * Names the button that moves to the previous year.
+   * @default "Previous year"
+   */
   previousYearLabel?: string;
-  /** @default "Next year" */
+  /**
+   * Names the button that moves to the next year.
+   * @default "Next year"
+   */
   nextYearLabel?: string;
-  /** @default "Choose month" */
+  /**
+   * Names the group of months in the month menu.
+   * @default "Choose month"
+   */
   monthMenuLabel?: string;
-  /** @default "Choose year" */
+  /**
+   * Names the group of years in the year menu.
+   * @default "Choose year"
+   */
   yearMenuLabel?: string;
-  /** @default "{value}, Select month" */
+  /**
+   * Names the month menu button with {value} set to its displayed month.
+   * @default "{value}, Select month"
+   */
   monthMenuButtonLabel?: string;
-  /** @default "{value}, Select year" */
+  /**
+   * Names the year menu button with {value} set to its displayed year or month and year.
+   * @default "{value}, Select year"
+   */
   yearMenuButtonLabel?: string;
-  /** @default "Choose month, {date}" */
+  /**
+   * Announces the month menu while editing the field, with {date} set to the localized month and year.
+   * @default "Choose month, {date}"
+   */
   monthMenuAnnouncementText?: string;
-  /** @default "Choose year, {date}" */
+  /**
+   * Announces the year menu while editing the field, with {date} set to the localized month and year.
+   * @default "Choose year, {date}"
+   */
   yearMenuAnnouncementText?: string;
-  /** @default "Close" */
+  /**
+   * Names the button that closes the full-screen picker.
+   * @default "Close"
+   */
   closeLabel?: string;
-  /** @default "Switch to calendar" */
+  /**
+   * Names the button that switches from date input to the calendar.
+   * @default "Switch to calendar"
+   */
   switchToCalendarLabel?: string;
-  /** @default "Switch to date input" */
+  /**
+   * Names the button that switches from the calendar to date input.
+   * @default "Switch to date input"
+   */
   switchToDateInputLabel?: string;
-  /** @default "Use arrow keys for days, Home and End for the week, Page Up and Page Down for months, with Shift for years." */
+  /**
+   * Describes the keyboard shortcuts announced with the calendar grid.
+   * @default "Use arrow keys for days, Home and End for the week, Page Up and Page Down for months, with Shift for years."
+   */
   keyboardHelpText?: string;
 
   /** 
@@ -547,6 +595,7 @@ export interface DatePickerLabels {
 /** Internal calendar view model. Dates are local civil dates, without a time. */
 export interface DatePickerState {
   labels: DatePickerLabels;
+  /** Picker options used for spoken labels and announcements. */
   words: DatePickerConfig;
   selectedDate: Date | null;
   rangeEndDate: Date | null;

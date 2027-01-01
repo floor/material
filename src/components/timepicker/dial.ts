@@ -1,7 +1,7 @@
 // src/components/timepicker/dial.ts
 
+import { pickerText } from "../../core/utils/picker-text";
 import { TIME_FORMAT, TimeValue, type TimeFormat, type TimePickerConfig } from "./types";
-import { pickerText } from "../picker-text";
 import { activeElementOf } from "../../core/dom/focus";
 
 /** Which part of the time the dial is setting. */

@@ -1,4 +1,3 @@
-import { pickerText } from "../picker-text";
 // src/components/datepicker/shell.ts
 //
 // The opt-in entry's synchronous half: the field, the trigger, the dialog
@@ -19,6 +18,7 @@ import { pickerText } from "../picker-text";
 // the strict parse of what is typed — lives in ./field-format, repeated the
 // same way; the calendar-side helpers arrive with the calendar.
 
+import { pickerText } from "../../core/utils/picker-text";
 import { pipe } from "../../core/compose/pipe";
 import { createBase, withElement } from "../../core/compose/component";
 import { withEvents } from "../../core/compose/features/events";

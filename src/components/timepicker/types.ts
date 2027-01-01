@@ -255,39 +255,90 @@ export interface TimePickerConfig {
    */
   secondLabel?: string;
 
-  /** @default "Time" */
+  /**
+   * Names the group of time selectors above the dial.
+   * @default "Time"
+   */
   timeGroupLabel?: string;
-  /** @default "AM or PM" */
+  /**
+   * Names the group of AM and PM choices.
+   * @default "AM or PM"
+   */
   periodGroupLabel?: string;
-  /** @default "Toggle input picker" */
+  /**
+   * Names the button that switches to typed time input.
+   * @default "Toggle input picker"
+   */
   toggleInputLabel?: string;
-  /** @default "Toggle scroll picker" */
+  /**
+   * Names the button that switches from input to the scroll picker.
+   * @default "Toggle scroll picker"
+   */
   toggleScrollLabel?: string;
-  /** @default "Toggle dial picker" */
+  /**
+   * Names the button that switches from input to the dial.
+   * @default "Toggle dial picker"
+   */
   toggleDialLabel?: string;
-  /** @default "Select hour: {value} o'clock" */
+  /**
+   * Names the hour selector above the dial in 12-hour mode, using {value} for the hour or passing that number to a function.
+   * @default "Select hour: {value} o'clock"
+   */
   hour12SelectorLabel?: string | ((value: number) => string);
-  /** @default "Select hour: {value} hours" */
+  /**
+   * Names the hour selector above the dial in 24-hour mode, using {value} for the hour or passing that number to a function.
+   * @default "Select hour: {value} hours"
+   */
   hour24SelectorLabel?: string | ((value: number) => string);
-  /** @default "Select minutes: {value} minutes" */
+  /**
+   * Names the minute selector above the dial, using {value} for the minute or passing that number to a function.
+   * @default "Select minutes: {value} minutes"
+   */
   minuteSelectorLabel?: string | ((value: number) => string);
-  /** @default "Select seconds: {value} seconds" */
+  /**
+   * Names the second selector above the dial, using {value} for the second or passing that number to a function.
+   * @default "Select seconds: {value} seconds"
+   */
   secondSelectorLabel?: string | ((value: number) => string);
-  /** @default "Hour {value} of 12" */
+  /**
+   * Names the hour option on the dial in 12-hour mode, using {value} for the hour or passing that number to a function.
+   * @default "Hour {value} of 12"
+   */
   hour12DialLabel?: string | ((value: number) => string);
-  /** @default "Hour {value}" */
+  /**
+   * Names the hour option on the dial in 24-hour mode, using {value} for the hour or passing that number to a function.
+   * @default "Hour {value}"
+   */
   hour24DialLabel?: string | ((value: number) => string);
-  /** @default "Minute {value} of 60" */
+  /**
+   * Names the minute option on the dial, using {value} for the minute or passing that number to a function.
+   * @default "Minute {value} of 60"
+   */
   minuteDialLabel?: string | ((value: number) => string);
-  /** @default "{value} seconds" */
+  /**
+   * Names the second option on the dial, using {value} for the second or passing that number to a function.
+   * @default "{value} seconds"
+   */
   secondDialLabel?: string | ((value: number) => string);
-  /** @default "{value} o'clock" */
+  /**
+   * Names the hour value in the scroll field in 12-hour mode, using {value} for the hour or passing that number to a function.
+   * @default "{value} o'clock"
+   */
   hour12ScrollLabel?: string | ((value: number) => string);
-  /** @default "{value} hours" */
+  /**
+   * Names the hour value in the scroll field in 24-hour mode, using {value} for the hour or passing that number to a function.
+   * @default "{value} hours"
+   */
   hour24ScrollLabel?: string | ((value: number) => string);
-  /** @default "{value} minutes" */
+  /**
+   * Names the minute value in the scroll field, using {value} for the minute or passing that number to a function.
+   * @default "{value} minutes"
+   */
   minuteScrollLabel?: string | ((value: number) => string);
-  /** @default "{value} seconds" */
+  /**
+   * Names the second value in the scroll field, using {value} for the second or passing that number to a function.
+   * @default "{value} seconds"
+   */
   secondScrollLabel?: string | ((value: number) => string);
 
   /**
