@@ -45,6 +45,9 @@ $shadow-preview: false !default;
   .#{$component}__item { block-size: 56px; }
   .#{$component}__item--active { color: t.color('on-secondary-container'); }
 
+  // Expanded, the indicator hugs its contents: 16dp leading space, the icon,
+  // the 8dp gap, the label, 16dp trailing space
+  // (m3.material.io/components/navigation-rail/guidelines, read 2026-12-20:
   // "The active indicator hugs the label text in the expanded nav rail").
   // The rail measures each label in the expanded type scale before it
   // expands, so the width animates with the rail; unmeasured, it fills the
@@ -273,9 +276,6 @@ $shadow-preview: false !default;
       transition: opacity $effects;
     }
   }
-  // Expanded, the indicator hugs its contents: 16dp leading space, the icon,
-  // the 8dp gap, the label, 16dp trailing space
-  // (m3.material.io/components/navigation-rail/guidelines, read 2026-12-20:
   &__item--active &__indicator::before {
     opacity: 1;
     transform: scaleX(1);
@@ -529,11 +529,15 @@ $shadow-preview: false !default;
     --#{$component}-open: initial;
   }
 
+  .#{$component}__toggle:disabled { display: none; }
+
   @container style(--#{$component}-pair: yes) and style(--#{$component}-open: inline-size) {
     :host([slot=leading]:not(:defined)) .#{$component}:not(.#{$component}--modal, .#{$component}--hide-collapsed) {
       @include expanded;
       @include served-pill;
       @include silent;
+      .#{$component}__toggle[aria-expanded="false"] { display: none; }
+      .#{$component}__toggle:disabled { display: grid; }
     }
   }
 }

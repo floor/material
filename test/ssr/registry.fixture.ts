@@ -14,6 +14,21 @@ const CLOSE_PATH = 'd="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 5
 
 afterEach(() => setIcons({ menu: null, "menu-open": null, close: null, "expand-more": null }));
 
+test("only a collapsed leading standard rail with a toggle serves the disabled collapse button", () => {
+  const render = (attributes: Record<string, string | boolean>) =>
+    renderElement("m-navigation-rail", attributes, "");
+  const rail = render({ slot: "leading", "collapse-label": "Close rail", "collapse-icon": "<i>Close</i>" });
+  expect(rail).toContain('aria-label="Expand navigation" aria-expanded="false"');
+  expect(rail).toContain('aria-expanded="true" aria-label="Close rail" disabled=""');
+  expect(rail).toContain("<i>Close</i>");
+  for (const attributes of [
+    {}, { slot: "trailing" }, { slot: "leading", expanded: true }, { slot: "leading", layout: "modal" },
+    { slot: "leading", "no-toggle": true }, { slot: "leading", "hide-when-collapsed": true },
+  ]) {
+    expect(render(attributes)).not.toContain('disabled=""');
+  }
+});
+
 test("the server renders the registry's glyph", () => {
   setIcons({ menu: "<i>server-menu</i>", "menu-open": "<i>server-open</i>", close: "<i>server-close</i>" });
 
