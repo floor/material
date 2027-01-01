@@ -8,6 +8,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { elements } from "../../src/elements";
+import { describe as describeAdapter } from "../../src/elements/adapter";
 import {
   createElementClass, type ElementComponent, type ElementSpec, type FormSpec,
 } from "../../src/elements/define";
@@ -167,6 +168,104 @@ const slider = (attrs: Record<string, string>): SliderElement & ProbeElement => 
   return host;
 };
 
+test("the scroll field keeps its adapter names and live disabled property", () => {
+  const { attributes, properties, events, writeOrder, shadowedBy } = describeAdapter(scrollFieldElement.spec);
+  expect([...attributes.keys()]).toEqual([
+    "defaultValues", "defaultValue", "loop", "size", "sizing", "defaultMode", "inputMode", "label",
+    "defaultLabelPosition", "defaultLabelAlign", "ariaLabel", "allowTextInput", "defaultDisabled", "required", "error",
+  ]);
+  expect(properties).toEqual(["value", "values", "mode", "disabled", "labelPosition", "labelAlign"]);
+  expect(writeOrder).toEqual(["values", "value", "mode", "disabled", "labelPosition", "labelAlign"]);
+  expect(events).toEqual(["change", "input", "mode"]);
+  expect([...shadowedBy.keys()]).toEqual(["values", "value", "mode", "label-position", "label-align", "disabled"]);
+});
+
+describe("scroll field disabled before connection", () => {
+  test.each([true, false])("a later disabled attribute change to %p wins over a pending property", disabled => {
+    const host = document.createElement("fs-scroll-field") as ScrollFieldElement;
+    expect(host.disabled).toBeUndefined();
+    host.disabled = !disabled;
+    expect(host.disabled).toBe(!disabled);
+    host.setAttribute("disabled", "");
+    if (!disabled) host.removeAttribute("disabled");
+    document.body.append(host);
+    expect(host.hasAttribute("disabled")).toBe(disabled);
+    expect(host.disabled).toBe(disabled);
+    expect(host.isDisabled()).toBe(disabled);
+  });
+
+  test("a disabled property set before registration wins over the markup on upgrade", () => {
+    const tag = "fs-scroll-before-definition";
+    document.body.innerHTML = `<${tag} disabled></${tag}>`;
+    const host = document.body.firstElementChild as ScrollFieldElement;
+    host.disabled = false;
+    customElements.define(tag, createElementClass(scrollFieldElement.spec));
+    expect(host.hasAttribute("disabled")).toBe(false);
+    expect(host.disabled).toBe(false);
+    expect(host.isDisabled()).toBe(false);
+  });
+
+  test("a pre-upgrade disabled property survives later attribute changes while disconnected", () => {
+    const tag = "fs-scroll-detached-upgrade";
+    const host = document.createElement(tag) as ScrollFieldElement;
+    host.setAttribute("disabled", "");
+    host.disabled = false;
+    customElements.define(tag, createElementClass(scrollFieldElement.spec));
+    customElements.upgrade(host);
+    expect(host).toBeInstanceOf(customElements.get(tag)!);
+    expect(Object.hasOwn(host, "disabled")).toBe(true);
+    expect(host.component).toBeNull();
+    host.removeAttribute("disabled");
+    host.setAttribute("disabled", "");
+    document.body.append(host);
+    expect(host.hasAttribute("disabled")).toBe(false);
+    expect(host.disabled).toBe(false);
+    expect(host.isDisabled()).toBe(false);
+  });
+
+  test.each([true, false])("a detached rebuild respects a later disabled attribute change to %p", disabled => {
+    const form = document.body.appendChild(document.createElement("form"));
+    const host = document.createElement("fs-scroll-field") as ScrollFieldElement;
+    host.toggleAttribute("disabled", !disabled);
+    form.append(host);
+    expect(host.isDisabled()).toBe(!disabled);
+    const previous = host.component;
+    host.remove();
+    host.setAttribute("size", "large");
+    host.toggleAttribute("disabled", disabled);
+    form.append(host);
+    expect(host.component).not.toBe(previous);
+    expect(host.hasAttribute("disabled")).toBe(disabled);
+    expect(host.disabled).toBe(disabled);
+    expect(host.isDisabled()).toBe(disabled);
+  });
+
+  test("disabled set before connection reflects on connection and survives a size rebuild", () => {
+    const host = document.createElement("fs-scroll-field") as ScrollFieldElement;
+    host.disabled = true;
+    expect(host.disabled).toBe(true);
+    document.body.append(host);
+    expect(host.hasAttribute("disabled")).toBe(true);
+    expect(host.disabled).toBe(true);
+    expect(host.isDisabled()).toBe(true);
+    const previous = host.component;
+    host.setAttribute("size", "large");
+    expect(host.component).not.toBe(previous);
+    expect(host.isDisabled()).toBe(true);
+  });
+
+  test("clearing disabled before connection removes the attribute on connection", () => {
+    const host = document.createElement("fs-scroll-field") as ScrollFieldElement;
+    host.setAttribute("disabled", "");
+    host.disabled = false;
+    expect(host.disabled).toBe(false);
+    document.body.append(host);
+    expect(host.hasAttribute("disabled")).toBe(false);
+    expect(host.disabled).toBe(false);
+    expect(host.isDisabled()).toBe(false);
+  });
+});
+
 describe("disabled fieldsets", () => {
   test("every form-associated element has a disable hook", () => {
     for (const { spec } of Object.values(elements)) {
@@ -271,6 +370,19 @@ describe("disabled fieldsets", () => {
     expect(host.matches(":disabled")).toBe(true);
     expect(host.component!.isDisabled()).toBe(true);
     expect(host.disabled).toBe(removed === "fieldset");
+  });
+
+  test("writing back the scroll field's own disabled state does not carry the fieldset's state", () => {
+    const host = document.createElement("fs-scroll-field") as ScrollFieldElement;
+    const fieldset = inFieldset(host);
+    expect(host.isDisabled()).toBe(true);
+    host.disabled = host.disabled;
+    expect(host.disabled).toBe(false);
+    expect(host.isDisabled()).toBe(true);
+    release(fieldset, host);
+    expect(host.isDisabled()).toBe(false);
+    expect(host.hasAttribute("disabled")).toBe(false);
+    expect(host.disabled).toBe(false);
   });
 });
 
