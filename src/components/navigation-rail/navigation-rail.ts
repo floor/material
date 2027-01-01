@@ -75,7 +75,7 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
     };
     const startSwitch = (): void => {
         endSwitch();
-        if (root.hasAttribute('data-scaffold-initial')) return;
+        if (root.hasAttribute('data-rail-initial')) return;
         root.classList.add(cls('--switching'));
         switching = setTimeout(endSwitch, SWITCH_DURATION);
     };

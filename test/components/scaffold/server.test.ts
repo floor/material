@@ -65,6 +65,14 @@ test("the writer wraps only the requested framework and prefix", () => {
 });
 
 describe("the registered stylesheet is raw text", () => {
+  test("only automatic navigation adds the direct rail pair rule", () => {
+    const pair = "--mtrl-navigation-rail-pair:yes";
+    expect(renderScaffold()).not.toContain(pair);
+    expect(renderScaffold({ navigation: "auto" })).toContain(pair);
+    const options = { styles: "link", cssBase: "/css" } as const;
+    expect(renderScaffold({ navigation: "auto" }, "", options)).toContain('href="/css/scaffold-page-auto.css"');
+  });
+
   test("linked roots share the stock sheets and keep layout-specific rules", () => {
     const published: string[] = [];
     const options = { styles: "link", cssBase: "/assets/elements/css/", stylesheetUrl: (css: string) => {

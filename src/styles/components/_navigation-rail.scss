@@ -509,7 +509,7 @@ $shadow-preview: false !default;
 
   &__toggle:focus-visible { @include m.focus-ring($offset: -3px, $wrap: false); }
 
-  &[data-scaffold-initial] { @include silent; }
+  &[data-rail-initial] { @include silent; }
   @include m.reduced-motion { &, & *, & *::before, & *::after { transition: none; animation: none; } }
   @include m.high-contrast {
     border-inline-end: 1px solid CanvasText;

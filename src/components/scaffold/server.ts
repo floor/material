@@ -289,15 +289,17 @@ export function scaffoldTemplate(attributes: ScaffoldRenderAttributes = {}, opti
  * shadow root. It is rendered on the client too, so a framework's hydration
  * compares it.
  */
-export function scaffoldPageStyle(prefix: string = DEFAULT_PREFIX, paneBars?: string, options: ScaffoldRenderOptions = {}): string {
+export function scaffoldPageStyle(prefix: string = DEFAULT_PREFIX, paneBars?: string, options: ScaffoldRenderOptions = {}, auto = false): string {
   if (typeof prefix !== "string" || !PREFIX.test(prefix)) throw new TypeError("Invalid tag prefix");
-  return writePageStyle(prefix, paneBars, optionsOf(options));
+  return writePageStyle(prefix, paneBars, optionsOf(options), auto);
 }
 
-function writePageStyle(prefix: string, paneBars: string | undefined, styles: ResolvedStyles): string {
-  const css = scaffoldPageRules(prefix, paneBars);
+function writePageStyle(prefix: string, paneBars: string | undefined, styles: ResolvedStyles, auto: boolean): string {
+  const css = scaffoldPageRules(prefix, paneBars, auto);
   if (styles.cssBase === undefined) return `<style>${css}</style>`;
-  return css === scaffoldPageRules() ? stylesheetLink(`${styles.cssBase}/scaffold-page.css`) : generatedLink(styles, css, "page");
+  const name = auto ? "scaffold-page-auto" : "scaffold-page";
+  return css === scaffoldPageRules(DEFAULT_PREFIX, undefined, auto)
+    ? stylesheetLink(`${styles.cssBase}/${name}.css`) : generatedLink(styles, css, "page");
 }
 
 /**
@@ -313,7 +315,7 @@ export function renderScaffold(attributes: ScaffoldRenderAttributes = {}, childr
   const values = snapshot(attributes);
   const light = throughPolicy(body);
   const tag = `${prefix}-${TAG}`;
-  return `<${tag}${attributeText(values)}>${writeTemplate(values, resolved)}${writePageStyle(prefix, values.get(PANE_BARS), resolved)}${light}${trusted}</${tag}>`;
+  return `<${tag}${attributeText(values)}>${writeTemplate(values, resolved)}${writePageStyle(prefix, values.get(PANE_BARS), resolved, values.get("navigation") === "auto")}${light}${trusted}</${tag}>`;
 }
 
 type Framework = "react" | "vue" | "solid";

@@ -88,10 +88,11 @@ suite("the scaffold's tree, as a server writes it", () => {
   test("the page rules target direct rail pairs and declarations add only the named top bars", () => {
     const defaultRules = ":where(m-scaffold>m-app-bar[slot=top])::part(top-app-bar)," +
       ":where(m-scaffold>:not(m-app-bar)[slot=top]>m-app-bar)::part(top-app-bar){position:relative;z-index:auto}" +
-      "m-scaffold>m-app-bar[slot=top]:not(:defined),m-scaffold>:not(m-app-bar)[slot=top]>m-app-bar:not(:defined){position:static}" +
-      "m-scaffold[navigation=auto]:has(>[slot=bottom])>m-navigation-rail[slot=leading]{--mtrl-navigation-rail-pair:yes}";
+      "m-scaffold>m-app-bar[slot=top]:not(:defined),m-scaffold>:not(m-app-bar)[slot=top]>m-app-bar:not(:defined){position:static}";
+    const pair = "m-scaffold[navigation=auto]:has(>[slot=bottom])>m-navigation-rail[slot=leading]{--mtrl-navigation-rail-pair:yes}";
     expect(scaffoldPageRules()).toBe(defaultRules);
     expect(scaffoldPageRules("m", "list-bottom")).toBe(defaultRules);
+    expect(scaffoldPageRules("m", undefined, true)).toBe(defaultRules + pair);
     const declared = scaffoldPageRules("m", ["detail-top"]);
     expect(declared).toContain("[slot=detail-top]");
     expect(declared).not.toContain("[slot=list-top]");
