@@ -2,7 +2,8 @@
 // Spawned by svelte-shadow.test.ts. No DOM shim: this process is the server.
 import { expect, test } from "bun:test";
 import { buttonElement, cardElement, carouselElement, tabsElement } from "../../src/elements";
-import { adapter, shadowMarkup } from "../../src/svelte/runtime";
+import { adapter, createPlainAdapter, shadowMarkup } from "../../src/svelte/runtime";
+import { namedSlots } from "../../src/svelte/slots";
 
 type Push = { push: (html: string) => void };
 
@@ -61,6 +62,9 @@ test("an unregistered server returns no template; registration renders one and o
   const card = adapter(cardElement.spec, () => "m-card");
   const nestedLight = (renderer: Push) => { renderer.push('<m-button popover="auto" id="inner">Nested</m-button>'); };
   const nested = shadowMarkup(card, { id: "card" }, nestedLight as never, {});
+  const plain = createPlainAdapter(cardElement.spec, () => "m-card", namedSlots(cardElement.spec.slots));
+  expect(shadowMarkup(plain, { id: "card" }, nestedLight as never, {})).toBe(nested);
+  expect(plain.attributes({ id: "card" }, {}, nested)).toEqual(card.attributes({ id: "card" }, {}, nested));
   expect(nested).toContain('<template shadowrootmode="open" shadowrootdelegatesfocus="">');
   expect(nested).not.toContain("popover");
 

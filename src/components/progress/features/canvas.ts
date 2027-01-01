@@ -16,6 +16,7 @@ import {
   PROGRESS_THICKNESS,
   PROGRESS_WAVE,
 } from "../constants";
+import { fractionOf } from "../config";
 import { observeCanvasResize } from "../../../core/canvas/resize";
 import { shadowHost } from "../../../core/dom/shadow-host";
 import { createColors } from "./colors";
@@ -330,7 +331,7 @@ export const withCanvas =
       const full = fullAmplitude();
       if (isIndeterminate()) return full;
       const fraction = waveAmplitudeTarget(
-        animatedValue / max(),
+        fractionOf(animatedValue, max()),
         waveTokens.rampStart ?? undefined,
         waveTokens.rampEnd ?? undefined
       );
@@ -343,7 +344,7 @@ export const withCanvas =
       if (!waveTokensRead && refreshWaveTokens()) measure();
       if (!context || context.width <= 0 || context.height <= 0) return;
       const indeterminate = isIndeterminate();
-      const value = indeterminate ? 0 : animatedValue / max();
+      const value = indeterminate ? 0 : fractionOf(animatedValue, max());
 
       if (isCircular) {
         drawCircularProgress(context, {
@@ -359,7 +360,7 @@ export const withCanvas =
         const rtl = precomputedRtl ?? linearDirectionIsRtl(component.element, view);
         drawLinearProgress(context, {
           progress: value,
-          buffer: ((component.state?.buffer as number) ?? config.buffer ?? 0) / max(),
+          buffer: fractionOf((component.state?.buffer as number) ?? config.buffer ?? 0, max()),
           indeterminate,
           strokeWidth: strokeWidth(),
           time,
@@ -537,7 +538,7 @@ export const withCanvas =
       let firstFrame: Element | null = null;
       if (builders) {
         const doc = component.element.ownerDocument;
-        const value = isIndeterminate() ? 0 : animatedValue / max();
+        const value = isIndeterminate() ? 0 : fractionOf(animatedValue, max());
         firstFrame = isCircular
           ? builders.circular(doc, {
               size: currentSize,
@@ -550,7 +551,7 @@ export const withCanvas =
               strokeWidth: strokeWidth(),
               height: boxHeight(),
               progress: value,
-              buffer: ((component.state?.buffer as number) ?? config.buffer ?? 0) / max(),
+              buffer: fractionOf((component.state?.buffer as number) ?? config.buffer ?? 0, max()),
               indeterminate: isIndeterminate(),
               wavy: isWavy(),
               showStop: !isIndeterminate() && showStopIndicator,
