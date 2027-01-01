@@ -13,7 +13,7 @@ import { compile } from "svelte/compiler";
 import type { BunPlugin } from "bun";
 import { checkAdapterEventValues } from "../scripts/check-adapter-event-values";
 import { engines, test, type Page } from "./fixtures";
-import { listListenerRows } from "./svelte-list-listener";
+import { listBindingOverride, listListenerRows } from "./svelte-list-listener";
 import { switchListenerRows } from "./svelte-switch-listener";
 
 const svelte = (generate: "client" | "server"): BunPlugin => ({
@@ -442,6 +442,8 @@ test("svelte", async ({ page }) => {
         if (row.bound) assert.equal(row.binding, String(row.reset), JSON.stringify(row));
       }
       check("a later DOM listener can reset a live property and its binding");
+      assert.deepEqual(await listBindingOverride(page), ["other", "other", "true"]);
+      check("a binding changed in the same batch takes precedence over a direct host reset");
       assert.deepEqual(problems, [], "no errors, hydration warnings or Svelte warnings");
       check("no errors or warnings, hydration included");
     } finally {

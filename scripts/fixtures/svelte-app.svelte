@@ -62,6 +62,7 @@
       modelLog,
       bindingEvents,
       tick,
+      chooseOther: () => { listenerValues.change = "other"; },
       releaseBindings: () => { releaseBindings = true; },
       get submits() { return submits; },
       setBound: (v: boolean) => (bound = v),
@@ -125,6 +126,7 @@
     <div id={`listener-${kind}`}>
       <List id={`bound-${kind}`} ariaLabel={`Bound ${kind}`} bind:value={listenerValues[kind]}>
         <ListItem value="action">Bound action</ListItem>
+        <ListItem value="other">Other action</ListItem>
       </List>
       <output id={`bound-${kind}-value`}>{String(listenerValues[kind])}</output>
       <List id={`unbound-${kind}`} ariaLabel={`Unbound ${kind}`}>

@@ -221,20 +221,26 @@ export const createAdapter = (
     const target = node as unknown as Record<string, unknown>;
 
     const applyPreparedDefaults = prepareDefaults?.(node, attributes);
+    let published: Binding["live"] | undefined;
     const sync = (live: Binding["live"]): void => {
       const { props } = binding;
       applyPreparedDefaults?.(props);
       writeDefaults(node, described, props);
-      writeLive(node, described, (property) => live[property]);
+      writeLive(node, described, property =>
+        published && sameModelValue(published[property], live[property]) ? undefined : live[property]);
     };
 
     const released: Record<string, unknown> = {};
-    const publish = (live: Binding["live"], edited?: readonly string[]): void => {
+    const publish = (live: Binding["live"], edited?: readonly string[], pending?: Binding["live"]): void => {
       for (const key of edited ?? properties) {
+        // A later DOM listener can edit the host before Svelte flushes. Only
+        // adopt that edit if the app still holds the value we just published.
+        if (pending && (live[key] === undefined || !sameModelValue(pending[key], live[key]))) continue;
         const value = target[key];
-        if (value === live[key] || (live[key] === undefined && sameModelValue(released[key], value))) continue;
+        if (sameModelValue(value, live[key]) || (live[key] === undefined && sameModelValue(released[key], value))) continue;
         delete released[key];
         if (edited) live[key] = value;
+        else if (!pending) (published ??= {})[key] = value;
         binding.set[key]?.(value);
       }
     };
@@ -270,7 +276,12 @@ export const createAdapter = (
     return {
       update(next: Binding) {
         binding = next;
-        sync(next.live);
+        const live = next.live;
+        sync(live);
+        if (published) {
+          publish(live, undefined, published);
+          published = undefined;
+        }
       },
       destroy() {
         for (const event of events) node.removeEventListener(event, forwardLive);

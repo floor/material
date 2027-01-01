@@ -5,7 +5,7 @@ export async function listListenerRows(page: Page) {
   for (const kind of ["change", "activate", "parent"]) {
     for (const bound of [true, false]) {
       const id = `${bound ? "bound" : "unbound"}-${kind}`;
-      const button = page.locator("#" + id).getByRole("button");
+      const button = page.locator("#" + id).getByRole("button", { name: bound ? "Bound action" : "Unbound action" });
       await page.evaluate(({ id, kind }) => {
         const host = document.getElementById(id)! as HTMLElement & { value: string | null };
         const events: string[] = [];
@@ -34,4 +34,20 @@ export async function listListenerRows(page: Page) {
     }
   }
   return rows;
+}
+
+export async function listBindingOverride(page: Page) {
+  const list = page.locator("#bound-change");
+  await list.evaluate(host => {
+    host.addEventListener("change", () => {
+      (window as unknown as { api: { chooseOther(): void } }).api.chooseOther();
+    }, { once: true });
+  });
+  await list.getByRole("button", { name: "Bound action" }).click();
+  await page.evaluate(() => (window as unknown as { api: { tick(): Promise<void> } }).api.tick());
+  return [
+    await list.evaluate(host => (host as HTMLElement & { value: string | null }).value),
+    await page.locator("#bound-change-value").textContent(),
+    await list.getByRole("button", { name: "Other action" }).getAttribute("aria-pressed"),
+  ];
 }
