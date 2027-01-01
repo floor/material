@@ -27,7 +27,7 @@ test("every generated Svelte element emits the server shadow branch, and declara
       expect(source, name).not.toContain("set: {}");
     }
     expect(source.includes('from "./slots.js"'), name).toBe(!!spec.slots?.length);
-    if (!spec.slots?.length) expect(source, name).toContain("{#each [] as []}{/each}");
+    if (!spec.slots?.length) expect(source, name).not.toContain("{#each");
     expect(source, name).toContain(branch);
     expect(source, name).toContain("shadowMarkup");
     expect(source, name).toContain(", shadow)}");
