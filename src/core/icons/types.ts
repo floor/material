@@ -17,11 +17,11 @@ export type IconInputResult<C> = { setIcon(icon: IconInput): IconInputResult<C> 
   & (C extends { icon: infer M } ? { icon: IconInputManager<M> } : unknown)
   & C;
 
-/** Keep string-only test doubles assignable, and the previous call last for Parameters and ReturnType. */
+/** Method parameters keep string-only doubles assignable. A single signature keeps unions callable. */
 export type IconFactory<C, R> = {
   create(config: IconInputConfig<C>): IconInputResult<R>;
-}["create"] & ((config: C) => R);
+}["create"];
 
 export type OptionalIconFactory<C, R> = {
   create(config?: IconInputConfig<C>): IconInputResult<R>;
-}["create"] & ((config?: C) => R);
+}["create"];

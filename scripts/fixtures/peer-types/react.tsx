@@ -1,3 +1,4 @@
+import type { IconInputConfig } from "material";
 import type * as React from "react";
 import { defineLayout, supportingPane, type ScaffoldLayout } from "material/components/scaffold";
 import { Button, Card, IconButton } from "material/react";
@@ -8,7 +9,7 @@ import type { ButtonElement } from "material/elements";
 type ButtonProps = React.ComponentProps<typeof Button>;
 type Assert<T extends true> = T;
 export type StringIcon = Assert<ButtonProps["icon"] extends string | undefined ? true : false>;
-export type FactoryInput = Assert<Parameters<typeof createButton>[0] extends ButtonConfig | undefined ? true : false>;
+export type FactoryInput = Assert<Parameters<typeof createButton>[0] extends IconInputConfig<ButtonConfig> | undefined ? true : false>;
 export const wrapped = (icon: ButtonProps["icon"]) => <Button icon={icon} />;
 export const stringIcon = <Button icon="search" />;
 export const liveIcon = <Button icon={<svg />} ref={el => {

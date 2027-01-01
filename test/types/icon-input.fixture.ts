@@ -1,6 +1,6 @@
-// Keep the old factory and registry signatures available to consumers extracting types.
+// Check wider factory inputs alongside the original config, getter and registry types.
 import { createButton, createExtendedFab, createFab, createIconButton, createSlider, setIcons, getIcon, getComponentDefaults, setComponentDefaults } from "../../src";
-import type { IconInput, IconOverrides } from "../../src";
+import type { IconInput, IconInputConfig, IconInputResult, IconOverrides } from "../../src";
 import type { IconManager } from "../../src/core/compose/features/icon";
 import type { ButtonConfig, ButtonComponent } from "../../src/components/button/types";
 import type { ExtendedFabConfig, ExtendedFabComponent } from "../../src/components/extended-fab/types";
@@ -13,6 +13,9 @@ type Assert<T extends true> = T;
 declare const svg: SVGSVGElement;
 const input: IconInput = svg;
 const artwork = svg;
+declare const flag: boolean;
+const factory = flag ? createFab : createExtendedFab;
+factory({ ariaLabel: "Search", icon: artwork });
 const wrap = <F>(factory: F): F => factory;
 const defaults: string | undefined = getComponentDefaults("button")?.icon;
 const sliderDefault: string | undefined = getComponentDefaults("slider")?.icon;
@@ -32,8 +35,8 @@ setIcons({ clsoe: artwork });
 declare const oldButton: (config?: ButtonConfig) => ButtonComponent;
 const doubleButton: typeof createButton = oldButton;
 type ButtonReads = [
-  Assert<Equal<Parameters<typeof createButton>, Parameters<typeof oldButton>>>,
-  Assert<Equal<ReturnType<typeof createButton>, ButtonComponent>>,
+  Assert<Equal<Parameters<typeof createButton>, [config?: IconInputConfig<ButtonConfig>]>>,
+  Assert<Equal<ReturnType<typeof createButton>, IconInputResult<ButtonComponent>>>,
   Assert<Equal<ButtonConfig["icon"], string | undefined>>,
 ];
 const ButtonFactory = wrap(createButton);
@@ -50,8 +53,8 @@ createButton();
 declare const oldExtendedFab: (config?: ExtendedFabConfig) => ExtendedFabComponent;
 const doubleExtendedFab: typeof createExtendedFab = oldExtendedFab;
 type ExtendedFabReads = [
-  Assert<Equal<Parameters<typeof createExtendedFab>, Parameters<typeof oldExtendedFab>>>,
-  Assert<Equal<ReturnType<typeof createExtendedFab>, ExtendedFabComponent>>,
+  Assert<Equal<Parameters<typeof createExtendedFab>, [config?: IconInputConfig<ExtendedFabConfig>]>>,
+  Assert<Equal<ReturnType<typeof createExtendedFab>, IconInputResult<ExtendedFabComponent>>>,
   Assert<Equal<ExtendedFabConfig["icon"], string | undefined>>,
 ];
 const ExtendedFabFactory = wrap(createExtendedFab);
@@ -68,8 +71,8 @@ createExtendedFab();
 declare const oldFab: (config: FabConfig) => FabComponent;
 const doubleFab: typeof createFab = oldFab;
 type FabReads = [
-  Assert<Equal<Parameters<typeof createFab>, Parameters<typeof oldFab>>>,
-  Assert<Equal<ReturnType<typeof createFab>, FabComponent>>,
+  Assert<Equal<Parameters<typeof createFab>, [config: IconInputConfig<FabConfig>]>>,
+  Assert<Equal<ReturnType<typeof createFab>, IconInputResult<FabComponent>>>,
   Assert<Equal<FabConfig["icon"], string | undefined>>,
 ];
 const FabFactory = wrap(createFab);
@@ -87,8 +90,8 @@ createFab({ icon: artwork });
 declare const oldIconButton: (config: IconButtonConfig) => IconButtonComponent;
 const doubleIconButton: typeof createIconButton = oldIconButton;
 type IconButtonReads = [
-  Assert<Equal<Parameters<typeof createIconButton>, Parameters<typeof oldIconButton>>>,
-  Assert<Equal<ReturnType<typeof createIconButton>, IconButtonComponent>>,
+  Assert<Equal<Parameters<typeof createIconButton>, [config: IconInputConfig<IconButtonConfig>]>>,
+  Assert<Equal<ReturnType<typeof createIconButton>, IconInputResult<IconButtonComponent>>>,
   Assert<Equal<IconButtonConfig["icon"], string | undefined>>,
 ];
 const IconButtonFactory = wrap(createIconButton);
@@ -106,8 +109,8 @@ createIconButton({ icon: artwork });
 declare const oldSlider: (config?: SliderConfig) => SliderComponent;
 const doubleSlider: typeof createSlider = oldSlider;
 type SliderReads = [
-  Assert<Equal<Parameters<typeof createSlider>, Parameters<typeof oldSlider>>>,
-  Assert<Equal<ReturnType<typeof createSlider>, SliderComponent>>,
+  Assert<Equal<Parameters<typeof createSlider>, [config?: IconInputConfig<SliderConfig>]>>,
+  Assert<Equal<ReturnType<typeof createSlider>, IconInputResult<SliderComponent>>>,
   Assert<Equal<SliderConfig["icon"], string | undefined>>,
 ];
 const SliderFactory = wrap(createSlider);
