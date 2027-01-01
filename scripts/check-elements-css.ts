@@ -14,10 +14,12 @@ import { cascadeLayerOrder, optInElementStyleModule, shadowOptIns, styleIdentifi
 import { assertRollbackBeats, repeatedAttributeBytes, specificityText, type Specificity } from "./preupgrade-specificity";
 import { preupgradeRollback } from "../src/elements/styles";
 import { componentStyles, resolveStyleDependencies, typographyDependencies } from "./style-manifest";
+import { hostHasSelector } from "./shadow-selectors";
 
 const dir = "dist/elements/css";
 const checkShadowSelectors = (name: string, css: string): void => {
-  assert.doesNotMatch(css, /:host\(\s*:has\(/i, `${name} uses :host(:has()) in a shadow sheet`);
+  const selector = hostHasSelector(css);
+  assert(!selector, `${name} uses :has() inside :host() in a shadow sheet: ${selector}`);
 };
 const names = ["ripple", ...resolveStyleDependencies(Object.values(elements).flatMap(element => [...element.spec.styles]))];
 // The manifest's opt-in entries that ask for a shadow stylesheet module: written
