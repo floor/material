@@ -177,6 +177,9 @@ const paintedTitle = async (page: Page, phase: "before" | "after") => {
   return { box, png, details, error };
 };
 
+// A 72 × 32 landscape, with no network request or inline SVG line box.
+const landscape = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAAAgCAIAAAA+KKknAAAAv0lEQVR42u3Wyw3CMBCE4SmGUrjRBKIaTpypKmeaoAaIZCmynMSxo501MSP9DXyHfeD5encZBBNMsD+FfYZLXCewRLXDhqOoam2CrXS63jqEjapQV7BJZW5rCUtUPjb6VlxUsW30O5ZRMebN6fPYVP2ODeaqWtv5cW8Jq1KV20ZVqA1sh6rENqkYNvBUeVuiMreBqlqzLapsbWCr5raMytAGB1Vs21RZ2eCjChWqTGxwUznbQGU0TDDBBBNMsLgvOiSKI+BQw/kAAAAASUVORK5CYII=";
+
 const expandedBars = [
   ["medium-flexible", "standard"], ["large-flexible", "standard"],
   ["medium-flexible", "wide"], ["large-flexible", "wide"], ["medium", "wide"], ["large", "wide"],
@@ -186,6 +189,7 @@ const expandedActions = ["none", "leading", "trailing", "three", "two"] as const
 
 test("expanded app bars keep their painted title and height through upgrade", async ({ page, browserName }, testInfo) => {
   const errors: string[] = [];
+  const failed = { title: 0, buttons: 0, image: 0 };
   let count = 0;
   // Cross every layout, title and action. Rotate the other axes through
   // each group so each pair occurs without taking the full product.
@@ -204,12 +208,13 @@ test("expanded app bars keep their painted title and height through upgrade", as
         const center = flexible && (image ? k === 1 : (i + Math.floor(j / 2) + Math.floor(k / 2)) % 2 !== 0);
         const row = [tag, type, inset, width, dir, title, action, subtitle, center, image].join("/");
         const html = markup(tag, type, title, action === "leading", action === "three" ? 3 : action === "two" ? 2 : Number(action === "trailing"))
-          .replace(">", image ? '><svg slot="image" width="72" height="32"></svg>' : ">")
+          .replace(">", image ? `><img slot="image" width="72" height="32" alt="" src="${landscape}">` : ">")
           .replace(' subtitle="Latest"', "")
           .replace(` type="${type}"`, ` type="${type}" inset-layout="${inset}" no-scroll${subtitle ? ' subtitle="Latest"' : ""}${center ? ' headline-align="center"' : ""}`);
         await page.setViewportSize({ width, height: 800 });
         await page.goto(`${server.url.href}?expanded=${encodeURIComponent(html)}&direction=${dir}`);
         try {
+          if (image) await page.locator('img[slot="image"]').evaluate(img => (img as HTMLImageElement).decode());
           const before = await paintedTitle(page, "before");
           await page.addScriptTag({ url: "/elements.js", type: "module" });
           await page.waitForFunction(() => document.querySelector("m-app-bar, m-top-app-bar")?.shadowRoot?.querySelector(".mtrl-top-app-bar__headline"));
@@ -221,6 +226,8 @@ test("expanded app bars keep their painted title and height through upgrade", as
               if (Math.abs(a - b) > LIMIT) failures.push(`${axis} ${a} → ${b}`);
             }
           }
+          if (failures.length && !image) failed.title++;
+          const titleErrors = failures.length;
           assert.equal(before.details.actions.length, after.details.actions.length, row);
           before.details.actions.forEach((prior, index) => {
             const now = after.details.actions[index]!;
@@ -230,6 +237,8 @@ test("expanded app bars keep their painted title and height through upgrade", as
               }
             }
           });
+          if (failures.length > titleErrors) failed.buttons++;
+          if (image && failures.length) failed.image++;
           if (failures.length && !errors.length) {
             for (const [phase, result] of [["before", before], ["after", after]] as const) {
               console.log(browserName, row, phase, JSON.stringify({ ...result.details, ink: result.box }));
@@ -238,13 +247,15 @@ test("expanded app bars keep their painted title and height through upgrade", as
           }
           errors.push(...failures.map(failure => `${row}: ${failure}`));
         } catch (error) {
+          failed[image ? "image" : "title"]++;
           errors.push(`${row}: ${String(error)}`);
         }
         count++;
       }
     }
   }
-  assert.equal(errors.length, 0, errors.slice(0, 20).join("\n"));
+  const counts = `Failed rows: title ${failed.title}, buttons ${failed.buttons}, image ${failed.image}`;
+  assert.equal(errors.length, 0, [counts, ...errors.slice(0, 20)].join("\n"));
   console.log(`${browserName}: ${count} expanded app bars held their painted title and height.`);
 });
 
