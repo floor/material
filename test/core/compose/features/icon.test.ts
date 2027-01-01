@@ -7,6 +7,8 @@
 // all. The lookup compares the literal class token instead, which no name
 // can break and which still reaches names carrying a dot or a colon.
 import { describe, test, expect, beforeEach } from "bun:test";
+import { JSDOM } from "jsdom";
+import { snapshotIcon } from "../../../../src/core/icons/input";
 import { withIcon } from "../../../../src/core/compose/features/icon";
 import type { IconComponent, IconManager } from "../../../../src/core/compose/features/icon";
 import type { ElementComponent } from "../../../../src/core/compose/component";
@@ -23,6 +25,48 @@ const componentWithLabel = (name: string): { element: HTMLElement; label: HTMLEl
 };
 
 describe("withIcon", () => {
+  test.each(["template", "DOMParser", "second realm"])("copies an SVG from %s at each call", origin => {
+    const markup = '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0"/></svg>';
+    const template = document.createElement("template");
+    template.innerHTML = markup;
+    const foreign = origin === "second realm" ? new JSDOM(markup) : undefined;
+    const source = origin === "template" ? template.content.firstElementChild
+      : foreign ? foreign.window.document.querySelector("svg")
+      : new DOMParser().parseFromString(markup, "image/svg+xml").documentElement;
+    if (!source) throw new Error("Missing SVG");
+    // getIcon reads the rendered HTML, which expands XML self-closing tags.
+    const rendered = () => {
+      const expected = document.createElement("template");
+      expected.innerHTML = source.outerHTML;
+      return expected.innerHTML;
+    };
+    const initial = rendered();
+    const button = createButton({ ariaLabel: "Search", icon: source });
+    try {
+      expect(button.getIcon()).toBe(initial);
+      source.setAttribute("data-version", "2");
+      const replacement = rendered();
+      button.setIcon(source);
+      source.setAttribute("data-version", "3");
+      const registered = source.outerHTML;
+      setIcons({ close: source });
+      source.removeAttribute("data-version");
+      expect(button.getIcon()).toBe(replacement);
+      expect(getIcon("close", "")).toBe(registered);
+    } finally {
+      button.destroy();
+      setIcons({ close: null });
+      foreign?.window.close();
+    }
+  });
+
+  test("preserves values without an element node type and values that throw on access", () => {
+    const plain = { outerHTML: "<svg></svg>" };
+    const unreadable = { nodeType: 1, get outerHTML() { throw new Error("Unavailable"); } };
+    expect(snapshotIcon(plain)).toBe(plain);
+    expect(snapshotIcon(unreadable)).toBe(unreadable);
+  });
+
   test("the five factories copy attached artwork without taking its ownership", () => {
     const source = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     source.setAttribute("viewBox", "0 0 24 24");
