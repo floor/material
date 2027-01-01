@@ -23,8 +23,10 @@ $component: "#{base.$prefix}-bottom-sheet";
     // Expanded bottom sheets keep clear of the top edge: 72dp in compact
     // windows and 56dp once the window exceeds 640dp (m3.material.io bottom
     // sheets specs, Expanded bottom sheet, read 2026-12-27; conformance
-    // matrix bottom-sheet/top-clearance).
-    --#{$component}-top-clearance: 72px;
+    // matrix bottom-sheet/top-clearance). The public
+    // --mtrl-bottom-sheet-top-clearance property replaces this default from
+    // the sheet or any ancestor; 0px lets an expanded sheet cover the screen.
+    --#{$component}-top-clearance-default: 72px;
     position: fixed;
     inset: 0;
     z-index: v.z-index("modal");
@@ -205,7 +207,9 @@ $component: "#{base.$prefix}-bottom-sheet";
             // is what changes between them and it has to share the spring,
             // or a release from one to the other snaps.
             transform: translateY(0);
-            max-height: var(--#{$component}-peek-height, 50%);
+            // Partial never grows past the expanded cap, so expanding can
+            // never make the sheet shorter.
+            max-height: min(var(--#{$component}-peek-height, 50%), calc(100% - var(--#{$component}-top-clearance, var(--#{$component}-top-clearance-default))));
             transition: m.spring(transform, default-spatial), m.spring(max-height, default-spatial);
         }
 
@@ -222,7 +226,7 @@ $component: "#{base.$prefix}-bottom-sheet";
             // clearance), measured by the state feature, so the spring ends
             // at the sheet's own top.
             transform: translateY(0);
-            max-height: var(--#{$component}-expanded-height, calc(100% - var(--#{$component}-top-clearance)));
+            max-height: var(--#{$component}-expanded-height, calc(100% - var(--#{$component}-top-clearance, var(--#{$component}-top-clearance-default))));
             transition: m.spring(transform, default-spatial), m.spring(max-height, default-spatial);
             // level with the top of the screen, the corners square off
             // (DockedMinimizedContainerShape is CornerNone)
@@ -259,7 +263,7 @@ $component: "#{base.$prefix}-bottom-sheet";
     }
 
     @media (min-width: 641px) {
-        --#{$component}-top-clearance: 56px;
+        --#{$component}-top-clearance-default: 56px;
     }
 }
 

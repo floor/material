@@ -18,6 +18,7 @@ test.use({ viewport: { width: 800, height: 920 } });
 interface Frame {
   t: number;
   top: number;
+  height: number;
 }
 
 interface Mark {
@@ -94,7 +95,10 @@ const installHelpers = async (page: Page): Promise<void> => {
     let recording = false;
     let host: Host | null = null;
     const container = (): HTMLElement => host!.shadowRoot!.querySelector<HTMLElement>(".mtrl-bottom-sheet__container")!;
-    const readFrame = (): Frame => ({ t: performance.now(), top: container().getBoundingClientRect().top });
+    const readFrame = (): Frame => {
+      const rect = container().getBoundingClientRect();
+      return { t: performance.now(), top: rect.top, height: rect.height };
+    };
     const transition = (property: "max-height" | "transform"): CSSTransition => {
       const match = container().getAnimations().find((animation): animation is CSSTransition =>
         (animation as Partial<CSSTransition>).transitionProperty === property && animation.playState === "running");
@@ -143,10 +147,11 @@ const installHelpers = async (page: Page): Promise<void> => {
           natural += el === content ? Math.max(el.scrollHeight, el.offsetHeight) : el.offsetHeight;
           natural += margins;
         }
-        const clearance = rest === "expanded"
-          ? Number.parseFloat(getComputedStyle(box).getPropertyValue("--mtrl-bottom-sheet-top-clearance")) || 0
-          : 0;
-        const cap = rest === "expanded" ? Math.max(0, viewport - clearance) : peek ?? viewport * 0.5;
+        const computed = getComputedStyle(box);
+        const clearance = Number.parseFloat(computed.getPropertyValue("--mtrl-bottom-sheet-top-clearance")) ||
+          Number.parseFloat(computed.getPropertyValue("--mtrl-bottom-sheet-top-clearance-default")) || 0;
+        const expandedCap = Math.max(0, viewport - clearance);
+        const cap = rest === "expanded" ? expandedCap : Math.min(peek ?? viewport * 0.5, expandedCap);
         return viewport - Math.min(natural, cap);
       },
       start() {
@@ -697,4 +702,58 @@ test("bottom sheet ignores unrelated container animations and drops measured hei
   assert(Math.abs(growth.end - growth.expected) <= 0.6,
     `mid-open growth ended at ${growth.end.toFixed(1)}, not ${growth.expected.toFixed(1)}`);
   expect(growth.restCap, "mid-open growth left measured height inline").toBe("");
+});
+
+test("bottom sheet partial height never passes the expanded cap in motion", async ({ page }) => {
+  await openPage(page);
+  await page.setViewportSize({ width: 600, height: 300 });
+  await quietFrames(page);
+  await mount(page, false, 250);
+  const expected = async (rest: "partial" | "expanded"): Promise<number> =>
+    page.evaluate((state) => (window as unknown as FixtureWindow).__bm.expectedTop(state, 250), rest);
+  const partialRest = await expected("partial");
+  const expandedRest = await expected("expanded");
+  const failures: string[] = [];
+  if (Math.abs(partialRest - 72) > 0.75) failures.push(`partial rest top ${partialRest.toFixed(1)}, expected 72`);
+  if (Math.abs(expandedRest - 72) > 0.75) failures.push(`expanded rest top ${expandedRest.toFixed(1)}, expected 72`);
+  const cap = 228;
+  const check = (
+    label: string,
+    samples: Frame[],
+    target: number,
+    bounds: { minHeight: number; maxHeight: number },
+  ): void => {
+    if (!samples.length) {
+      failures.push(`${label}: no frames`);
+      return;
+    }
+    for (const sample of samples) {
+      if (sample.height > bounds.maxHeight + 0.75) {
+        failures.push(`${label}: height ${sample.height.toFixed(1)} grew past the cap ${bounds.maxHeight.toFixed(1)}`);
+      }
+      if (sample.height < bounds.minHeight - 0.75) {
+        failures.push(`${label}: height ${sample.height.toFixed(1)} shrank below ${bounds.minHeight.toFixed(1)}`);
+      }
+    }
+    const end = samples[samples.length - 1]!;
+    if (Math.abs(end.top - target) > 0.6) failures.push(`${label}: ended at ${end.top.toFixed(1)}, not ${target.toFixed(1)}`);
+    if (Math.abs(end.height - (300 - target)) > 0.6) {
+      failures.push(`${label}: ended at height ${end.height.toFixed(1)}, not ${(300 - target).toFixed(1)}`);
+    }
+  };
+  const after = (frames: Frame[], mark: Mark): Frame[] => frames.filter((frame) => frame.t >= mark.time - 0.01);
+  const openMark = await act(page, "show");
+  check("open", after(await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish()), openMark), partialRest, {
+    minHeight: 0, maxHeight: cap,
+  });
+  const expandMark = await act(page, "expand");
+  check("expand", after(await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish()), expandMark), expandedRest, {
+    minHeight: cap, maxHeight: cap,
+  });
+  const collapseMark = await act(page, "collapse");
+  check("collapse", after(await page.evaluate(() => (window as unknown as FixtureWindow).__bm.finish()), collapseMark), partialRest, {
+    minHeight: cap, maxHeight: cap,
+  });
+  assert.equal(failures.length, 0, `Bottom sheet capped motion failures:\n${failures.join("\n")}`);
+  console.log("bottom sheet motion: partial height never passes the expanded cap.");
 });

@@ -117,9 +117,10 @@ export const withState =
     const box = structure.container;
     const view = element.ownerDocument.defaultView;
     const expandedVar = `--${PREFIX}-bottom-sheet-expanded-height`;
-    const topClearance = `var(--${PREFIX}-bottom-sheet-top-clearance, 72px)`;
+    const topClearance = `var(--${PREFIX}-bottom-sheet-top-clearance, var(--${PREFIX}-bottom-sheet-top-clearance-default, 72px))`;
     const expandedCap = `calc(100% - ${topClearance})`;
     const peekValue = `var(--${PREFIX}-bottom-sheet-peek-height, 50%)`;
+    const peekCap = `min(${peekValue}, ${expandedCap})`;
     let moveRun = 0;
     /** The container's layout height in its own CSS pixels (not scaled by CSS zoom). */
     const layoutHeight = (): number => {
@@ -236,7 +237,7 @@ export const withState =
       if (starting && !moving) {
         if (next === BOTTOM_SHEET_STATES.PARTIAL) {
           box.style.transition = "none";
-          box.style.maxHeight = peekValue;
+          box.style.maxHeight = peekCap;
           void box.offsetHeight;
         }
       } else if (starting && next === BOTTOM_SHEET_STATES.EXPANDED) {

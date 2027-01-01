@@ -175,7 +175,9 @@ test("bottom sheet drag", async ({ launch }) => {
     // Wait until that spring has landed on the anchor before dragging it.
     const clearance = await page.evaluate(() => {
       const container = (window as unknown as PageState).containerOf();
-      return Number.parseFloat(getComputedStyle(container).getPropertyValue("--mtrl-bottom-sheet-top-clearance")) || 0;
+      const computed = getComputedStyle(container);
+      return Number.parseFloat(computed.getPropertyValue("--mtrl-bottom-sheet-top-clearance")) ||
+        Number.parseFloat(computed.getPropertyValue("--mtrl-bottom-sheet-top-clearance-default")) || 0;
     });
     const band = open === "expanded" ? [clearance - 1, clearance + 1] : [220, 260];
     await page.waitForFunction((range) => {
@@ -199,8 +201,8 @@ test("bottom sheet drag", async ({ launch }) => {
       container.style.maxHeight = value;
       return container.getBoundingClientRect().height;
     };
-    const expanded = heightOf("calc(100% - var(--mtrl-bottom-sheet-top-clearance, 72px))");
-    const partial = heightOf("var(--mtrl-bottom-sheet-peek-height, 50%)");
+    const expanded = heightOf("calc(100% - var(--mtrl-bottom-sheet-top-clearance, var(--mtrl-bottom-sheet-top-clearance-default, 72px)))");
+    const partial = Math.min(expanded, heightOf("var(--mtrl-bottom-sheet-peek-height, 50%)"));
     container.style.maxHeight = savedHeight;
     container.style.transition = savedTransition;
     return { expanded, partial, span: expanded - partial };
@@ -610,6 +612,76 @@ test("bottom sheet drag", async ({ launch }) => {
   };
   await recordClick("tall");
   await recordClick("short");
+
+  // A partial sheet whose peek height exceeds the expanded cap stops at the
+  // cap, at rest and while dragging, for both the factory and the element.
+  await page.setViewportSize({ width: 600, height: 300 });
+  for (const api of ["factory", "element"] as const) {
+    await page.evaluate((kind) => {
+      const state = window as unknown as PageState;
+      state.sheet?.destroy?.();
+      document.body.replaceChildren();
+      state.ends = 0;
+      const tall = `<div style="height:2000px">Notes</div>`;
+      if (kind === "factory") {
+        const sheet = state.createBottomSheet({ variant: "standard", peekHeight: 250, title: "Share", content: tall });
+        document.body.append(sheet.element);
+        state.sheet = sheet;
+        sheet.open();
+        return;
+      }
+      const host = document.createElement("m-bottom-sheet");
+      host.setAttribute("variant", "standard");
+      host.setAttribute("peek-height", "250");
+      host.innerHTML = tall;
+      document.body.append(host);
+      const style = document.createElement("style");
+      style.textContent = state.css;
+      host.shadowRoot!.append(style);
+      host.setAttribute("open", "");
+      state.sheet = {
+        element: host,
+        open: () => host.setAttribute("open", ""),
+        expand: () => {
+          host.setAttribute("expanded", "");
+          host.setAttribute("open", "");
+        },
+        destroy: () => host.remove(),
+      };
+    }, api);
+    await frames(2);
+    await settle(page);
+    const partial = await read();
+    assert.ok(Math.abs(partial.height - 228) <= 0.75,
+      `${api} capped partial height is ${partial.height.toFixed(1)} px, expected 228 px`);
+    assert.ok(Math.abs(partial.top - 72) <= 0.75,
+      `${api} capped partial top is ${partial.top.toFixed(1)} px, expected 72 px`);
+    await drag(-120, 200);
+    const during = await read();
+    assert.ok(during.height <= 228 + 0.75,
+      `${api} drag height ${during.height.toFixed(1)} px passed the cap`);
+    assert.ok(during.top >= 72 - 0.75,
+      `${api} upward drag top ${during.top.toFixed(1)} px passed the clearance`);
+    await settled();
+    await settle(page);
+    const expanded = await read();
+    assert.equal(expanded.state, "expanded", `${api} capped upward drag settled ${expanded.state}`);
+    assert.ok(expanded.height >= partial.height - 0.75,
+      `${api} expanding shrank the sheet from ${partial.height.toFixed(1)} to ${expanded.height.toFixed(1)} px`);
+    assert.ok(expanded.height <= 228 + 0.75,
+      `${api} expanded height ${expanded.height.toFixed(1)} px passed the cap`);
+    const downStart = await handleCenter();
+    await page.mouse.move(downStart.x, downStart.y);
+    await page.mouse.down();
+    await page.mouse.move(downStart.x, downStart.y + 100);
+    const downDuring = await read();
+    assert.ok(downDuring.height <= 228 + 0.75,
+      `${api} downward drag height ${downDuring.height.toFixed(1)} px passed the cap`);
+    assert.ok(downDuring.top >= 72 - 0.75,
+      `${api} downward drag top ${downDuring.top.toFixed(1)} px passed the clearance`);
+    await page.mouse.up();
+    await frames(2);
+  }
 
   assert.equal(errors.length, 0, errors.join("\n"));
   console.log("bottom sheet drag: mouse and touch, factory and element");

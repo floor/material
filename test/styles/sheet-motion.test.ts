@@ -195,9 +195,11 @@ describe('bottom sheet', () => {
       expect(value('bottom-sheet', `.mtrl-bottom-sheet--${state} .mtrl-bottom-sheet__scrim`, 'transition')).toBe(`${on('opacity', 'default-effects')}, visibility 0s`);
     }
     expect(value('bottom-sheet', '.mtrl-bottom-sheet__container', 'transition')).toBe(`${on('transform', 'fast-effects')}, max-height 0s linear 175ms`);
-    expect(value('bottom-sheet', '.mtrl-bottom-sheet--expanded .mtrl-bottom-sheet__container', 'max-height')).toBe('var(--mtrl-bottom-sheet-expanded-height, calc(100% - var(--mtrl-bottom-sheet-top-clearance)))');
-    expect(value('bottom-sheet', '.mtrl-bottom-sheet', '--mtrl-bottom-sheet-top-clearance')).toBe('72px');
-    expect(sheets['bottom-sheet']).toMatch(/@media \(min-width: 641px\)\s*\{\s*\.mtrl-bottom-sheet\s*\{\s*--mtrl-bottom-sheet-top-clearance: 56px;/);
+    expect(value('bottom-sheet', '.mtrl-bottom-sheet--expanded .mtrl-bottom-sheet__container', 'max-height')).toBe('var(--mtrl-bottom-sheet-expanded-height, calc(100% - var(--mtrl-bottom-sheet-top-clearance, var(--mtrl-bottom-sheet-top-clearance-default))))');
+    expect(value('bottom-sheet', '.mtrl-bottom-sheet--partial .mtrl-bottom-sheet__container', 'max-height')).toBe('min(var(--mtrl-bottom-sheet-peek-height, 50%), 100% - var(--mtrl-bottom-sheet-top-clearance, var(--mtrl-bottom-sheet-top-clearance-default)))');
+    expect(value('bottom-sheet', '.mtrl-bottom-sheet', '--mtrl-bottom-sheet-top-clearance')).toBeUndefined();
+    expect(value('bottom-sheet', '.mtrl-bottom-sheet', '--mtrl-bottom-sheet-top-clearance-default')).toBe('72px');
+    expect(sheets['bottom-sheet']).toMatch(/@media \(min-width: 641px\)\s*\{\s*\.mtrl-bottom-sheet\s*\{\s*--mtrl-bottom-sheet-top-clearance-default: 56px;/);
     expect(value('bottom-sheet', '.mtrl-bottom-sheet__scrim', 'transition')).toBe(`${on('opacity', 'default-effects')}, visibility 0s linear 250ms`);
   });
 
