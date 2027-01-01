@@ -106,7 +106,8 @@ const renderComponent = async (
   // Each bundle has its own factory, so give each counted button a fresh tag.
   const counted = name === "button" && props.toggle === true;
   const cardHydration = name === "card" && hydrating;
-  const prefix = cardHydration ? "hydrated-card" : counted ? (hydrating ? "hydrated" : "mounted") : "m";
+  const railHydration = name === "navigation-rail" && hydrating;
+  const prefix = railHydration ? "hydrated-rail" : cardHydration ? "hydrated-card" : counted ? (hydrating ? "hydrated" : "mounted") : "m";
   const server = hydrating ? compile(source, { filename: `${name}.svelte`, generate: "server" }) : undefined;
   const Pascal = name.split("-").map((part) => part[0]!.toUpperCase() + part.slice(1)).join("");
   const entry = `
@@ -121,7 +122,7 @@ ${counted ? `
 import { configure } from ${JSON.stringify(join(root, "src/elements/adapter.ts"))};
 import { buttonElement, defineButton } from ${JSON.stringify(join(root, "src/elements/button.ts"))};
 ` : ""}
-${cardHydration ? `
+${cardHydration || railHydration ? `
 import { configure } from ${JSON.stringify(join(root, "src/elements/adapter.ts"))};
 import { setComponentDefaults } from ${JSON.stringify(join(root, "src/core/config/global.ts"))};
 ` : ""}
@@ -132,7 +133,7 @@ export function render(target, props) {
     ripple: "", checkbox: "", switch: "", button: "", "extended-fab": "", progress: "", "text-field": "", "scroll-field": "", "navigation-rail": "",
     toolbar: "", "icon-button": "", divider: "", card: "",
   });
-  ${exercise && name === "navigation-rail" ? "defineNavigationRail();" : ""}
+  ${exercise && name === "navigation-rail" && !hydrating ? "defineNavigationRail();" : ""}
   const id = state("before");
   ${name === "toolbar" ? `
   props.overflow = createRawSnippet(() => ({ render: () => "<span>More</span>" }));
@@ -154,6 +155,18 @@ export function render(target, props) {
   const host = target.querySelector("${prefix}-card");
   const app = hydrate(Component, { target, props, recover: false });
   return { host, update: () => flushSync(() => set(fullWidth, undefined)), dispose: () => unmount(app) };
+  ` : railHydration ? `
+  configure({ prefix: "${prefix}" });
+  const header = state(undefined);
+  props = { get header() { return get(header); } };
+  target.innerHTML = renderServer(ServerComponent, { props }).body;
+  const host = target.querySelector("${prefix}-navigation-rail");
+  const app = hydrate(Component, { target, props, recover: false });
+  const values = ["First", "Second", undefined];
+  return { host, update: () => flushSync(() => {
+    const text = values.shift();
+    set(header, text ? createRawSnippet(() => ({ render: () => "<b>" + text + "</b>" })) : undefined);
+  }), dispose: () => unmount(app) };
   ` : hydrating ? `
   target.innerHTML = renderServer(ServerComponent, { props }).body;
   const host = target.querySelector("${prefix}-button");
@@ -209,7 +222,7 @@ export function render(target, props) {
     }
     if (exercise) {
       try {
-        if (cardHydration) expect(host).toBe(app.host);
+        if (cardHydration || railHydration) expect(host).toBe(app.host);
         exercise(host, app.update);
       }
       finally { await app.dispose(); }
@@ -294,6 +307,17 @@ test.each([null, undefined, true])("a generated rail keeps the user's choice on 
     expect(rail.hasAttribute("expanded")).toBe(!initial);
     expect(rail.component!.isExpanded()).toBe(!initial);
   });
+});
+
+test("a rail header appears, changes and disappears after hydration", async () => {
+  await renderComponent("navigation-rail", navigationRailElement.spec, {}, (host, update) => {
+    const header = () => host.querySelector('[slot="header"]')?.textContent;
+    expect(header()).toBeUndefined();
+    for (const text of ["First", "Second", undefined]) {
+      update();
+      expect(header()).toBe(text);
+    }
+  }, true);
 });
 
 test("the generated ScrollField writes the choices before selecting a value", async () => {

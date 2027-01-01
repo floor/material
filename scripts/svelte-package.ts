@@ -45,11 +45,13 @@ const component = (name: string, from: string, styles: string[], spec: Component
   const actionProps = configured.length ? `(${configured.map(key => `props.${key}`).join(", ")}, props)` : "props";
   const setters = `{ ${live.map((p) => `${p}: (next: unknown) => (${p} = next)`).join(", ")} }`;
   const binding = plain ? "" : `, get live() { return ${liveObject}; }, set: ${setters}`;
-  const hasSlots = slots.length > 0;
-  const slotArgument = hasSlots ? `, namedSlots(${JSON.stringify(slots)})` : slider ? ", undefined" : "";
-  const snippets = hasSlots
-    ? '{#each runtime.snippets(props) as [slot, snippet] (slot)}<span style="display: contents" {...{ slot }}>{@render snippet()}</span>{/each}'
-    : "";
+  const single = slots.length === 1 ? slots[0] : undefined;
+  const slotHelper = single ? "namedSlot" : slots.length ? "namedSlots" : undefined;
+  const slotArgument = single ? `, namedSlot(${JSON.stringify(camel(single))}, ${JSON.stringify(single)})`
+    : slots.length ? `, namedSlots(${JSON.stringify(slots)})` : slider ? ", undefined" : "";
+  const snippets = single
+    ? `{#if typeof props.${camel(single)} === "function"}<span style="display: contents" slot="${single}">{@render props.${camel(single)}()}</span>{/if}`
+    : slots.length ? '{#each runtime.snippets(props) as [slot, snippet] (slot)}<span style="display: contents" {...{ slot }}>{@render snippet()}</span>{/each}' : "";
   // Every host can emit a declarative shadow root. The value is ""
   // in the browser and for opted-out elements, so `{#if}` renders nothing
   // where the parser already consumed the template. `props` and `children`
@@ -59,7 +61,7 @@ const component = (name: string, from: string, styles: string[], spec: Component
   import type { Snippet } from "svelte";
 ${styles.map((style) => `  import "${pkg.name}/elements/css/${style}";\n`).join("")}  import { ${camel(name)}Element, define${P} } from "../${from.includes("/") ? from : `elements/${from}`}.js";
   import { ${factory}, generatedDescription, shadowMarkup${slider ? ", prepareSliderDefaults" : ""} } from "./runtime.js";
-${plain ? "" : `  import { ${writer} } from "${writerModule}";\n`}${hasSlots ? '  import { namedSlots } from "./slots.js";\n' : ""}
+${plain ? "" : `  import { ${writer} } from "${writerModule}";\n`}${slotHelper ? `  import { ${slotHelper} } from "./slots.js";\n` : ""}
   const spec = ${camel(name)}Element.spec;
   const runtime = ${factory}(spec, define${P}, generatedDescription(spec, ${plan})${plain ? "" : `, ${writer}`}${slotArgument}${slider ? ", false, prepareSliderDefaults" : ""});
   const action = runtime.action;

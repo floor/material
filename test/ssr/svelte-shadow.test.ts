@@ -5,6 +5,7 @@ import { elements } from "../../src/elements";
 import { declarationModules, elementModules, optInElements } from "../../scripts/element-modules";
 import { describe, writeLive, writeOrdinaryLive } from "../../src/elements/adapter";
 import { adapter } from "../../src/svelte/runtime";
+import { namedSlot } from "../../src/svelte/slots";
 import { componentSource, declarationSource } from "../../scripts/svelte-package";
 
 const branch = "{#if shadow}{@html shadow}{/if}";
@@ -30,6 +31,10 @@ test("every generated Svelte element emits the server shadow branch, and declara
     }
     expect(source.includes('from "./slots.js"'), name).toBe(!!spec.slots?.length);
     if (!spec.slots?.length) expect(source, name).not.toContain("{#each");
+    if (spec.slots?.length === 1) {
+      expect(source, name).not.toContain("{#each");
+      expect(source, name).toContain("namedSlot(");
+    }
     expect(source, name).toContain(branch);
     expect(source, name).toContain("shadowMarkup");
     expect(source, name).toContain(", shadow)}");
@@ -55,6 +60,14 @@ test("direct Svelte adapters distinguish named snippets, text and symbol attachm
   expect(dialog.attributes({ headline: "Title" }, {}).headline).toBe("Title");
   expect(dialog.snippets({ headline: "Title" })).toEqual([]);
   expect(adapter(elements.switch.spec, () => "m-switch").snippets(props)).toEqual([]);
+});
+
+test("the single-slot server reader sends only a function to the declared slot", () => {
+  const slot = namedSlot("header", "header");
+  const header = () => undefined;
+  expect(slot.snippets({ header, other: header })).toEqual([["header", header]]);
+  expect(slot.snippets({ header: "Title" })).toEqual([]);
+  expect(slot.isSnippet("header", "Title")).toBe(false);
 });
 
 test("the Svelte writers preserve dependent values and ordinary list order", () => {
