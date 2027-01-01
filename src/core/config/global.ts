@@ -22,7 +22,7 @@ export interface ComponentConfigMap {
  * Internal storage for component configurations
  * Using a simple object for maximum performance
  */
-const configStore: ComponentConfigMap & { drawer?: object; "navigation-drawer"?: object } = {};
+const configStore: ComponentConfigMap = {};
 
 /**
  * Sets global defaults for a specific component
@@ -43,7 +43,11 @@ export function setComponentDefaults<K extends keyof ComponentConfigMap>(
   component: K,
   config: ComponentConfigMap[K]
 ): void {
-  configStore[component] = config;
+  if (component === "drawer" || component === "navigation-drawer") {
+    Object.assign(configStore, { drawer: config, "navigation-drawer": config });
+  } else {
+    configStore[component] = config;
+  }
 }
 
 /**
@@ -55,9 +59,6 @@ export function setComponentDefaults<K extends keyof ComponentConfigMap>(
 export function getComponentDefaults<K extends keyof ComponentConfigMap>(
   component: K
 ): ComponentConfigMap[K] {
-  if (component === "drawer" || component === "navigation-drawer") {
-    return { ...configStore.drawer, ...configStore["navigation-drawer"] } as ComponentConfigMap[K];
-  }
   return configStore[component] || {} as ComponentConfigMap[K];
 }
 
@@ -75,7 +76,11 @@ export function getComponentDefaults<K extends keyof ComponentConfigMap>(
  * ```
  */
 export function setGlobalDefaults(configs: Partial<ComponentConfigMap>): void {
-  Object.assign(configStore, configs);
+  for (const key of Object.keys(configs) as (keyof ComponentConfigMap)[]) {
+    // The full name wins within one call, regardless of property order.
+    if (key === "drawer" && Object.prototype.propertyIsEnumerable.call(configs, "navigation-drawer")) continue;
+    setComponentDefaults(key, configs[key]);
+  }
 }
 
 /**
