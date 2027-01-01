@@ -99,6 +99,15 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
   }
 }
 
+// The pre-upgrade rollback cannot reset custom properties. Resolve the
+// offsets in Sass, including the gap between consecutive trailing buttons.
+@mixin action-margins($inset, $step, $leading: $inset) {
+  > [slot='leading'] { margin-inline-start: $leading; }
+  > [slot='trailing'] { margin-inline-end: $inset; }
+  > :nth-last-child(2 of [slot='trailing']) { margin-inline-end: $inset + $step; }
+  > :nth-last-child(3 of [slot='trailing']) { margin-inline-end: $inset + 2 * $step; }
+}
+
 // Fixed bars keep `bar`'s `position: absolute` (0 px flow contribution when
 // out of flow) and its 64/112/152 px height, so any container that places the
 // bar in flow (`position: static`) reserves the upgraded bar's full height at
@@ -136,12 +145,7 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
       margin: 0;
     }
     > [slot='leading'] { justify-self: start; }
-    > [slot='trailing'] {
-      justify-self: end;
-      margin-inline-end: var(--#{base.$prefix}-app-bar-action-inset);
-    }
-    > :nth-last-child(2 of [slot='trailing']) { margin-inline-end: calc(var(--#{base.$prefix}-app-bar-action-inset) + var(--#{base.$prefix}-app-bar-action-size)); }
-    > :nth-last-child(3 of [slot='trailing']) { margin-inline-end: calc(var(--#{base.$prefix}-app-bar-action-inset) + 2 * var(--#{base.$prefix}-app-bar-action-size)); }
+    > [slot='trailing'] { justify-self: end; }
 
     &[subtitle]:not([subtitle=''])::before {
       content: attr(subtitle);
@@ -151,13 +155,6 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
     }
     &[type^='large'][subtitle]:not([subtitle=''])::before {
       @include m.typography('title-medium');
-    }
-
-    --#{base.$prefix}-app-bar-action-size: 48px;
-    &[inset-layout='wide'] {
-      @media not (width >= v.breakpoint('medium')) {
-        --#{base.$prefix}-app-bar-action-size: 44px;
-      }
     }
 
     &[subtitle]:not([subtitle='']) { padding-block-end: 16px; }
@@ -186,13 +183,13 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
 
     &[headline-align='center'] { text-align: center; }
 
-    --#{base.$prefix}-app-bar-action-inset: -12px;
-    > [slot='leading'] { margin-inline-start: var(--#{base.$prefix}-app-bar-action-inset); }
+    @include action-margins(-12px, 48px);
 
     &[inset-layout='wide'] {
       padding-inline: 28px;
       @media not (width >= v.breakpoint('medium')) {
         padding-inline: 24px;
+        @include action-margins(-12px, 44px);
       }
     }
   }
@@ -202,11 +199,11 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
     grid-template-rows: auto 1fr auto;
     padding-block-start: 20px;
     padding-inline: 32px 16px;
-    --#{base.$prefix}-app-bar-action-inset: 0px;
-    > [slot='leading'] { margin-inline-start: -16px; }
+    @include action-margins(0, 48px, -16px);
 
     @media not (width >= v.breakpoint('medium')) {
       padding-inline: 44px 28px;
+      @include action-margins(0, 44px, -16px);
     }
 
     &[subtitle]:not([subtitle='']) {
