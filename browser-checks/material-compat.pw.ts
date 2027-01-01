@@ -111,6 +111,19 @@ for (const includeCompat of [false, true]) {
     }
   });
   const beforeLists = await listEdges();
+  const nestedInsets = await page.evaluate(() => {
+    const outer = document.createElement("m-list");
+    outer.innerHTML = '<m-list-item><m-list padding="true"><m-list-item>Nested</m-list-item></m-list></m-list-item>';
+    document.getElementById("previous")!.append(outer);
+    const inner = outer.querySelector("m-list")!;
+    const measure = () => inner.firstElementChild!.getBoundingClientRect().left - inner.getBoundingClientRect().left;
+    const standard = measure();
+    inner.style.setProperty("--mtrl-list-padding-inline", "16px");
+    const custom = measure();
+    outer.remove();
+    return [standard, custom];
+  });
+  assert.deepEqual(nestedInsets, [8, 16], "nested explicit list padding before definition");
   const hydrated = await page.evaluate(async () => {
     const host = document.querySelector("#ssr m-app-bar")!;
     const root = host.shadowRoot;

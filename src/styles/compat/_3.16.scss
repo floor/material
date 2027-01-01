@@ -76,6 +76,7 @@ m-tabs:not(:defined, [data-mtrl-ssr]) {
 m-list:not(:defined, [data-mtrl-ssr], [padding]) {
   --#{$p}-list-preupgrade-room: #{size(var(--#{$p}-list-padding-inline, 8px), 0px)};
 }
+m-list:not(:defined)[padding] { --#{$p}-list-preupgrade-room: initial; }
 
 // An explicit padding option wins over the inherited 3.16 appearance.
 .#{$p}-list:not(.#{$p}-list--padding, .#{$p}-list--no-padding) > .#{$p}-list__content {
