@@ -770,16 +770,17 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     attributeChangedCallback(name: string, previous: string | null, next: string | null): void {
       if (previous === next) return;
       const attribute = spec.attributes?.[name];
+      const removed = next === null;
       const clearing = clearingBoolean.get(this) === name;
       if (attribute && reflectsConfiguredBoolean(name, attribute)) {
-        if (next !== null) forgetBooleanOff(this, name);
+        if (!removed) forgetBooleanOff(this, name);
         else if (!clearing && booleanDefault(attribute) !== undefined) rememberBooleanOff(this, name);
       }
       if (!this.component) {
         if (!(this.#dirty && backing.has(name))) {
           const property = camel(name);
           if (spec.properties?.[property]) {
-            if (next === null && attribute?.type === "boolean" && booleanDefault(attribute) === true) this.#queue(property, false);
+            if (removed && attribute?.type === "boolean" && booleanDefault(attribute)) this.#queue(property, false);
             else this.#pending?.delete(property);
           }
         }
@@ -795,7 +796,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         return;
       }
       if (!attribute) return;
-      const fallback = next === null ? (clearing ? booleanDefault(attribute) : configured(spec, attribute)) : undefined;
+      const fallback = removed ? (clearing ? booleanDefault(attribute) : configured(spec, attribute)) : undefined;
       this.#applyAttribute(name, attribute, fallback ?? read(this, name, attribute.type));
     }
 
