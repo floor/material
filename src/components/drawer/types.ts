@@ -100,7 +100,7 @@ export interface DrawerItemConfig {
 export interface DrawerSelectEvent {
   /** The selected item's id */
   id: string;
-  /** The id again, as the `value` of the `<m-drawer>` element's `change` */
+  /** The id again, as the `value` of the `<m-navigation-drawer>` element's `change` */
   value: string;
   /** The selected item's label */
   label: string;
@@ -423,3 +423,11 @@ export type NavigationDrawerSelectEvent = DrawerSelectEvent;
 export type NavigationDrawerSectionEvent = DrawerSectionEvent;
 /** The navigation drawer's events. */
 export type NavigationDrawerEvents = DrawerEvents;
+
+declare module "../../core/config/global" {
+  interface ComponentConfigMap {
+    "navigation-drawer"?: Partial<NavigationDrawerConfig>;
+    /** @deprecated Use `navigation-drawer`. Removal in 4.0. */
+    drawer?: Partial<NavigationDrawerConfig>;
+  }
+}

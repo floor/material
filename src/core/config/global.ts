@@ -22,7 +22,7 @@ export interface ComponentConfigMap {
  * Internal storage for component configurations
  * Using a simple object for maximum performance
  */
-const configStore: ComponentConfigMap = {};
+const configStore: ComponentConfigMap & { drawer?: object; "navigation-drawer"?: object } = {};
 
 /**
  * Sets global defaults for a specific component
@@ -55,6 +55,9 @@ export function setComponentDefaults<K extends keyof ComponentConfigMap>(
 export function getComponentDefaults<K extends keyof ComponentConfigMap>(
   component: K
 ): ComponentConfigMap[K] {
+  if (component === "drawer" || component === "navigation-drawer") {
+    return { ...configStore.drawer, ...configStore["navigation-drawer"] } as ComponentConfigMap[K];
+  }
   return configStore[component] || {} as ComponentConfigMap[K];
 }
 
@@ -82,4 +85,4 @@ export function clearGlobalDefaults(): void {
   Object.keys(configStore).forEach(key => {
     delete configStore[key as keyof ComponentConfigMap];
   });
-} 
+}
