@@ -60,10 +60,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "72dp",
+          "value": "80dp",
           "url": "https://m3.material.io/components/toolbars/specs",
           "section": "Bottom app bar (baseline) · Tokens & specs · Bottom app bar with FAB container height",
-          "read": "2026-11-26"
+          "read": "2026-12-27"
         },
         "compose": {
           "value": "80.0dp",
@@ -73,12 +73,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BottomAppBarTokens.kt#L30"
         },
         "material": {
-          "value": "72px",
+          "value": "80px",
           "engines": null
         },
         "status": {
           "spec": "match",
-          "compose": "drift"
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -94,10 +94,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "72dp",
+          "value": "80dp",
           "url": "https://m3.material.io/components/toolbars/specs",
           "section": "Bottom app bar (baseline) · Tokens & specs · Bottom app bar with FAB container height",
-          "read": "2026-11-26"
+          "read": "2026-12-27"
         },
         "compose": {
           "value": "80.0dp",
@@ -107,12 +107,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BottomAppBarTokens.kt#L30"
         },
         "material": {
-          "value": "72px",
+          "value": "80px",
           "engines": null
         },
         "status": {
           "spec": "match",
-          "compose": "drift"
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -263,5 +263,5 @@
       }
     ]
   },
-  "measured": "2026-12-25"
+  "measured": "2027-01-01"
 }

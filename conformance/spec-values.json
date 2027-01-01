@@ -329,16 +329,16 @@
   "read": "2026-11-26"
  },
  "bottom-app-bar/container-height/centred-fab/rest": {
-  "value": "72dp",
+  "value": "80dp",
   "url": "https://m3.material.io/components/toolbars/specs",
   "section": "Bottom app bar (baseline) · Tokens & specs · Bottom app bar with FAB container height",
-  "read": "2026-11-26"
+  "read": "2026-12-27"
  },
  "bottom-app-bar/container-height/end-fab/rest": {
-  "value": "72dp",
+  "value": "80dp",
   "url": "https://m3.material.io/components/toolbars/specs",
   "section": "Bottom app bar (baseline) · Tokens & specs · Bottom app bar with FAB container height",
-  "read": "2026-11-26"
+  "read": "2026-12-27"
  },
  "bottom-app-bar/container-height/no-fab/rest": {
   "value": "80dp",
