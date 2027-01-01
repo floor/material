@@ -223,7 +223,6 @@ export const createComponent = <S, E extends HTMLElement>(
       take(others);
       return snapshot;
     };
-    const tag = `${getPrefix()}-${spec.name}`;
     // Solid writes the opening tag's attributes before it appends children, and
     // `children` is defined above this property, so the getter below runs
     // first and this one then sees whether a template was emitted. On the
@@ -287,7 +286,8 @@ export const createComponent = <S, E extends HTMLElement>(
       edited = undefined;
     });
 
-    return Dynamic(mergeProps(spreadSource(others), host, { component: `${getPrefix()}-${spec.name}`, ref }) as never);
+    const tag = `${getPrefix()}-${spec.name}`;
+    return Dynamic(mergeProps(spreadSource(others), host, { component: tag, ref }) as never);
   };
   return component as unknown as MComponent<S, E>;
 };
