@@ -310,6 +310,14 @@ export type SvelteShadowRenderer = (
   prefix: string,
 ) => string;
 
+type SvelteShadowMarkup = (
+  runtime: Pick<Adapter, "tag" | "attributes" | "snippets">,
+  props: Record<string, unknown>,
+  children: Snippet | undefined,
+  live: Record<string, unknown>,
+  prefix: string,
+) => string;
+
 /**
  * The declarative shadow template for a host, or `""` in the browser, when
  * `material/ssr/svelte` was not imported, and when the element opts out of SSR.
@@ -322,7 +330,6 @@ export const shadowMarkup = (
   live: Record<string, unknown>,
 ): string => {
   if (isBrowser) return "";
-  const render = (globalThis as unknown as Record<symbol, { svelte?: SvelteShadowRenderer } | undefined>)[Symbol.for("mtrl.ssr")]?.svelte;
-  if (!render) return "";
-  return render(runtime.tag, runtime.attributes(props, live), children, runtime.snippets(props), getPrefix());
+  const bridge = (globalThis as unknown as Record<symbol, { svelteMarkup?: SvelteShadowMarkup } | undefined>)[Symbol.for("mtrl.ssr")];
+  return bridge?.svelteMarkup?.(runtime, props, children, live, getPrefix()) ?? "";
 };
