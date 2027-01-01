@@ -202,6 +202,7 @@ for (const detached of [true, false]) {
     if (detached) host.remove();
     host.setAttribute("variant", "rich");
     if (detached) expect(host.component).toBeNull();
+    if (detached) expect(host.target).toBe(target === "d" && !clear ? d : a);
     host.setAttribute("for", "b");
     if (detached) document.body.append(host);
     const described = () => [a, b, c, d].filter(node => node.getAttribute("aria-describedby") === host.id).map(node => node.id);

@@ -44,6 +44,11 @@ interface Wiring {
 const wirings = new WeakMap<TooltipComponent, Wiring>();
 /** Targets set by the `target` property, which win over `for`. */
 const explicit = new WeakMap<TooltipComponent, HTMLElement>();
+/**
+ * A rebuild queues the resolved target even when it came from `for`.
+ * Assigning that same element while detached is indistinguishable from replaying it.
+ */
+const resolved = new WeakMap<HTMLElement, HTMLElement>();
 /** Action lists set through the `actions` property. */
 const actionsMap = new WeakMap<TooltipComponent, ReadonlyArray<TooltipAction>>();
 let ids = 0;
@@ -156,7 +161,7 @@ const tooltipSpec = {
   },
   properties: {
     target: {
-      get: (c) => explicit.get(c) ?? null,
+      get: (c) => c.target,
       set: (c, v) => {
         if (v instanceof HTMLElement) explicit.set(c, v);
         else explicit.delete(c);
@@ -180,18 +185,13 @@ const tooltipSpec = {
     ...offWhenPresent(host, "showOnFocus", "no-show-on-focus"),
   }),
   setup: (host, component) => {
-    // Rebuilds save the spec getter's explicit target. Public reads go through
-    // the host and must still report the element resolved by `for`.
-    const getProperty = Reflect.get(host, "getProperty") as (name: string) => unknown;
-    Object.defineProperty(host, "getProperty", {
-      configurable: true,
-      value: (name: string) => name === "target" ? component.target : getProperty.call(host, name),
-    });
+    if (explicit.get(component) === resolved.get(host)) explicit.delete(component);
+    resolved.delete(host);
     const wiring: Wiring = { host, undescribe: null };
     wirings.set(component, wiring);
     retarget(component);
     return () => {
-      Reflect.deleteProperty(host, "getProperty");
+      if (!explicit.has(component) && component.target) resolved.set(host, component.target);
       wiring.undescribe?.();
       wirings.delete(component);
     };
