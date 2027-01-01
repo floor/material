@@ -91,6 +91,9 @@ describe("public configure-once Sass", () => {
   // The small icon and larger text button padding in elements/_button.scss
   // (#2585, #2587) moves elements.
   // The native backdrop motion in abstract/_native-scrim.scss moves main.
+  // Button colours and title ellipses in components/_top-app-bar.scss and
+  // components/_bottom-app-bar.scss move main. The title and subtitle layout
+  // in elements/_shared-app-bar.scss moves elements (#2607).
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
