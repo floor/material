@@ -725,7 +725,7 @@ test("button group coupled release", async ({ launchBrowser, browserName }) => {
         } finally { await session.detach(); }
       });
     }
-    console.log(`${browserName}: ${passed} / ${browserName === "chromium" ? 42 : 39} cases passed`);
+    console.log(`${browserName}: ${passed} / ${passed + failures.length} cases passed`);
   } finally { await browser.close(); }
   if (failures.length) throw new Error(failures.join("\n"));
   console.log("Coupled release passed in Chromium, Firefox and WebKit.");
