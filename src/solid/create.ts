@@ -182,9 +182,10 @@ export const createComponent = <S, E extends HTMLElement>(
     for (const [key, attribute] of attributes) {
       if (attribute.written || (!isServer && attribute.shadowed)) continue;
       getter(host, isServer ? attribute.name : `attr:${attribute.name}`, () => {
-        const value = slotted.get(key)?.() ?? props[key];
+        const slot = slotted.get(key);
+        const value = slot?.() ?? props[key];
         // Nodes for the same-named slot are not the attribute's text.
-        if (slotted.has(key) && value != null && typeof value !== "string") return undefined;
+        if (slot && value != null && typeof value !== "string") return undefined;
         if (value === undefined && attribute.shadowed) {
           // On the server a live value is the markup's default, so the page
           // renders in that state before it hydrates.
@@ -223,7 +224,6 @@ export const createComponent = <S, E extends HTMLElement>(
       take(others);
       return snapshot;
     };
-    const tag = `${getPrefix()}-${spec.name}`;
     // Solid writes the opening tag's attributes before it appends children, and
     // `children` is defined above this property, so the getter below runs
     // first and this one then sees whether a template was emitted. On the
@@ -271,10 +271,10 @@ export const createComponent = <S, E extends HTMLElement>(
       define({ prefix: getPrefix() });
       edited = editedProperties(el);
       sync(edited);
-      for (const event of events) {
+      for (const [index, event] of events.entries()) {
         const listener = (e: Event): void => {
           if (ownEventsOnly && e.target !== el) return;
-          const handler = props[`on${pascal(event)}`];
+          const handler = props[eventProps[index]];
           if (typeof handler === "function") (handler as (e: Event) => void)(e);
         };
         el.addEventListener(event, listener);
@@ -287,7 +287,8 @@ export const createComponent = <S, E extends HTMLElement>(
       edited = undefined;
     });
 
-    return Dynamic(mergeProps(spreadSource(others), host, { component: `${getPrefix()}-${spec.name}`, ref }) as never);
+    const tag = `${getPrefix()}-${spec.name}`;
+    return Dynamic(mergeProps(spreadSource(others), host, { component: tag, ref }) as never);
   };
   return component as unknown as MComponent<S, E>;
 };
