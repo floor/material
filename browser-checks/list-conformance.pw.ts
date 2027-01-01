@@ -16,7 +16,7 @@ let css: string;
 let js: string;
 
 test.beforeAll(async () => {
-  css = compileString(`@use "themes/baseline"; @use "components/list";`, {
+  css = compileString(`@use "themes/baseline"; @use "components/list"; @use "elements/list";`, {
     loadPaths: [resolve(repoRoot, "src/styles")],
     style: "expanded",
   }).css;
@@ -33,7 +33,10 @@ test.beforeAll(async () => {
         }));
         build.onLoad({ filter: /list-conformance-entry\.ts$/ }, () => ({
           contents: `import createList from ${JSON.stringify(resolve(repoRoot, "src/components/list/list.ts"))};
-window.createList = createList;`,
+import { defineList } from "./src/elements/list.ts";
+import { registerStyles } from "./src/elements/styles.ts";
+registerStyles({ list: ${JSON.stringify(css)} });
+Object.assign(window, { createList, defineList });`,
           loader: "ts",
         }));
       },
@@ -48,6 +51,80 @@ const corners = `(el) => {
   return [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomRightRadius, s.borderBottomLeftRadius].join(" ");
 }`;
 
+const checkPadding = async (page: import("playwright").Page) => {
+  const failures = await page.evaluate(() => {
+    const { defineList, createList } = window as unknown as {
+      defineList: typeof import("../src/elements/list").defineList;
+      createList: typeof import("../src/components/list/list").default;
+    };
+    const errors: string[] = [];
+    const check = (name: string, actual: unknown, expected: unknown) => {
+      if (actual !== expected) errors.push(`${name}: ${actual} instead of ${expected}`);
+    };
+    const gaps = (name: string, root: Element, child: Element, expected: number) => {
+      const box = root.getBoundingClientRect();
+      const row = child.getBoundingClientRect();
+      check(name + " left", row.left - box.left, expected);
+      check(name + " right", box.right - row.right, expected);
+    };
+    const cases = [];
+    for (const dir of ["ltr", "rtl"]) {
+      for (const variant of ["standard", "segmented"]) {
+        for (const inset of [8, 0, 16]) {
+          const host = document.createElement("m-list");
+          host.dir = dir;
+          host.style.width = "320px";
+          host.setAttribute("variant", variant);
+          host.setAttribute("selection", "single");
+          if (!inset) host.setAttribute("padding", "false");
+          if (inset === 16) host.style.setProperty("--mtrl-list-padding-inline", "16px");
+          host.innerHTML = '<m-list-item kind="subheader" headline="Group"></m-list-item>' +
+            '<m-list-item headline="Row" value="row" selected></m-list-item>' +
+            '<m-list-item kind="divider"></m-list-item><m-list-item kind="divider" inset></m-list-item>';
+          document.body.append(host);
+          const name = `${dir} ${variant} ${inset}`;
+          gaps(name + " before", host, host.children[1]!, inset);
+          gaps(name + " before full", host, host.children[2]!, 0);
+          gaps(name + " before inset", host, host.children[3]!, inset + 16);
+          gaps(name + " before subheader", host, host.children[0]!, inset);
+          cases.push({ host, name, inset });
+        }
+      }
+    }
+    defineList();
+    for (const { host, name, inset } of cases) {
+      const root = host.shadowRoot!.querySelector<HTMLElement>(".mtrl-list")!;
+      const row = root.querySelector(".mtrl-list__item--selected")!;
+      gaps(name + " selected", root, row, inset);
+      gaps(name + " full", root, root.querySelector(".mtrl-list__divider:not(.mtrl-list__divider--inset)")!, 0);
+      gaps(name + " inset", root, root.querySelector(".mtrl-list__divider--inset")!, inset + 16);
+      gaps(name + " subheader", root, root.querySelector(".mtrl-list__subheader")!, inset);
+      check(name + " width", root.offsetWidth, 320);
+      check(name + " overflow", root.scrollWidth, root.clientWidth);
+      const edgeHost = cases.find(c => c.host.dir === host.dir && c.inset === 0 &&
+        c.host.getAttribute("variant") === host.getAttribute("variant"))!.host;
+      check(name + " height", root.offsetHeight, edgeHost.shadowRoot!.querySelector<HTMLElement>(".mtrl-list")!.offsetHeight);
+      const action = row.querySelector<HTMLElement>(".mtrl-list__action")!;
+      action.focus();
+      host.setAttribute("padding", inset ? "false" : "true");
+      check(name + " focus", host.shadowRoot!.activeElement, action);
+      gaps(name + " changed", root, row, inset ? 0 : 8);
+    }
+    for (const { host } of cases) host.remove();
+    const inner = createList({ items: [{ id: "in", headline: "Inner" }] });
+    const outerConfig = { padding: false, items: [{ id: "out", headline: "Outer" }] };
+    const outer = createList(outerConfig);
+    document.body.append(outer.element);
+    const outerRow = outer.element.querySelector(".mtrl-list__item")!;
+    outerRow.append(inner.element);
+    gaps("outer", outer.element, outerRow, 0);
+    gaps("inner", inner.element, inner.element.querySelector(".mtrl-list__item")!, 8);
+    outer.element.remove();
+    return errors;
+  });
+  assert.deepEqual(failures, []);
+};
+
 const check = async (browser: Browser, engine: string) => {
   const page = await browser.newPage({ viewport: { width: 480, height: 720 }, reducedMotion: "reduce" });
   const errors: string[] = [];
@@ -55,6 +132,7 @@ const check = async (browser: Browser, engine: string) => {
   await page.setContent(`<!doctype html><html lang="en" data-theme="baseline"><head><meta charset="utf-8"></head><body></body></html>`);
   await page.addStyleTag({ content: css });
   await page.addScriptTag({ content: js });
+  await checkPadding(page);
   await page.evaluate(() => {
     const createList = (window as unknown as { createList: (config: object) => { element: HTMLElement; selectItem: (id: string) => void } }).createList;
     const media = '<svg viewBox="0 0 24 24"><rect width="24" height="24" fill="currentColor"/></svg>';
@@ -134,10 +212,10 @@ const check = async (browser: Browser, engine: string) => {
       expectEqual("inset end", measured.inset.end, "16px");
       expectEqual("inset left", measured.inset.left, "16px");
       expectEqual("inset right", measured.inset.right, "16px");
-      expectEqual("divider left gap", String(measured.inset.leftGap), "16");
-      expectEqual("divider right gap", String(measured.inset.rightGap), "16");
-      expectEqual("full divider start", measured.full.start, "0px");
-      expectEqual("full divider end", measured.full.end, "0px");
+      expectEqual("divider left gap", String(measured.inset.leftGap), "24");
+      expectEqual("divider right gap", String(measured.inset.rightGap), "24");
+      expectEqual("full divider start", measured.full.start, "-8px");
+      expectEqual("full divider end", measured.full.end, "-8px");
       expectEqual("segmented list box", measured.segmentedList, "0px 0px 0px 0px");
       expectEqual("segmented selected item", measured.segmentedSelected, "16px 16px 16px 16px");
       expectEqual("segmented image", measured.segmentedImage, "8px");
@@ -146,7 +224,7 @@ const check = async (browser: Browser, engine: string) => {
   }
   assert.deepEqual(errors, [], `${engine}: page errors`);
   assert.notEqual(lightFill, darkFill, `${engine}: dark theme did not change the selected fill`);
-  if (failures.length === 0) console.log(`${engine}: list conformance, divider 16 px on both sides in LTR and RTL`);
+  if (failures.length === 0) console.log(`${engine}: list conformance, divider 24 px on both sides in LTR and RTL`);
   return failures.map(failure => `${engine} ${failure}`);
 };
 
