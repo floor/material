@@ -776,8 +776,13 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         else if (!clearing && booleanDefault(attribute) !== undefined) rememberBooleanOff(this, name);
       }
       if (!this.component) {
-        // A later attribute change supersedes the scroll field's queued disabled state.
-        if (name === "disabled") this.#pending?.delete(name);
+        if (!(this.#dirty && backing.has(name))) {
+          const property = camel(name);
+          if (spec.properties?.[property]) {
+            this.#pending?.delete(property);
+            if (next === null && attribute?.type === "boolean" && booleanDefault(attribute)) this.#queue(property, false);
+          }
+        }
         return;
       }
       if (spec.slot && name === spec.slot.attribute) {
@@ -807,7 +812,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         if (updated === false) this.#rebuild(true);
         else this.#syncForm();
       } else {
-        this.#rebuild(true);
+        this.#rebuild(true, camel(name));
       }
     }
 
@@ -1174,9 +1179,10 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
      * Recreates the component, keeping its live state when asked. A clean
      * model's state is its attributes', which the new component reads again.
      */
-    #rebuild(keepState: boolean): void {
+    #rebuild(keepState: boolean, skipProperty?: string): void {
       if (this.component && keepState) {
         for (const [name, property] of Object.entries(spec.properties ?? {})) {
+          if (name === skipProperty) continue;
           if (!this.#dirty && backed.includes(name)) continue;
           this.#queue(name, property.get(this.component));
         }

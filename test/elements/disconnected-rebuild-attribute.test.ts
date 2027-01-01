@@ -1,0 +1,159 @@
+// test/elements/disconnected-rebuild-attribute.test.ts
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { JSDOM } from "jsdom";
+import {
+  createElementClass,
+  type Config,
+  type ElementComponent,
+  type ElementSpec,
+} from "../../src/elements/define";
+
+const dom = new JSDOM("<!doctype html><body></body>", { pretendToBeVisual: true });
+const globals = {
+  window: dom.window,
+  document: dom.window.document,
+  HTMLElement: dom.window.HTMLElement,
+  Element: dom.window.Element,
+  Node: dom.window.Node,
+  Event: dom.window.Event,
+  CustomEvent: dom.window.CustomEvent,
+  MutationObserver: dom.window.MutationObserver,
+  getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
+};
+const previous = new Map<string, PropertyDescriptor | undefined>();
+
+interface FakeField extends ElementComponent {
+  mode: string;
+  labelPosition: string;
+  value: string;
+}
+
+const fakeSpec: ElementSpec<FakeField> = {
+  name: "fake-field",
+  styles: [],
+  model: "value",
+  create(config: Config): FakeField {
+    return {
+      element: dom.window.document.createElement("div"),
+      mode: (config.mode as string) ?? "scroll",
+      labelPosition: (config.labelPosition as string) ?? "bottom",
+      value: (config.value as string) ?? "1",
+      destroy() {},
+    };
+  },
+  attributes: {
+    size: { type: "string", config: "size" },
+    mode: {
+      type: "string",
+      config: "mode",
+      update(c, v) {
+        c.mode = String(v ?? "scroll");
+      },
+    },
+    "label-position": {
+      type: "string",
+      config: "labelPosition",
+    },
+    value: {
+      type: "string",
+      config: "value",
+      update(c, v) {
+        c.value = String(v ?? "1");
+      },
+    },
+  },
+  properties: {
+    mode: {
+      get: (c) => c.mode,
+      set: (c, v) => {
+        c.mode = String(v);
+      },
+      config: "mode",
+    },
+    labelPosition: {
+      get: (c) => c.labelPosition,
+      set: (c, v) => {
+        c.labelPosition = String(v);
+      },
+      config: "labelPosition",
+    },
+    value: {
+      get: (c) => c.value,
+      set: (c, v) => {
+        c.value = String(v);
+      },
+      config: "value",
+    },
+  },
+};
+
+type FakeHost = HTMLElement & {
+  getProperty: (name: string) => unknown;
+  setProperty: (name: string, value: unknown) => void;
+};
+
+beforeAll(() => {
+  for (const [key, value] of Object.entries(globals)) {
+    previous.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
+    Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
+  }
+  Object.defineProperty(dom.window.HTMLElement.prototype, "attachInternals", { value: undefined });
+  dom.window.customElements.define(
+    "test-fake-field",
+    createElementClass(fakeSpec),
+  );
+});
+
+afterEach(async () => {
+  dom.window.document.body.replaceChildren();
+  await Promise.resolve();
+});
+
+afterAll(() => {
+  for (const [key, descriptor] of previous) {
+    if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+    else Reflect.deleteProperty(globalThis, key);
+  }
+  dom.window.close();
+});
+
+describe("disconnected rebuild preserves later attribute changes (#2653)", () => {
+  test("attribute changed after a disconnected rebuild is not overwritten on reconnect", () => {
+    const field = dom.window.document.createElement("test-fake-field") as FakeHost;
+    dom.window.document.body.append(field);
+    expect(field.getProperty("mode")).toBe("scroll");
+
+    field.remove();
+    field.setAttribute("size", "large"); // triggers #rebuild(true) while disconnected
+    field.setAttribute("mode", "input"); // must win over queued "scroll"
+    dom.window.document.body.append(field);
+
+    expect(field.getProperty("mode")).toBe("input");
+  });
+
+  test("rebuilding attribute with a matching live property reflects the new value on reconnect", () => {
+    const field = dom.window.document.createElement("test-fake-field") as FakeHost;
+    field.setAttribute("label-position", "bottom");
+    dom.window.document.body.append(field);
+    expect(field.getProperty("labelPosition")).toBe("bottom");
+
+    field.remove();
+    field.setAttribute("label-position", "top");
+    dom.window.document.body.append(field);
+
+    expect(field.getProperty("labelPosition")).toBe("top");
+  });
+
+  test("dirty model property still wins over its backing attribute across a disconnected rebuild", () => {
+    const field = dom.window.document.createElement("test-fake-field") as FakeHost;
+    dom.window.document.body.append(field);
+    field.setProperty("value", "user-edited");
+
+    field.remove();
+    field.setAttribute("size", "large");
+    field.setAttribute("value", "attr-default");
+    dom.window.document.body.append(field);
+
+    expect(field.getProperty("value")).toBe("user-edited");
+  });
+});
