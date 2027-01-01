@@ -70,3 +70,16 @@ test("a failed second React install cannot pass the floor check", async () => {
   expect(calls).toEqual(["install 18.2.71", "bun run react-types:check", "install 18.0.28"]);
   expect(code).not.toBe(0);
 });
+
+test("an early interrupt skips both the install and the check", async () => {
+  const calls: string[] = [];
+  const plan = versionsFor(["react", "@types/react@override"], ">=18");
+  const code = await runFloorChecks("react-types:check", plan, async () => {
+    calls.push("install");
+  }, async () => {
+    calls.push("check");
+    return 0;
+  }, () => true);
+  expect(calls).toEqual([]);
+  expect(code).not.toBe(0);
+});
