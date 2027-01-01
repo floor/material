@@ -182,9 +182,10 @@ export const createComponent = <S, E extends HTMLElement>(
     for (const [key, attribute] of attributes) {
       if (attribute.written || (!isServer && attribute.shadowed)) continue;
       getter(host, isServer ? attribute.name : `attr:${attribute.name}`, () => {
-        const value = slotted.get(key)?.() ?? props[key];
+        const slot = slotted.get(key);
+        const value = slot?.() ?? props[key];
         // Nodes for the same-named slot are not the attribute's text.
-        if (slotted.has(key) && value != null && typeof value !== "string") return undefined;
+        if (slot && value != null && typeof value !== "string") return undefined;
         if (value === undefined && attribute.shadowed) {
           // On the server a live value is the markup's default, so the page
           // renders in that state before it hydrates.
