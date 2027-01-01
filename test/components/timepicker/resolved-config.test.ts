@@ -30,6 +30,11 @@ const PROMISED = [
   "secondStep",
   "cancelText",
   "confirmText",
+  "hourText",
+  "minuteText",
+  "secondText",
+  "amText",
+  "pmText",
   "open",
   "clockIcon",
   "keyboardIcon",
@@ -65,11 +70,13 @@ describe("createBaseConfig keeps the promise its type makes", () => {
       format: TIME_FORMAT.MILITARY,
       showSeconds: true,
       cancelText: "Nope",
+      hourText: "Saat",
     });
 
     expect(config.format).toBe(TIME_FORMAT.MILITARY);
     expect(config.showSeconds).toBe(true);
     expect(config.cancelText).toBe("Nope");
+    expect(config.hourText).toBe("Saat");
   });
 
   test("the defaults are the documented ones", () => {
@@ -78,6 +85,11 @@ describe("createBaseConfig keeps the promise its type makes", () => {
     expect(config.type).toBe(TIME_PICKER_TYPE.DIAL);
     expect(config.format).toBe(TIME_FORMAT.AMPM);
     expect(config.orientation).toBe(TIME_PICKER_ORIENTATION.VERTICAL);
+    expect(config.hourText).toBe("Hour");
+    expect(config.minuteText).toBe("Minute");
+    expect(config.secondText).toBe("Second");
+    expect(config.amText).toBe("AM");
+    expect(config.pmText).toBe("PM");
   });
 
   // `false` and `0` are the values a careless merge drops. Both are legitimate

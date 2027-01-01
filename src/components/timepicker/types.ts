@@ -235,6 +235,36 @@ export interface TimePickerConfig {
   confirmText?: string;
 
   /**
+   * Label for the hour field
+   * @default 'Hour'
+   */
+  hourText?: string;
+
+  /**
+   * Label for the minute field
+   * @default 'Minute'
+   */
+  minuteText?: string;
+
+  /**
+   * Label for the second field
+   * @default 'Second'
+   */
+  secondText?: string;
+
+  /**
+   * Text for the AM option
+   * @default 'AM'
+   */
+  amText?: string;
+
+  /**
+   * Text for the PM option
+   * @default 'PM'
+   */
+  pmText?: string;
+
+  /**
    * Whether the time picker is open when the factory returns: `isOpen()` is
    * true and `open` has been emitted (to `onOpen`). Its surface is shown a
    * task later, in the place the picker has been put by then, or in the body.
@@ -328,6 +358,11 @@ export type ResolvedTimePickerConfig = TimePickerConfig &
       | "secondStep"
       | "cancelText"
       | "confirmText"
+      | "hourText"
+      | "minuteText"
+      | "secondText"
+      | "amText"
+      | "pmText"
       | "open"
       | "clockIcon"
       | "keyboardIcon"
