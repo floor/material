@@ -240,6 +240,39 @@ describe("scroll field disabled before connection", () => {
     expect(host.isDisabled()).toBe(disabled);
   });
 
+  test.each([
+    ["mode", "input", "mode", "input"],
+    ["values", "3,4", "values", [{ value: 3 }, { value: 4 }]],
+    ["label-position", "bottom", "labelPosition", "bottom"],
+    ["label-align", "end", "labelAlign", "end"],
+  ] as const)("a detached rebuild respects a later %s attribute change", (attribute, value, property, expected) => {
+    const host = document.createElement("fs-scroll-field") as ScrollFieldElement;
+    host.setAttribute("values", "1,2");
+    host.setAttribute("label", "Quantity");
+    document.body.append(host);
+    const previous = host.component;
+    host.remove();
+    host.setAttribute("size", "large");
+    host.setAttribute(attribute, value);
+    document.body.append(host);
+    expect(host.component).not.toBe(previous);
+    expect(host[property]).toEqual(expected);
+  });
+
+  test.each([true, false])("the last detached mode write wins, property last: %p", propertyLast => {
+    const host = document.createElement("fs-scroll-field") as ScrollFieldElement;
+    host.setAttribute("values", "1,2");
+    document.body.append(host);
+    host.remove();
+    host.setAttribute("size", "large");
+    expect(host.component).toBeNull();
+    if (!propertyLast) host.mode = "scroll";
+    host.setAttribute("mode", "input");
+    if (propertyLast) host.mode = "scroll";
+    document.body.append(host);
+    expect(host.getMode()).toBe(propertyLast ? "scroll" : "input");
+  });
+
   test("disabled set before connection reflects on connection and survives a size rebuild", () => {
     const host = document.createElement("fs-scroll-field") as ScrollFieldElement;
     host.disabled = true;
@@ -264,6 +297,24 @@ describe("scroll field disabled before connection", () => {
     expect(host.disabled).toBe(false);
     expect(host.isDisabled()).toBe(false);
   });
+});
+
+test("an actual input edit survives a detached rebuild and a new default", () => {
+  const form = document.body.appendChild(document.createElement("form"));
+  const host = document.createElement("fs-text-field") as TextFieldElement;
+  host.setAttribute("value", "initial");
+  form.append(host);
+  const input = host.component!.input;
+  input.value = "edited";
+  input.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+  expect(host.dirty).toBe(true);
+  host.remove();
+  host.setAttribute("type", "multiline");
+  expect(host.component).toBeNull();
+  host.setAttribute("value", "new default");
+  form.append(host);
+  expect(host.component!.input.value).toBe("edited");
+  expect(lastWrite(host)?.[0]).toBe("edited");
 });
 
 describe("disabled fieldsets", () => {
