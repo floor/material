@@ -32,7 +32,7 @@
 
 import { keepingDeclaredControl } from "./keep-declarations";
 import createList from "../components/list";
-import { PREFIX } from "../core/config";
+import { setListPadding } from "../components/list/list";
 import { checkableElementHost, controlIn } from "../components/list/features/anatomy";
 import type { ListComponent, ListConfig, ListItem, ListSlot, SelectEvent } from "../components/list/types";
 import { isServerDocument } from "../core/dom/server-document";
@@ -300,7 +300,7 @@ const listSpec = {
     variant: { type: "string", config: "variant" },
     padding: {
       type: "boolean-value", config: "padding", default: true,
-      update: (c, v) => void c.element.classList.toggle(`${PREFIX}-list--no-padding`, v === false),
+      update: (c, v) => setListPadding(c.element, typeof v === "boolean" ? v : undefined),
     },
     "row-spacing": { type: "string", config: "rowSpacing" },
     tone: { type: "string", config: "tone" },

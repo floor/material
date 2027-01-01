@@ -13,6 +13,12 @@ import { createBaseConfig, getElementConfig, getApiConfig } from "./config";
 import { LIST_TONES } from "./tone";
 import type { ListComponent, ListConfig, ListItem } from "./types";
 
+/** Keep an explicit choice distinct from the 3.16 appearance default. */
+export const setListPadding = (root: HTMLElement, padding: boolean | undefined): void => {
+  root.classList.toggle(`${PREFIX}-list--no-padding`, padding === false);
+  root.classList.toggle(`${PREFIX}-list--padding`, padding === true);
+};
+
 /**
  * Creates a new List component
  *
@@ -60,7 +66,7 @@ const createList = (
       (comp) => withAPI(getApiConfig(comp, baseConfig))(comp) // Apply public API
     )(baseConfig);
 
-    if (baseConfig.padding === false) component.element.classList.add(`${PREFIX}-list--no-padding`);
+    setListPadding(component.element, baseConfig.padding);
 
     // A segmented row's space is 10dp whatever its lines; `rowSpacing: 'lines'`
     // keeps the row's earlier space, through one class on the list.

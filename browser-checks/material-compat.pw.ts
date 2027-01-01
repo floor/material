@@ -485,6 +485,23 @@ for (const includeCompat of [false, true]) {
       }),
     ));
 
+    const listInsets = [false, true].map(element => [current, previous].flatMap(ancestor =>
+      [undefined, true, false].map(padding => {
+        const host = element ? document.createElement("m-list") : createList({
+          padding, items: [{ id: "one", text: "One" }],
+        }).element;
+        if (element) {
+          if (padding !== undefined) host.setAttribute("padding", String(padding));
+          host.innerHTML = "<m-list-item>One</m-list-item>";
+        }
+        ancestor.append(host);
+        const row = (host.shadowRoot ?? host).querySelector(".mtrl-list__item")!;
+        const inset = row.getBoundingClientRect().left - host.getBoundingClientRect().left;
+        host.remove();
+        return inset;
+      }),
+    ));
+
     const cardRipples = [false, true].map(element => [undefined, true, false].map(ripple => {
       const host = element ? document.createElement("m-card") : createCard({ clickable: true, ripple }).element;
       if (element) {
@@ -512,7 +529,7 @@ for (const includeCompat of [false, true]) {
     element.setAttribute("variant", "filled");
     element.textContent = "Element card";
     previous.append(factory, element);
-    return { drawerWeights, listSpacing, cardRipples };
+    return { drawerWeights, listSpacing, listInsets, cardRipples };
   });
   const pressedCards = [];
   const mountedBeforePress = [];
@@ -818,6 +835,7 @@ for (const includeCompat of [false, true]) {
   assert.deepEqual(changedLooks, {
     drawerWeights: [weights, weights],
     listSpacing: [spacings, spacings],
+    listInsets: [false, true].map(() => [8, 8, 0, includeCompat ? 0 : 8, 8, 0]),
     cardRipples: [ripples, ripples],
   }, "drawer weight, list padding, and card press respect the zone and explicit overrides");
   for (const pressed of pressedCards) {

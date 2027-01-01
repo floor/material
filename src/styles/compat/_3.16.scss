@@ -71,6 +71,16 @@ m-tabs:not(:defined, [data-mtrl-ssr]) {
   line-height: var(--#{$p}-tabs-label-line-height, size($height, 1.2em));
 }
 
+// An explicit padding option wins over the inherited 3.16 appearance.
+.#{$p}-list:not(.#{$p}-list--padding, .#{$p}-list--no-padding) > .#{$p}-list__content {
+  $space: var(--#{$p}-list-padding-inline, 8px);
+  padding-inline: size($space, 0px);
+
+  > .#{$p}-list__divider:not(.#{$p}-list__divider--inset) {
+    margin-inline: size(calc(-1 * $space), 0px);
+  }
+}
+
 .#{$p}-list--segmented:not(.#{$p}-list--tone-surface, .#{$p}-list--tone-surface-container) >
 .#{$p}-list__content > .#{$p}-list__item:not(.#{$p}-list__item--selected) {
   background-color: var(--#{$p}-list-item-container-color, tone(t.color("surface"), t.color("surface-container")));
