@@ -779,8 +779,8 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         if (!(this.#dirty && backing.has(name))) {
           const property = camel(name);
           if (spec.properties?.[property]) {
-            if (next === null && attribute?.type === "boolean" && booleanDefault(attribute) === true) this.#queue(property, false);
-            else this.#pending?.delete(property);
+            this.#pending?.delete(property);
+            if (next === null && attribute?.type === "boolean" && booleanDefault(attribute)) this.#queue(property, false);
           }
         }
         return;
