@@ -126,11 +126,12 @@ const leadingEmptiness = (component: TopAppBarComponent): (() => void) => {
 const headlineFallback = (component: TopAppBarComponent): (() => void) => {
   const slot = component.getHeadlineElement().querySelector("slot") as HTMLSlotElement;
   const sync = (): void => {
+    const assigned = slot.assignedNodes();
+    const hasElements = assigned.some(node => node.nodeType === Node.ELEMENT_NODE);
+    slot.toggleAttribute("data-has-elements", hasElements);
     const text = headlineText(component);
     if (text) {
-      text.hidden = slot
-        .assignedNodes()
-        .some((node) => node.nodeType === Node.ELEMENT_NODE || (node.textContent ?? "").trim() !== "");
+      text.hidden = hasElements || assigned.some(node => (node.textContent ?? "").trim() !== "");
     }
   };
   sync();

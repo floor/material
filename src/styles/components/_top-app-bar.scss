@@ -57,6 +57,9 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
       font-size 0.3s ease-in-out,
       margin 0.3s ease-in-out,
       padding 0.3s ease-in-out;
+
+    // Plain text needs a line box for the ellipsis. Keep the row for title elements.
+    &:where(:not(:has(> *)), :has(> slot:not([name], [data-has-elements]))) { display: block; }
   }
   
   // Supporting text below the title in the native sizes and flexible layouts.
