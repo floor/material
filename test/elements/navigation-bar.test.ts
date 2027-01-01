@@ -261,7 +261,7 @@ describe("mounted navigation elements", () => {
       "m-navigation-bar",
       createElementClass(navigationBarElement.spec),
     );
-    registerStyles({ ripple: "", "navigation-rail": "", "navigation-drawer": "" });
+    registerStyles({ ripple: "", "navigation-rail": "", drawer: "" });
     defineNavigationRail();
     defineNavigationDrawer();
   });
@@ -337,13 +337,18 @@ describe("mounted navigation elements", () => {
   });
 
   for (const tag of ["m-navigation-bar", "m-navigation-rail", "m-navigation-drawer"] as const) {
+    const item = (id: string) => `<${tag}-item value="${id}" icon="<svg></svg>">${id.toUpperCase()}</${tag}-item>`;
+    const navigation = () => {
+      const element = document.createElement(tag);
+      element.setAttribute("value", "a");
+      element.innerHTML = item("a") + item("b");
+      document.body.append(element);
+      return element;
+    };
+
     for (const source of ["component", "property"] as const) {
       test.each(["label", "addition"])(`${tag} keeps the ${source} selection after an item %s`, async change => {
-        const element = document.createElement(tag);
-        const item = (id: string) => `<${tag}-item value="${id}" icon="<svg></svg>">${id.toUpperCase()}</${tag}-item>`;
-        element.setAttribute("value", "a");
-        element.innerHTML = item("a") + item("b");
-        document.body.append(element);
+        const element = navigation();
         if (source === "component") element.component!.setActive("b");
         else element.value = "b";
         expect(element.value).toBe("b");
@@ -357,7 +362,92 @@ describe("mounted navigation elements", () => {
         expect(element.shadowRoot!.querySelector('[data-id="b"]')!.getAttribute("aria-current")).toBe("page");
       });
     }
+
+    test.each(["b", "a"])(
+      `${tag} keeps an explicit component selection of %s against an immediate attribute change`, id => {
+        const element = navigation();
+        const changes: Event[] = [];
+        element.addEventListener("change", event => changes.push(event));
+        const component = element.component!;
+        expect(component.setActive(id)).toBe(component);
+        element.setAttribute("value", id === "a" ? "b" : "a");
+        expect(element.value).toBe(id);
+        expect(element.dirty).toBe(true);
+        expect(changes).toEqual([]);
+      },
+    );
+
+    test(`${tag} stays clean after refused and repeated attribute selections`, () => {
+      const element = navigation();
+      const changes: Event[] = [];
+      element.addEventListener("change", event => changes.push(event));
+      expect(element.component!.setActive("missing")).toBe(element.component);
+      expect(element.dirty).toBe(false);
+      for (const id of ["b", "a", "b"]) {
+        element.setAttribute("value", id);
+        expect(element.value).toBe(id);
+        expect(element.dirty).toBe(false);
+      }
+      expect(changes).toEqual([]);
+    });
+
+    test(`${tag} keeps an explicit clear without a change event`, () => {
+      const element = navigation();
+      const changes: Event[] = [];
+      element.addEventListener("change", event => changes.push(event));
+      const component = element.component!;
+      if ("expandSection" in component) component.setActive("");
+      else component.setActive(null);
+      element.setAttribute("value", "b");
+      expect(element.value).toBeNull();
+      expect(element.dirty).toBe(true);
+      expect(changes).toEqual([]);
+    });
   }
+
+  test("a rail header rebuild keeps the selection made through the component", async () => {
+    const rail = document.createElement("m-navigation-rail");
+    rail.setAttribute("value", "home");
+    rail.innerHTML = ITEMS.replaceAll("navigation-bar", "navigation-rail");
+    document.body.append(rail);
+    const previous = rail.component!;
+    previous.setActive("search");
+    rail.insertAdjacentHTML("beforeend", '<button slot="header">Compose</button>');
+    await settle();
+    expect(rail.component).not.toBe(previous);
+    expect(rail.value).toBe("search");
+  });
+
+  test("an old rail component cannot mark its successor after a header rebuild", async () => {
+    const rail = document.createElement("m-navigation-rail");
+    rail.setAttribute("value", "home");
+    rail.innerHTML = ITEMS.replaceAll("navigation-bar", "navigation-rail");
+    document.body.append(rail);
+    const previous = rail.component!;
+    const setActive = previous.setActive;
+    rail.insertAdjacentHTML("beforeend", '<button slot="header">Compose</button>');
+    await settle();
+    expect(rail.component).not.toBe(previous);
+    expect(previous.setActive).not.toBe(setActive);
+    setActive("home");
+    expect(rail.dirty).toBe(false);
+    rail.setAttribute("value", "search");
+    expect(rail.value).toBe("search");
+  });
+
+  test("a nested drawer destination selected through the component survives an item edit", async () => {
+    const drawer = document.createElement("m-navigation-drawer");
+    drawer.setAttribute("value", "a");
+    drawer.innerHTML = '<m-navigation-drawer-item value="a">A</m-navigation-drawer-item>' +
+      '<m-navigation-drawer-item value="group">Group<m-navigation-drawer-item value="b">B</m-navigation-drawer-item></m-navigation-drawer-item>';
+    document.body.append(drawer);
+    drawer.component!.setActive("b");
+    expect(drawer.value).toBe("b");
+    drawer.firstElementChild!.setAttribute("label", "Updated");
+    await settle();
+    expect(drawer.value).toBe("b");
+    expect(drawer.shadowRoot!.querySelector('[data-id="b"]')!.getAttribute("aria-current")).toBe("page");
+  });
 
   test("observes added and updated navigation bar item children on a connected bar", async () => {
     const element = mount({ value: "home" });
