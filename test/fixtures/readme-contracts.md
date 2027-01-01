@@ -91,6 +91,7 @@ On the element:
 - `inset-icon-at-min` on `<m-slider>` — the same, while the value is at the minimum
 - `icon` on `<m-split-button>`
 - `icon` on `<m-switch>`
+- `unselected-icon` on `<m-switch>`
 - `leading-icon` on `<m-text-field>`
 - `trailing-icon` on `<m-text-field>`
 

@@ -1,42 +1,42 @@
 {
-  "version": "3.23.27",
+  "version": "3.23.29",
   "date": "2027-01-01",
   "entries": [
     {
-      "type": "Changed",
-      "component": "Components",
-      "summary": "An element made with `defineElement` is rebuilt when the `update` of one of its attributes returns `false`.",
-      "pr": 2413
+      "type": "Fixed",
+      "component": "Top app bar",
+      "summary": "a medium or large bar keeps a plain-text title and its `headline` in place when it upgrades.",
+      "pr": 2595
     },
     {
       "type": "Fixed",
-      "component": "Bottom sheet",
-      "summary": "`show()` on a closed `<m-bottom-sheet expanded>` now opens the sheet at full height, matching the `open` attribute.",
-      "pr": 2494
+      "component": "Top app bar",
+      "summary": "a medium or large bar with a subtitle keeps its slotted title in place when it upgrades.",
+      "pr": 2607
     },
     {
       "type": "Fixed",
-      "component": "Dialog",
-      "summary": "`<m-dialog>` changes `size` in place, except to or from `fullscreen`. The factory `setSize()` clears the class of an unknown size.",
-      "pr": 2413
+      "component": "Bottom app bar",
+      "summary": "Library buttons in the bar keep the label colour of their variant.",
+      "pr": 2470
     },
     {
       "type": "Fixed",
-      "component": "Navigation drawer",
-      "summary": "A custom `aria-label` takes priority over the headline. Clearing it lets the accessible name follow headline changes.",
-      "pr": 2431
+      "component": "Top app bar",
+      "summary": "Library buttons in the bar keep the label colour of their variant.",
+      "pr": 2469
     },
     {
       "type": "Fixed",
-      "component": "Dialog",
-      "summary": "An empty `aria-label` on `<m-dialog>`, `<m-side-sheet>`, or `<m-bottom-sheet>` counts as absent, so a headline can name it.",
-      "pr": 2491
+      "component": "Top app bar",
+      "summary": "Unknown or empty `type` values now normalize to `small` at creation and in `setType()`, with no stray modifier class.",
+      "pr": 2422
     },
     {
       "type": "Fixed",
-      "component": "Side sheet",
-      "summary": "In right-to-left pages, a closed `<m-side-sheet>` from the server no longer shows on the page before the script has loaded.",
-      "pr": 1473
+      "component": "Top app bar",
+      "summary": "Long plain-text titles in small, medium and large baseline bars show an ellipsis.",
+      "pr": 2544
     }
   ]
 }

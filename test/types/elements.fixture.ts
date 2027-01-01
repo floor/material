@@ -23,6 +23,8 @@ assert<Equals<SwitchProps["checked"], boolean | undefined>>();
 assert<Equals<SwitchProps["supportingText"], string | undefined>>();
 assert<Equals<SwitchProps["disabled"], boolean | undefined>>();
 assert<Equals<SwitchProps["label"], string | undefined>>();
+assert<Equals<SwitchProps["icon"], string | undefined>>();
+assert<Equals<SwitchProps["unselectedIcon"], string | undefined>>();
 
 // Events carry the detail their mapper returns.
 assert<Equals<ElementEvents<SwitchSpec>["change"], CustomEvent<{ checked: boolean; value: boolean; valueAttribute: string; nativeEvent: Event | undefined }>>>();

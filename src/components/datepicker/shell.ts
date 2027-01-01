@@ -31,6 +31,7 @@ import { activeElementOf, createFocusTrap } from "../../core/dom/focus";
 import { isImeComposing } from "../../core/dom/ime";
 import { eventsFrom, onModalEscape, type EventsFrom } from "../../core/dom/layer";
 import { withAPI } from "./api";
+import { resolveDatePickerLabels } from "./labels";
 import { PREFIX } from "../../core/config";
 import { formatDate, getLocaleDateFormat, isSameDay, parseDate, parseInputDate, resolveLocale, toIsoValue } from "./field-format";
 import type { DatePickerComponent, DatePickerConfig, DatePickerInput, DatePickerState, DatePickerValue, DatePickerValueOf, DatePickerView } from "./types";
@@ -78,7 +79,7 @@ export function createDatePickerShell<M extends string = "single">(
   const today = parseDate(new Date())!;
   const locale = resolveLocale(settings.locale);
   const state: DatePickerState = {
-    id, prefix: PREFIX, label: settings.label || "Select date", selectedDate: null, rangeEndDate: null,
+    id, prefix: PREFIX, label: settings.label || "Select date", labels: resolveDatePickerLabels(settings), selectedDate: null, rangeEndDate: null,
     // The full-screen list has no month or year views.
     currentView: settings.variant !== "fullscreen" && ["month", "year"].includes(settings.initialView ?? "") ? settings.initialView as DatePickerView : "day",
     currentMonth: today.getMonth(), currentYear: today.getFullYear(), focusedDate: today,
@@ -254,7 +255,7 @@ export function createDatePickerShell<M extends string = "single">(
     const pieces = state.selectionMode === "range" ? input.value.split(' - ') : [input.value];
     const dates = pieces.map(value => parseInputDate(value, state.dateFormat, state.locale));
     if (dates.length !== (state.selectionMode === 'range' ? 2 : 1) || dates.some(date => !date || !state.isAllowed(date)) || dates[1] && dates[0] && dates[1] < dates[0]) {
-      setError(`Enter a selectable ${state.selectionMode === "range" ? "date range" : "date"} (${state.dateFormat}).`); return;
+      setError((state.selectionMode === "range" ? state.labels.selectableRange : state.labels.selectableDate).replace("{format}", state.dateFormat)); return;
     }
     assignValue(dates.length === 2 ? [dates[0]!, dates[1]!] : dates[0]!, true);
   };
@@ -342,7 +343,7 @@ export function createDatePickerShell<M extends string = "single">(
   const checkValidity = (): boolean => !(input.required && !committed);
   const reportValidity = (): boolean => {
     const valid = checkValidity();
-    if (!valid) setError(`Select a ${state.selectionMode === "range" ? "date range" : "date"}.`);
+    if (!valid) setError(state.selectionMode === "range" ? state.labels.requiredRange : state.labels.requiredDate);
     return valid;
   };
   const destroy = () => {

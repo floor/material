@@ -233,6 +233,14 @@ const timepickerSpec = {
     variant: { type: "string", config: "variant" },
     label: { type: "string", config: "title", update: (c, v) => void c.picker.setTitle(v === null ? "" : String(v)) },
     "aria-label": { type: "string", config: "ariaLabel", update: (c, v) => void c.picker.setAriaLabel(v === null ? "" : String(v)) },
+    // Visible words, read when the picker is created.
+    "cancel-text": { type: "string", config: "cancelText" },
+    "confirm-text": { type: "string", config: "confirmText" },
+    "hour-text": { type: "string", config: "hourText" },
+    "minute-text": { type: "string", config: "minuteText" },
+    "second-text": { type: "string", config: "secondText" },
+    "am-text": { type: "string", config: "amText" },
+    "pm-text": { type: "string", config: "pmText" },
     required: {
       type: "boolean",
       config: "required",

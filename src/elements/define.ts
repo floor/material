@@ -52,6 +52,12 @@ export const offWhenPresent = (host: HTMLElement, key: string, ...attributes: st
 
 export interface AttributeSpec<C> {
   type: AttributeType;
+  /**
+   * @internal Live property superseded by this attribute when its name differs.
+   * Use only for attributes with an `update` and never for a model property,
+   * since an edited form value is guarded by the attribute's name.
+   */
+  property?: string;
   /** @internal Value the reflecting getter reports while the attribute is absent. */
   default?: boolean;
   /** Config key the attribute feeds at creation. Omitted: the attribute is not passed to the factory. */
@@ -207,8 +213,8 @@ export interface ElementSpec<C extends ElementComponent> {
   form?: FormSpec<C>;
   /** Extra config read from the host, such as children. */
   config?: (host: HTMLElement) => Config;
-  /** Wiring that lives as long as one component; returns its cleanup. */
-  setup?: (host: ElementHost<C>, component: C) => (() => void) | void;
+  /** Wiring that lives as long as one component. Cleanup receives true when a rebuild saves live state. */
+  setup?: (host: ElementHost<C>, component: C) => ((rebuilding?: boolean) => void) | void;
   /**
    * React to the host's children changing. `true` recreates the component; a
    * function updates it in place and returns false when it cannot, which
@@ -618,7 +624,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     /** The model was changed by the user or by script: its attributes no longer move it. */
     #dirty = false;
     /** Teardown callbacks, allocated on the first one. */
-    #cleanup: Array<() => void> | null = null;
+    #cleanup: Array<(rebuilding?: boolean) => void> | null = null;
     /** Event subscriptions to undo at teardown, without a closure per event. */
     #offs: Array<[Subscribable, string, (payload: never) => void]> | null = null;
     #unfollow: () => void = noop;
@@ -777,7 +783,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       }
       if (!this.component) {
         if (!(this.#dirty && backing.has(name))) {
-          const property = camel(name);
+          const property = attribute?.property ?? camel(name);
           if (spec.properties?.[property]) {
             this.#pending?.delete(property);
             if (next === null && attribute?.type === "boolean" && booleanDefault(attribute)) this.#queue(property, false);
@@ -1148,7 +1154,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       this.#parts.observe(root, { childList: true, subtree: true });
     }
 
-    #teardown(): void {
+    #teardown(rebuilding?: boolean): void {
       const component = this.component;
       const observer = this.#observer;
       const parts = this.#parts;
@@ -1164,7 +1170,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       attempt(this.#unfollow);
       for (const [emitter, event, handler] of this.#offs?.splice(0) ?? noOffs) attempt(() => emitter.off?.(event, handler));
       this.#offs = null;
-      for (const cleanup of this.#cleanup?.splice(0) ?? noCleanup) attempt(cleanup);
+      for (const cleanup of this.#cleanup?.splice(0) ?? noCleanup) attempt(() => cleanup(rebuilding));
       this.#cleanup = null;
       if (component) {
         attempt(() => component.destroy());
@@ -1187,7 +1193,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
           this.#queue(name, property.get(this.component));
         }
       }
-      this.#teardown();
+      this.#teardown(keepState);
       if (this.isConnected) this.#build();
     }
 

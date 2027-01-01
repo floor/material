@@ -9,7 +9,7 @@ loads on demand. `vs core` is the gzipped delta against the `core` kernel
 (`pipe`, `createBase`, `withElement`) that every component starts from. A
 scenario that carries another component's code fails the run, not this table.
 
-Measured at aa8c0aed9 on 2027-01-01. Regenerate with
+Measured at 53b359750 on 2027-01-01. Regenerate with
 `bun run size --markdown > SIZES.md` on the release candidate.
 
 <!-- size-table -->
@@ -52,7 +52,7 @@ Measured at aa8c0aed9 on 2027-01-01. Regenerate with
 | tabs | 43.4 KB | 14.9 KB | +11.0 KB | +8.7 KB |
 | text-field | 38.0 KB | 12.4 KB | +8.6 KB | +2.0 KB |
 | timepicker | 81.3 KB | 28.6 KB | +24.8 KB |  |
-| top-app-bar | 15.5 KB | 5.8 KB | +2.0 KB |  |
+| top-app-bar | 15.5 KB | 5.9 KB | +2.0 KB |  |
 | tooltip | 43.2 KB | 14.4 KB | +10.6 KB |  |
 | toolbar | 36.6 KB | 13.3 KB | +9.5 KB | +15.1 KB |
 | all | 576.7 KB | 186.1 KB | +182.3 KB | +6.5 KB |

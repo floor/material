@@ -24,7 +24,7 @@ import createTabs from "../components/tabs";
 import type { TabConfig, TabsComponent, TabsConfig } from "../components/tabs/types";
 import {
   createDeclarationClass, defineElement, DEFAULT_PREFIX, type Config, type DefineOptions, type ElementAttributes,
-  type ElementInstance, type ElementSpec,
+  type ElementHost, type ElementInstance, type ElementSpec,
 } from "./define";
 
 const declaredTabs = (host: HTMLElement): TabConfig[] => {
@@ -59,7 +59,7 @@ const readTabs = (host: HTMLElement): Config => ({ tabs: declaredTabs(host) }) s
  * place (a reorder, an insertion before existing tabs, a repeated value), so
  * the element rebuilds instead.
  */
-const updateTabs = (host: HTMLElement, component: TabsComponent): boolean => {
+const updateTabs = (host: ElementHost<TabsComponent>, component: TabsComponent): boolean => {
   const declared = declaredTabs(host);
   const values = declared.map((tab) => tab.value ?? "");
   if (new Set(values).size !== values.length) return false;
@@ -91,6 +91,11 @@ const updateTabs = (host: HTMLElement, component: TabsComponent): boolean => {
     if (config.disabled) tab.disable();
     else tab.enable();
   }
+  // `value` can name a tab before it is added. Until the user or script has
+  // changed the selection, the tab it names is the selected one. The component's
+  // setActiveTab() leaves the host clean, so a tab already selected stays too.
+  const value = host.dirty || component.getActiveTab() ? null : host.getAttribute("value");
+  if (value !== null && !existing.has(value) && values.includes(value)) component.setActiveTab(value);
   return true;
 };
 

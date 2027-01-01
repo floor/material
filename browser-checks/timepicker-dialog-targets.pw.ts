@@ -304,3 +304,43 @@ test("timepicker dialog AM/PM targets", async ({ launchBrowser, browserName: eng
     console.log(`${passed}/${passed} dialog AM/PM target cases passed (minimum ${minWidth}×${minHeight} px).`);
   }
 });
+
+test("timepicker dialog keeps its layout below 600px", async ({ launchBrowser, browserName: engine }) => {
+  const browser = await launchBrowser();
+  try {
+    for (const [width, expectedWidth] of [[480, 328], [320, 288], [280, 280]] as const) {
+      const page = await browser.newPage({ reducedMotion: "reduce" });
+      try {
+        const group = await mount(page, "factory", { type: "input", orientation: "vertical", width, viewportHeight: 800 }, "ltr");
+        const dialog = group.locator("xpath=ancestor::dialog");
+        const geometry = await dialog.evaluate(element => {
+          const style = getComputedStyle(element);
+          const rect = element.getBoundingClientRect();
+          return {
+            width: rect.width,
+            left: rect.left,
+            right: window.innerWidth - rect.right,
+            radius: style.borderRadius,
+            minWidth: style.minWidth,
+          };
+        });
+        assert.ok(geometry.width <= 328.5 && geometry.width >= 279.5,
+          `${engine} ${width}px: dialog keeps the M3 width (got ${geometry.width.toFixed(1)} px)`);
+        assert.ok(Math.abs(geometry.width - expectedWidth) <= 1.5,
+          `${engine} ${width}px: dialog width ${geometry.width.toFixed(1)} px, expected ${expectedWidth} px`);
+        if (width > expectedWidth) {
+          assert.ok(geometry.width < width - 1,
+            `${engine} ${width}px: dialog is not full width (got ${geometry.width.toFixed(1)} of ${width} px)`);
+          assert.ok(geometry.left > 1 && Math.abs(geometry.left - geometry.right) <= 1,
+            `${engine} ${width}px: dialog stays centered (left ${geometry.left.toFixed(1)}, right ${geometry.right.toFixed(1)})`);
+        }
+        assert.equal(geometry.radius, "28px", `${engine} ${width}px: dialog keeps the extra-large corner`);
+        assert.equal(geometry.minWidth, "280px", `${engine} ${width}px: 280px minimum width stays`);
+      } finally {
+        await page.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+});

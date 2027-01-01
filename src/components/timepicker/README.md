@@ -8,7 +8,7 @@ and keyboard input selection, 12-hour and 24-hour formats, and customizable sett
 - **Three Selection Methods**: Choose between a dial, scroll fields or keyboard input
 - **Inline**: The scroll and input types can be part of the page, without a dialog
 - **Time Format Support**: 12-hour (AM/PM) or 24-hour format
-- **Flexible Configuration**: Customize title, action buttons, and constraints
+- **Flexible Configuration**: Customize title, labels, action buttons, and constraints
 - **Responsive Layout**: Adapts between vertical and horizontal layouts based on device orientation
 - **Accessibility**: Keyboard navigation and screen reader support
 - **Full TypeScript Support**: Comprehensive type definitions for better development experience
@@ -64,6 +64,11 @@ The `createTimePicker` function accepts a configuration object with the followin
 | `secondStep` | `number` | `1` | As `minuteStep`, for seconds |
 | `cancelText` | `string` | `'Cancel'` | Custom text for cancel button |
 | `confirmText` | `string` | `'OK'` | Custom text for confirm button |
+| `hourText` | `string` | `'Hour'` | Label for the hour field |
+| `minuteText` | `string` | `'Minute'` | Label for the minute field |
+| `secondText` | `string` | `'Second'` | Label for the second field |
+| `amText` | `string` | `'AM'` | Text for the AM option |
+| `pmText` | `string` | `'PM'` | Text for the PM option |
 | `open` | `boolean` | `false` | Whether the time picker opens once it is created |
 | `container` | `string \| HTMLElement` | `document.body` | CSS selector or element to append the time picker to |
 | `clockIcon` | `string` | Default SVG | Custom icon for the clock button |

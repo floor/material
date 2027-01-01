@@ -19,6 +19,7 @@ assert<Equals<SwitchProps["checked"], boolean | undefined>>();
 assert<Equals<SwitchProps["defaultChecked"], boolean | undefined>>();
 assert<Equals<SwitchProps["supportingText"], string | undefined>>();
 assert<Equals<SwitchProps["label"], string | undefined>>();
+assert<Equals<SwitchProps["unselectedIcon"], string | undefined>>();
 // Events are typed on* callbacks with the element's detail.
 assert<Equals<SwitchProps["onChange"], ((event: CustomEvent<{ checked: boolean; value: boolean; valueAttribute: string; nativeEvent: Event | undefined }>) => void) | undefined>>();
 // The ref is the element, with its forwarded methods.
