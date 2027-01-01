@@ -52,6 +52,56 @@ const create = async (entry: "default" | "deferred", config: DatePickerConfig): 
 };
 
 describe.each(["default", "deferred"] as const)("date picker labels (%s entry)", entry => {
+  test("the field, menu buttons, groups and announcements have independent names", async () => {
+    const picker = await create(entry, {
+      variant: "docked", animate: false, selectionMode: "range", locale: "en-US",
+      chooseDateLabel: "Pick", changeDateLabel: "Edit {date} / {date}",
+      previousMonthLabel: "Back", nextMonthLabel: "Forward",
+      previousYearLabel: "Earlier", nextYearLabel: "Later",
+      monthMenuLabel: "Months", yearMenuLabel: "Years",
+      monthMenuButtonLabel: "Month {value}", yearMenuButtonLabel: "Year {value}",
+      monthMenuAnnouncementText: "Month selection: {date}", yearMenuAnnouncementText: "Year selection: {date}",
+      keyboardHelpText: "<b>Keys</b>",
+    });
+    const label = (action: string) => query(picker, `[data-action="${action}"]`).getAttribute("aria-label");
+    expect(label("open")).toBe("Pick");
+    picker.setValue(["2026-09-10", "2026-09-15"]);
+    expect(label("open")).toBe("Edit 09/10/2026 - 09/15/2026 / 09/10/2026 - 09/15/2026");
+    expect(["prev", "next", "prev-year", "next-year"].map(label)).toEqual(["Back", "Forward", "Earlier", "Later"]);
+    expect(label("month")).toBe("Month Sep");
+    expect(label("year")).toBe("Year 2026");
+    expect(query(picker, '[id$="-keyboard"]').textContent).toBe("<b>Keys</b>");
+    picker.input.focus();
+    picker.input.value = "editing";
+    for (const [view, group, message] of [
+      ["Month", "Months", "Month selection: September 2026"],
+      ["Year", "Years", "Year selection: September 2026"],
+    ] as const) {
+      if (view === "Month") picker.calendar.showMonthView();
+      else picker.calendar.showYearView();
+      expect(query(picker, '[role="group"]').getAttribute("aria-label")).toBe(group);
+      expect(query(picker, 'dialog [aria-live="polite"]').textContent).toBe(message);
+    }
+  });
+
+  test("the modal names the displayed month and year and the full-screen range names both switches", async () => {
+    const modal = await create(entry, {
+      variant: "modal", animate: false, locale: "en-US", value: "2026-09-10", yearMenuButtonLabel: "Choose {value}",
+    });
+    expect(query(modal, '[data-action="year"]').getAttribute("aria-label")).toBe("Choose September 2026");
+    modal.destroy();
+    const picker = await create(entry, {
+      variant: "fullscreen", animate: false, selectionMode: "range", locale: "en-US",
+      value: ["2026-09-10", "2026-09-15"], closeLabel: "Dismiss",
+      switchToDateInputLabel: "Type", switchToCalendarLabel: "Browse",
+    });
+    expect(query(picker, '[data-action="cancel"]').getAttribute("aria-label")).toBe("Dismiss");
+    const toggle = '[data-action="toggle-mode"]';
+    expect(query(picker, toggle).getAttribute("aria-label")).toBe("Type");
+    click(picker, toggle);
+    expect(query(picker, toggle).getAttribute("aria-label")).toBe("Browse");
+  });
+
   test("repeats the literal format and leaves other placeholders alone", async () => {
     const dateFormat = "MM$&DD$1YYYY";
     const picker = await create(entry, {

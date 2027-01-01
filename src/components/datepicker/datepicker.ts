@@ -63,7 +63,7 @@ const createDatePicker = <M extends string = "single">(
   const today = parseDate(new Date())!;
   const locale = resolveLocale(settings.locale);
   const state: DatePickerState = {
-    id, prefix: PREFIX, label: settings.label || "Select date", labels: resolveDatePickerLabels(settings), selectedDate: null, rangeEndDate: null,
+    id, prefix: PREFIX, label: settings.label || "Select date", words: settings, labels: resolveDatePickerLabels(settings), selectedDate: null, rangeEndDate: null,
     // The full-screen list has no month or year views.
     currentView: settings.variant !== "fullscreen" && ["month", "year"].includes(settings.initialView ?? "") ? settings.initialView as DatePickerView : "day",
     currentMonth: today.getMonth(), currentYear: today.getFullYear(), focusedDate: today,
@@ -95,7 +95,7 @@ const createDatePicker = <M extends string = "single">(
   }) as HTMLInputElement;
   input.readOnly = modal;
   const trigger = make("button", "trigger", undefined, {
-    type: "button", "data-action": "open", "aria-label": "Choose date", "aria-haspopup": "dialog", "aria-controls": `${id}-dialog`, "aria-expanded": "false",
+    type: "button", "data-action": "open", "aria-label": settings.chooseDateLabel || "Choose date", "aria-haspopup": "dialog", "aria-controls": `${id}-dialog`, "aria-expanded": "false",
   }) as HTMLButtonElement;
   setHTML(trigger, DATEPICKER_ICONS.calendar);
   // The supporting text, the date format unless given.
@@ -148,7 +148,7 @@ const createDatePicker = <M extends string = "single">(
   const syncInput = () => {
     syncedText = formatted(committed, committedEnd);
     input.value = syncedText; setFieldError(input, error, "");
-    trigger.setAttribute("aria-label", committed ? `Change date, ${input.value}` : "Choose date");
+    trigger.setAttribute("aria-label", committed ? pickerText(settings.changeDateLabel || "Change date, {date}", "date", input.value) : settings.chooseDateLabel || "Choose date");
   };
   const resetDraft = () => { state.selectedDate = committed && new Date(committed); state.rangeEndDate = committedEnd && new Date(committedEnd); };
   const setDisplayDate = (date: Date) => { state.focusedDate = new Date(date); state.currentMonth = date.getMonth(); state.currentYear = date.getFullYear(); };
