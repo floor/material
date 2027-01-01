@@ -137,6 +137,7 @@ export async function runFloorChecks(
   interrupted: () => boolean,
 ): Promise<number> {
   try {
+    if (interrupted()) return 1;
     await install(plan);
     if (interrupted()) return 1;
     const code = await check(["bun", "run", script]);
@@ -204,7 +205,6 @@ if (import.meta.main) {
   try {
     console.log(`${script} at the peer floor: ${plan.map(item => `${item.name}@${item.version}`).join(", ")} (peerDependencies: ${peer} ${range})`);
     for (const item of plan) if (item.reason) console.log(item.reason);
-    if (interrupted !== undefined) throw new Error("Interrupted before the floor install");
     const install = async (packages: FloorInstall[]): Promise<void> => {
       if (await runWork(["bun", "add", "--no-save", "--ignore-scripts", ...packages.map(item => `${item.name}@${item.version}`)]) !== 0) {
         throw new Error(interrupted ? "Interrupted during the floor install" : "Could not install the floor versions");
