@@ -135,9 +135,13 @@ export const createComponent = <S, E extends HTMLElement>(
     const named: React.ReactNode[] = [];
     let direct: React.ReactElement | undefined;
     for (const [key, value] of Object.entries(props as Record<string, unknown>)) {
-      if (key === spec.directSlot?.name && React.isValidElement<{ slot?: string }>(value)) {
-        direct = React.cloneElement(value, { slot: key });
-        continue;
+      if (key === spec.directSlot?.name) {
+        // A conditional JSX expression can leave a boolean in plain JavaScript.
+        if (typeof value === "boolean") continue;
+        if (React.isValidElement<{ slot?: string }>(value)) {
+          direct = React.cloneElement(value, { slot: key });
+          continue;
+        }
       }
       const event = events.get(key);
       const attribute = attributes.get(key);

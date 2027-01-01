@@ -11,6 +11,20 @@ import { assertGlobalHost, GLOBAL_ATTRS_WITH_IS } from "../../scripts/fixtures/s
 const Button = createComponent<ButtonSpec, ButtonElement>(buttonElement.spec, () => "m-button", "MButton");
 const Card = createComponent<CardSpec, CardElement>(cardElement.spec, () => "m-card", "MCard");
 
+const checkBooleanIcons = () => {
+  const render = (icon: boolean | React.ReactElement) =>
+    renderToString(Reflect.apply(React.createElement, React, [Button, { icon, value: false }, "Search"]));
+  for (const icon of [false, true]) {
+    const html = render(icon);
+    expect(html).not.toMatch(/<m-button[^>]*\bicon=/);
+    expect(html).not.toContain('slot="icon"');
+    expect(html).toContain('value="false"');
+  }
+  expect(render(React.createElement("svg"))).toContain('<svg slot="icon"');
+};
+
+test("boolean Button icons are absent without the bridge", checkBooleanIcons);
+
 test("a live Button icon reaches light DOM before the bridge is installed", () => {
   const glyph = React.createElement("svg", { "aria-hidden": true });
   // Exercise the runtime independently of the installed declarations.
@@ -87,6 +101,8 @@ test("live scroll field label placement reaches the server host and shadow", asy
   expect(host).toContain('label-align="center"');
   expect(shadow).toMatch(/class="[^"]*mtrl-scroll-field--label-bottom[^"]*mtrl-scroll-field--label-center/);
 });
+
+test("boolean Button icons are absent with the bridge", checkBooleanIcons);
 
 test("the bridge reserves a slot without rendering a provider-owned glyph twice", async () => {
   await import("../../scripts/fixtures/ssr-css");
