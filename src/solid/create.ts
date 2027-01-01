@@ -237,8 +237,8 @@ export const createComponent = <S, E extends HTMLElement>(
       // server hook serializes this same body for both light and shadow DOM.
       if (!isServer) return body;
       const inner = shadow(tag, shadowAttributes(), body);
-      rendered = !!inner && typeof inner === "object" && "t" in inner &&
-        String(inner.t).startsWith("<template shadowrootmode=");
+      const text = typeof inner === "object" && inner !== null && "t" in inner ? String((inner as { t: unknown }).t) : "";
+      rendered = text.startsWith("<template shadowrootmode=");
       return inner;
     });
     if (isServer) {
