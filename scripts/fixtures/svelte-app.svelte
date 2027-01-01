@@ -1,7 +1,7 @@
 <!-- The app scripts/check-svelte.ts renders on the server and hydrates in the
      browser. Built against dist/svelte. -->
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import {
     Button, Checkbox, Chip, Chips, List, ListItem, NavigationRail, NavigationRailItem, Progress, Radio, Radios, Slider,
     Switch, Tab, Tabs, TextField,
@@ -38,6 +38,8 @@
   const bindingEvents: unknown[] = [];
   let transient = $state<string | null>();
   let fruit = $state<string | null>("b");
+  let listenerValues = $state<Record<string, string | null>>({ change: null, activate: null, parent: null });
+  let listenerChecked = $state(false);
   let pet = $state<string | null>("cat");
   let dialog = $state(false);
   let rail = $state(false);
@@ -59,6 +61,7 @@
       log,
       modelLog,
       bindingEvents,
+      tick,
       releaseBindings: () => { releaseBindings = true; },
       get submits() { return submits; },
       setBound: (v: boolean) => (bound = v),
@@ -118,6 +121,20 @@
     <ListItem value="c">Cherry</ListItem>
   </List>
   <output id="fruit">{String(fruit)}</output>
+  {#each ["change", "activate", "parent"] as kind}
+    <div id={`listener-${kind}`}>
+      <List id={`bound-${kind}`} ariaLabel={`Bound ${kind}`} bind:value={listenerValues[kind]}>
+        <ListItem value="action">Bound action</ListItem>
+      </List>
+      <output id={`bound-${kind}-value`}>{String(listenerValues[kind])}</output>
+      <List id={`unbound-${kind}`} ariaLabel={`Unbound ${kind}`}>
+        <ListItem value="action">Unbound action</ListItem>
+      </List>
+    </div>
+  {/each}
+  <Switch id="bound-switch" bind:checked={listenerChecked}>Bound listener</Switch>
+  <output id="bound-switch-value">{String(listenerChecked)}</output>
+  <Switch id="unbound-switch">Unbound listener</Switch>
   <List id="transient" ariaLabel="Actions" bind:value={transient} onactivate={() => { bindingEvents.push(transient); transient = releaseBindings ? undefined : null; }}
     onchange={() => bindingEvents.push("list change")}>
     <ListItem value="action">Run action</ListItem>

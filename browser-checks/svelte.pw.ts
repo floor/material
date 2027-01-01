@@ -13,6 +13,8 @@ import { compile } from "svelte/compiler";
 import type { BunPlugin } from "bun";
 import { checkAdapterEventValues } from "../scripts/check-adapter-event-values";
 import { engines, test, type Page } from "./fixtures";
+import { listListenerRows } from "./svelte-list-listener";
+import { switchListenerRows } from "./svelte-switch-listener";
 
 const svelte = (generate: "client" | "server"): BunPlugin => ({
   name: "svelte",
@@ -431,6 +433,15 @@ test("svelte", async ({ page }) => {
       assert.deepEqual(unmounted, { removed: true, destroyed: true });
       check("unmounting destroys the component");
 
+      const rows = [...await listListenerRows(page), ...await switchListenerRows(page)];
+      console.log(JSON.stringify({ listenerRows: rows }));
+      for (const row of rows) {
+        assert.equal(row.calls, 1, JSON.stringify(row));
+        assert.equal(row.active, false, JSON.stringify(row));
+        assert.equal(row.value, row.reset, JSON.stringify(row));
+        if (row.bound) assert.equal(row.binding, String(row.reset), JSON.stringify(row));
+      }
+      check("a later DOM listener can reset a live property and its binding");
       assert.deepEqual(problems, [], "no errors, hydration warnings or Svelte warnings");
       check("no errors or warnings, hydration included");
     } finally {
