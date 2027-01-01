@@ -75,7 +75,8 @@ const optionName = (
 ): string => {
   if (selector === "minute") return `${names.minute} ${value} of 60`;
   if (selector === "hour") return `${names.hour} ${value}${format === TIME_FORMAT.MILITARY ? "" : " of 12"}`;
-  return `${names.second} ${value}`;
+  // Keep the default spoken form ("0 seconds") while a custom label names the field.
+  return names.second === "Second" ? `${value} seconds` : `${names.second} ${value}`;
 };
 
 let dials = 0;

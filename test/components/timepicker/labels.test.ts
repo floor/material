@@ -104,12 +104,15 @@ describe("time picker labels", () => {
   });
 
   test("the dial's default accessible names stay the current strings", () => {
-    const picker = mount({ type: TIME_PICKER_TYPE.DIAL, value: "10:30" });
+    const picker = mount({ type: TIME_PICKER_TYPE.DIAL, showSeconds: true, value: "10:30:15" });
     const dial = picker.dialogElement.querySelector<HTMLElement>(".mtrl-time-picker__dial-face")!;
     expect(dial.getAttribute("aria-label")).toBe("Hour");
     expect(dial.querySelector('[role="option"]')!.getAttribute("aria-label")).toBe("Hour 12 of 12");
     picker.dialogElement.querySelector<HTMLElement>(".mtrl-time-picker__minutes")!.click();
     expect(dial.getAttribute("aria-label")).toBe("Minute");
     expect(dial.querySelector('[role="option"]')!.getAttribute("aria-label")).toBe("Minute 0 of 60");
+    picker.dialogElement.querySelector<HTMLElement>(".mtrl-time-picker__seconds")!.click();
+    expect(dial.getAttribute("aria-label")).toBe("Second");
+    expect(dial.querySelector('[role="option"]')!.getAttribute("aria-label")).toBe("0 seconds");
   });
 });
