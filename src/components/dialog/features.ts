@@ -297,6 +297,7 @@ export const withStructure =
     ...component,
     overlay,
     structure: {
+      titleId,
       header,
       content,
       footer,
@@ -986,6 +987,10 @@ export const withContent =
     component: C,
   ): C & Pick<ApiOptions, "content"> => {
   const headerElement = component.structure.header;
+  const { titleId } = component.structure;
+  const { element } = component;
+  const label = element.getAttribute("aria-label");
+  let named = !!component.config.title;
   const contentElement = component.structure.content;
   const footerElement = component.structure.footer;
 
@@ -1004,6 +1009,7 @@ export const withContent =
         if (!titleElement && title) {
           // Create title element if it doesn't exist
           titleElement = document.createElement("h2");
+          titleElement.id = titleId;
           titleElement.classList.add(component.getClass("dialog__header-title"));
           headerElement
             .querySelector(`.${component.getClass("dialog__header-content")}`)
@@ -1013,6 +1019,14 @@ export const withContent =
         if (titleElement) {
           titleElement.textContent = title;
         }
+
+        // Only switch names while both attributes still belong to the dialog.
+        if (named === !!title ||
+            element.getAttribute("aria-labelledby") !== (named ? titleId : null) ||
+            element.getAttribute("aria-label") !== label) return;
+        named = !!title;
+        if (named) element.setAttribute("aria-labelledby", titleId);
+        else element.removeAttribute("aria-labelledby");
       },
 
       /**
