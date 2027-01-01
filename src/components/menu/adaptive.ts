@@ -128,6 +128,7 @@ export function createAdaptiveSelection(config: AdaptiveSelectionConfig): Adapti
     });
     radios.element.setAttribute("aria-label", ariaLabel);
     const list = createList({
+      padding: false,
       items,
       trackSelection: false,
       renderItem: (_item, index) => {

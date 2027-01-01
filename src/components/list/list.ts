@@ -60,6 +60,8 @@ const createList = (
       (comp) => withAPI(getApiConfig(comp, baseConfig))(comp) // Apply public API
     )(baseConfig);
 
+    if (baseConfig.padding === false) component.element.classList.add(`${PREFIX}-list--no-padding`);
+
     // A segmented row's space is 10dp whatever its lines; `rowSpacing: 'lines'`
     // keeps the row's earlier space, through one class on the list.
     if (baseConfig.rowSpacing === 'lines') {

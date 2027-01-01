@@ -15,6 +15,15 @@
 @include c.host('list') {
   display: block;
   padding: 8px 0;
+
+  &:not([padding='false']) > :not([kind='divider']:not([inset])) {
+    margin-inline: var(--#{base.$prefix}-list-padding-inline, 8px);
+  }
+
+  > [kind='divider'][inset] { margin-inline: 16px; }
+  &:not([padding='false']) > [kind='divider'][inset] {
+    margin-inline: calc(16px + var(--#{base.$prefix}-list-padding-inline, 8px));
+  }
   background-color: t.color('surface');
   border-radius: var(--#{base.$prefix}-list-item-shape-outer, v.shape('large'));
 }
