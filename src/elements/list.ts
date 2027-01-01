@@ -13,6 +13,10 @@
  * instead. The list reads them into the factory's config and updates in place
  * when they change; the children stay where the framework put them.
  *
+ * Rows keep 8px at each end. Set `padding="false"` to remove that space or
+ * `--mtrl-list-padding-inline` to change it. The 8px above and below stay.
+ * In the 3.16 appearance, use `padding="true"` to add the space.
+ *
  * `variant` is the factory's style: `standard` (the default) or `segmented`.
  * `tone` is a segmented list's row tone: `surface` (the default) or
  * `surface-container`, the tone segmented rows painted before 3.17.0.

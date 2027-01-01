@@ -25,6 +25,11 @@ export const setListPadding = (root: HTMLElement, padding: boolean | undefined):
  * The List component provides a simple way to render static arrays of data
  * with Material item anatomy and built-in selection capabilities.
  *
+ * Rows keep 8px at each end. Set `--mtrl-list-padding-inline` for a different
+ * inset or `padding: false` to remove it. The 8px above and below stay.
+ * Full dividers still span the list. In the 3.16 appearance the rows are
+ * flush unless you set `padding: true`.
+ *
  * `variant` is the list's style. `'standard'` (the default) is the baseline
  * list: no container, square rows, and a selected row with 16px corners.
  * `'segmented'` is the expressive list: each row paints its own container
