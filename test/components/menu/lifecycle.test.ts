@@ -258,6 +258,29 @@ test("a keyboard point request supersedes a pending pointer open and keeps an ac
   expect(document.activeElement).toBe(items[1]);
 });
 
+test.each(["keyboard", "pointer", "no event"] as const)(
+  "openAt on an open menu with focus outside: %s",
+  (request) => {
+    const menu = make(false, FLAT);
+    opener.focus();
+    menu.openAt(10, 10);
+    tick();
+    tick();
+    const outside = document.createElement("button");
+    document.body.append(outside);
+    outside.focus();
+    expect(menu.isOpen()).toBe(true);
+    expect(document.activeElement).toBe(outside);
+
+    if (request === "keyboard") menu.openAt(20, 20, new KeyboardEvent("keydown", { key: "ContextMenu" }));
+    else if (request === "pointer") menu.openAt(20, 20, new MouseEvent("contextmenu", { button: 2 }));
+    else menu.openAt(20, 20);
+    tick();
+    expect(menu.isOpen()).toBe(true);
+    expect(document.activeElement).toBe(request === "keyboard" ? menu.element.querySelector(".mtrl-menu__item") : outside);
+  },
+);
+
 test.each(["ready", "moved", "closed"])("a keyboard open waits for an inert container: %s", outcome => {
   const container = document.createElement("div");
   container.setAttribute("inert", "");
