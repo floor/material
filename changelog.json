@@ -1,42 +1,24 @@
 {
-  "version": "3.23.29",
-  "date": "2027-01-01",
+  "version": "3.23.30",
+  "date": "2027-01-02",
   "entries": [
     {
       "type": "Fixed",
-      "component": "Top app bar",
-      "summary": "a medium or large bar keeps a plain-text title and its `headline` in place when it upgrades.",
-      "pr": 2595
+      "component": "Menu",
+      "summary": "A keyboard shortcut moves focus into an open context menu and waits for a hidden or inert menu to become interactive.",
+      "pr": 2666
     },
     {
       "type": "Fixed",
-      "component": "Top app bar",
-      "summary": "a medium or large bar with a subtitle keeps its slotted title in place when it upgrades.",
-      "pr": 2607
+      "component": "Menu",
+      "summary": "When a close listener replaces the items and reopens the menu, focus returns to the menu unless the app moved it elsewhere.",
+      "pr": 2687
     },
     {
       "type": "Fixed",
-      "component": "Bottom app bar",
-      "summary": "Library buttons in the bar keep the label colour of their variant.",
-      "pr": 2470
-    },
-    {
-      "type": "Fixed",
-      "component": "Top app bar",
-      "summary": "Library buttons in the bar keep the label colour of their variant.",
-      "pr": 2469
-    },
-    {
-      "type": "Fixed",
-      "component": "Top app bar",
-      "summary": "Unknown or empty `type` values now normalize to `small` at creation and in `setType()`, with no stray modifier class.",
-      "pr": 2422
-    },
-    {
-      "type": "Fixed",
-      "component": "Top app bar",
-      "summary": "Long plain-text titles in small, medium and large baseline bars show an ellipsis.",
-      "pr": 2544
+      "component": "Menu",
+      "summary": "Closing and reopening a menu quickly no longer lets a delayed focus frame steal focus back to the opener or a stale blur timer close it.",
+      "pr": 2458
     }
   ]
 }

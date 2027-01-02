@@ -6,7 +6,10 @@ import type { DeferredMenuComponent } from "../src/components/menu/deferred";
 import type { MenuElement } from "../src/elements/menu";
 import { engines, test, type Page } from "./fixtures";
 
-type Lab = Window & { mountRow(mode?: string): void; rowMenu: MenuComponent; rowOutcomes: string[]; menu: MenuComponent; deferred: DeferredMenuComponent; clicks: number; selections: number; openings: number; ready: boolean };
+type Lab = Window & { mountRow(mode?: string): void; rowMenu: MenuComponent; rowOutcomes: string[]; menu: MenuComponent; deferred: DeferredMenuComponent; clicks: number; selections: number; openings: number; ready: boolean;
+  mountDelayedMenu(): void;
+  focusTrace: { keys: string[]; targets: string[]; elapsed: number | null; attempts: string[] };
+};
 engines("chromium", "firefox", "webkit");
 test.describe.configure({ timeout: 25_000 });
 let server: ReturnType<typeof Bun.serve>;
@@ -47,6 +50,24 @@ test.beforeAll(async () => {
       opener.addEventListener("click", () => window.clicks++);
       menu.on("open", () => window.openings++);
       menu.on("select", () => window.selections++);
+      window.mountDelayedMenu = () => {
+        const container = document.createElement("div");
+        // A panel can be laid out but inert until its entrance finishes.
+        // display:none would filter the item out before either focus attempt.
+        container.inert = true;
+        document.body.append(container);
+        menu.destroy();
+        window.menu = createMenu({ opener, container, contextMenu: true, offset: 0, items });
+        window.menu.on("open", () => {
+          const item = window.menu.element.querySelector('[role="menuitem"]');
+          const focus = item.focus;
+          item.focus = function (options) {
+            window.focusTrace.attempts.push(container.inert ? "inert" : "ready");
+            return focus.call(this, options);
+          };
+          setTimeout(() => { container.inert = false; }, 250);
+        });
+      };
       window.mountRow = mode => {
         const rows = document.getElementById("rows");
         const row = document.getElementById("row");
@@ -86,6 +107,72 @@ const visit = async (page: Page) => {
 const near = (actual: number, expected: number) => assert(Math.abs(actual - expected) < 2, `expected ${actual} to be near ${expected}`);
 const open = (page: Page) => page.waitForFunction(() => (window as Lab).menu.element.classList.contains("mtrl-menu--visible"));
 const active = (page: Page, id: string) => page.waitForFunction(id => document.activeElement?.id === id, id);
+
+for (const [scenario, key] of [
+  ["pointer pending", "ContextMenu"],
+  ["pointer pending", "Shift+F10"],
+  ["opener refocused", "ContextMenu"],
+  ["row retains focus", "Shift+F10"],
+  ["openAt without event", "ContextMenu"],
+  ["delayed container", "Shift+F10"],
+] as const) {
+  test(`context focus: ${scenario}, ${key}`, async ({ page, browserName }) => {
+    await visit(page);
+    const row = scenario === "row retains focus";
+    const opener = page.locator(row ? "#rowAction" : "#anchor");
+    await page.evaluate(scenario => {
+      const lab = window as unknown as Lab;
+      if (scenario === "delayed container") lab.mountDelayedMenu();
+      if (scenario === "row retains focus") {
+        lab.mountRow();
+        // A list restoring its roving tab stop when a pointer menu takes focus.
+        lab.rowMenu.element.addEventListener("focusin", () => document.getElementById("rowAction")!.focus(), { once: true });
+      }
+      const menu = scenario === "row retains focus" ? lab.rowMenu : lab.menu;
+      lab.focusTrace = { keys: [], targets: [], elapsed: null, attempts: [] };
+      const trace = lab.focusTrace;
+      let openedAt: number | undefined;
+      menu.on("open", () => { openedAt = performance.now(); });
+      const name = (target: EventTarget | null) => {
+        const node = target as HTMLElement | null;
+        return node === menu.element ? "surface" : node?.dataset.id ?? node?.id ?? "none";
+      };
+      document.addEventListener("keydown", event => {
+        trace.keys.push(name(event.target));
+        if (openedAt !== undefined) trace.elapsed = Math.round(performance.now() - openedAt);
+      }, true);
+      document.addEventListener("focusin", event => trace.targets.push(name(event.target)), true);
+    }, scenario);
+    await opener.focus();
+    if (scenario === "openAt without event") {
+      await page.evaluate(() => { (window as unknown as Lab).menu.openAt(140, 130); });
+    } else if (scenario !== "delayed container") {
+      await opener.click({ button: "right", position: { x: 40, y: 30 } });
+      if (row || scenario === "opener refocused") {
+        await page.waitForTimeout(400);
+        if (!row) await opener.focus();
+      }
+    }
+    await page.keyboard.press(key);
+    await page.waitForTimeout(400);
+    const result = await page.evaluate(row => {
+      const lab = window as unknown as Lab;
+      const menu = row ? lab.rowMenu : lab.menu;
+      const focused = document.activeElement as HTMLElement | null;
+      const first = menu.element.querySelector('[role="menuitem"]');
+      return {
+        open: menu.isOpen(), first: focused === first && !!first,
+        focus: focused === menu.element ? "surface" : focused?.dataset.id || focused?.id || focused?.localName,
+        visible: !!menu.element.getClientRects().length, inert: !!menu.element.closest("[inert]"), ...lab.focusTrace,
+      };
+    }, row);
+    console.log(browserName, scenario, key, JSON.stringify(result));
+    assert.equal(result.open, true);
+    assert.equal(result.visible, true);
+    assert.equal(result.inert, false);
+    assert.equal(result.first, true, "the keyboard shortcut should focus the first menu item");
+  });
+}
 
 test("point placement, secondary click, normal activation and keyboard focus return", async ({ page }) => {
   await visit(page);
@@ -337,4 +424,60 @@ test.describe("native touch input", () => {
     assert.deepEqual(await page.evaluate(() => (window as Lab).rowOutcomes), []);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   });
+});
+
+
+test("delayed restoreFocusToOpener frame from Escape does not steal focus from a reopened menu", async ({ page }) => {
+  await visit(page);
+  const opener = page.locator("#anchor");
+  await opener.click();
+  await opener.click({ button: "right", position: { x: 40, y: 30 } });
+  await open(page);
+  await page.waitForFunction(() => (window as unknown as Lab).menu.element.contains(document.activeElement));
+  await page.evaluate(() => {
+    const w = window as unknown as Record<string, unknown>;
+    const origCancel = window.cancelAnimationFrame.bind(window);
+    const queued = new Map<number, FrameRequestCallback>();
+    let next = 1;
+    w.__rafQueue = queued;
+    window.requestAnimationFrame = ((cb: FrameRequestCallback) => {
+      const id = next++;
+      queued.set(id, cb);
+      return id;
+    }) as typeof window.requestAnimationFrame;
+    window.cancelAnimationFrame = ((id: number) => {
+      if (!queued.delete(id)) origCancel(id);
+    }) as typeof window.cancelAnimationFrame;
+    w.__flushRaf = () => {
+      const list = [...queued];
+      queued.clear();
+      for (const [, cb] of list) cb(performance.now());
+    };
+  });
+  await page.keyboard.press("Escape");
+  const afterEscape = await page.evaluate(() => ({
+    open: (window as unknown as Lab).menu.isOpen(),
+    queued: ((window as unknown as { __rafQueue: Map<number, unknown> }).__rafQueue).size,
+  }));
+  assert.equal(afterEscape.open, false);
+  assert.equal(afterEscape.queued, 1);
+  await opener.press("ContextMenu");
+  await page.waitForFunction(
+    () => (window as unknown as Lab).menu.isOpen() && document.activeElement?.getAttribute("role") === "menuitem",
+    undefined,
+    { polling: 10 },
+  );
+  const beforeFlush = await page.evaluate(() => ({
+    activeRole: document.activeElement?.getAttribute("role") ?? null,
+    open: (window as unknown as Lab).menu.isOpen(),
+  }));
+  assert.equal(beforeFlush.open, true);
+  assert.equal(beforeFlush.activeRole, "menuitem");
+  await page.evaluate(() => (window as unknown as { __flushRaf: () => void }).__flushRaf());
+  const afterFlush = await page.evaluate(() => ({
+    activeRole: document.activeElement?.getAttribute("role") ?? null,
+    open: (window as unknown as Lab).menu.isOpen(),
+  }));
+  assert.equal(afterFlush.open, true);
+  assert.equal(afterFlush.activeRole, "menuitem");
 });
