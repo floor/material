@@ -189,6 +189,84 @@ test.each(["Enter", "Enter without Escape handling", "field", "Escape", "close",
     expect(root.activeElement === expected).toBe(true);
   },
 );
+function refill(closeOnEscape: boolean, pointer = false) {
+  const menu = createMenu({ opener, items: FLAT, closeOnEscape });
+  menus.push(menu);
+  const selected: string[] = [];
+  menu.on("select", ({ itemId }) => { selected.push(itemId); });
+  tick();
+  opener.focus();
+  menu.open(new KeyboardEvent("keydown", { key: "Enter" }));
+  tick();
+  tick();
+  const chosen = menu.element.querySelector<HTMLElement>('[data-id="a"]')!;
+  expect(document.activeElement).toBe(chosen);
+  menu.on("close", ({ originalEvent }) => {
+    if (selected.length !== 1) return;
+    menu.setItems([{ id: "new", text: "New" }, { id: "next", text: "Next" }]);
+    menu.open(originalEvent);
+  });
+  if (pointer) chosen.click();
+  else chosen.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  expect(menu.isOpen()).toBe(true);
+  expect(document.activeElement).toBe(document.body);
+  return { menu, selected };
+}
+
+function press(key: string, init: KeyboardEventInit = {}) {
+  const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init });
+  document.activeElement!.dispatchEvent(event);
+  return event;
+}
+
+test.each([true, false])("a keyboard refill replays ArrowDown and Enter once, closeOnEscape: %s", closeOnEscape => {
+  const { menu, selected } = refill(closeOnEscape);
+  press("ArrowDown");
+  tick();
+  press("Enter");
+  expect(selected).toEqual(["a"]);
+  tick();
+  tick();
+  expect(selected).toEqual(["a", "next"]);
+  expect(menu.isOpen()).toBe(false);
+});
+
+test("a refill leaves the app's later focus and its keys alone", () => {
+  const { selected } = refill(false);
+  const outside = document.createElement("button");
+  document.body.append(outside);
+  outside.focus();
+  expect(press("ArrowDown").defaultPrevented).toBe(false);
+  expect(press("Enter").defaultPrevented).toBe(false);
+  tick();
+  tick();
+  expect(document.activeElement).toBe(outside);
+  expect(selected).toEqual(["a"]);
+});
+
+test("a keyboard refill skips handled and modified keys", () => {
+  const { menu, selected } = refill(false);
+  document.body.addEventListener("keydown", event => event.preventDefault(), { once: true });
+  press("ArrowDown");
+  for (const modifier of ["ctrlKey", "altKey", "metaKey"]) {
+    expect(press("ArrowDown", { [modifier]: true }).defaultPrevented).toBe(false);
+  }
+  tick();
+  tick();
+  expect(document.activeElement).toBe(menu.element.querySelector('[data-id="new"]'));
+  expect(selected).toEqual(["a"]);
+});
+
+test("a pointer refill does not queue keys", () => {
+  const { menu, selected } = refill(false, true);
+  expect(press("ArrowDown").defaultPrevented).toBe(false);
+  expect(press("Enter").defaultPrevented).toBe(false);
+  tick();
+  tick();
+  expect(document.activeElement).toBe(menu.element);
+  expect(selected).toEqual(["a"]);
+});
+
 test("initial keyboard focus does not undo an arrow pressed before its timer", () => {
   const menu = make(false, FLAT);
   tick(); // Initialize the menu.
