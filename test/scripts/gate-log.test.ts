@@ -64,7 +64,7 @@ const SAMPLE_RECORDS: RunRecord[] = [
 ];
 
 describe("scripts/gate-log.ts", () => {
-  test("a notice row covers next but cannot satisfy main even with a next plan", () => {
+  test("next accepts strict or notice pins but main requires strict pins even with a next plan", () => {
     const check = "combined-stylesheet-pins:check";
     const command = `bun run ${check} --notice`;
     const jobs = [...SAMPLE_JOBS, { check, command, engine: null }];
@@ -74,11 +74,14 @@ describe("scripts/gate-log.ts", () => {
       size: "1,150,050 B packed",
       signature: "**Agent:** Gemini Neon 4 · reviewer",
     });
-    const verify = (branch: string) => verifyGateLogCoverage(markdown, jobs, RULES, {
+    const verify = (branch: string, log = markdown) => verifyGateLogCoverage(log, jobs, RULES, {
       comparison: { base: BASE, branch, head: HEAD },
     });
     expect(verify("next").ok).toBe(true);
     expect(verify("main").gaps).toContain(`missing guard-checks pick: bun run ${check}`);
+    const strict = markdown.replace(command, `bun run ${check}`);
+    expect(verify("next", strict).ok).toBe(true);
+    expect(verify("main", strict).ok).toBe(true);
   });
 
   test("maps guard-checks jobs to gate-log categories and reads declared engines from GROUPS", () => {

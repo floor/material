@@ -519,6 +519,13 @@ describe("merge evidence", () => {
     );
     const covered = await verifyEvidence(input({ body: fullBunTestCoversSubsets, changedFiles }));
     expect(covered.ok, covered.gaps.join("\n")).toBe(true);
+    const strict = fullBunTestCoversSubsets.replace("combined-stylesheet-pins:check --notice", "combined-stylesheet-pins:check");
+    const strictNext = await verifyEvidence(input({ body: strict, changedFiles }));
+    expect(strictNext.ok, strictNext.gaps.join("\n")).toBe(true);
+    const main = releaseInput("main", { lane: "fast", changedFiles });
+    main.comments[0]!.body = fullBunTestCoversSubsets.replace("CHANGELOG_BASE_REF=next", "CHANGELOG_BASE_REF=main");
+    const noticeMain = await verifyEvidence(main);
+    expect(noticeMain.gaps.join("\n")).toContain("missing guard-checks pick: bun run combined-stylesheet-pins:check");
 
     // Without full `bun test --isolate`, missing any of the three subset picks is still refused.
     const withoutFullBunTest = fullBunTestCoversSubsets.replace("| tests | `bun test --isolate` | pass | 120 |\n", "");

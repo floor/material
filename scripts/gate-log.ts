@@ -569,6 +569,9 @@ export function verifyGateLogCoverage(
   for (const [command, { isBrowser }] of expectedByCommand) {
     const row = byCommand.get(command);
     if (!row) {
+      // A strict pass proves more than a notice on next, never the reverse.
+      if (comparison?.branch === "next" && command === "bun run combined-stylesheet-pins:check --notice" &&
+          byCommand.get("bun run combined-stylesheet-pins:check")?.result === "pass") continue;
       if (isBunTestSubset(command) && hasPassingFullBunTest) continue;
       missing.push(command);
       continue;

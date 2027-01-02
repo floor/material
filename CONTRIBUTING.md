@@ -363,7 +363,8 @@ or when a build is missing or incomplete. A packed preview that sets
 `MTRL_PACKAGE_TARBALL` and has no base build skips only that comparison;
 the full CI of that commit made it. The package job stays the gate.
 
-Pull requests into `next` use `combined-stylesheet-pins:check --notice`; checks against `main` and releases are strict.
+Pull requests into `next` use `combined-stylesheet-pins:check --notice`.
+Checks against `main` and releases are strict.
 Release candidates, the nightly main build and the tagged release verifier check
 `styles.css`, `elements/styles.js`, expanded Sass main and compressed Sass main.
 After `bun run build`, `bun run release:prepare` refreshes these four pins in
