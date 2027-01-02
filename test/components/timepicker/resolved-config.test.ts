@@ -30,9 +30,9 @@ const PROMISED = [
   "secondStep",
   "cancelText",
   "confirmText",
-  "hourText",
-  "minuteText",
-  "secondText",
+  "hourLabel",
+  "minuteLabel",
+  "secondLabel",
   "amText",
   "pmText",
   "open",
@@ -70,13 +70,13 @@ describe("createBaseConfig keeps the promise its type makes", () => {
       format: TIME_FORMAT.MILITARY,
       showSeconds: true,
       cancelText: "Nope",
-      hourText: "Saat",
+      hourLabel: "Saat",
     });
 
     expect(config.format).toBe(TIME_FORMAT.MILITARY);
     expect(config.showSeconds).toBe(true);
     expect(config.cancelText).toBe("Nope");
-    expect(config.hourText).toBe("Saat");
+    expect(config.hourLabel).toBe("Saat");
   });
 
   test("the defaults are the documented ones", () => {
@@ -85,9 +85,9 @@ describe("createBaseConfig keeps the promise its type makes", () => {
     expect(config.type).toBe(TIME_PICKER_TYPE.DIAL);
     expect(config.format).toBe(TIME_FORMAT.AMPM);
     expect(config.orientation).toBe(TIME_PICKER_ORIENTATION.VERTICAL);
-    expect(config.hourText).toBe("Hour");
-    expect(config.minuteText).toBe("Minute");
-    expect(config.secondText).toBe("Second");
+    expect(config.hourLabel).toBe("Hour");
+    expect(config.minuteLabel).toBe("Minute");
+    expect(config.secondLabel).toBe("Second");
     expect(config.amText).toBe("AM");
     expect(config.pmText).toBe("PM");
   });

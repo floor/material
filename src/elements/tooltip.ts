@@ -44,6 +44,11 @@ interface Wiring {
 const wirings = new WeakMap<TooltipComponent, Wiring>();
 /** Targets set by the `target` property, which win over `for`. */
 const explicit = new WeakMap<TooltipComponent, HTMLElement>();
+/**
+ * A rebuild queues the resolved target even when it came from `for`.
+ * Assigning that same element while detached is indistinguishable from replaying it.
+ */
+const resolved = new WeakMap<HTMLElement, HTMLElement>();
 /** Action lists set through the `actions` property. */
 const actionsMap = new WeakMap<TooltipComponent, ReadonlyArray<TooltipAction>>();
 let ids = 0;
@@ -180,13 +185,13 @@ const tooltipSpec = {
     ...offWhenPresent(host, "showOnFocus", "no-show-on-focus"),
   }),
   setup: (host, component) => {
-    // A recreated tooltip gets its target back through the property: the
-    // one `for` names is not an explicit one
-    if (explicit.get(component) === forTarget(host)) explicit.delete(component);
+    if (explicit.get(component) === resolved.get(host)) explicit.delete(component);
+    resolved.delete(host);
     const wiring: Wiring = { host, undescribe: null };
     wirings.set(component, wiring);
     retarget(component);
-    return () => {
+    return (rebuilding?: boolean) => {
+      if (rebuilding && !explicit.has(component) && component.target) resolved.set(host, component.target);
       wiring.undescribe?.();
       wirings.delete(component);
     };

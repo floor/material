@@ -68,7 +68,8 @@ export interface BottomSheetConfig {
   /**
    * Height of the partially expanded state, in pixels: a sheet with more
    * content shows this much of it until it is expanded. Unset, the partial
-   * sheet shows its content up to half the screen.
+   * sheet shows its content up to half the screen. The partial height never
+   * exceeds the expanded height.
    */
   peekHeight?: number;
 

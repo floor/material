@@ -213,8 +213,8 @@ export interface ElementSpec<C extends ElementComponent> {
   form?: FormSpec<C>;
   /** Extra config read from the host, such as children. */
   config?: (host: HTMLElement) => Config;
-  /** Wiring that lives as long as one component; returns its cleanup. */
-  setup?: (host: ElementHost<C>, component: C) => (() => void) | void;
+  /** Wiring that lives as long as one component. Cleanup receives true when a rebuild saves live state. */
+  setup?: (host: ElementHost<C>, component: C) => ((rebuilding?: boolean) => void) | void;
   /**
    * React to the host's children changing. `true` recreates the component; a
    * function updates it in place and returns false when it cannot, which
@@ -624,7 +624,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     /** The model was changed by the user or by script: its attributes no longer move it. */
     #dirty = false;
     /** Teardown callbacks, allocated on the first one. */
-    #cleanup: Array<() => void> | null = null;
+    #cleanup: Array<(rebuilding?: boolean) => void> | null = null;
     /** Event subscriptions to undo at teardown, without a closure per event. */
     #offs: Array<[Subscribable, string, (payload: never) => void]> | null = null;
     #unfollow: () => void = noop;
@@ -1154,7 +1154,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       this.#parts.observe(root, { childList: true, subtree: true });
     }
 
-    #teardown(): void {
+    #teardown(rebuilding?: boolean): void {
       const component = this.component;
       const observer = this.#observer;
       const parts = this.#parts;
@@ -1170,7 +1170,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       attempt(this.#unfollow);
       for (const [emitter, event, handler] of this.#offs?.splice(0) ?? noOffs) attempt(() => emitter.off?.(event, handler));
       this.#offs = null;
-      for (const cleanup of this.#cleanup?.splice(0) ?? noCleanup) attempt(cleanup);
+      for (const cleanup of this.#cleanup?.splice(0) ?? noCleanup) attempt(() => cleanup(rebuilding));
       this.#cleanup = null;
       if (component) {
         attempt(() => component.destroy());
@@ -1193,7 +1193,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
           this.#queue(name, property.get(this.component));
         }
       }
-      this.#teardown();
+      this.#teardown(keepState);
       if (this.isConnected) this.#build();
     }
 

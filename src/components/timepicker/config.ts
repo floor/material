@@ -28,11 +28,9 @@ export const defaultConfig: TimePickerConfig = {
   secondStep: TIMEPICKER_DEFAULTS.SECOND_STEP,
   cancelText: TIMEPICKER_DEFAULTS.CANCEL_TEXT,
   confirmText: TIMEPICKER_DEFAULTS.CONFIRM_TEXT,
-  hourText: TIMEPICKER_DEFAULTS.HOUR_TEXT,
-  minuteText: TIMEPICKER_DEFAULTS.MINUTE_TEXT,
-  secondText: TIMEPICKER_DEFAULTS.SECOND_TEXT,
-  amText: TIMEPICKER_DEFAULTS.AM_TEXT,
-  pmText: TIMEPICKER_DEFAULTS.PM_TEXT,
+  hourLabel: TIMEPICKER_DEFAULTS.HOUR_LABEL,
+  minuteLabel: TIMEPICKER_DEFAULTS.MINUTE_LABEL,
+  secondLabel: TIMEPICKER_DEFAULTS.SECOND_LABEL,
   open: TIMEPICKER_DEFAULTS.OPEN,
   clockIcon: TIMEPICKER_ICONS.CLOCK,
   keyboardIcon: TIMEPICKER_ICONS.KEYBOARD,
@@ -57,6 +55,20 @@ export const createBaseConfig = (
     config,
     "time-picker"
   ) as ResolvedTimePickerConfig;
+  // Resolve periods after merging so explicit options and app defaults win.
+  if (resolved.locale && (!resolved.amText || !resolved.pmText)) {
+    try {
+      const clock = new Intl.DateTimeFormat(resolved.locale, { hour: "numeric", hour12: true });
+      const period = (hour: number) => clock.formatToParts(new Date(2026, 0, 1, hour))
+        .find(part => part.type === "dayPeriod")?.value;
+      resolved.amText ||= period(9) || TIMEPICKER_DEFAULTS.AM_TEXT;
+      resolved.pmText ||= period(15) || TIMEPICKER_DEFAULTS.PM_TEXT;
+    } catch {
+      // Invalid locale tags fall back to the same words as an omitted locale.
+    }
+  }
+  resolved.amText ||= TIMEPICKER_DEFAULTS.AM_TEXT;
+  resolved.pmText ||= TIMEPICKER_DEFAULTS.PM_TEXT;
   // M3 has no inline dial: it needs the room, and a modal to have it.
   if (resolved.inline && resolved.type === TIME_PICKER_TYPE.DIAL) resolved.type = TIME_PICKER_TYPE.SCROLL;
   resolved.alternate = resolved.type !== TIME_PICKER_TYPE.INPUT

@@ -54,6 +54,7 @@ The `createTimePicker` function accepts a configuration object with the followin
 | `variant` | `'expressive' \| 'baseline'` | `'expressive'` | Visual style of the dial. `'expressive'` is the M3 Expressive dial; `'baseline'` is the labelled opt-in for the baseline clock dial |
 | `inline` | `boolean` | `false` | Shows the picker in the page, always open, without a dialog or actions. Each choice is committed. Material has no inline dial, so `DIAL` becomes `SCROLL` |
 | `format` | `TIME_FORMAT` | `AMPM` | Time format to use (AMPM for 12-hour or MILITARY for 24-hour) |
+| `locale` | `string` | `undefined` | Locale for 12-hour day periods. Explicit `amText` and `pmText` take precedence |
 | `orientation` | `TIME_PICKER_ORIENTATION` | `VERTICAL` | Layout orientation (VERTICAL or HORIZONTAL) |
 | `title` | `string` | `undefined` | Title text for the time picker |
 | `showSeconds` | `boolean` | `false` | Whether to show seconds selector |
@@ -64,9 +65,26 @@ The `createTimePicker` function accepts a configuration object with the followin
 | `secondStep` | `number` | `1` | As `minuteStep`, for seconds |
 | `cancelText` | `string` | `'Cancel'` | Custom text for cancel button |
 | `confirmText` | `string` | `'OK'` | Custom text for confirm button |
-| `hourText` | `string` | `'Hour'` | Label for the hour field |
-| `minuteText` | `string` | `'Minute'` | Label for the minute field |
-| `secondText` | `string` | `'Second'` | Label for the second field |
+| `hourLabel` | `string` | `'Hour'` | Label for the hour field |
+| `minuteLabel` | `string` | `'Minute'` | Label for the minute field |
+| `secondLabel` | `string` | `'Second'` | Label for the second field |
+| `timeGroupLabel` | `string` | `Time` | Time selectors |
+| `periodGroupLabel` | `string` | `AM or PM` | Period choices |
+| `toggleInputLabel` | `string` | `Toggle input picker` | Switch to input |
+| `toggleScrollLabel` | `string` | `Toggle scroll picker` | Switch to scroll |
+| `toggleDialLabel` | `string` | `Toggle dial picker` | Switch to dial |
+| `hour12SelectorLabel` | `string \| ((value: number) => string)` | `Select hour: {value} o'clock` | Hour selector (12h) |
+| `hour24SelectorLabel` | `string \| ((value: number) => string)` | `Select hour: {value} hours` | Hour selector (24h) |
+| `minuteSelectorLabel` | `string \| ((value: number) => string)` | `Select minutes: {value} minutes` | Minute selector |
+| `secondSelectorLabel` | `string \| ((value: number) => string)` | `Select seconds: {value} seconds` | Second selector |
+| `hour12DialLabel` | `string \| ((value: number) => string)` | `Hour {value} of 12` | Hour dial option (12h) |
+| `hour24DialLabel` | `string \| ((value: number) => string)` | `Hour {value}` | Hour dial option (24h) |
+| `minuteDialLabel` | `string \| ((value: number) => string)` | `Minute {value} of 60` | Minute dial option |
+| `secondDialLabel` | `string \| ((value: number) => string)` | `{value} seconds` | Second dial option |
+| `hour12ScrollLabel` | `string \| ((value: number) => string)` | `{value} o'clock` | Hour scroll value (12h) |
+| `hour24ScrollLabel` | `string \| ((value: number) => string)` | `{value} hours` | Hour scroll value (24h) |
+| `minuteScrollLabel` | `string \| ((value: number) => string)` | `{value} minutes` | Minute scroll value |
+| `secondScrollLabel` | `string \| ((value: number) => string)` | `{value} seconds` | Second scroll value |
 | `amText` | `string` | `'AM'` | Text for the AM option |
 | `pmText` | `string` | `'PM'` | Text for the PM option |
 | `open` | `boolean` | `false` | Whether the time picker opens once it is created |
