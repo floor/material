@@ -36,7 +36,7 @@ beforeEach(() => {
     target[name] = value;
     restore.push(() => { target[name] = previous; });
   };
-  for (const name of ["window", "document", "HTMLElement", "Element", "Node", "DOMRect", "Event", "MouseEvent", "KeyboardEvent", "CustomEvent", "MutationObserver", "getComputedStyle"]) {
+  for (const name of ["window", "document", "HTMLElement", "Element", "Node", "DOMRect", "Event", "MouseEvent", "KeyboardEvent", "FocusEvent", "CustomEvent", "MutationObserver", "getComputedStyle"]) {
     replace(globalThis, name, name === "window" ? dom.window : (dom.window as any)[name]);
   }
   // Track only global listeners owned by menus (not JSDOM's internal events).
@@ -189,6 +189,106 @@ test.each(["Enter", "Enter without Escape handling", "field", "Escape", "close",
     expect(root.activeElement === expected).toBe(true);
   },
 );
+function refill(closeOnEscape: boolean, pointer = false) {
+  const menu = createMenu({ opener, items: FLAT, closeOnEscape });
+  menus.push(menu);
+  const selected: string[] = [];
+  menu.on("select", ({ itemId }) => { selected.push(itemId); });
+  tick();
+  opener.focus();
+  menu.open(new KeyboardEvent("keydown", { key: "Enter" }));
+  tick();
+  tick();
+  const chosen = menu.element.querySelector<HTMLElement>('[data-id="a"]')!;
+  expect(document.activeElement).toBe(chosen);
+  menu.on("close", ({ originalEvent }) => {
+    if (selected.length !== 1) return;
+    menu.setItems([{ id: "new", text: "New" }, { id: "next", text: "Next" }]);
+    menu.open(originalEvent);
+  });
+  if (pointer) chosen.click();
+  else chosen.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  expect(menu.isOpen()).toBe(true);
+  expect(document.activeElement).toBe(document.body);
+  return { menu, selected };
+}
+
+function press(key: string, init: KeyboardEventInit = {}) {
+  const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init });
+  document.activeElement!.dispatchEvent(event);
+  return event;
+}
+
+test.each([true, false])("a keyboard refill replays ArrowDown and Enter once, closeOnEscape: %s", closeOnEscape => {
+  const { menu, selected } = refill(closeOnEscape);
+  press("ArrowDown");
+  tick();
+  press("Enter");
+  expect(selected).toEqual(["a"]);
+  tick();
+  tick();
+  expect(selected).toEqual(["a", "next"]);
+  expect(menu.isOpen()).toBe(false);
+});
+
+test.each([true, false])("a refill leaves the app's later focus and its keys alone: %s", closeOnEscape => {
+  const { menu, selected } = refill(closeOnEscape);
+  const outside = document.createElement("button");
+  document.body.append(outside);
+  outside.focus();
+  expect(press("ArrowDown").defaultPrevented).toBe(false);
+  expect(press("Enter").defaultPrevented).toBe(false);
+  tick();
+  tick();
+  expect(menu.isOpen()).toBe(true);
+  expect(document.activeElement).toBe(outside);
+  expect(selected).toEqual(["a"]);
+});
+
+test.each([false, true])("a refill lets a text field take focus and type, focusable body: %s", focusable => {
+  const { menu, selected } = refill(true);
+  if (focusable) {
+    document.body.tabIndex = -1;
+    document.body.focus();
+  }
+  const field = document.createElement("input");
+  document.body.append(field);
+  field.focus();
+  const letters: string[] = [];
+  field.addEventListener("keydown", event => letters.push(event.key));
+  expect(press("x").defaultPrevented).toBe(false);
+  expect(letters).toEqual(["x"]);
+  tick();
+  tick();
+  expect(menu.isOpen()).toBe(true);
+  expect(document.activeElement === field).toBe(true);
+  expect(selected).toEqual(["a"]);
+});
+
+test("a keyboard refill skips handled and modified keys", () => {
+  const { menu, selected } = refill(false);
+  expect(press("Escape").defaultPrevented).toBe(false);
+  document.body.addEventListener("keydown", event => event.preventDefault(), { once: true });
+  press("ArrowDown");
+  for (const modifier of ["ctrlKey", "altKey", "metaKey"]) {
+    expect(press("ArrowDown", { [modifier]: true }).defaultPrevented).toBe(false);
+  }
+  tick();
+  tick();
+  expect(document.activeElement === menu.element.querySelector('[data-id="new"]')).toBe(true);
+  expect(selected).toEqual(["a"]);
+});
+
+test("a pointer refill does not queue keys", () => {
+  const { menu, selected } = refill(false, true);
+  expect(press("ArrowDown").defaultPrevented).toBe(false);
+  expect(press("Enter").defaultPrevented).toBe(false);
+  tick();
+  tick();
+  expect(document.activeElement).toBe(menu.element);
+  expect(selected).toEqual(["a"]);
+});
+
 test("initial keyboard focus does not undo an arrow pressed before its timer", () => {
   const menu = make(false, FLAT);
   tick(); // Initialize the menu.
@@ -257,6 +357,29 @@ test("a keyboard point request supersedes a pending pointer open and keeps an ac
   tick();
   expect(document.activeElement).toBe(items[1]);
 });
+
+test.each(["keyboard", "pointer", "no event"] as const)(
+  "openAt on an open menu with focus outside: %s",
+  (request) => {
+    const menu = make(false, FLAT);
+    opener.focus();
+    menu.openAt(10, 10);
+    tick();
+    tick();
+    const outside = document.createElement("button");
+    document.body.append(outside);
+    outside.focus();
+    expect(menu.isOpen()).toBe(true);
+    expect(document.activeElement).toBe(outside);
+
+    if (request === "keyboard") menu.openAt(20, 20, new KeyboardEvent("keydown", { key: "ContextMenu" }));
+    else if (request === "pointer") menu.openAt(20, 20, new MouseEvent("contextmenu", { button: 2 }));
+    else menu.openAt(20, 20);
+    tick();
+    expect(menu.isOpen()).toBe(true);
+    expect(document.activeElement).toBe(request === "keyboard" ? menu.element.querySelector(".mtrl-menu__item") : outside);
+  },
+);
 
 test.each(["ready", "moved", "closed"])("a keyboard open waits for an inert container: %s", outcome => {
   const container = document.createElement("div");
