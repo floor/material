@@ -23,7 +23,7 @@ import { CLAIM_LABEL, CLOSING_ISSUES_QUERY, carriedPullNumbers, checkOutsideClai
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
 import { gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
-import { checksReferencingFile, formatCheckCommand } from "./ci-check-plan";
+import { directChecks, formatCheckCommand, isDirectCheckFile } from "./ci-check-plan";
 import {
   ALWAYS_SINGLE_ENGINE_CHECKS,
   declaredEnginesOfCheck,
@@ -68,8 +68,6 @@ const NON_BROWSER_DIFF_CHECKS = new Set<string>([
 ]);
 
 const isPlaywrightCommand = (command: string): boolean => /\bplaywright\s+test\b/.test(command);
-const isDirectCheckFile = (file: string): boolean =>
-  file.startsWith("browser-checks/") || file.startsWith("scripts/check-");
 
 const packageScripts = (pkg: Record<string, unknown> | null): PackageScripts | undefined => {
   const scripts = pkg?.scripts;
@@ -161,19 +159,17 @@ export const expectedCoverageJobs = (
   // candidate can keep a script name while changing the file it invokes.
   for (const scripts of [options.baseScripts, options.headScripts]) {
     if (!scripts) continue;
-    for (const file of changedFiles.filter(isDirectCheckFile)) {
-      for (const check of checksReferencingFile(file, scripts, KNOWN_GROUP_CHECKS)) {
-        const command = formatCheckCommand(check, comparison);
-        if (
-          declaredEnginesOfCheck(check).length > 0
-          || FIXED_BROWSER_ENGINES.has(check)
-          || ALWAYS_SINGLE_ENGINE_CHECKS.has(check)
-          || isPlaywrightCommand(scripts[check] ?? "")
-        ) {
-          addJob(makeBrowserJob(check, command, enginesForBrowserCheck(check, labels, scripts)));
-        } else {
-          addJob({ check, command, engine: null });
-        }
+    for (const { check } of directChecks(changedFiles, scripts, KNOWN_GROUP_CHECKS)) {
+      const command = formatCheckCommand(check, comparison);
+      if (
+        declaredEnginesOfCheck(check).length > 0
+        || FIXED_BROWSER_ENGINES.has(check)
+        || ALWAYS_SINGLE_ENGINE_CHECKS.has(check)
+        || isPlaywrightCommand(scripts[check] ?? "")
+      ) {
+        addJob(makeBrowserJob(check, command, enginesForBrowserCheck(check, labels, scripts)));
+      } else {
+        addJob({ check, command, engine: null });
       }
     }
   }

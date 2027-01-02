@@ -480,7 +480,10 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
   const elementNames = specs.map(element => element.spec.name);
   const missing = [...preupgrade.keys()].filter(name => !names.includes(name) && !elementNames.includes(name));
   assert.deepEqual(missing, [], "Pre-upgrade rules for an element without a CSS module");
-  for (const name of names) await write(name, componentStyles[name].source, ["ripple", ...componentStyles[name].dependencies]);
+  for (const name of names) {
+    const entry = componentStyles[name];
+    await write(name, entry.shadowSource ?? entry.source, ["ripple", ...entry.dependencies]);
+  }
   await writeFile(`${dir}/index.js`, names.map(name => `import "./${name}.js";`).join("\n") + "\n");
   await writeFile(`${dir}/index.d.ts`, "export {};\n");
   // An opt-in entry that asks for it gets a shadow stylesheet module too, for an
@@ -521,7 +524,7 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
   if (graph) recordCatalogueInputs(graph.members, "dist/elements/css/hosts/scaffold.css", ["src/components/scaffold/element.ts"]);
   await writeFile(`${dir}/hosts/scaffold.css`, SCAFFOLD_HOST_STYLES);
   if (graph) recordCatalogueInputs(graph.members, "dist/elements/css/scaffold-page.css", ["src/components/scaffold/element.ts"]);
-  await writeFile(`${dir}/scaffold-page.css`, scaffoldPageRules());
+  await writeFile(`${dir}/scaffold-page.css`, scaffoldPageRules(undefined, undefined, true));
 
   // The standalone sheets stay scoped to one tag. The combined sheet can
   // share a single copy of the pre-upgrade rules for the two app bar names.

@@ -6,7 +6,10 @@ import type { DeferredMenuComponent } from "../src/components/menu/deferred";
 import type { MenuElement } from "../src/elements/menu";
 import { engines, test, type Page } from "./fixtures";
 
-type Lab = Window & { mountRow(mode?: string): void; rowMenu: MenuComponent; rowOutcomes: string[]; menu: MenuComponent; deferred: DeferredMenuComponent; clicks: number; selections: number; openings: number; ready: boolean };
+type Lab = Window & { mountRow(mode?: string): void; rowMenu: MenuComponent; rowOutcomes: string[]; menu: MenuComponent; deferred: DeferredMenuComponent; clicks: number; selections: number; openings: number; ready: boolean;
+  mountDelayedMenu(): void;
+  focusTrace: { keys: string[]; targets: string[]; elapsed: number | null; attempts: string[] };
+};
 engines("chromium", "firefox", "webkit");
 test.describe.configure({ timeout: 25_000 });
 let server: ReturnType<typeof Bun.serve>;
@@ -47,6 +50,24 @@ test.beforeAll(async () => {
       opener.addEventListener("click", () => window.clicks++);
       menu.on("open", () => window.openings++);
       menu.on("select", () => window.selections++);
+      window.mountDelayedMenu = () => {
+        const container = document.createElement("div");
+        // A panel can be laid out but inert until its entrance finishes.
+        // display:none would filter the item out before either focus attempt.
+        container.inert = true;
+        document.body.append(container);
+        menu.destroy();
+        window.menu = createMenu({ opener, container, contextMenu: true, offset: 0, items });
+        window.menu.on("open", () => {
+          const item = window.menu.element.querySelector('[role="menuitem"]');
+          const focus = item.focus;
+          item.focus = function (options) {
+            window.focusTrace.attempts.push(container.inert ? "inert" : "ready");
+            return focus.call(this, options);
+          };
+          setTimeout(() => { container.inert = false; }, 250);
+        });
+      };
       window.mountRow = mode => {
         const rows = document.getElementById("rows");
         const row = document.getElementById("row");
@@ -86,6 +107,72 @@ const visit = async (page: Page) => {
 const near = (actual: number, expected: number) => assert(Math.abs(actual - expected) < 2, `expected ${actual} to be near ${expected}`);
 const open = (page: Page) => page.waitForFunction(() => (window as unknown as Lab).menu.element.classList.contains("mtrl-menu--visible"));
 const active = (page: Page, id: string) => page.waitForFunction(id => document.activeElement?.id === id, id);
+
+for (const [scenario, key] of [
+  ["pointer pending", "ContextMenu"],
+  ["pointer pending", "Shift+F10"],
+  ["opener refocused", "ContextMenu"],
+  ["row retains focus", "Shift+F10"],
+  ["openAt without event", "ContextMenu"],
+  ["delayed container", "Shift+F10"],
+] as const) {
+  test(`context focus: ${scenario}, ${key}`, async ({ page, browserName }) => {
+    await visit(page);
+    const row = scenario === "row retains focus";
+    const opener = page.locator(row ? "#rowAction" : "#anchor");
+    await page.evaluate(scenario => {
+      const lab = window as unknown as Lab;
+      if (scenario === "delayed container") lab.mountDelayedMenu();
+      if (scenario === "row retains focus") {
+        lab.mountRow();
+        // A list restoring its roving tab stop when a pointer menu takes focus.
+        lab.rowMenu.element.addEventListener("focusin", () => document.getElementById("rowAction")!.focus(), { once: true });
+      }
+      const menu = scenario === "row retains focus" ? lab.rowMenu : lab.menu;
+      lab.focusTrace = { keys: [], targets: [], elapsed: null, attempts: [] };
+      const trace = lab.focusTrace;
+      let openedAt: number | undefined;
+      menu.on("open", () => { openedAt = performance.now(); });
+      const name = (target: EventTarget | null) => {
+        const node = target as HTMLElement | null;
+        return node === menu.element ? "surface" : node?.dataset.id ?? node?.id ?? "none";
+      };
+      document.addEventListener("keydown", event => {
+        trace.keys.push(name(event.target));
+        if (openedAt !== undefined) trace.elapsed = Math.round(performance.now() - openedAt);
+      }, true);
+      document.addEventListener("focusin", event => trace.targets.push(name(event.target)), true);
+    }, scenario);
+    await opener.focus();
+    if (scenario === "openAt without event") {
+      await page.evaluate(() => { (window as unknown as Lab).menu.openAt(140, 130); });
+    } else if (scenario !== "delayed container") {
+      await opener.click({ button: "right", position: { x: 40, y: 30 } });
+      if (row || scenario === "opener refocused") {
+        await page.waitForTimeout(400);
+        if (!row) await opener.focus();
+      }
+    }
+    await page.keyboard.press(key);
+    await page.waitForTimeout(400);
+    const result = await page.evaluate(row => {
+      const lab = window as unknown as Lab;
+      const menu = row ? lab.rowMenu : lab.menu;
+      const focused = document.activeElement as HTMLElement | null;
+      const first = menu.element.querySelector('[role="menuitem"]');
+      return {
+        open: menu.isOpen(), first: focused === first && !!first,
+        focus: focused === menu.element ? "surface" : focused?.dataset.id || focused?.id || focused?.localName,
+        visible: !!menu.element.getClientRects().length, inert: !!menu.element.closest("[inert]"), ...lab.focusTrace,
+      };
+    }, row);
+    console.log(browserName, scenario, key, JSON.stringify(result));
+    assert.equal(result.open, true);
+    assert.equal(result.visible, true);
+    assert.equal(result.inert, false);
+    assert.equal(result.first, true, "the keyboard shortcut should focus the first menu item");
+  });
+}
 
 test("point placement, secondary click, normal activation and keyboard focus return", async ({ page }) => {
   await visit(page);

@@ -79,6 +79,18 @@ describe('checkbox', () => {
     expect(checkbox.input.labels?.[0]?.textContent).toBe('Agree');
   });
 
+  test('controlLabelOnly keeps ariaLabel on the input and leaves it off the wrapper', () => {
+    for (const controlLabelOnly of [undefined, false, true]) {
+      const checkbox = mount({
+        label: 'Accept',
+        ariaLabel: 'Accept the terms',
+        ...(controlLabelOnly === undefined ? {} : { controlLabelOnly }),
+      });
+      expect(checkbox.element.getAttribute('aria-label')).toBe(controlLabelOnly ? null : 'Accept the terms');
+      expect(checkbox.input.getAttribute('aria-label')).toBe('Accept the terms');
+    }
+  });
+
   test('getLabel() reads the rendered label, and setLabel() changes it', () => {
     const checkbox = mount({ label: 'Remember me' });
     expect(checkbox.getLabel()).toBe('Remember me');

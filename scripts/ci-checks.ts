@@ -1980,7 +1980,7 @@ if (import.meta.main && process.argv[2] === "select") {
       const { formatPlanCommands } = await import("./ci-check-plan");
       const commands = formatPlanCommands(picks, {
         base: baseSha,
-        branch: process.env.CI_BASE_REF?.trim() || "next",
+        branch: process.env.CI_BASE_REF?.trim() || "",
         head: headSha,
       });
       console.log(JSON.stringify({ picks, commands }));

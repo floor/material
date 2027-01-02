@@ -64,6 +64,58 @@ const SAMPLE_RECORDS: RunRecord[] = [
 ];
 
 describe("scripts/gate-log.ts", () => {
+  test("verify recovers the credit change's direct check even from an incomplete plan", () => {
+    const base = "324340f0b3511a84939f9934573de477a7a65443";
+    const head = "901af6352c05eb6b8282f198b7e253e3321f1401";
+    const dir = mkdtempSync(join(tmpdir(), "gate-credit-"));
+    try {
+      const plan = join(dir, "plan.json");
+      writeFileSync(plan, JSON.stringify({ base, head, jobs: [] }));
+      const script = resolve(import.meta.dir, "../../scripts/gate-log.ts");
+      const verify = (branch: string, notice: boolean) => {
+        const command = "bun run combined-stylesheet-pins:check" + (notice ? " --notice" : "");
+        const jobs = [...fullGroupsJobs({ base, head, branch }), { check: "combined-stylesheet-pins:check", command, engine: null }];
+        const log = renderGateLog({
+          base, head, lane: "fast", size: "own 0 B", signature: "**Agent:** Gemini Neon 4 · reviewer",
+          jobs,
+          records: jobs.map(job => ({ command: job.command, exitCode: 0, seconds: 1 })),
+        });
+        const path = join(dir, "log.md");
+        writeFileSync(path, log);
+        return Bun.spawnSync(["bun", script, "verify", path, "--plan", plan, "--branch", branch], {
+          stdout: "pipe", stderr: "pipe",
+        });
+      };
+      expect(verify("main", true).stderr.toString()).toContain("missing guard-checks pick: bun run combined-stylesheet-pins:check");
+      const main = verify("main", false);
+      expect(main.exitCode, main.stderr.toString()).toBe(0);
+      const next = verify("next", true);
+      expect(next.exitCode, next.stderr.toString()).toBe(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("next accepts strict or notice pins but main requires strict pins even with a next plan", () => {
+    const check = "combined-stylesheet-pins:check";
+    const command = `bun run ${check} --notice`;
+    const jobs = [...SAMPLE_JOBS, { check, command, engine: null }];
+    const markdown = renderGateLog({
+      base: BASE, head: HEAD, lane: "core", jobs,
+      records: [...SAMPLE_RECORDS, { command, exitCode: 0, seconds: 1 }],
+      size: "1,150,050 B packed",
+      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    const verify = (branch: string, log = markdown) => verifyGateLogCoverage(log, jobs, RULES, {
+      comparison: { base: BASE, branch, head: HEAD },
+    });
+    expect(verify("next").ok).toBe(true);
+    expect(verify("main").gaps).toContain(`missing guard-checks pick: bun run ${check}`);
+    const strict = markdown.replace(command, `bun run ${check}`);
+    expect(verify("next", strict).ok).toBe(true);
+    expect(verify("main", strict).ok).toBe(true);
+  });
+
   test("maps guard-checks jobs to gate-log categories and reads declared engines from GROUPS", () => {
     expect(gateOfJob({ check: "build", engine: null })).toBe("build");
     expect(gateOfJob({ check: "bun test --isolate test/build", engine: null })).toBe("tests");

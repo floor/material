@@ -19,6 +19,7 @@
  */
 
 import { keepingDeclaredControl } from "./keep-declarations";
+import { onDirectionChange } from "../core/dom/direction";
 import { PREFIX } from "../core/config";
 import createTabs from "../components/tabs";
 import type { TabConfig, TabsComponent, TabsConfig } from "../components/tabs/types";
@@ -153,6 +154,10 @@ const tabsSpec = {
     },
   },
   config: readTabs,
+  setup: (host, component) => onDirectionChange(host, () => {
+    const indicator = component.getIndicator?.();
+    if (indicator?.element.hasAttribute("data-measured")) indicator.update();
+  }),
   observeChildren: updateTabs,
 } satisfies ElementSpec<TabsComponent>;
 
