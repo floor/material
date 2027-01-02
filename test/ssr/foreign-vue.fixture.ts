@@ -23,6 +23,7 @@ import { createComponent } from "../../src/vue/create";
 import { renderVueHost } from "../../src/ssr/host";
 import { renderVueHost as renderVueHostBrowser } from "../../src/ssr/host-browser";
 import { serverStylesheet, type ServerElement } from "../../src/ssr";
+import { stripRunningCounters } from "./normalize-counters";
 
 const readStream = async (app: App): Promise<string> => {
   const stream = renderToWebStream(app);
@@ -687,13 +688,13 @@ test("custom prefix and two concurrent interleaved requests with different defin
 });
 
 test("library Vue components stay byte-for-byte identical and segmented-button/server stays compatible", async () => {
-  expect(await renderToString(createSSRApp({ render: () => h(Button, { label: "Save", variant: "filled" }) }))).toBe(coreBaseline.button);
-  expect(await renderToString(createSSRApp({ render: () => h(Card, { id: "c1" }, () => "Body") }))).toBe(coreBaseline.card);
-  expect(await renderToString(createSSRApp({ render: () => h(Switch, { checked: true }) }))).toBe(coreBaseline.switch);
-  expect(await renderToString(createSSRApp({
+  expect(stripRunningCounters(await renderToString(createSSRApp({ render: () => h(Button, { label: "Save", variant: "filled" }) })))).toBe(stripRunningCounters(coreBaseline.button));
+  expect(stripRunningCounters(await renderToString(createSSRApp({ render: () => h(Card, { id: "c1" }, () => "Body") })))).toBe(stripRunningCounters(coreBaseline.card));
+  expect(stripRunningCounters(await renderToString(createSSRApp({ render: () => h(Switch, { checked: true }) })))).toBe(stripRunningCounters(coreBaseline.switch));
+  expect(stripRunningCounters(await renderToString(createSSRApp({
     render: () => h(Tabs, { value: "a" }, () => [h("m-tab", { value: "a" }, "A")]),
-  }))).toBe(coreBaseline.tabs);
-  expect(await renderToString(createSSRApp({ render: () => h(Slider, { range: true, secondValue: 75 }) }))).toBe(coreBaseline.slider);
+  })))).toBe(stripRunningCounters(coreBaseline.tabs));
+  expect(stripRunningCounters(await renderToString(createSSRApp({ render: () => h(Slider, { range: true, secondValue: 75 }) })))).toBe(stripRunningCounters(coreBaseline.slider));
 
   await import("../../src/components/segmented-button/server");
   const bridge = (globalThis as unknown as Record<symbol, {

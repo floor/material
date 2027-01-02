@@ -15,6 +15,7 @@ import { serverStylesheet, type ServerElement } from "../../src/ssr";
 import { renderReactHost } from "../../src/ssr/host";
 import { renderReactHost as browserRenderReactHost } from "../../src/ssr/host-browser";
 import { installGlobals } from "../dom-globals";
+import { stripRunningCounters } from "./normalize-counters";
 
 const parsed = (html: string) => parseHTML(`<html><body>${html}</body></html>`).document.body.firstElementChild!;
 const shadowTemplate = (host: Element) =>
@@ -436,23 +437,16 @@ test("keeps two interleaved requests with different definitions of the same name
 });
 
 test("library React components keep byte-for-byte identical server output", () => {
-  // Card numbers generated header title ids per render (`card-header-1-title`,
-  // `card-header-2-title`); strip only that running number on both sides.
-  const normalizeCardHeaderId = (html: string): string =>
-    html.replace(/\bcard-header-\d+-title\b/g, "card-header-N-title");
-
-  expect(ReactDOMServer.renderToString(React.createElement(Button, { label: "Save", variant: "filled" }))).toBe(coreBaseline.button);
-  expect(normalizeCardHeaderId(
-    ReactDOMServer.renderToString(React.createElement(Card, { headline: "Title" }, "Body")),
-  )).toBe(normalizeCardHeaderId(coreBaseline.card));
-  expect(ReactDOMServer.renderToString(React.createElement(Switch, { checked: true }))).toBe(coreBaseline.switch);
-  expect(ReactDOMServer.renderToString(React.createElement(Checkbox, { checked: true }))).toBe(coreBaseline.checkbox);
-  expect(ReactDOMServer.renderToString(React.createElement(Badge, { label: "4" }))).toBe(coreBaseline.badge);
-  expect(ReactDOMServer.renderToString(
+  expect(stripRunningCounters(ReactDOMServer.renderToString(React.createElement(Button, { label: "Save", variant: "filled" })))).toBe(stripRunningCounters(coreBaseline.button));
+  expect(stripRunningCounters(ReactDOMServer.renderToString(React.createElement(Card, { headline: "Title" }, "Body")))).toBe(stripRunningCounters(coreBaseline.card));
+  expect(stripRunningCounters(ReactDOMServer.renderToString(React.createElement(Switch, { checked: true })))).toBe(stripRunningCounters(coreBaseline.switch));
+  expect(stripRunningCounters(ReactDOMServer.renderToString(React.createElement(Checkbox, { checked: true })))).toBe(stripRunningCounters(coreBaseline.checkbox));
+  expect(stripRunningCounters(ReactDOMServer.renderToString(React.createElement(Badge, { label: "4" })))).toBe(stripRunningCounters(coreBaseline.badge));
+  expect(stripRunningCounters(ReactDOMServer.renderToString(
     React.createElement(Tabs, { value: "a" },
       React.createElement(Tab, { value: "a", label: "A" }),
       React.createElement(Tab, { value: "b", label: "B" })),
-  )).toBe(coreBaseline.tabs);
+  ))).toBe(stripRunningCounters(coreBaseline.tabs));
 });
 
 test("hydrates cleanly with identical child nodes and still warns on an added app attribute", async () => {

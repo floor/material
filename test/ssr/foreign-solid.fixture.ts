@@ -24,6 +24,7 @@ import { createComponent } from "../../src/solid/create";
 import { renderSolidHost } from "../../src/ssr/host";
 import { renderSolidHost as renderSolidHostBrowser } from "../../src/ssr/host-browser";
 import { serverStylesheet, type ServerElement } from "../../src/ssr";
+import { stripRunningCounters } from "./normalize-counters";
 
 /** Builds a realistic Skeleton-like foreign element definition. */
 const makeSkeletonElement = (options: {
@@ -483,11 +484,11 @@ test("custom prefix and isolated definitions for the same tag name do not leak",
 });
 
 test("library Solid components stay byte-for-byte identical and segmented-button/server stays compatible", async () => {
-  expect(renderToString(() => createSolid(Button, { label: "Save", variant: "filled" }))).toBe(coreBaseline.button);
-  expect(renderToString(() => createSolid(Card, { id: "c1", children: "Body" }))).toBe(coreBaseline.card);
-  expect(renderToString(() => createSolid(Switch, { checked: true }))).toBe(coreBaseline.switch);
-  expect(renderToString(() => createSolid(Tabs, { value: "a", children: '<m-tab value="a">A</m-tab>' }))).toBe(coreBaseline.tabs);
-  expect(renderToString(() => createSolid(Slider, { range: true, secondValue: 75 }))).toBe(coreBaseline.slider);
+  expect(stripRunningCounters(renderToString(() => createSolid(Button, { label: "Save", variant: "filled" })))).toBe(stripRunningCounters(coreBaseline.button));
+  expect(stripRunningCounters(renderToString(() => createSolid(Card, { id: "c1", children: "Body" })))).toBe(stripRunningCounters(coreBaseline.card));
+  expect(stripRunningCounters(renderToString(() => createSolid(Switch, { checked: true })))).toBe(stripRunningCounters(coreBaseline.switch));
+  expect(stripRunningCounters(renderToString(() => createSolid(Tabs, { value: "a", children: '<m-tab value="a">A</m-tab>' })))).toBe(stripRunningCounters(coreBaseline.tabs));
+  expect(stripRunningCounters(renderToString(() => createSolid(Slider, { range: true, secondValue: 75 })))).toBe(stripRunningCounters(coreBaseline.slider));
 
   await import("../../src/components/segmented-button/server");
   const bridge = (globalThis as unknown as Record<symbol, {

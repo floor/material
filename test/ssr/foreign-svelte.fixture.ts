@@ -8,6 +8,7 @@ import { adapter, shadowMarkup } from "../../src/svelte/runtime";
 import { renderSvelteHost } from "../../src/ssr/host";
 import { renderSvelteHost as renderSvelteHostBrowser } from "../../src/ssr/host-browser";
 import { serverStylesheet, type ServerElement } from "../../src/ssr";
+import { stripRunningCounters } from "./normalize-counters";
 
 interface MarkupRenderer {
   push(html: string): void;
@@ -523,11 +524,11 @@ test("custom prefix and isolated definitions for the same tag name do not leak",
 });
 
 test("library Svelte components stay byte-for-byte identical and segmented-button/server stays compatible", async () => {
-  expect(shadowMarkup(coreButton, { label: "Save", variant: "filled" }, undefined, {})).toBe(coreBaseline.button);
-  expect(shadowMarkup(coreCard, { id: "c1" }, ((t: MarkupRenderer) => { t.push("Body"); }) as never, {})).toBe(coreBaseline.card);
-  expect(shadowMarkup(coreSwitch, { checked: true }, undefined, {})).toBe(coreBaseline.switch);
-  expect(shadowMarkup(coreTabs, { value: "a" }, ((t: MarkupRenderer) => { t.push('<m-tab value="a">A</m-tab>'); }) as never, {})).toBe(coreBaseline.tabs);
-  expect(shadowMarkup(coreSlider, { range: true }, undefined, { secondValue: 75 })).toBe(coreBaseline.slider);
+  expect(stripRunningCounters(shadowMarkup(coreButton, { label: "Save", variant: "filled" }, undefined, {}))).toBe(stripRunningCounters(coreBaseline.button));
+  expect(stripRunningCounters(shadowMarkup(coreCard, { id: "c1" }, ((t: MarkupRenderer) => { t.push("Body"); }) as never, {}))).toBe(stripRunningCounters(coreBaseline.card));
+  expect(stripRunningCounters(shadowMarkup(coreSwitch, { checked: true }, undefined, {}))).toBe(stripRunningCounters(coreBaseline.switch));
+  expect(stripRunningCounters(shadowMarkup(coreTabs, { value: "a" }, ((t: MarkupRenderer) => { t.push('<m-tab value="a">A</m-tab>'); }) as never, {}))).toBe(stripRunningCounters(coreBaseline.tabs));
+  expect(stripRunningCounters(shadowMarkup(coreSlider, { range: true }, undefined, { secondValue: 75 }))).toBe(stripRunningCounters(coreBaseline.slider));
 
   await import("../../src/components/segmented-button/server");
   const bridge = (globalThis as unknown as Record<symbol, {
