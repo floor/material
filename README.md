@@ -245,11 +245,10 @@ Every component comes three ways:
 | Actions | Button, Icon button, Button group, Split button, FAB, Extended FAB, FAB menu, Toolbar |
 | Selection and input | Checkbox, Switch, Radio buttons, Chips, Slider, Text field, Select, Search, Date picker, Time picker |
 | Navigation | Navigation bar, Navigation rail, Navigation drawer, Tabs, Menu, App bar |
-| Layout | Scaffold |
 | Containment | Card, Carousel, List, Divider, Dialog, Bottom sheet, Side sheet |
 | Communication | Badge, Progress, Loading indicator, Snackbar, Tooltip |
 
-Each component has a page on [md3.io](https://md3.io/components/) with a playground, its options, events and methods. The factories are all exported from `material`, with one exception. `createScaffold` comes from `material/components/scaffold`:
+Each component has a page on [md3.io](https://md3.io/components/) with a playground, its options, events and methods. The factories are all exported from `material`:
 
 | Group | Factories |
 |-------|-----------|
@@ -257,10 +256,23 @@ Each component has a page on [md3.io](https://md3.io/components/) with a playgro
 | Selection and input | `createCheckbox`, `createSwitch`, `createRadios`, `createChips`, `createSlider`, `createTextField`, `createSelect`, `createSearch`, `createDatePicker`, `createTimePicker` |
 | Chips, one at a time | `createAssistChip`, `createFilterChip`, `createInputChip`, `createSuggestionChip` |
 | Navigation | `createNavigationBar`, `createNavigationRail`, `createNavigationDrawer`, `createTabs`, `createTab`, `createMenu`, `createAppBar` |
-| Layout | `createScaffold` |
 | Containment | `createCard`, `createCarousel`, `createList`, `createDivider`, `createDialog`, `createBottomSheet`, `createSideSheet` |
 | Card parts | `createCardHeader`, `createCardContent`, `createCardMedia`, `createCardActions` |
 | Communication | `createBadge`, `createProgress`, `createLoadingIndicator`, `createSnackbar`, `createTooltip` |
+
+## Page layout
+
+Scaffold frames a page and arranges its bars, rails and panes according to its own width. Import the factory and its styles separately:
+
+```ts
+import "material/styles/base";
+import "material/styles/scaffold";
+import { createScaffold } from "material";
+```
+
+The default registry omits the `m-scaffold` element. Import `material/elements/css/scaffold` for its styles. Call `defineScaffold()` from `material/scaffold/element` to register it.
+
+For React, import `Scaffold` from `material/react/scaffold`. For Vue, import `MScaffold` from `material/vue/scaffold`. For Solid, import `Scaffold` from `material/solid/scaffold`. For Svelte, use the default export of `material/svelte/scaffold`. See the [Scaffold guide](https://md3.io/develop/scaffold/) and [LAYOUT.md](https://github.com/floor/material/blob/main/LAYOUT.md).
 
 ## Sizes
 
