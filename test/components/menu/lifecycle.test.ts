@@ -36,7 +36,7 @@ beforeEach(() => {
     target[name] = value;
     restore.push(() => { target[name] = previous; });
   };
-  for (const name of ["window", "document", "HTMLElement", "Element", "Node", "DOMRect", "Event", "MouseEvent", "KeyboardEvent", "CustomEvent", "MutationObserver", "getComputedStyle"]) {
+  for (const name of ["window", "document", "HTMLElement", "Element", "Node", "DOMRect", "Event", "MouseEvent", "KeyboardEvent", "FocusEvent", "CustomEvent", "MutationObserver", "getComputedStyle"]) {
     replace(globalThis, name, name === "window" ? dom.window : (dom.window as any)[name]);
   }
   // Track only global listeners owned by menus (not JSDOM's internal events).
@@ -232,7 +232,7 @@ test.each([true, false])("a keyboard refill replays ArrowDown and Enter once, cl
 });
 
 test.each([true, false])("a refill leaves the app's later focus and its keys alone: %s", closeOnEscape => {
-  const { selected } = refill(closeOnEscape);
+  const { menu, selected } = refill(closeOnEscape);
   const outside = document.createElement("button");
   document.body.append(outside);
   outside.focus();
@@ -240,7 +240,28 @@ test.each([true, false])("a refill leaves the app's later focus and its keys alo
   expect(press("Enter").defaultPrevented).toBe(false);
   tick();
   tick();
+  expect(menu.isOpen()).toBe(true);
   expect(document.activeElement).toBe(outside);
+  expect(selected).toEqual(["a"]);
+});
+
+test.each([false, true])("a refill lets a text field take focus and type, focusable body: %s", focusable => {
+  const { menu, selected } = refill(true);
+  if (focusable) {
+    document.body.tabIndex = -1;
+    document.body.focus();
+  }
+  const field = document.createElement("input");
+  document.body.append(field);
+  field.focus();
+  const letters: string[] = [];
+  field.addEventListener("keydown", event => letters.push(event.key));
+  expect(press("x").defaultPrevented).toBe(false);
+  expect(letters).toEqual(["x"]);
+  tick();
+  tick();
+  expect(menu.isOpen()).toBe(true);
+  expect(document.activeElement === field).toBe(true);
   expect(selected).toEqual(["a"]);
 });
 

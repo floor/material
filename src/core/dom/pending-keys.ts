@@ -56,7 +56,7 @@ export const createPendingMenuKeys = (
   function take(): readonly KeyboardEvent[] | undefined {
     if (!keys) return;
     target.removeEventListener("keydown", keydown as EventListener);
-    opener.removeEventListener("blur", cancel);
+    if (!page) opener.removeEventListener("blur", cancel);
     opener.ownerDocument.removeEventListener("pointerdown", pointerdown, true);
     const opening = keys;
     keys = undefined;
@@ -68,7 +68,7 @@ export const createPendingMenuKeys = (
       if (keys) return;
       keys = [];
       target.addEventListener("keydown", keydown as EventListener);
-      opener.addEventListener("blur", cancel);
+      if (!page) opener.addEventListener("blur", cancel);
       if (getPopup || cancelOnPointerDown) opener.ownerDocument.addEventListener("pointerdown", pointerdown, true);
     },
     take,
