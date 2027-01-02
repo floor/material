@@ -234,7 +234,7 @@ test("renders a foreign Svelte host alone with children, named slots, marker, sy
   expect(result.shadow?.startsWith('<template shadowrootmode="open" shadowrootdelegatesfocus="">')).toBe(true);
   expect(result.shadow?.endsWith("</template>")).toBe(true);
   expect(result.shadow).toContain("mtrl-skeleton--card");
-  expect(result.shadow?.match(/mtrl-skeleton-line/g)?.length).toBe(3);
+  expect(result.shadow?.match(/<span\b[^>]*\sclass="mtrl-skeleton-line"[^>]*>/g)?.length).toBe(3);
   expect(result.shadow, "header named slot reached factory").toContain('name="header"');
   expect(result.shadow, "actions named slot reached factory").toContain('name="actions"');
   expect(result.shadow, "used CSS kept").toContain(".mtrl-skeleton");

@@ -260,7 +260,7 @@ test("renders a foreign Vue host alone with marker, provide/inject context, frag
   expect(html).toMatch(/<m-skeleton\b[^>]*\sdata-mtrl-skeleton(?:=""|(?=[\s>]))/);
   expect(html).toContain('<template shadowrootmode="open" shadowrootdelegatesfocus="">');
   expect(html).toContain("mtrl-skeleton--card");
-  expect(html.match(/mtrl-skeleton-line/g)?.length).toBe(3);
+  expect(html.match(/<span\b[^>]*\sclass="mtrl-skeleton-line"[^>]*>/g)?.length).toBe(3);
   expect(html, "shadow saw injected value").toContain('data-seen-light="Theme:expressiveSecond"');
   expect(html, "Vue fragment markers preserved").toContain("<!--[-->");
   expect(html, "Vue fragment closing marker preserved").toContain("<!--]-->");
@@ -501,8 +501,7 @@ test("async buffered host opening tag matches Vue's sync opening tag for merged 
   const asyncNoInherit = extractOpenTag(await renderInScopedAncestors(NoInheritHost, AsyncChild, false));
   expect(asyncNoInherit, "async inheritAttrs: false opening tag matches Vue's sync opening tag").toBe(syncNoInherit);
   expect(asyncNoInherit).toContain('class="from-wrapper"');
-  expect(asyncNoInherit).toContain("color:red");
-  expect(asyncNoInherit).toContain("padding:4px");
+  expect(asyncNoInherit).toContain('style="color: red; padding: 4px"');
   expect(asyncNoInherit).not.toContain("from-parent");
   expect(asyncNoInherit).not.toContain("host-eq");
   expect(asyncNoInherit).not.toContain("background");
@@ -609,7 +608,7 @@ test("foreign host assigning a direct child's slot skips root (sync and async) w
     warnings.length = 0;
     const asyncSkipped = await renderToString(createSSRApp({
       render: () => h(Suspense, null, {
-        default: () => h(Stepper, { id: "s-async" }, () => h(AsyncStep)),
+        default: () => h(Stepper, null, () => h(AsyncStep)),
         fallback: () => h("em", "wait"),
       }),
     }));
@@ -618,6 +617,7 @@ test("foreign host assigning a direct child's slot skips root (sync and async) w
     expect(asyncSkipped).not.toContain("data-mtrl-stepper");
     expect(asyncSkipped).toContain("<m-step>AsyncOne</m-step>");
     expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain("[mtrl] <m-stepper>");
 
     warnings.length = 0;
     process.env.NODE_ENV = "production";

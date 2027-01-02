@@ -207,7 +207,7 @@ test("renders a foreign Solid host alone with marker, explicit rendered flag, ac
   expect(serverHtml).toContain('data-mtrl-skeleton=""');
   expect(serverHtml).toContain('<template shadowrootmode="open" shadowrootdelegatesfocus="">');
   expect(serverHtml).toContain("mtrl-skeleton--card");
-  expect(serverHtml.match(/mtrl-skeleton-line/g)?.length).toBe(3);
+  expect(serverHtml.match(/<span\b[^>]*\sclass="mtrl-skeleton-line"[^>]*>/g)?.length).toBe(3);
   expect(serverHtml, "shadow saw real context-resolved light text").toContain('data-seen-light="Theme:expressive"');
   expect(serverHtml, "light DOM kept real context-resolved content").toContain('data-theme="expressive"');
   expect(serverHtml, "used CSS kept").toContain(".mtrl-skeleton");
