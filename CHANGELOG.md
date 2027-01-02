@@ -33,6 +33,11 @@ Older releases:
 
 ## [3.23.31] - 2027-01-02
 
+#### Thanks again, everyone!
+
+- **@jay23606** — takes the `aria-label` off the FAB inside `<m-fab-menu>` when it is removed or emptied (#2428; the commit carries the author name `@pr-ai`)
+- **@imanhaikal** — leaves an empty `aria-label` off a new FAB (#2439)
+
 ### Fixed
 
 - **FAB**: Creating a FAB with an empty `aria-label` now omits `aria-label` on the inner button instead of writing `aria-label=""`. (#2430)
