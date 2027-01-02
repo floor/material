@@ -7,10 +7,13 @@
 import { expect, test } from "bun:test";
 import "./css.fixture";
 import { parseHTML } from "linkedom";
-import { buttonElement, cardElement, elements } from "../../src/elements";
-import { RENDERED_HOST_ATTRIBUTE } from "../../src/elements/styles";
-import type { ElementComponent, ElementSpec } from "../../src/elements/define";
-import { renderElement, type RenderOptions, type ServerElement } from "../../src/ssr";
+import { badgeElement, buttonElement, cardElement, elements } from "../../src/elements";
+import { registerStyles, RENDERED_HOST_ATTRIBUTE, styleText } from "../../src/elements/styles";
+import { hostStyleText, type ElementComponent, type ElementSpec } from "../../src/elements/define";
+import { renderElement, serverStylesheet, type RenderOptions, type ServerElement } from "../../src/ssr";
+import { serverStylesheet as browserServerStylesheet } from "../../src/ssr/browser";
+import { pruneStyles } from "../../src/ssr/prune-styles";
+import { renderStyles } from "../../src/ssr/styles";
 
 interface SkeletonConfig {
   variant?: string;
@@ -972,4 +975,250 @@ test("repeated slot-assigning renders and a throwing render in between leave no 
     ["one", false],
     ["two", true],
   ]);
+});
+
+// ---------------------------------------------------------------------------
+// Step 3: inline styles (`ServerElement.css`) and `serverStylesheet(spec, sheets)`
+// (modeled on material-addons's `src/elements/avatar.ts` depending on `badge`).
+
+const avatarSpec: ElementSpec<ElementComponent> = {
+  name: "avatar",
+  styles: ["badge", "avatar"],
+  hostStyles: ":host{display:inline-flex}",
+  attributes: {
+    text: { type: "string", config: "text" },
+    size: { type: "string", config: "size" },
+    shape: { type: "string", config: "shape" },
+    badge: { type: "boolean", config: "badge" },
+    "badge-label": { type: "string", config: "badgeLabel" },
+    "aria-label": { type: "string", config: "ariaLabel" },
+  },
+  create: (config: Record<string, unknown>) => {
+    const text = typeof config.text === "string" ? config.text : "";
+    const size = typeof config.size === "string" ? config.size : "medium";
+    const shape = typeof config.shape === "string" ? config.shape : "circle";
+    const root = document.createElement("span");
+    root.className = `mtrl-avatar mtrl-avatar--${size} mtrl-avatar--${shape}`;
+    if (typeof config.ariaLabel === "string" && config.ariaLabel) {
+      root.setAttribute("role", "img");
+      root.setAttribute("aria-label", config.ariaLabel);
+    }
+    const initials = document.createElement("span");
+    initials.className = "mtrl-avatar__initials";
+    initials.textContent = text;
+    root.append(initials);
+    if (config.badge) {
+      const badge = document.createElement("span");
+      badge.className = "mtrl-badge";
+      if (typeof config.badgeLabel === "string") badge.textContent = config.badgeLabel;
+      root.append(badge);
+    }
+    return {
+      element: root,
+      destroy: () => { root.innerHTML = ""; },
+    };
+  },
+};
+
+const avatarOwnCss =
+  ".mtrl-avatar{display:inline-flex;align-items:center;justify-content:center}" +
+  ".mtrl-avatar__initials{font-weight:500}" +
+  ".mtrl-avatar--unused-variant{color:purple}";
+
+const styleBody = (html: string): string => {
+  const match = /<style(?:\s+nonce="[^"]*")?>([^]*)<\/style>/.exec(html);
+  expect(match, "expected inline <style> tag").not.toBeNull();
+  return match![1]!;
+};
+
+test("serverStylesheet matches the library's own inline sheet in rules and order", () => {
+  // Proof of cascade order on three built-in elements (with and without bare :host display override).
+  for (const spec of [buttonElement.spec, cardElement.spec, badgeElement.spec] as ReadonlyArray<ElementSpec<ElementComponent>>) {
+    const helperCss = serverStylesheet(spec);
+    const coreUnpruned = styleBody(renderStyles(spec, {}));
+    expect(helperCss, `${spec.name}: helper sheet must match core unpruned inline sheet byte for byte`).toBe(coreUnpruned);
+
+    // After pruning against the rendered shadow classes, it matches renderElement()'s emitted <style> byte for byte.
+    const rendered = renderElement(`m-${spec.name}`);
+    const present = new Set<string>();
+    for (const node of Array.from(shadowTemplate(parsed(rendered))!.content.querySelectorAll("*"))) {
+      for (const cls of Array.from((node as Element).classList)) present.add(cls);
+    }
+    expect(pruneStyles(helperCss, present), `${spec.name}: pruned helper sheet must match renderElement() <style>`).toBe(styleBody(rendered));
+  }
+
+  // Repeated style names are deduplicated in first-seen cascade order, and unlisted entries in `sheets` are ignored.
+  const deduped = serverStylesheet(
+    { name: "dup-box", styles: ["ripple", "badge", "badge", "dup-box"], hostStyles: ":host{display:block}" },
+    {
+      "dup-box": ".mtrl-dup-box{padding:4px}",
+      extra: ".mtrl-unlisted-extra{color:red}",
+      "compat-3.16": ".mtrl-unregistered-compat{border:0}",
+    },
+  );
+  const rippleCss = styleText("ripple")!;
+  const badgeCss = styleText("badge")!;
+  expect(deduped.split(rippleCss).length - 1, "ripple appears once").toBe(1);
+  expect(deduped.split(badgeCss).length - 1, "badge appears once").toBe(1);
+  expect(deduped.indexOf(rippleCss), "ripple before badge").toBeLessThan(deduped.indexOf(badgeCss));
+  expect(deduped.indexOf(badgeCss), "badge before own sheet").toBeLessThan(deduped.indexOf(".mtrl-dup-box{padding:4px}"));
+  expect(deduped, "unlisted sheet in map is ignored").not.toContain(".mtrl-unlisted-extra");
+  expect(deduped, "unregistered compat-3.16 in map has no special meaning and is ignored").not.toContain(".mtrl-unregistered-compat");
+});
+
+test("builds Avatar-like sheet with library badge before own CSS and prunes unused rules inline", () => {
+  const avatarCss = serverStylesheet(avatarSpec, { avatar: avatarOwnCss });
+  const rippleCss = styleText("ripple")!;
+  const badgeCss = styleText("badge")!;
+
+  expect(avatarCss.startsWith(hostStyleText(avatarSpec)), "host rules come first").toBe(true);
+  expect(avatarCss.indexOf(hostStyleText(avatarSpec)), "host before ripple").toBeLessThan(avatarCss.indexOf(rippleCss));
+  expect(avatarCss.indexOf(rippleCss), "ripple before badge").toBeLessThan(avatarCss.indexOf(badgeCss));
+  expect(avatarCss.indexOf(badgeCss), "badge before avatar's own CSS").toBeLessThan(avatarCss.indexOf(avatarOwnCss));
+
+  const avatarEntry: ServerElement = { spec: avatarSpec, cssBase: "/addons", css: avatarCss };
+  const html = renderElement("m-avatar", { text: "AB", badge: true, "badge-label": "3" }, "", {
+    styles: "inline",
+    elements: [avatarEntry],
+  });
+  const sheet = styleBody(html);
+  expect(sheet, "host rule survives pruning").toContain(":host{display:inline-flex}");
+  expect(sheet, "active avatar rule survives pruning").toContain(".mtrl-avatar{display:inline-flex;align-items:center;justify-content:center}");
+  expect(sheet, "active badge rule survives pruning").toContain(".mtrl-badge");
+  expect(sheet, "unused avatar rule is pruned").not.toContain(".mtrl-avatar--unused-variant");
+});
+
+test("link and inline mode draw the same markup when an entry supplies both cssBase and css", () => {
+  const avatarCss = serverStylesheet(avatarSpec, { avatar: avatarOwnCss });
+  const avatarEntry: ServerElement = { spec: avatarSpec, cssBase: "/addons", css: avatarCss };
+  const attrs = { text: "AL", badge: true, "badge-label": "2", "aria-label": "Ada Lovelace" };
+
+  const linked = renderElement("m-avatar", attrs, "", { styles: "link", cssBase: "/css", elements: [avatarEntry] });
+  const inlined = renderElement("m-avatar", attrs, "", { styles: "inline", elements: [avatarEntry] });
+  const defaulted = renderElement("m-avatar", attrs, "", { elements: [avatarEntry] });
+
+  expect(defaulted, "default mode matches explicit styles: inline").toBe(inlined);
+  expect(linked, "link mode emits linked stylesheet").toContain('<link rel="stylesheet" href="/addons/avatar.css">');
+  expect(linked, "link mode emits no <style>").not.toContain("<style");
+  expect(inlined, "inline mode emits <style>").toContain("<style>");
+  expect(inlined, "inline mode emits no <link>").not.toContain("<link");
+
+  const stripStyle = (markup: string): string =>
+    markup.replace(/<link rel="stylesheet"[^>]*>/, "").replace(/<style[^>]*>[^]*<\/style>/, "");
+  expect(stripStyle(linked), "markup outside styles is byte-for-byte identical between link and inline").toBe(stripStyle(inlined));
+});
+
+test("refuses missing CSS, missing dependencies, unsafe </style text and conflicting inline CSS before mounting", () => {
+  // Helper rejects missing own sheet and missing dependency naming both element and sheet.
+  expect(
+    () => serverStylesheet(avatarSpec, {}),
+    "missing own sheet must name element and sheet",
+  ).toThrow(/avatar.*avatar/);
+  expect(
+    () => serverStylesheet({ name: "avatar", styles: ["no-such-dep", "avatar"] }, { avatar: avatarOwnCss }),
+    "missing dependency must name element and missing dep",
+  ).toThrow(/avatar.*no-such-dep/);
+
+  // Track mounts so every refused inline input is proved to reject before mounting.
+  let avatarMounts = 0;
+  const trackedAvatar: ElementSpec<ElementComponent> = {
+    ...avatarSpec,
+    name: "tracked-avatar",
+    create: (config) => {
+      avatarMounts++;
+      return avatarSpec.create(config);
+    },
+  };
+  const validCss = serverStylesheet(
+    { name: "tracked-avatar", styles: ["badge", "avatar"], hostStyles: avatarSpec.hostStyles },
+    { avatar: avatarOwnCss },
+  );
+
+  // Missing css in inline mode names tag and file.
+  expect(
+    () => renderElement("m-tracked-avatar", {}, "", { elements: [{ spec: trackedAvatar, cssBase: "/addons" }] }),
+    "missing css in inline mode names element and file",
+  ).toThrow(/m-tracked-avatar.*tracked-avatar\.css/);
+
+  // Empty css names tag and file before mounting.
+  expect(
+    () => renderElement("m-tracked-avatar", {}, "", { elements: [{ spec: trackedAvatar, css: "" }] }),
+    "empty css names element and file",
+  ).toThrow(/m-tracked-avatar.*tracked-avatar\.css/);
+
+  // Raw-text hazards in css are refused before mounting.
+  for (const unsafe of [".x{color:red}</style><script>x</script>", ".x{color:red}</STYLE>", ".x{color:red}\0"]) {
+    expect(
+      () => renderElement("m-tracked-avatar", {}, "", { elements: [{ spec: trackedAvatar, css: unsafe }] }),
+      `unsafe css ${JSON.stringify(unsafe)} must throw`,
+    ).toThrow(/Unsafe raw text in <style>/);
+  }
+
+  // Conflicting css for the same spec is refused naming the tag.
+  expect(
+    () => renderElement("m-tracked-avatar", {}, "", {
+      elements: [
+        { spec: trackedAvatar, css: validCss },
+        { spec: trackedAvatar, css: `${validCss}\n.extra{color:blue}` },
+      ],
+    }),
+    "conflicting css for same spec must throw naming tag",
+  ).toThrow(/m-tracked-avatar/);
+
+  expect(avatarMounts, "none of the refused inline cases may mount the element").toBe(0);
+
+  // Identical spec + cssBase + css twice is harmless.
+  const entry: ServerElement = { spec: trackedAvatar, cssBase: "/addons", css: validCss };
+  expect(renderElement("m-tracked-avatar", { text: "OK" }, "", { elements: [entry, entry] })).toContain("OK");
+  expect(avatarMounts).toBe(1);
+
+  // Browser stub throws clearly.
+  expect(() => browserServerStylesheet(), "browser stub must throw").toThrow("material/ssr is server-only");
+});
+
+test("supports nonce, custom prefix, thirty avatars on one page and leaves default output unchanged", () => {
+  const baselineInline = renderElement("m-button", { variant: "filled" }, "Save");
+  const avatarCss = serverStylesheet(avatarSpec, { avatar: avatarOwnCss });
+  const avatarEntry: ServerElement = { spec: avatarSpec, cssBase: "/addons", css: avatarCss };
+
+  // Nonce on inline foreign <style>.
+  const nonced = renderElement("m-avatar", { text: "AB" }, "", { nonce: "inline-csp-7", elements: [avatarEntry] });
+  const noncedStyle = shadowTemplate(parsed(nonced))!.content.querySelector("style")!;
+  expect(noncedStyle.getAttribute("nonce"), "inline foreign <style> carries nonce").toBe("inline-csp-7");
+
+  // Custom prefix in inline mode.
+  const prefixed = parsed(renderElement("ui-avatar", { text: "UI", badge: true }, "", { prefix: "ui", elements: [avatarEntry] }));
+  expect(prefixed.localName).toBe("ui-avatar");
+  expect(prefixed.hasAttribute(RENDERED_HOST_ATTRIBUTE)).toBe(true);
+  expect(shadowTemplate(prefixed)!.content.querySelector("style")?.textContent).toContain(".mtrl-badge");
+
+  // Thirty avatars on one page in both inline and link mode.
+  const thirtyChildren = Array.from({ length: 30 }, (_, i) =>
+    `<m-avatar text="U${i + 1}" badge badge-label="${i + 1}"></m-avatar>`,
+  ).join("");
+  const thirtyInline = renderElement("m-card", {}, thirtyChildren, { elements: [avatarEntry] });
+  expect(thirtyInline.match(/shadowrootmode="open"/g), "card + 30 inline avatars").toHaveLength(31);
+  expect(thirtyInline.match(/<style>/g), "each inline root carries its own <style>").toHaveLength(31);
+  expect(thirtyInline).toContain("U1");
+  expect(thirtyInline).toContain("U30");
+
+  const thirtyLinked = renderElement("m-card", {}, thirtyChildren, { styles: "link", cssBase: "/css", elements: [avatarEntry] });
+  expect(thirtyLinked.match(/shadowrootmode="open"/g), "card + 30 linked avatars").toHaveLength(31);
+  expect(thirtyLinked.match(/href="\/addons\/avatar\.css"/g), "30 linked avatars each link avatar.css").toHaveLength(30);
+  expect(thirtyLinked).not.toContain("<style");
+
+  // App without `elements` stays byte-for-byte identical.
+  expect(renderElement("m-button", { variant: "filled" }, "Save")).toBe(baselineInline);
+});
+
+// Keep this test last in this isolated realm: registering `compat-3.16` persists in the module's style map.
+test("serverStylesheet appends registered compat-3.16 layer last, matching core inline mode", () => {
+  registerStyles({ "compat-3.16": ".mtrl-compat-316-marker{border-width:1px}" });
+  const buttonHelper = serverStylesheet(buttonElement.spec);
+  const buttonCore = styleBody(renderStyles(buttonElement.spec, {}));
+  expect(buttonHelper, "with compat-3.16 registered, helper still matches core byte for byte").toBe(buttonCore);
+  expect(buttonHelper.endsWith(".mtrl-compat-316-marker{border-width:1px}"), "compat-3.16 sits last for core").toBe(true);
+
+  const avatarWithCompat = serverStylesheet(avatarSpec, { avatar: avatarOwnCss });
+  expect(avatarWithCompat.endsWith(".mtrl-compat-316-marker{border-width:1px}"), "compat-3.16 sits last for foreign element").toBe(true);
 });

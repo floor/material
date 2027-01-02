@@ -49,7 +49,7 @@ try {
   await writeFile(smoke, String.raw`
     import assert from 'node:assert/strict';
     import * as ssr from 'material/ssr';
-    assert.deepEqual(Object.keys(ssr), ['renderElement']);
+    assert.deepEqual(Object.keys(ssr).sort(), ['renderElement', 'serverStylesheet']);
     const html = ssr.renderElement('m-button', { variant: 'filled' }, 'Save');
     assert.match(html, /<template shadowrootmode="open"/);
     assert.match(html, /<style>[^<]+<\/style>/);
@@ -104,6 +104,7 @@ try {
       if (mode === 'browser') {
         const module = await import(spec);
         assert.throws(() => module.renderElement('m-button'), { message: 'material/ssr is server-only' });
+        assert.throws(() => module.serverStylesheet(), { message: 'material/ssr is server-only' });
       }
     }
     console.log(mode);
@@ -120,29 +121,31 @@ try {
     console.log(`${runtime}: all five SSR paths resolve under [${row.conditions.join(", ") || "ordinary"}]`);
   }
 
-  // The declaration is self-contained, with exactly the four public names.
+  // The declaration is self-contained, with exactly the five public names.
   const declaration = join(installed, "dist/ssr/index.d.ts");
   const program = ts.createProgram([declaration], { strict: true, noEmit: true, types: [], lib: ["lib.es2022.d.ts"] });
   const source = program.getSourceFile(declaration)!;
   const checker = program.getTypeChecker();
   assert.deepEqual(checker.getExportsOfModule(checker.getSymbolAtLocation(source)!).map(s => s.name).sort(),
-    ["RenderAttributes", "RenderOptions", "ServerElement", "renderElement"]);
+    ["RenderAttributes", "RenderOptions", "ServerElement", "renderElement", "serverStylesheet"]);
   assert.equal(ts.getPreEmitDiagnostics(program).length, 0, "SSR declarations must work without DOM or linkedom types");
   const types = join(directory, "types.ts");
   await writeFile(types, `
-    import { renderElement, type RenderAttributes, type RenderOptions, type ServerElement } from 'material/ssr';
+    import { renderElement, serverStylesheet, type RenderAttributes, type RenderOptions, type ServerElement } from 'material/ssr';
     const attributes: RenderAttributes = { variant: 'filled' };
-    const foreign: ServerElement = {
-      spec: {
-        name: 'skeleton',
-        styles: ['skeleton'],
-        create: () => ({ element: {}, destroy() {} }),
-      },
-      cssBase: '/addons',
+    const spec = {
+      name: 'skeleton',
+      styles: ['skeleton'],
+      create: () => ({ element: {}, destroy() {} }),
     };
+    const css: string = serverStylesheet(spec, { skeleton: '.mtrl-skeleton{display:block}' });
+    const foreign: ServerElement = { spec, cssBase: '/addons', css };
     const options: RenderOptions = { styles: 'link', cssBase: '/css', elements: [foreign] };
+    const inlineOptions: RenderOptions = { styles: 'inline', elements: [foreign] };
     const html: string = renderElement('m-button', attributes, 'Save', options);
+    const inlineHtml: string = renderElement('m-button', attributes, 'Save', inlineOptions);
     void html;
+    void inlineHtml;
     // @ts-expect-error link mode requires cssBase
     renderElement('m-button', {}, '', { styles: 'link' });
   `);
@@ -164,8 +167,9 @@ try {
   const browserSmoke = join(directory, "browser.mjs");
   await writeFile(browserSmoke, `
     import assert from 'node:assert/strict';
-    import { renderElement } from 'material/ssr';
+    import { renderElement, serverStylesheet } from 'material/ssr';
     assert.throws(() => renderElement('m-button'), { message: 'material/ssr is server-only' });
+    assert.throws(() => serverStylesheet(), { message: 'material/ssr is server-only' });
   `);
   // browser is listed before node, so browser wins when both are set.
   await run(["node", "--conditions=browser", "--conditions=node", browserSmoke], directory);
