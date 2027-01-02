@@ -2,7 +2,8 @@ import type { ScaffoldComponent } from "../types";
 import type { BreakpointsFrame } from "./frame";
 
 export function withAPI<Name extends string>(frame: BreakpointsFrame<Name>): ScaffoldComponent<Name> {
-  const { root, emitter, controller, dragHandle } = frame;
+  const { emitter, controller, dragHandle } = frame;
+  const { root } = frame.parts;
   const originalDestroy = frame.lifecycle.destroy.bind(frame.lifecycle);
   const destroy = (): void => {
     if (frame.destroyed) return;

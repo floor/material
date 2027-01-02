@@ -8,7 +8,7 @@ import { notifyBreakpointProfileChange } from "../profile-events";
 import type { BreakpointsFrame, ResizeFrame } from "./frame";
 
 export function withBreakpoints<Name extends string>(frame: ResizeFrame<Name>): BreakpointsFrame<Name> {
-  const { root } = frame;
+  const { root } = frame.parts;
   if (!frame.widthAttachment) frame.options.container?.append(root);
 
   const refreshBreakpoints = (next?: BreakpointProfile): void => {

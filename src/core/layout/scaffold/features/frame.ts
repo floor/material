@@ -11,36 +11,36 @@ export type PreparedLayout<Name extends string> = ReturnType<typeof prepareScaff
 export type ScaffoldBase = ElementComponent & LifecycleComponent;
 
 export type PanesFrame<Name extends string> = PreparedLayout<Name> & {
-  root: HTMLElement;
   getClass: ScaffoldBase["getClass"];
   lifecycle: ScaffoldBase["lifecycle"];
   emitter: Emitter;
   destroyed: boolean;
-  cls: (part: string) => string;
   make: (part: string) => HTMLElement;
   area: HTMLElement;
-  panes: HTMLElement;
-  grid: HTMLElement;
-  state: HTMLElement;
-  cells: Map<Name | "extra", HTMLElement>;
+  parts: {
+    root: HTMLElement;
+    panes: HTMLElement;
+    grid: HTMLElement;
+    state: HTMLElement;
+    cells: Map<Name | "extra", HTMLElement>;
+  };
   handleNode: HTMLElement | null;
-  identifyPane: (node: HTMLElement, part: "pane" | "pane-bar", name: Name | "extra") => void;
 };
 
 export type BarsFrame<Name extends string> = PanesFrame<Name> & {
   placePaneBar: (pane: Name | "extra", edge: ScaffoldPaneBarEdge, element: HTMLElement | null) => void;
   syncPaneBars: () => void;
   destroyBars: () => void;
+  regionObserver?: (region: ScaffoldRegion, element: HTMLElement | null) => void;
 };
 
 export type RegionsFrame<Name extends string> = BarsFrame<Name> & {
   regions: Map<ScaffoldRegion, HTMLElement>;
+  widthAttachment?: { sync: () => void; destroy: () => void };
   place: (region: ScaffoldRegion, element: HTMLElement | null) => void;
-  regionObserver: ((region: ScaffoldRegion, element: HTMLElement | null) => void) | null;
 };
 
 export type WidthsFrame<Name extends string> = RegionsFrame<Name> & {
-  widthAttachment: { sync: () => void; destroy: () => void } | undefined;
   attachWidthRules: () => void;
 };
 

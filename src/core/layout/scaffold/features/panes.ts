@@ -6,12 +6,25 @@ import { ORDINAL_ATTRIBUTE, PANE_NAME_ATTRIBUTE } from "../layout-rules";
 import { extraWidthOption, paneWidth } from "../pane-widths";
 import type { PanesFrame, PreparedLayout, ScaffoldBase } from "./frame";
 
+export const identifyPane = (
+  geometry: PreparedLayout<string>["geometry"],
+  getClass: ScaffoldBase["getClass"],
+  node: HTMLElement,
+  part: "pane" | "pane-bar",
+  name: string,
+): void => {
+  if (geometry.preset) node.classList.add(getClass(`scaffold__${part}--${name}`));
+  else {
+    node.setAttribute(ORDINAL_ATTRIBUTE, String(geometry.ordinals.get(name)));
+    node.setAttribute(PANE_NAME_ATTRIBUTE, name);
+  }
+};
+
 export const withPanes = <Name extends string>(layout: PreparedLayout<Name>) =>
   (component: ScaffoldBase): PanesFrame<Name> => {
   const { options, geometry } = layout;
   const root: HTMLElement = component.element;
   const getClass: (name: string) => string = component.getClass;
-  const cls = (part: string): string => getClass(`scaffold${part}`);
   const emitter = createEmitter();
 
   // The panes' area: the margins are its padding, and the query container for
@@ -19,7 +32,7 @@ export const withPanes = <Name extends string>(layout: PreparedLayout<Name>) =>
   // queries style (`__state`) inside that.
   const make = (part: string): HTMLElement => {
     const node = document.createElement("div");
-    node.className = cls(part);
+    node.className = getClass(`scaffold${part}`);
     return node;
   };
   const area = make("__area");
@@ -36,17 +49,10 @@ export const withPanes = <Name extends string>(layout: PreparedLayout<Name>) =>
   const ordered = paneOrder(geometry, options.supportingPosition === "leading" ? "leading" : "trailing");
   const extra = !!geometry.preset && ordered.length === 2 && !!options.panes?.extra;
   const names: (Name | "extra")[] = extra ? [...ordered, "extra"] : ordered;
-  const identifyPane = (node: HTMLElement, part: "pane" | "pane-bar", name: Name | "extra"): void => {
-    if (geometry.preset) node.classList.add(cls(`__${part}--${name}`));
-    else {
-      node.setAttribute(ORDINAL_ATTRIBUTE, String(geometry.ordinals.get(name)));
-      node.setAttribute(PANE_NAME_ATTRIBUTE, name);
-    }
-  };
   let handleNode: HTMLElement | null = null;
   for (const [i, name] of names.entries()) {
     const cell = make(`__pane`);
-    identifyPane(cell, "pane", name);
+    identifyPane(geometry, getClass, cell, "pane", name);
     cell.tabIndex = -1;
     labelPane(cell, paneLabel(geometry, name, (geometry.ordinals.has(name) ? undefined : options.extraLabel) ?? own(options.labels, name)));
     const content = own(options.panes, name);
@@ -62,7 +68,7 @@ export const withPanes = <Name extends string>(layout: PreparedLayout<Name>) =>
       handleNode.setAttribute("aria-orientation", "vertical");
       handleNode.setAttribute("aria-label", options.handleLabel?.trim() || defaultHandleLabel(geometry, controlledLabel));
       const pill = document.createElement("span");
-      pill.className = cls("__handle-pill");
+      pill.className = getClass("scaffold__handle-pill");
       pill.setAttribute("aria-hidden", "true");
       handleNode.append(pill);
       grid.append(handleNode);
@@ -75,7 +81,7 @@ export const withPanes = <Name extends string>(layout: PreparedLayout<Name>) =>
   }
 
   return Object.assign(layout, {
-    root, getClass, lifecycle: component.lifecycle, emitter, destroyed: false,
-    cls, make, area, panes, grid, state, cells, handleNode, identifyPane,
+    getClass, lifecycle: component.lifecycle, emitter, destroyed: false,
+    make, area, parts: { root, panes, grid, state, cells }, handleNode,
   });
 };

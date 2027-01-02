@@ -7,11 +7,10 @@ export function withResize<Name extends string>(frame: ControlFrame<Name>): Resi
   const { handleNode, geometry, options } = frame;
   let dragHandle: DragHandleController | null = null;
   if (handleNode) {
-    const { root, panes, grid, state, cells } = frame;
     const controlled = geometry.controlledPane;
     const controlledPaneLabel = controlled ? paneLabel(geometry, controlled, own(options.labels, controlled)) : null;
     dragHandle = createDragHandle(
-      { root, panes, grid, state, cells, handle: handleNode },
+      { ...frame.parts, handle: handleNode },
       geometry,
       {
         resizable: options.resizable,

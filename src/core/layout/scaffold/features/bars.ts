@@ -1,9 +1,11 @@
+import { identifyPane } from "./panes";
 import { createPaneBannerRoles, PANE_BAR_EDGES } from "../pane-bars";
 import type { ScaffoldPaneBarEdge } from "../types";
 import type { BarsFrame, PanesFrame } from "./frame";
 
 export function withPaneBars<Name extends string>(frame: PanesFrame<Name>): BarsFrame<Name> {
-  const { options, cells, geometry, make, cls, identifyPane, grid, root, area } = frame;
+  const { options, geometry, make, area } = frame;
+  const { cells, grid, root } = frame.parts;
   const declared = new Set<string>(options.paneBars);
   const paneBarBoxes = new Map<string, HTMLElement>();
   const paneBanners = createPaneBannerRoles();
@@ -37,8 +39,8 @@ export function withPaneBars<Name extends string>(frame: PanesFrame<Name>): Bars
     let box = paneBarBoxes.get(name);
     if (!box && (element || declared.has(name))) {
       box = make("__pane-bar");
-      box.classList.add(cls(`__pane-bar--${edge}`));
-      identifyPane(box, "pane-bar", pane);
+      box.classList.add(frame.getClass(`scaffold__pane-bar--${edge}`));
+      identifyPane(frame.geometry, frame.getClass, box, "pane-bar", pane);
       paneBarBoxes.set(name, box);
       grid.insertBefore(box, edge === "top" ? cell : cell.nextSibling);
       observePaneBars();

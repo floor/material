@@ -6,14 +6,15 @@ import type { BarsFrame, RegionsFrame } from "./frame";
 const ORDER = ["leading", "top", "top-rail", "area", "trailing", "bottom-rail", "bottom"] as const;
 
 export function withRegions<Name extends string>(frame: BarsFrame<Name>): RegionsFrame<Name> {
-  const { options, root, make, area } = frame;
+  const { options, make, area } = frame;
+  const { root } = frame.parts;
   // Regions exist in the tree only while they hold something.
   const regions = new Map<ScaffoldRegion, HTMLElement>();
   const place = (region: ScaffoldRegion, element: HTMLElement | null): void => {
     regions.get(region)?.remove();
     regions.delete(region);
     if (!element) {
-      result.regionObserver?.(region, null);
+      frame.regionObserver?.(region, null);
       return;
     }
     const box = make(`__${region}`);
@@ -25,9 +26,8 @@ export function withRegions<Name extends string>(frame: BarsFrame<Name>): Region
       .map((name) => (name === "area" ? area : regions.get(name as ScaffoldRegion)))
       .find((node) => node?.parentNode === root);
     root.insertBefore(box, after ?? null);
-    result.regionObserver?.(region, box);
+    frame.regionObserver?.(region, box);
   };
-  const result: RegionsFrame<Name> = Object.assign(frame, { regions, place, regionObserver: null });
   for (const [region, element] of [
     ["leading", options.leading],
     ["top", options.top],
@@ -43,5 +43,5 @@ export function withRegions<Name extends string>(frame: BarsFrame<Name>): Region
   if (options.safeAreas) root.setAttribute("data-safe-areas", "");
   if (options.reflow) root.setAttribute("data-reflow", "");
 
-  return result;
+  return Object.assign(frame, { regions, place });
 }

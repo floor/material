@@ -3,13 +3,13 @@ import type { ScaffoldPaneRequest } from "../types";
 import type { ControlFrame, WidthsFrame } from "./frame";
 
 export function withController<Name extends string>(frame: WidthsFrame<Name>): ControlFrame<Name> {
-  const { root, panes, grid, state, cells, options, regions, emitter } = frame;
+  const { parts, options, regions, emitter } = frame;
   const controller = createController(
-    { root, panes, grid, state, cells, regions: Object.fromEntries(regions) },
+    { ...parts, regions: Object.fromEntries(regions) },
     frame.geometry,
     { pane: options.pane, supporting: options.supportingPosition, measureRulers: options.measureRulers },
     {
-      filled: (name) => !!(cells.get(name) as HTMLElement).firstChild,
+      filled: (name) => !!(parts.cells.get(name) as HTMLElement).firstChild,
       beside: () => regions.has("leading") || regions.has("trailing"),
       ask(pane, from) {
         const asked: ScaffoldPaneRequest<Name> = {
