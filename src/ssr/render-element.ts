@@ -206,7 +206,9 @@ const validateForeignElements = (
   return resolved;
 };
 
-const validateOptions = (options: RenderOptions): { prefix: string; scaffoldTag: string; foreign: Map<string, ResolvedForeign> | undefined } => {
+// A tuple, because property names survive minification and the built entry may
+// name the opt-in tag only where it routes to the writer.
+const validateOptions = (options: RenderOptions): readonly [prefix: string, scaffoldTag: string, foreign: Map<string, ResolvedForeign> | undefined] => {
   if (!options || typeof options !== "object" || Array.isArray(options)) throw new TypeError("Invalid render options");
   const prefix = options.prefix ?? "m";
   if (typeof prefix !== "string" || !TAG_SEGMENT.test(prefix)) throw new TypeError("Invalid tag prefix");
@@ -225,7 +227,7 @@ const validateOptions = (options: RenderOptions): { prefix: string; scaffoldTag:
   }
   const scaffoldTag = `${prefix}-scaffold`;
   const foreign = validateForeignElements(options.elements, prefix, scaffoldTag, options.styles);
-  return { prefix, scaffoldTag, foreign };
+  return [prefix, scaffoldTag, foreign];
 };
 
 /**
@@ -330,7 +332,7 @@ const scaffoldWriter = (): ScaffoldWriter | undefined => {
 };
 
 function render(tag: string, attributes: RenderAttributes, children: string, options: RenderOptions, shadowOnly = false): { html: string; shadow: string } {
-  const { prefix, scaffoldTag, foreign } = validateOptions(options);
+  const [prefix, scaffoldTag, foreign] = validateOptions(options);
   const scaffold = scaffoldWriter();
   // Global defaults also reach factories created inside another component.
   // These paths start native promises/imports, outside the inert scheduler.
