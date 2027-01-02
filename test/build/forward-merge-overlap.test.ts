@@ -492,16 +492,37 @@ test("package overlap accepts only changes next already holds", () => {
   )).toBe(true);
 });
 
-test("ci-checks overlap accepts only a superset that drops nothing main dropped", () => {
+test("ci-checks overlap accepts only a superset that drops nothing main dropped", async () => {
   const checks = (groups: string) => `export const GROUPS = [\n${groups}\n];\n`;
   const group = (name: string, browsers: string, values: string[]) =>
     `  { group: "${name}", browsers: "${browsers}", checks: [${values.map(value => `"${value}:check"`).join(", ")}] },`;
   const base = checks([group("a", "chromium", ["a"]), group("b", "chromium", ["b", "c"])].join("\n"));
   const main = checks([group("a", "chromium", ["a"]), group("b", "chromium", ["b"]), group("c", "chromium", ["c"])].join("\n"));
   const next = checks([group("a", "chromium", ["a", "x"]), group("b", "chromium", ["b"]), group("c", "chromium", ["c"])].join("\n"));
-  expect(nextCoversMainCiChecks(base, next, main)).toBe(true);
-  expect(nextCoversMainCiChecks(base, next, checks([group("a", "chromium", ["x"]), group("b", "chromium", ["b"])].join("\n")))).toBe(false);
-  expect(nextCoversMainCiChecks(base, next, checks([group("a", "firefox", ["a"]), group("b", "chromium", ["b"]), group("c", "chromium", ["c"])].join("\n")))).toBe(false);
+  expect(await nextCoversMainCiChecks(base, next, main)).toBe(true);
+  expect(await nextCoversMainCiChecks(base, next, checks([group("a", "chromium", ["x"]), group("b", "chromium", ["b"])].join("\n")))).toBe(false);
+  expect(await nextCoversMainCiChecks(base, next, checks([group("a", "firefox", ["a"]), group("b", "chromium", ["b"]), group("c", "chromium", ["c"])].join("\n")))).toBe(false);
+});
+
+test("ci-checks overlap keeps next-only code when both sides moved the tabs check", async () => {
+  const matrix = (moved: boolean, extra = false) => [
+    "const SHARDS = {",
+    '  "host-02": ["elements-b", "styles", "divider-sheet-conformance", "md2"],',
+    moved ? '  "container-09": ["carousel-compare", "tabs-indicator-scroll"],' : '  "container-09": ["carousel-compare"],',
+    "};",
+    "export const GROUPS = [",
+    ...(moved ? ['  { group: "tabs-indicator-scroll", browsers: "chromium firefox webkit", checks: ["tabs-indicator-scroll:check"] },'] : []),
+    `  { group: "components-b", browsers: "chromium firefox webkit", checks: ["tabs:check"${moved ? "" : ', "tabs-indicator-scroll:check"'}] },`,
+    `  { group: "components-b-interactions", browsers: "chromium webkit", checks: ["switch-transition:check"${extra ? ', "switch-unselected-icon:check"' : ""}] },`,
+    "];",
+    ...(extra ? ["export const shards = browserShards(GROUPS);"] : []),
+  ].join("\n");
+  const base = matrix(false);
+  const main = matrix(true);
+  const next = matrix(true, true);
+  expect(await nextCoversMainCiChecks(base, next, main)).toBe(true);
+  expect(await nextCoversMainCiChecks(base, next, main + "\nexport const release = true;")).toBe(false);
+  expect(await nextCoversMainCiChecks(base, next, main.replace(/.*"host-02".*\n/, ""))).toBe(false);
 });
 
 test("a README prose conflict stops the forward merge with nothing staged", async () => {

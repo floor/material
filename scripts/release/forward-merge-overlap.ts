@@ -90,12 +90,11 @@ function ciCheckGroups(text: string): { rest: string; groups: Map<string, CiChec
 }
 
 /** True when next's check matrix contains every main change and drops nothing main dropped. */
-export function nextCoversMainCiChecks(base: string, next: string, main: string): boolean {
+export async function nextCoversMainCiChecks(base: string, next: string, main: string, cwd = process.cwd()): Promise<boolean> {
   const baseMatrix = ciCheckGroups(base);
   const nextMatrix = ciCheckGroups(next);
   const mainMatrix = ciCheckGroups(main);
   if (!baseMatrix || !nextMatrix || !mainMatrix) return false;
-  if (nextMatrix.rest !== mainMatrix.rest) return false;
   for (const [group, mainGroup] of mainMatrix.groups) {
     const nextGroup = nextMatrix.groups.get(group);
     if (!nextGroup || nextGroup.browsers !== mainGroup.browsers) return false;
@@ -113,7 +112,9 @@ export function nextCoversMainCiChecks(base: string, next: string, main: string)
       if (!mainGroup.checks.has(check) && nextGroup.checks.has(check)) return false;
     }
   }
-  return true;
+  if (nextMatrix.rest === mainMatrix.rest) return true;
+  // A clean merge must leave next untouched, including any deletions on main.
+  return await mergeText(cwd, baseMatrix.rest, nextMatrix.rest, mainMatrix.rest) === nextMatrix.rest;
 }
 
 function sizeBlock(text: string): string | undefined {
@@ -142,14 +143,17 @@ async function planReadme(cwd: string): Promise<string | null> {
   const baseBlock = sizeBlock(base);
   if (!release || !current || !baseBlock) return null;
   const contents = next.replace(current, () => release);
+  const merged = await mergeText(cwd, base.replace(baseBlock, () => release), contents, main);
+  return merged !== null && sizeBlock(merged) === release ? merged : null;
+}
+
+async function mergeText(cwd: string, base: string, next: string, main: string): Promise<string | null> {
   const scratch = await mkdtemp(join(tmpdir(), "mtrl-fm-overlap-"));
   try {
     const paths = ["next", "base", "main"].map(name => join(scratch, name));
-    const baseText = base.replace(baseBlock, () => release);
-    await Promise.all([contents, baseText, main].map((text, index) => writeFile(paths[index]!, text)));
+    await Promise.all([next, base, main].map((text, index) => writeFile(paths[index]!, text)));
     const merged = await git(cwd, ["merge-file", "-p", ...paths], false);
-    if (merged.code !== 0 || sizeBlock(merged.stdout) !== release) return null;
-    return merged.stdout;
+    return merged.code === 0 ? merged.stdout : null;
   } finally {
     await rm(scratch, { recursive: true, force: true });
   }
@@ -174,7 +178,7 @@ async function planCiChecks(cwd: string): Promise<boolean> {
   const stages = await readStages(cwd, "scripts/ci-checks.ts");
   if (!stages) return false;
   const [base, next, main] = stages;
-  return nextCoversMainCiChecks(base.trimEnd(), next.trimEnd(), main.trimEnd());
+  return nextCoversMainCiChecks(base.trimEnd(), next.trimEnd(), main.trimEnd(), cwd);
 }
 
 export async function mergeWithOverlapResolutions(cwd: string, mainRef: string, version: string): Promise<GitResult> {
