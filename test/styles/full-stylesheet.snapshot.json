@@ -2101,7 +2101,7 @@
     ".mtrl-slider--vertical .mtrl-slider__segment",
     ".mtrl-slider--vertical .mtrl-slider__track",
     ".mtrl-slider--vertical .mtrl-slider__value",
-    ".mtrl-slider--vertical.mtrl-slider--dragging .mtrl-slider__handle::before,.mtrl-slider--vertical .mtrl-slider__handle:active::before,.mtrl-slider--vertical .mtrl-slider__handle:focus-visible::before,.mtrl-slider--vertical .mtrl-slider__handle--focused::before",
+    ".mtrl-slider--vertical.mtrl-slider--dragging .mtrl-slider__handle::before,.mtrl-slider--vertical .mtrl-slider__handle:active::before,.mtrl-slider--vertical .mtrl-slider__handle:focus-visible::before,.mtrl-slider--vertical .mtrl-slider__handle--focused::before,.mtrl-slider--vertical .mtrl-slider__handle--pressed::before,.mtrl-slider--vertical .mtrl-slider__container:active .mtrl-slider__handle::before",
     ".mtrl-slider:focus",
     ".mtrl-slider__container",
     ".mtrl-slider__dot",
