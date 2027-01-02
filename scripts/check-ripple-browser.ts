@@ -138,7 +138,8 @@ export async function checkRippleIsThePress(page: Page): Promise<void> {
     try {
       await page.waitForFunction(node =>
         (node as HTMLElement & { samples: Layers[] }).samples.length >= 3 &&
-        node.getAnimations({ subtree: true }).length === 0, await button.elementHandle());
+        !node.getAnimations({ subtree: true }).some(animation => animation.playState === "running" || animation.pending),
+        await button.elementHandle());
     } finally {
       await page.mouse.up();
     }
