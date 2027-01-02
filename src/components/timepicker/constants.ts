@@ -187,11 +187,11 @@ export const TIMEPICKER_DEFAULTS = {
   /** Default confirm button text */
   CONFIRM_TEXT: 'OK',
   /** Default hour field label */
-  HOUR_TEXT: 'Hour',
+  HOUR_LABEL: 'Hour',
   /** Default minute field label */
-  MINUTE_TEXT: 'Minute',
+  MINUTE_LABEL: 'Minute',
   /** Default second field label */
-  SECOND_TEXT: 'Second',
+  SECOND_LABEL: 'Second',
   /** Default AM option text */
   AM_TEXT: 'AM',
   /** Default PM option text */
