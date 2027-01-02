@@ -27,6 +27,23 @@ test("GitHub noreply emails name the commit author handle; bot and team handles 
   expect(isOutsideCommitHandle("bad login")).toBe(false);
 });
 
+test("a confirmed author address takes precedence over its unrelated GitHub login", async () => {
+  const address = "pr-ai@users.noreply.github.com";
+  expect(loginFromNoreply(address)).toBe("jay23606");
+  expect(loginFromNoreply("PR-AI@Users.NoReply.GitHub.com")).toBe("jay23606");
+  expect(loginFromNoreply("other@users.noreply.github.com")).toBe("other");
+  expect(loginFromNoreply("123+pr-ai@users.noreply.github.com")).toBe("pr-ai");
+  const handles = await handlesFromCommitAuthors(
+    [address, address.toUpperCase()].map((email, index) => ({ sha: String(index + 1).repeat(40), email })),
+    async () => { throw new Error("Noreply addresses need no API lookup"); },
+  );
+  expect(handles).toEqual(["jay23606"]);
+  expect(outsideCreditErrors("### Fixed\n\n- @pr-ai", "3.24.0", handles)).toEqual([
+    "outside credit: release 3.24.0: changelog section must name @jay23606",
+  ]);
+  expect(outsideCreditErrors("### Fixed\n\n- @jay23606", "3.24.0", handles)).toEqual([]);
+});
+
 test("credit is keyed on commit authors, resolving non-noreply emails once per email and honoring promoted contributors", async () => {
   const outsideSha = "a".repeat(40);
   const floorSha = "b".repeat(40);
