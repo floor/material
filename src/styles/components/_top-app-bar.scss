@@ -503,6 +503,10 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
       max-inline-size: 100%;
       block-size: auto;
     }
+
+    > svg, slot::slotted(svg) {
+      display: block;
+    }
   }
 
   &[data-title-center] {
