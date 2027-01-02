@@ -151,8 +151,13 @@ export async function checkRippleIsThePress(page: Page): Promise<void> {
   }
   await page.mouse.move(0, 0);
   const first = buttons.first();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  // Moving away and blurring can start a transition on the state layer.
+  await page.waitForFunction(node =>
+    !node.matches(":hover, :focus") &&
+    !node.getAnimations({ subtree: true }).some(animation => animation.playState === "running" || animation.pending),
+    await first.elementHandle());
   await first.evaluate(node => {
-    (document.activeElement as HTMLElement | null)?.blur();
     node.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 7, pointerType: "touch", isPrimary: true, bubbles: true }));
   });
   assert.deepEqual(await first.evaluate(node => ({
