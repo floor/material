@@ -2673,6 +2673,7 @@
     ".mtrl-top-app-bar:is(.mtrl-top-app-bar--medium-flexible,.mtrl-top-app-bar--large-flexible) .mtrl-top-app-bar__headline",
     ".mtrl-top-app-bar:is(.mtrl-top-app-bar--medium-flexible,.mtrl-top-app-bar--large-flexible) .mtrl-top-app-bar__image",
     ".mtrl-top-app-bar:is(.mtrl-top-app-bar--medium-flexible,.mtrl-top-app-bar--large-flexible) .mtrl-top-app-bar__image>img,.mtrl-top-app-bar:is(.mtrl-top-app-bar--medium-flexible,.mtrl-top-app-bar--large-flexible) .mtrl-top-app-bar__image slot::slotted(img)",
+    ".mtrl-top-app-bar:is(.mtrl-top-app-bar--medium-flexible,.mtrl-top-app-bar--large-flexible) .mtrl-top-app-bar__image>svg,.mtrl-top-app-bar:is(.mtrl-top-app-bar--medium-flexible,.mtrl-top-app-bar--large-flexible) .mtrl-top-app-bar__image slot::slotted(svg)",
     ".mtrl-top-app-bar:is(.mtrl-top-app-bar--medium-flexible,.mtrl-top-app-bar--large-flexible) .mtrl-top-app-bar__leading",
     ".mtrl-top-app-bar:is(.mtrl-top-app-bar--medium-flexible,.mtrl-top-app-bar--large-flexible) .mtrl-top-app-bar__subtitle",
     ".mtrl-top-app-bar:is(.mtrl-top-app-bar--medium-flexible,.mtrl-top-app-bar--large-flexible) .mtrl-top-app-bar__trailing",
