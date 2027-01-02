@@ -2,13 +2,16 @@
 export const createPendingMenuKeys = (
   opener: HTMLElement,
   close: (event: Event) => void,
-  { cancelOnPointerDown = true, getPopup, openingEvent }: {
+  { cancelOnPointerDown = true, getPopup, openingEvent, closeOnEscape = true }: {
+    closeOnEscape?: boolean;
     cancelOnPointerDown?: boolean;
     getPopup?: () => HTMLElement | undefined;
     openingEvent?: Event;
   } = {},
 ) => {
   let keys: KeyboardEvent[] | undefined;
+  const page = opener === opener.ownerDocument.body;
+  const target = page ? opener.ownerDocument : opener;
   const cancel = (event: Event): void => {
     take();
     close(event);
@@ -27,11 +30,13 @@ export const createPendingMenuKeys = (
   };
   const keydown = (event: KeyboardEvent): void => {
     if (event === openingEvent) return;
+    if (page && (event.target !== opener || event.defaultPrevented ||
+        event.ctrlKey || event.altKey || event.metaKey)) return;
     if (event.key === "Tab") {
       cancel(event);
       return;
     }
-    if (event.key === "Escape") {
+    if (event.key === "Escape" && closeOnEscape) {
       event.preventDefault();
       event.stopPropagation();
       cancel(event);
@@ -50,7 +55,7 @@ export const createPendingMenuKeys = (
   };
   function take(): readonly KeyboardEvent[] | undefined {
     if (!keys) return;
-    opener.removeEventListener("keydown", keydown);
+    target.removeEventListener("keydown", keydown as EventListener);
     opener.removeEventListener("blur", cancel);
     opener.ownerDocument.removeEventListener("pointerdown", pointerdown, true);
     const opening = keys;
@@ -62,7 +67,7 @@ export const createPendingMenuKeys = (
     start(): void {
       if (keys) return;
       keys = [];
-      opener.addEventListener("keydown", keydown);
+      target.addEventListener("keydown", keydown as EventListener);
       opener.addEventListener("blur", cancel);
       if (getPopup || cancelOnPointerDown) opener.ownerDocument.addEventListener("pointerdown", pointerdown, true);
     },

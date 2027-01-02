@@ -188,7 +188,8 @@ const withController =
 
   let anchorPoint: { x: number; y: number } | undefined;
   let pointFocus: HTMLElement | undefined;
-  let pending: { opener: HTMLElement; keys: ReturnType<typeof createPendingMenuKeys> } | undefined;
+  let closingFocus: Element | null = null;
+  let pending: { opener: HTMLElement | null; keys: ReturnType<typeof createPendingMenuKeys>; page: boolean } | undefined;
   let inertOnExit = false;
   const takeOpeningKeys = () => {
     const keys = pending?.keys.take();
@@ -640,6 +641,7 @@ const withController =
         const moved = focused !== origin &&
           (origin?.isConnected !== false || (focused && focused !== doc.body));
         if (moved && !focusWithin(config, element, focused)) {
+          takeOpeningKeys();
           focusRequest = undefined;
           return;
         }
@@ -744,17 +746,20 @@ const withController =
     }
     if (topLayer) showInTopLayer(component.element, { kind: "popover-manual" });
 
-    if (interactionType === "keyboard" && !config.takePendingKeys &&
-        opener && focusOrigin instanceof HTMLElement && holdContains(opener, focusOrigin)) {
-      const keys = createPendingMenuKeys(focusOrigin, (dismissal) => {
+    // A selected row can survive until finishSelectionExit renders the refill.
+    const page = closingFocus?.isConnected === false && (focusOrigin === closingFocus || focusOrigin === doc.body);
+    const target = page ? doc.body : focusOrigin;
+    if (interactionType === "keyboard" && !config.takePendingKeys && target instanceof HTMLElement &&
+        (page || (opener && holdContains(opener, target)))) {
+      const keys = createPendingMenuKeys(target, (dismissal) => {
         if (dismissal instanceof FocusEvent && dismissal.relatedTarget instanceof Node &&
             focusWithin(config, component.element, dismissal.relatedTarget)) {
           takeOpeningKeys();
           return;
         }
         closeMenu(dismissal, dismissal instanceof KeyboardEvent && dismissal.key === "Escape");
-      }, { cancelOnPointerDown: false, getPopup: () => component.element, openingEvent: event });
-      pending = { opener, keys };
+      }, { cancelOnPointerDown: false, getPopup: () => component.element, openingEvent: event, closeOnEscape: !page || config.closeOnEscape });
+      pending = { opener, keys, page };
       keys.start();
     }
 
@@ -848,12 +853,18 @@ const withController =
 
     // The menu is closed: say so before returning. The class and the removal
     // follow.
-    component.emit("close", {
-      menu: getComponent(),
-      restoreFocus,
-      focusTarget: pointFocus,
-      originalEvent: event,
-    });
+    const focused = deepActiveElement(component.element.ownerDocument);
+    closingFocus = component.element.contains(focused) ? focused : null;
+    try {
+      component.emit("close", {
+        menu: getComponent(),
+        restoreFocus,
+        focusTarget: pointFocus,
+        originalEvent: event,
+      });
+    } finally {
+      closingFocus = null;
+    }
     // A `close` listener may have opened it again
     if (state.visible) return;
 
@@ -932,6 +943,7 @@ const withController =
    * Handles document keydown
    */
   const handleDocumentKeydown = (e: KeyboardEvent): void => {
+    if (pending?.page) return;
     // The key press that opened the menu
     if (from && !from.after(e)) return;
 

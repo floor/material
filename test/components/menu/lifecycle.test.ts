@@ -231,8 +231,8 @@ test.each([true, false])("a keyboard refill replays ArrowDown and Enter once, cl
   expect(menu.isOpen()).toBe(false);
 });
 
-test("a refill leaves the app's later focus and its keys alone", () => {
-  const { selected } = refill(false);
+test.each([true, false])("a refill leaves the app's later focus and its keys alone: %s", closeOnEscape => {
+  const { selected } = refill(closeOnEscape);
   const outside = document.createElement("button");
   document.body.append(outside);
   outside.focus();
@@ -246,6 +246,7 @@ test("a refill leaves the app's later focus and its keys alone", () => {
 
 test("a keyboard refill skips handled and modified keys", () => {
   const { menu, selected } = refill(false);
+  expect(press("Escape").defaultPrevented).toBe(false);
   document.body.addEventListener("keydown", event => event.preventDefault(), { once: true });
   press("ArrowDown");
   for (const modifier of ["ctrlKey", "altKey", "metaKey"]) {
@@ -253,7 +254,7 @@ test("a keyboard refill skips handled and modified keys", () => {
   }
   tick();
   tick();
-  expect(document.activeElement).toBe(menu.element.querySelector('[data-id="new"]'));
+  expect(document.activeElement === menu.element.querySelector('[data-id="new"]')).toBe(true);
   expect(selected).toEqual(["a"]);
 });
 
