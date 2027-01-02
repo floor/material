@@ -11,9 +11,9 @@ import { getComponentDefaults } from "../core/config/global";
 import { setHTML } from "../core/dom/html";
 import { renderOpenMenu } from "./menu";
 import { withServerScope } from "./server-dom";
-import { attributesText, escapeAttribute, serializeNode } from "./serialize";
+import { attributesText, escapeAttribute, rawText, serializeNode } from "./serialize";
 import { renderedClasses } from "./prune-styles";
-import { renderStyles } from "./styles";
+import { buildStylesheet, renderStyles } from "./styles";
 import { openingPreview, serverCarouselSize } from "../components/carousel/engine/preview";
 import { circularFirstFrame, linearFirstFrame } from "../components/progress/features/first-frame";
 import { loadingFirstFrame } from "../components/loading-indicator/features/first-frame";
@@ -52,6 +52,8 @@ export interface ServerElement {
   };
   /** Base URL serving the element's stylesheet in link mode. */
   readonly cssBase?: string;
+  /** Complete shadow stylesheet text used when rendering with `styles: "inline"`. */
+  readonly css?: string;
 }
 
 /**
@@ -107,6 +109,7 @@ const forbiddenTags = new Set([
 interface ResolvedForeign {
   readonly spec: ElementSpec<ElementComponent>;
   readonly cssBase?: string;
+  readonly css?: string;
 }
 const globals = new Set(("id class style title slot part exportparts role tabindex hidden inert lang dir draggable " +
   "accesskey contenteditable spellcheck translate autocapitalize autofocus name form").split(" "));
@@ -157,7 +160,7 @@ const validateForeignElements = (
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
       throw new TypeError("Invalid server element entry");
     }
-    const { spec, cssBase } = entry as ServerElement;
+    const { spec, cssBase, css } = entry as ServerElement;
     if (!spec || typeof spec !== "object" || Array.isArray(spec)) {
       throw new TypeError("Invalid server element spec");
     }
@@ -195,13 +198,19 @@ const validateForeignElements = (
     } else if (styles === "link" && rawSsr !== false) {
       throw new TypeError(`${tag}: no address for ${file}`);
     }
+    if (css !== undefined) {
+      if (typeof css !== "string" || css === "") {
+        throw new TypeError(`${tag}: no inline stylesheet for ${file}`);
+      }
+      rawText("style", css);
+    }
     const castSpec = spec as unknown as ElementSpec<ElementComponent>;
     const existing = resolved.get(rawName);
     if (existing) {
-      if (existing.spec === castSpec && existing.cssBase === normalizedBase) continue;
+      if (existing.spec === castSpec && existing.cssBase === normalizedBase && existing.css === css) continue;
       throw new TypeError(`Conflicting server element definition for <${tag}>`);
     }
-    resolved.set(rawName, { spec: castSpec, cssBase: normalizedBase });
+    resolved.set(rawName, { spec: castSpec, cssBase: normalizedBase, css });
   }
   return resolved;
 };
@@ -268,6 +277,23 @@ export function renderElement(
   options: RenderOptions = {},
 ): string {
   return render(tag, attributes, children, options).html;
+}
+
+/**
+ * Builds one complete shadow stylesheet for a server-rendered element in
+ * browser cascade order.
+ * Any name missing from both `sheets` and the library's style registry throws
+ * an error naming the element and the sheet, and entries in `sheets` that the
+ * element does not list are ignored.
+ */
+export function serverStylesheet(
+  spec: Pick<ServerElement["spec"], "name" | "styles" | "hostStyles">,
+  sheets: Readonly<Record<string, string>> = {},
+): string {
+  return buildStylesheet(
+    spec as unknown as Pick<ElementSpec<ElementComponent>, "name" | "styles" | "hostStyles">,
+    sheets,
+  );
 }
 
 /** Internal adapter entry: returns just the root shadow, before serializing light DOM. */
@@ -399,7 +425,7 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
             throw new TypeError("SSR host already declares a shadow root");
           }
           const foreignEntry = foreign?.get(entry.name);
-          if (foreignEntry && options.styles !== "link" && !asyncDefaults) {
+          if (foreignEntry && options.styles !== "link" && foreignEntry.css === undefined && !asyncDefaults) {
             const willRender = typeof entry.ssr === "function" ? entry.ssr(element as HTMLElement) : entry.ssr !== false;
             if (willRender) throw new TypeError(`${element.localName}: no inline stylesheet for ${entry.name}.css`);
           }
@@ -530,7 +556,7 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
           entry,
           options,
           options.styles === "link" ? undefined : renderedClasses(element.shadowRoot!),
-          foreignEntry ? { tag: element.localName, cssBase: foreignEntry.cssBase } : undefined,
+          foreignEntry ? { tag: element.localName, cssBase: foreignEntry.cssBase, css: foreignEntry.css } : undefined,
         );
         if (depth === 0) rootShadow = styles + shadow;
         const content = shadowOnly && depth === 0 ? "" : light.map(node => serializeNode(node, expand, depth + 1)).join("");
