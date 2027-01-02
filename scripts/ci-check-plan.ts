@@ -125,6 +125,20 @@ export const checksReferencingFile = (
   return out.sort();
 };
 
+export const isDirectCheckFile = (file: string): boolean =>
+  file.startsWith("browser-checks/") || file.startsWith("scripts/check-");
+
+/** Resolve each manifest separately before callers deduplicate the jobs. */
+export function* directChecks(
+  files: readonly string[],
+  scripts: Readonly<Record<string, string>>,
+  knownChecks: ReadonlySet<string>,
+) {
+  for (const file of files.filter(isDirectCheckFile)) {
+    for (const check of checksReferencingFile(file, scripts, knownChecks)) yield { file, check };
+  }
+}
+
 /**
  * Files that require `matrix:check` (and `matrix:provenance`) in both
  * `scripts/guard-checks.ts` and `scripts/merge-evidence.ts`.
