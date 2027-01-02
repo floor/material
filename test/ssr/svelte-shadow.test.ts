@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 import { elements } from "../../src/elements";
-import { configuredProps, declarationModules, dependentLive, elementModules, optInElements } from "../../scripts/element-modules";
+import { declarationModules, elementModules, optInElements } from "../../scripts/element-modules";
 import { describe, writeLive, writeOrdinaryLive } from "../../src/elements/adapter";
 import { adapter } from "../../src/svelte/runtime";
 import { componentSource, declarationSource } from "../../scripts/svelte-package";
@@ -13,7 +13,7 @@ test("every generated Svelte element emits the server shadow branch, and declara
   for (const { name, module, styles } of elementModules) {
     const spec = elements[name as keyof typeof elements].spec;
     const live = Object.keys(spec.properties ?? {});
-    const source = componentSource(name, live, module, styles, configuredProps(spec), spec.slots, dependentLive(spec));
+    const source = componentSource(name, module, styles, spec);
     const writer = name === "slider" ? "writeLive" : "writeOrdinaryLive";
     if (live.length) {
       expect(source, name).toContain("const runtime = createAdapter(");
@@ -77,9 +77,10 @@ test("the Svelte writers preserve dependent values and ordinary list order", () 
 
 test("generated opt-ins use the ordinary writer when no live property depends on another", () => {
   for (const entry of optInElements.filter(entry => entry.generated)) {
-    const { name, live, styles, configured, slots, dependentLive } = entry;
-    const source = componentSource(name, live, `components/${name}/element`, styles, configured, slots, dependentLive);
-    if (live.length) expect(source, name).toContain('import { writeOrdinaryLive } from "../elements/adapter.js"');
+    const { name, styles, spec } = entry;
+    if (!spec) throw new Error(name);
+    const source = componentSource(name, `components/${name}/element`, styles, spec);
+    if (Object.keys(spec.properties ?? {}).length) expect(source, name).toContain('import { writeOrdinaryLive } from "../elements/adapter.js"');
     else expect(source, name).toContain("const runtime = createPlainAdapter(");
   }
 });

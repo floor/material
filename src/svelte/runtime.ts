@@ -27,10 +27,10 @@ import type { Action } from "svelte/action";
 import type { HTMLAttributes } from "svelte/elements";
 import type { DefineOptions, ElementEvents, ElementProperties, ElementProps, ElementSlotProp } from "../elements";
 import { RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
-import { finishHydration, hydrationEdits, sameModelValue } from "../elements/define";
+import { finishHydration, hydrationEdits, isConfiguredBoolean, sameModelValue } from "../elements/define";
 import {
   booleanSeed,
-  describe,
+  camel,
   describeDeclaration,
   getPrefix,
   isBrowser,
@@ -38,6 +38,7 @@ import {
   toAttribute,
   writeAttribute,
   writeDefaults,
+  type AttributeProp,
   type ComponentSpec,
   type DeclarationSpec,
   type DefaultProps,
@@ -119,7 +120,8 @@ export interface Adapter {
 }
 
 export type PrepareDefaults = (node: HTMLElement, attributes: Described["attributes"]) => (props: Binding["props"]) => void;
-type LiveWriter = (element: HTMLElement, described: Described, read: (property: string) => unknown) => void;
+type SvelteDescription = Omit<Described, "model" | "slots" | "shadowedBy">;
+type LiveWriter = (element: HTMLElement, described: SvelteDescription, read: (property: string) => unknown) => void;
 
 /** Write bounds before writeDefaults handles range and writeLive sets both handles. */
 export const prepareSliderDefaults: PrepareDefaults = node => {
@@ -134,7 +136,7 @@ export const prepareSliderDefaults: PrepareDefaults = node => {
   };
 };
 
-const spread = (spec: ComponentSpec, described: Described, slots?: ReturnType<typeof namedSlots>) => {
+const spread = (spec: ComponentSpec, described: SvelteDescription, slots?: ReturnType<typeof namedSlots>) => {
   const { attributes, events, form } = described;
   // Generated components create a runtime per instance, not per module.
   let seed: ReturnType<typeof booleanSeed> | undefined;
@@ -153,7 +155,7 @@ const spread = (spec: ComponentSpec, described: Described, slots?: ReturnType<ty
         result[key] = value;
       }
     }
-    if (!isBrowser) serverDefaults(described, live, result);
+    if (!isBrowser) serverDefaults(spec, described.properties, live, result);
     // The spread is the opening tag. Svelte does not remove an attribute the
     // client spread omits, so the server-only value stays through hydration.
     // The marker is server HTML of the same kind: styles match the host
@@ -171,13 +173,34 @@ const spread = (spec: ComponentSpec, described: Described, slots?: ReturnType<ty
   return hostAttributes;
 };
 
+/** Generated components know the live keys and their defaults at build time. */
+export const generatedDescription = (
+  spec: ComponentSpec,
+  plan: Pick<Described, "properties" | "events" | "form"> & {
+    writeOrder?: string[];
+    defaults: Record<string, string>;
+  },
+): SvelteDescription => {
+  const attributes = new Map<string, AttributeProp>();
+  for (const [name, attribute] of Object.entries(spec.attributes ?? {})) {
+    const key = plan.defaults[name] ?? camel(name);
+    const shadowed = !!plan.defaults[name];
+    attributes.set(key, {
+      name, type: attribute.type, shadowed,
+      written: !shadowed && isConfiguredBoolean(attribute) ? new WeakMap() : undefined,
+    });
+  }
+  if (spec.slot) attributes.set(spec.slot.attribute, { name: spec.slot.attribute, type: "string", shadowed: false });
+  return { ...plan, attributes, writeOrder: plan.writeOrder ?? plan.properties };
+};
+
 /** Components without live properties have no hydration edits to publish. */
 export const createPlainAdapter = (
   spec: ComponentSpec,
   define: (options?: DefineOptions) => string,
+  described: SvelteDescription,
   slots?: ReturnType<typeof namedSlots>,
 ) => {
-  const described = describe(spec);
   const { events } = described;
   const action: Action<HTMLElement, Pick<Binding, "props">> = (node, binding) => {
     const sync = () => writeDefaults(node, described, binding.props);
@@ -210,12 +233,12 @@ export const createPlainAdapter = (
 export const createAdapter = (
   spec: ComponentSpec,
   define: (options?: DefineOptions) => string,
+  described: SvelteDescription,
   writeLive: LiveWriter,
   slots?: ReturnType<typeof namedSlots>,
   ownEventsOnly = false,
   prepareDefaults?: PrepareDefaults,
 ): Adapter => {
-  const described = describe(spec);
   const { attributes, properties, events } = described;
   const action: Action<HTMLElement, Binding> = (node, binding) => {
     const target = node as unknown as Record<string, unknown>;
