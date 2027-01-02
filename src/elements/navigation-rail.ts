@@ -34,6 +34,10 @@
  */
 
 import createNavigationRail from "../components/navigation-rail";
+import { createBaseConfig } from "../components/navigation-rail/config";
+import { isServerDocument } from "../core/dom/server-document";
+import { setHTML } from "../core/dom/html";
+import { openedBeforeScaffold } from "../components/scaffold/rail-start";
 import { destinationKey } from "../core/navigation/destinations";
 import { keeping } from "./keep";
 import { PREFIX } from "../core/config";
@@ -150,13 +154,58 @@ const setAriaLabel = (component: NavigationRailComponent, value: unknown): void 
   component.element.setAttribute("aria-label", value === null || value === undefined ? "Primary navigation" : String(value));
 };
 
+const started = /*#__PURE__*/ new WeakSet<HTMLElement>();
+const openSignal = (): string => `--${PREFIX}-navigation-rail-open`;
+
+function startsOpen(host: HTMLElement): boolean {
+  if (started.has(host)) return false;
+  started.add(host);
+  const scaffold = host.parentElement;
+  const tag = host.localName.replace(/navigation-rail$/, "scaffold");
+  if (host.slot !== "leading" || scaffold?.localName !== tag || scaffold.getAttribute("navigation") !== "auto" ||
+      !Array.from(scaffold.children).some(child => child.getAttribute("slot") === "bottom")) return false;
+  const view = host.ownerDocument.defaultView;
+  return !!view?.customElements && !view.customElements.get(tag) &&
+    view.getComputedStyle?.(host).getPropertyValue(openSignal()).trim() === "inline-size";
+}
+
 const navigationRailSpec = {
   name: "navigation-rail",
   slots: ["header"] as const,
   // `config` below supplies the host
   create: (config) => {
     const { layout, host, ...rest } = config as unknown as NavigationRailConfig & { host: HTMLElement };
+    if (startsOpen(host) && layout !== "modal") {
+      openedBeforeScaffold.set(host, host.parentElement!);
+      rest.expanded = true;
+      host.setAttribute("expanded", "");
+    }
     const rail = createNavigationRail({ ...rest, layout: layout === "modal" ? "modal" : "standard" });
+    // The frame width is unknown on the server. CSS can swap buttons but cannot
+    // change the accessible name, icon or expanded state of the original.
+    if (isServerDocument(host.ownerDocument) && host.slot === "leading" && layout !== "modal" && !rail.isExpanded()) {
+      const toggle = rail.element.querySelector(`.${PREFIX}-navigation-rail__toggle`);
+      const options = createBaseConfig(rest);
+      // The closed rail is display:none. Its wide preview must be available
+      // to assistive technology before the live rail takes over.
+      if (options.hideWhenCollapsed) {
+        // Keep the closed rail out of layout and focus even before a linked
+        // stylesheet arrives. The expanded preview overrides the UA rule.
+        rail.element.setAttribute("hidden", "");
+        rail.element.removeAttribute("inert");
+        rail.element.removeAttribute("aria-hidden");
+      }
+      if (toggle) {
+        const preview = host.ownerDocument.createElement("button");
+        preview.className = toggle.className;
+        preview.type = "button";
+        preview.disabled = true;
+        preview.setAttribute("aria-label", options.collapseLabel!);
+        preview.setAttribute("aria-expanded", "true");
+        setHTML(preview, options.collapseIcon);
+        toggle.after(preview);
+      }
+    }
     // `expanded` reflects the state the menu button changes, before the
     // element dispatches `expand` or `collapse`, so a listener reads it.
     // Setting it back to the same value is a no-op for the factory.
@@ -166,7 +215,7 @@ const navigationRailSpec = {
     return rail;
   },
   styles: ["navigation-rail"],
-  hostStyles: ":host{display:block;flex-shrink:0}",
+  get hostStyles() { return `:host{display:block;flex-shrink:0;${openSignal()}:initial}`; },
   // A destination focused in server markup is still focused after the upgrade,
   // and the rail, which scrolls its own destinations, stays where it was.
   keep: keeping({

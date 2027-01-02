@@ -71,7 +71,7 @@ export const componentStyles: Record<
   search: { source: "components/search", dependencies: [] },
   snackbar: { source: "components/snackbar", dependencies: ["button", "icon-button"] },
   "navigation-bar": { source: "components/navigation-bar", dependencies: [] },
-  "navigation-rail": { source: "components/navigation-rail", dependencies: [] },
+  "navigation-rail": { source: "components/navigation-rail", shadowSource: "components/navigation-rail-shadow", dependencies: [] },
   list: { source: "components/list", dependencies: [] },
   tooltip: { source: "components/tooltip", dependencies: ["button"] },
   toolbar: { source: "components/toolbar", dependencies: ["button", "icon-button"] },

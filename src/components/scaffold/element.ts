@@ -23,6 +23,7 @@ import { parseLayoutAttribute, presetNameOf, resolveLayout, serializeLayout, typ
 import { createPaneBannerRoles, declaredPaneBars, paneBarSlots, PANE_BARS, PANE_BAR_EDGES } from "./pane-bars";
 import { EXTRA_WIDTH, extraWidthOption, FIXED_PANE_WIDTH, frameLayoutWidth, INITIAL_WIDTHS_ATTRIBUTE, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
 import { acquireLayoutRules, acquirePaneWidths } from "./width-sheets";
+import { openedBeforeScaffold } from "./rail-start";
 import type { ScaffoldEvents, ScaffoldLayout, ScaffoldMargins, ScaffoldPane, ScaffoldPaneRequest, ScaffoldPaneResizeDetail, ScaffoldResizeMode, ScaffoldResizeToggle, ScaffoldRulers, ScaffoldSize, ScaffoldSnapAnchor } from "./types";
 
 const blockClass = (): string => `${PREFIX}-scaffold`;
@@ -241,9 +242,15 @@ const PANE_TOP_BARS = PANE_NAMES.map((name) => `${name}-top`);
  * page writes it in a `<style>` of the same scope, so the bar is in the flow
  * before any script runs. A server needs the pane-bar rules only for the
  * declared slots, while the connected element also supports dynamic bars.
+ * When writing markup by hand, pass `auto` for `navigation="auto"` to let
+ * the rail open before scripts run. Otherwise it opens only on upgrade.
  */
-export const scaffoldPageRules = (prefix: string = DEFAULT_PREFIX, paneBars?: string | readonly string[]): string =>
-  pageRules(prefix, paneBars);
+export const scaffoldPageRules = (prefix: string = DEFAULT_PREFIX, paneBars?: string | readonly string[], auto = false): string =>
+  pageRules(prefix, paneBars) + (auto ? pairRule(prefix) : "");
+
+// Only a direct pair counts. The rail combines this with the frame's width signal.
+const pairRule = (prefix: string): string =>
+  `${prefix}-scaffold[navigation=auto]:has(>[slot=bottom])>${prefix}-navigation-rail[slot=leading]{--${PREFIX}-navigation-rail-pair:yes}`;
 
 const pageRules = (prefix: string, paneBars?: string | readonly string[], dynamic = false): string => {
   const scaffold = `${prefix}-scaffold`;
@@ -272,22 +279,24 @@ const pageRules = (prefix: string, paneBars?: string | readonly string[], dynami
 const pageSheets = new WeakMap<Document, Map<string, CSSStyleSheet>>();
 const pageFallbacks = new WeakMap<Document | ShadowRoot, Set<string>>();
 /** Installs the page rule in the root a scaffold stands in, once per prefix. */
-const adoptPageRules = (host: HTMLElement): void => {
+const adoptPageRules = (host: HTMLElement, pair = false): void => {
   const scope = host.getRootNode() as Document | ShadowRoot;
   const page = host.ownerDocument;
   const prefix = host.localName.slice(0, -TAG.length - 1);
-  if (pageFallbacks.get(scope)?.has(prefix)) return;
+  const key = pair ? prefix + ":auto" : prefix;
+  if (pageFallbacks.get(scope)?.has(key)) return;
+  const rules = () => pair ? pairRule(prefix) : pageRules(prefix, PANE_TOP_BARS, true);
   try {
     const Sheet = page.defaultView?.CSSStyleSheet;
     const adopted = scope.adoptedStyleSheets;
     if (Sheet && adopted) {
       const sheets = pageSheets.get(page) ?? new Map<string, CSSStyleSheet>();
       pageSheets.set(page, sheets);
-      let sheet = sheets.get(prefix);
+      let sheet = sheets.get(key);
       if (!sheet) {
         sheet = new Sheet();
-        sheet.replaceSync(pageRules(prefix, PANE_TOP_BARS, true));
-        sheets.set(prefix, sheet);
+        sheet.replaceSync(rules());
+        sheets.set(key, sheet);
       }
       if (!adopted.includes(sheet)) scope.adoptedStyleSheets = [...adopted, sheet];
       return;
@@ -296,10 +305,10 @@ const adoptPageRules = (host: HTMLElement): void => {
     // A scope that refuses constructed sheets can still use the page rule.
   }
   const style = page.createElement("style");
-  style.textContent = pageRules(prefix, PANE_TOP_BARS, true);
+  style.textContent = rules();
   (scope === page ? page.head ?? page.documentElement : scope).appendChild(style);
   const prefixes = pageFallbacks.get(scope) ?? new Set<string>();
-  prefixes.add(prefix);
+  prefixes.add(key);
   pageFallbacks.set(scope, prefixes);
 };
 
@@ -848,8 +857,10 @@ const createScaffoldClass = (): CustomElementConstructor => {
     #applyNavAttr(): void {
       const tree = this.#tree;
       if (!tree) return;
-      if (this.navigation === "auto") tree.setAttribute("data-navigation", "auto");
-      else tree.removeAttribute("data-navigation");
+      if (this.navigation === "auto") {
+        adoptPageRules(this, true);
+        tree.setAttribute("data-navigation", "auto");
+      } else tree.removeAttribute("data-navigation");
     }
 
     #slottedNavs(): { bar: (HTMLElement & { value?: string | null }) | null; rail: (HTMLElement & { value?: string | null }) | null } {
@@ -982,6 +993,9 @@ const createScaffoldClass = (): CustomElementConstructor => {
 
     #syncNavSwap(size: ScaffoldSize): void {
       const { bar, rail } = this.#slottedNavs();
+      if (rail && (this.navigation !== "auto" || openedBeforeScaffold.get(rail) !== this)) {
+        openedBeforeScaffold.delete(rail);
+      }
       if (!bar || !rail) return;
       if (this.navigation !== "auto") {
         bar.inert = false;
@@ -1022,25 +1036,22 @@ const createScaffoldClass = (): CustomElementConstructor => {
 
       shown.inert = false;
       shown.removeAttribute("inert");
+      const railInner = wantRail && !this.#navInitialized
+        ? rail.shadowRoot?.querySelector<HTMLElement>(`.${PREFIX}-navigation-rail`) : null;
+      railInner?.setAttribute("data-rail-initial", "");
       this.#navSyncing = true;
       try {
         if (activeVal !== null && shown.value !== activeVal) shown.value = activeVal;
         this.#setHiddenNavAriaCurrent(shown, false, activeVal);
+        if (!wantExpanded) openedBeforeScaffold.delete(rail);
+        if (wantRail && !openedBeforeScaffold.has(rail)) rail.toggleAttribute("expanded", wantExpanded);
+        if (railInner) void railInner.offsetWidth;
       } finally {
         this.#navSyncing = false;
+        railInner?.removeAttribute("data-rail-initial");
       }
-
-      if (wantRail) {
-        const railInner = !this.#navInitialized ? rail.shadowRoot?.querySelector<HTMLElement>(`.${PREFIX}-navigation-rail`) : null;
-        if (railInner) railInner.style.transition = "none";
-        if (wantExpanded) rail.setAttribute("expanded", "");
-        else rail.removeAttribute("expanded");
-        if (railInner) {
-          void railInner.offsetWidth;
-          railInner.style.transition = "";
-        }
-      }
-      this.#navInitialized = true;
+      // A hidden or zero-width frame has yet to make its first layout decision.
+      if (!this.#navInitialized && this.getClientRects().length && frameLayoutWidth(this) > 0) this.#navInitialized = true;
 
       if (moveFocusId) {
         this.#focusNavDest(shown, moveFocusId);
@@ -1315,7 +1326,18 @@ const createScaffoldClass = (): CustomElementConstructor => {
       this.#applyRulerAttrs();
       this.#syncPaneBars();
       if (!this.#childObserver && typeof MutationObserver === "function") {
-        this.#childObserver = new MutationObserver(() => this.#syncPaneBars());
+        let leading = this.#slottedNavs().rail;
+        this.#childObserver = new MutationObserver(() => {
+          this.#syncPaneBars();
+          // A reorder can remove and reinsert the same rail in one delivery.
+          const next = this.#slottedNavs().rail;
+          const changed = leading !== next;
+          if (changed && leading && openedBeforeScaffold.get(leading) === this) {
+            openedBeforeScaffold.delete(leading);
+          }
+          leading = next;
+          if (this.navigation === "auto" && (!this.#navInitialized || changed)) this.#syncNavSwap(this.size);
+        });
         // A slot attribute change on a direct child moves it between regions as
         // surely as adding or removing it does, so both are observed.
         this.#childObserver.observe(this, { childList: true, attributes: true, attributeFilter: ["slot"], subtree: true });

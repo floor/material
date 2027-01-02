@@ -29,6 +29,98 @@ $midpoint: v.spring-duration-div('spring-default-spatial-duration', 2);
 // spatial spring, when the swap fade has the element at opacity 0.
 $snap: 0s linear $midpoint;
 
+$shadow-preview: false !default;
+
+@mixin expanded {
+  inline-size: var(--#{$component}-expanded-width, 280px);
+
+  .#{$component}__header {
+    --#{base.$prefix}-extended-fab-compact: initial;
+    --#{base.$prefix}-extended-fab-label-track: initial;
+    padding-inline-start: 20px;
+  }
+  // Expanded, the menu button and the FAB share the 20dp start edge.
+  .#{$component}__toggle { margin-inline-start: 0; }
+  .#{$component}__items { gap: 0; }
+  .#{$component}__item { block-size: 56px; }
+  .#{$component}__item--active { color: t.color('on-secondary-container'); }
+
+  // Expanded, the indicator hugs its contents: 16dp leading space, the icon,
+  // the 8dp gap, the label, 16dp trailing space
+  // (m3.material.io/components/navigation-rail/guidelines, read 2026-12-20:
+  // "The active indicator hugs the label text in the expanded nav rail").
+  // The rail measures each label in the expanded type scale before it
+  // expands, so the width animates with the rail; unmeasured, it fills the
+  // item. `indicatorWidth: 'full-width'` keeps the filled pill.
+  .#{$component}__indicator {
+    inset-block-start: 0;
+    @include d.start(20px, $arm: false);
+    inline-size: min(calc(100% - 40px), calc(64px + #{$label-size}));
+    block-size: 56px;
+  }
+  &.#{$component}--full-width-indicator .#{$component}__indicator { inline-size: calc(100% - 40px); }
+  .#{$component}__icon {
+    inset-block-start: 16px;
+    @include d.start(36px, $arm: false);
+  }
+
+  .#{$component}__label {
+    inset-block-start: 18px;
+    @include d.start(68px, $arm: false);
+    // The label's own width, so the pill ends 16dp after it; long labels
+    // ellipsize where the pill reaches the end of the item.
+    inline-size: min(#{$label-size}, calc(100% - 104px));
+    text-align: start;
+    @include m.typography('label-large');
+  }
+  &.#{$component}--full-width-indicator .#{$component}__label { inline-size: calc(100% - 104px); }
+
+  .#{$component}__badge { @include d.start(48px, $arm: false); inset-block-start: 14px; }
+  .#{$component}__badge--dot { @include d.start(54px, $arm: false); inset-block-start: 16px; }
+
+  // The expanded rules carry the variant class, so a marker on the root
+  // needs the self form (the fab-menu bottom-start trap).
+  @include d.arms($self: true) {
+    .#{$component}__indicator { right: 20px; left: auto; }
+    .#{$component}__icon { right: 36px; left: auto; }
+    .#{$component}__label { right: 68px; left: auto; }
+    .#{$component}__badge { right: 48px; left: auto; }
+    .#{$component}__badge--dot { right: 54px; left: auto; }
+  }
+}
+
+@mixin served-pill {
+  // Before the first measurement, let the label size the box containing the
+  // pill. Its 20px insets leave 48px before the text and 16px after it.
+  &:not(.#{$component}--modal, .#{$component}--full-width-indicator) {
+    .#{$component}__content {
+      display: block;
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: 0;
+      box-sizing: border-box;
+      inline-size: max-content;
+      max-inline-size: 100%;
+      padding-inline: 68px 36px;
+    }
+
+    .#{$component}__label {
+      display: block;
+      position: static;
+      inline-size: auto;
+      margin-block-start: 18px;
+    }
+  }
+}
+
+@mixin silent {
+  &, & *, & *::before, & *::after { transition: none; }
+  .#{$component}__header {
+    --#{base.$prefix}-extended-fab-resize: 0s;
+    --#{base.$prefix}-extended-fab-label-opacity-motion: 0s;
+  }
+}
+
 .#{$component} {
   display: flex;
   flex-direction: column;
@@ -44,8 +136,6 @@ $snap: 0s linear $midpoint;
   background: t.color('surface');
   color: t.color('on-surface-variant');
   transition: inline-size $spatial;
-
-  &--expanded { inline-size: var(--#{base.$prefix}-navigation-rail-expanded-width, 280px); }
 
   // Header: the menu button and an optional FAB. 24dp of start padding centres
   // the 48dp menu button in the collapsed rail; expanded content aligns with
@@ -74,13 +164,6 @@ $snap: 0s linear $midpoint;
     padding-inline-start: calc(20px - var(--#{base.$prefix}-navigation-rail-collapsed-shift, 0px));
     transition: padding-inline-start $spatial;
   }
-  &--expanded &__header {
-    --#{base.$prefix}-extended-fab-compact: initial;
-    --#{base.$prefix}-extended-fab-label-track: initial;
-    padding-inline-start: 20px;
-  }
-  // Expanded, the menu button and the FAB share the 20dp start edge.
-  &--expanded &__toggle { margin-inline-start: 0; }
   &__toggle {
     font: inherit;
     display: grid;
@@ -118,7 +201,6 @@ $snap: 0s linear $midpoint;
     gap: 4px;
     transition: gap $spatial;
   }
-  &--expanded &__items { gap: 0; }
   &__content { display: contents; }
 
   // Item: the hit target spans the rail; 64dp tall with the icon on top,
@@ -144,9 +226,6 @@ $snap: 0s linear $midpoint;
     // Active label: secondary with the icon on top, on secondary container beside it
     &--active { color: t.color('secondary'); }
   }
-  &--expanded &__item { block-size: 56px; }
-  &--expanded &__item--active { color: t.color('on-secondary-container'); }
-
   // Indicator frame: a 56x32 pill centred under the icon, a 56dp pill across
   // the item when expanded. It clips the fill, the state layer and the ripple.
   // Positions are lengths, not percentages of the rail: in a 96dp rail the
@@ -197,20 +276,6 @@ $snap: 0s linear $midpoint;
       transition: opacity $effects;
     }
   }
-  // Expanded, the indicator hugs its contents: 16dp leading space, the icon,
-  // the 8dp gap, the label, 16dp trailing space
-  // (m3.material.io/components/navigation-rail/guidelines, read 2026-12-20:
-  // "The active indicator hugs the label text in the expanded nav rail").
-  // The rail measures each label in the expanded type scale before it
-  // expands, so the width animates with the rail; unmeasured, it fills the
-  // item. `indicatorWidth: 'full-width'` keeps the filled pill.
-  &--expanded &__indicator {
-    inset-block-start: 0;
-    @include d.start(20px, $arm: false);
-    inline-size: min(calc(100% - 40px), calc(64px + #{$label-size}));
-    block-size: 56px;
-  }
-  &--full-width-indicator.#{$component}--expanded .#{$component}__indicator { inline-size: calc(100% - 40px); }
   &__item--active &__indicator::before {
     opacity: 1;
     transform: scaleX(1);
@@ -312,11 +377,6 @@ $snap: 0s linear $midpoint;
     svg { inline-size: 24px; block-size: 24px; fill: currentColor; }
   }
   &__item--active &__icon { color: t.color('on-secondary-container'); }
-  &--expanded &__icon {
-    inset-block-start: 16px;
-    @include d.start(36px, $arm: false);
-  }
-
   // Label: centred under the pill in a 64dp box (16dp leading and trailing
   // space), beside the icon when expanded. Its position and type scale snap at
   // the midpoint of the spring while the swap fade hides it.
@@ -345,16 +405,6 @@ $snap: 0s linear $midpoint;
       text-align $snap;
     transition-behavior: allow-discrete;
   }
-  &--expanded &__label {
-    inset-block-start: 18px;
-    @include d.start(68px, $arm: false);
-    // The label's own width, so the pill ends 16dp after it; long labels
-    // ellipsize where the pill reaches the end of the item.
-    inline-size: min(#{$label-size}, calc(100% - 104px));
-    text-align: start;
-    @include m.typography('label-large');
-  }
-  &--full-width-indicator.#{$component}--expanded .#{$component}__label { inline-size: calc(100% - 104px); }
   &--switching &__label {
     animation: #{$component}-swap v.motion('spring-default-spatial-duration') linear;
   }
@@ -389,9 +439,6 @@ $snap: 0s linear $midpoint;
       inset-block-start: 10px;
     }
   }
-  &--expanded &__badge { @include d.start(48px, $arm: false); inset-block-start: 14px; }
-  &--expanded &__badge--dot { @include d.start(54px, $arm: false); inset-block-start: 16px; }
-
   // The start-edge insets above are the left-to-right form; these arms write
   // the mirrored one, a marker on the rail root included. Nothing of this in
   // the logical form, where the insets mirror natively.
@@ -401,16 +448,9 @@ $snap: 0s linear $midpoint;
   @include d.arms-selector('.#{$component}__badge') { right: calc(48px - var(--#{base.$prefix}-navigation-rail-collapsed-shift, 0px)); left: auto; }
   @include d.arms-selector('.#{$component}__badge--dot') { right: calc(54px - var(--#{base.$prefix}-navigation-rail-collapsed-shift, 0px)); left: auto; }
 
-  // The expanded rules carry the variant class, so a marker on the root
-  // needs the self form (the fab-menu bottom-start trap).
-  &--expanded {
-    @include d.arms($self: true) {
-      .#{$component}__indicator { right: 20px; left: auto; }
-      .#{$component}__icon { right: 36px; left: auto; }
-      .#{$component}__label { right: 68px; left: auto; }
-      .#{$component}__badge { right: 48px; left: auto; }
-      .#{$component}__badge--dot { right: 54px; left: auto; }
-    }
+  &--expanded { @include expanded; }
+  @if $shadow-preview {
+    :host(:not(:defined)) &--expanded { @include served-pill; }
   }
 
   &--hide-collapsed:not(&--expanded) { display: none; }
@@ -469,6 +509,7 @@ $snap: 0s linear $midpoint;
 
   &__toggle:focus-visible { @include m.focus-ring($offset: -3px, $wrap: false); }
 
+  &[data-rail-initial] { @include silent; }
   @include m.reduced-motion { &, & *, & *::before, & *::after { transition: none; animation: none; } }
   @include m.high-contrast {
     border-inline-end: 1px solid CanvasText;
@@ -477,6 +518,27 @@ $snap: 0s linear $midpoint;
     &__item--active:focus-visible .#{$component}__indicator {
       outline: 3px solid CanvasText;
       outline-offset: 2px;
+    }
+  }
+}
+
+@if $shadow-preview {
+  // Keep a nested rail from inheriting either signal from a surrounding frame.
+  :host {
+    --#{$component}-pair: initial;
+    --#{$component}-open: initial;
+  }
+
+  :host(:not(:defined)) .#{$component}__toggle:disabled { display: none; }
+
+  @container style(--#{$component}-pair: yes) and style(--#{$component}-open: inline-size) {
+    :host([slot=leading]:not(:defined)) .#{$component}:not(.#{$component}--modal) {
+      display: flex;
+      @include expanded;
+      @include served-pill;
+      @include silent;
+      .#{$component}__toggle[aria-expanded="false"] { display: none; }
+      .#{$component}__toggle:disabled { display: grid; }
     }
   }
 }
