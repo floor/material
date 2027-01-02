@@ -1,7 +1,10 @@
 // test/ssr/svelte-shadow.fixture.ts
 // Spawned by svelte-shadow.test.ts. No DOM shim: this process is the server.
 import { expect, test } from "bun:test";
+import { compile } from "svelte/compiler";
+import { componentSource } from "../../scripts/svelte-package";
 import { buttonElement, cardElement, carouselElement, scrollFieldElement, sliderElement, tabsElement } from "../../src/elements";
+import { describe } from "../../src/elements/adapter";
 import { adapter, createPlainAdapter, shadowMarkup } from "../../src/svelte/runtime";
 import { namedSlots } from "../../src/svelte/slots";
 
@@ -62,7 +65,7 @@ test("an unregistered server returns no template; registration renders one and o
   const card = adapter(cardElement.spec, () => "m-card");
   const nestedLight = (renderer: Push) => { renderer.push('<m-button popover="auto" id="inner">Nested</m-button>'); };
   const nested = shadowMarkup(card, { id: "card" }, nestedLight as never, {});
-  const plain = createPlainAdapter(cardElement.spec, () => "m-card", namedSlots(cardElement.spec.slots));
+  const plain = createPlainAdapter(cardElement.spec, () => "m-card", describe(cardElement.spec), namedSlots(cardElement.spec.slots));
   expect(shadowMarkup(plain, { id: "card" }, nestedLight as never, {})).toBe(nested);
   expect(plain.attributes({ id: "card" }, {}, nested)).toEqual(card.attributes({ id: "card" }, {}, nested));
   expect(nested).toContain('<template shadowrootmode="open" shadowrootdelegatesfocus="">');
@@ -95,6 +98,31 @@ test("a live upper slider handle sets the server attribute and shadow without a 
   expect([attributes["second-value"], shadow.match(/aria-valuenow="\d+"/g)]).toEqual([
     "75", ['aria-valuenow="0"', 'aria-valuenow="75"'],
   ]);
+});
+
+test("the generated slider renders only an upper value on the server", async () => {
+  const source = componentSource("slider", "slider", [], sliderElement.spec)
+    .replaceAll("../elements/", "./src/elements/")
+    .replace("./runtime.js", "./src/svelte/runtime.ts")
+    .replaceAll('.js"', '.ts"');
+  const { js } = compile(source, { filename: "Slider.svelte", generate: "server" });
+  const built = await Bun.build({
+    entrypoints: ["virtual:slider"], target: "bun",
+    plugins: [{
+      name: "generated-slider",
+      setup(build) {
+        build.onResolve({ filter: /^virtual:slider$/ }, () => ({ path: "slider", namespace: "fixture" }));
+        build.onLoad({ filter: /.*/, namespace: "fixture" }, () => ({
+          contents: js.code, loader: "js", resolveDir: process.cwd(),
+        }));
+      },
+    }],
+  });
+  const { default: Slider } = await import("data:text/javascript;base64," + Buffer.from(await built.outputs[0]!.arrayBuffer()).toString("base64"));
+  const { render } = await import("svelte/server");
+  const { body } = render(Slider, { props: { range: true, secondValue: 75 } });
+  expect(body).toContain('second-value="75"');
+  expect(body.match(/aria-valuenow="\d+"/g)).toEqual(['aria-valuenow="0"', 'aria-valuenow="75"']);
 });
 
 test("a detached child render failure omits the shadow and warns once per host in development", async () => {
