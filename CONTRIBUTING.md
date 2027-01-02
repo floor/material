@@ -4,7 +4,7 @@ Maintainers check every outside issue and pull request on the base branch and sh
 
 ## Start here
 
-1. **Pick an issue.** Choose an open issue labeled [`good first issue`](https://github.com/floor/material/labels/good%20first%20issue). Write `Fixes #123` in your pull request to reserve that issue: while your pull request is active, we do not merge a fix of our own for it unless it carries your work. If we wait 14 days for your answer, the issue is free again. If another open pull request already links the issue, please pick a different one.
+1. **Pick an issue.** Choose an open issue labeled [`good first issue`](https://github.com/floor/material/labels/good%20first%20issue). Write `Fixes #123` in your pull request to reserve that issue: while your pull request is active, we do not merge a fix of our own for it unless it carries your work. If we wait 14 days for your answer, the issue is free again. If another open pull request already links the issue, please pick a different one. If an issue also has `needs-design`, please choose another one while we settle the design. Questions and ideas are welcome in its thread.
 2. **Branch from `next` and open a pull request against `next`.** `next` is where the coming release is built. Make the source change and a test that fails before the fix and passes after; quote both results and link the issue.
 3. **What we do.** A maintainer takes responsibility and reviews your pull request, then owns the remaining mechanical work: generated files, fixtures, lint and binding mistakes. Your GitHub handle goes in the changelog and release notes.
 4. **When you hear from us.** A maintainer looks at your contribution and replies in the thread with what they found and what happens next. Details are in [Outside contributions](#outside-contributions).
@@ -142,7 +142,7 @@ Before work starts on a reported issue, a maintainer reproduces it on the curren
 
 Issues closed as **Not planned** or **Duplicate** carry the reason in the closing comment.
 
-To pick up work, choose a **Todo** issue. Open a draft pull request with `Fixes #123` in the description and the issue is yours. Look for the `good first issue` label if this is your first contribution. Please leave issues already **In progress** to their current owner, and an issue with an open pull request to that pull request's author.
+To pick up work, choose a **Todo** issue. An issue labeled `needs-design` is still open for questions and ideas, but please choose another issue to build while we settle its design. Open a draft pull request with `Fixes #123` in the description and the issue is yours. Look for the `good first issue` label if this is your first contribution. Please leave issues already **In progress** to their current owner, and an issue with an open pull request to that pull request's author.
 
 Link the issue in the pull request description with `Fixes #123`, `Closes #123` or `Resolves #123`. Draft pull requests keep the issue **In progress**. A pull request ready for review moves it to **In review**. Closing without merging returns it to **Todo** unless another open pull request links it. A merge marks it **Done**. GitHub handles closure on `main`. On other branches the workflow closes the issue and comments with the expected release.
 
