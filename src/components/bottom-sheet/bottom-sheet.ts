@@ -16,6 +16,11 @@ import { createBaseConfig, getElementConfig } from "./config";
  * A modal sheet covers the page with a scrim and takes focus, for a task that
  * must finish first. A standard sheet leaves the page usable alongside it.
  *
+ * An expanded sheet keeps a top clearance of 72px, or 56px above 640px. Set
+ * `--mtrl-bottom-sheet-top-clearance` on the sheet or an ancestor to change
+ * it; `0px` lets an expanded sheet cover the whole screen. The partial height
+ * never grows past the expanded height.
+ *
  * @param {BottomSheetConfig} config - Bottom sheet configuration
  * @returns {BottomSheetComponent} Bottom sheet instance
  *

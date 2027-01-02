@@ -7,9 +7,10 @@
 // table's `old` values quote the trees the rename tool rewrites byte for byte.
 //
 //   bun run ids:check
+import { fileURLToPath } from "node:url";
 import { scanTrackedTree } from "./internal-ids";
 
-const ROOT = new URL("..", import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 const findings = scanTrackedTree(ROOT);
 

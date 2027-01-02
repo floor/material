@@ -162,6 +162,16 @@ describe("Material chip factories", () => {
     chip.setLabel("Grace"); expect(remove.getAttribute("aria-label")).toBe("Remove Grace");
     chip.disable(); expect(remove.disabled).toBe(true); remove.click(); expect(requests).toHaveLength(1);
   });
+  test("removeLabel sets the input chip remove button's accessible name", () => {
+    const chip = mount(createInputChip({ label: "Tag", removeLabel: "Delete tag", ripple: false }));
+    const remove = chip.element.querySelector<HTMLButtonElement>(".mtrl-chip__remove")!;
+    expect(remove.getAttribute("aria-label")).toBe("Delete tag");
+  });
+  test("an input chip without removeLabel falls back to Remove <label>", () => {
+    const chip = mount(createInputChip({ label: "Tag", ripple: false }));
+    const remove = chip.element.querySelector<HTMLButtonElement>(".mtrl-chip__remove")!;
+    expect(remove.getAttribute("aria-label")).toBe("Remove Tag");
+  });
   test("label/icon setters use the shared API, update existing nodes and retain explicit values", () => {
     const chip = mount(createAssistChip({ label: "First", value: "id", ripple: false }));
     expect(chip.setText("Second").setLeadingIcon(ICON).setTrailingIcon(ICON)).toBe(chip);

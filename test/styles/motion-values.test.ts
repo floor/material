@@ -203,6 +203,6 @@ describe('motion keys in src/styles', () => {
     const fabCss = compile("@use 'components/extended-fab';");
     const match = fabCss.match(/\.mtrl-extended-fab:not\(\.mtrl-extended-fab--collapsed\)\s+\.mtrl-extended-fab__text\s*\{([^}]*)\}/);
     expect(match?.[1]).toContain('0.25s cubic-bezier(0, 0, 0, 1)');
-    expect(match?.[1]).toContain('opacity 0.2s cubic-bezier(0, 0, 0, 1) 0.05s');
+    expect(match?.[1]).toContain('opacity var(--mtrl-extended-fab-label-opacity-motion, 0.2s cubic-bezier(0, 0, 0, 1) 0.05s)');
   });
 });

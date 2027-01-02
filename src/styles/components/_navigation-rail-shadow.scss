@@ -1,0 +1,2 @@
+// Only a shadow host can read the paired scaffold's first-paint signals.
+@forward "navigation-rail" with ($shadow-preview: true);

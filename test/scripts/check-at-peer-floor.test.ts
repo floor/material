@@ -5,7 +5,7 @@
 // (scripts/check-at-peer-floor.ts). The version comes from the range, so a range
 // it cannot read must stop the run, not pick a version.
 import { describe, expect, test } from "bun:test";
-import { floorOf, versionsFor } from "../../scripts/check-at-peer-floor";
+import { floorOf, runFloorChecks, versionsFor } from "../../scripts/check-at-peer-floor";
 
 describe("floorOf", () => {
   test("is the lowest version a >= range allows", () => {
@@ -54,4 +54,32 @@ describe("floorOf", () => {
   test("an unknown override name is an error", () => {
     expect(() => versionsFor(["react", "@types/nope@override"], ">=18")).toThrow(TypeError);
   });
+});
+
+test("a failed second React install cannot pass the floor check", async () => {
+  const calls: string[] = [];
+  const plan = versionsFor(["react", "@types/react@override"], ">=18");
+  const code = await runFloorChecks("react-types:check", plan, async packages => {
+    const version = packages.find(item => item.name === "@types/react")!.version;
+    calls.push(`install ${version}`);
+    if (version === "18.0.28") throw new Error("Second install failed");
+  }, async command => {
+    calls.push(command.join(" "));
+    return 0;
+  }, () => false);
+  expect(calls).toEqual(["install 18.2.71", "bun run react-types:check", "install 18.0.28"]);
+  expect(code).not.toBe(0);
+});
+
+test("an early interrupt skips both the install and the check", async () => {
+  const calls: string[] = [];
+  const plan = versionsFor(["react", "@types/react@override"], ">=18");
+  const code = await runFloorChecks("react-types:check", plan, async () => {
+    calls.push("install");
+  }, async () => {
+    calls.push("check");
+    return 0;
+  }, () => true);
+  expect(calls).toEqual([]);
+  expect(code).not.toBe(0);
 });
