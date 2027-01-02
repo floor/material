@@ -132,6 +132,11 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
       grid-area: 1 / 1;
     }
 
+    &::after, > #{$title} {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     &[headline]:not(:has(> :not([slot])))::after {
       content: attr(headline);
       grid-row: 2;
@@ -165,6 +170,12 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
     grid-template-rows: 64px auto auto;
     padding-inline: 16px;
     overflow-wrap: anywhere;
+
+    &::after, > #{$title} {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
 
     // The image occupies the first content row. Anonymous text flows into
     // the next free row, just as it does when there is no image.

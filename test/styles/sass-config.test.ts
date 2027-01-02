@@ -101,6 +101,7 @@ describe("public configure-once Sass", () => {
   // The forced-colours states in components/_segmented-button.scss (#2359) move main.
   // The slotted title above a subtitle in elements/_shared-app-bar.scss moves elements (#2607).
   // The flexible image and wide action spacing at first paint in elements/_shared-app-bar.scss move elements (#2700).
+  // Long title clipping in elements/_shared-app-bar.scss moves elements (#2700).
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
