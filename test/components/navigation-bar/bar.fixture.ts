@@ -127,7 +127,6 @@ test('setItems renders the new destinations and keeps the focused one focused', 
     bar.setItems([{ id: 'search', label: 'Search', icon }, { id: 'new', label: 'New', icon }]);
     expect([...bar.element.querySelectorAll('.mtrl-navigation-bar__item')].map(el => (el as HTMLElement).dataset.id)).toEqual(['search', 'new']);
     expect((document.activeElement as HTMLElement).dataset.id).toBe('search');
-    expect(bar.element.style.getPropertyValue('--mtrl-navigation-bar-count')).toBe('2');
 });
 
 test('the item layout is a class; auto by default', () => {

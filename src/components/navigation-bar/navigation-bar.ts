@@ -1,5 +1,4 @@
 // src/components/navigation-bar/navigation-bar.ts
-import { PREFIX } from '../../core/config';
 import { pipe } from '../../core/compose/pipe';
 import { createBase, withElement } from '../../core/compose/component';
 import { withLifecycle } from '../../core/compose/features/lifecycle';
@@ -55,8 +54,6 @@ export default function createNavigationBar(config: NavigationBarConfig = {}): N
             destinations.append(element);
         }
         updateSelection(items, nodes, cls);
-        // The centred arrangement of horizontal items depends on how many there are
-        root.style.setProperty(`--${PREFIX}-navigation-bar-count`, String(items.length));
         if (focusedId) {
             const previous = nodes.get(focusedId);
             const target = previous && !previous.hasAttribute('aria-disabled') ? previous : [...nodes.values()].find((element) => !element.hasAttribute('aria-disabled'));

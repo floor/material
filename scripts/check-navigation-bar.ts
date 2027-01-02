@@ -158,7 +158,8 @@ try {
     near(search!.badge!.left, search!.icon.right - 6, `${stylesheet}: dot start`);
     near(search!.badge!.top, search!.icon.top, `${stylesheet}: dot top`);
 
-    // 'auto' at 800px: the bar's own width crosses 600, so items lie horizontally and centred
+    // 'auto' at 800px: the bar's own width crosses 600, so items lie horizontally,
+    // share the bar width equally and centre their content
     await page.evaluate(() => window.mountBar({}, "800px"));
     await settle(page);m = await measure(page);
     near(m.bar.height, 64, `${stylesheet}: horizontal bar height`);
@@ -167,9 +168,9 @@ try {
     near(h.icon.left - h.indicator.left, 16, `${stylesheet}: 16dp leading space`);
     near(h.label.left - h.icon.right, 4, `${stylesheet}: 4dp from icon to label`);
     near(h.indicator.right - h.label.right, 16, `${stylesheet}: 16dp trailing space`);
-    // Centered: ((100 - 10 * (4 + 3)) / 2)% = 15% of 800 on each side
-    near(m.items[0]!.box.left - m.bar.left, 120, `${stylesheet}: centred arrangement`, 1);
-    near(m.bar.right - m.items[3]!.box.right, 120, `${stylesheet}: centred arrangement, end`, 1);
+    for (const item of m.items) near(item.box.width, 200, `${stylesheet}: horizontal items share the bar width`);
+    near(m.items[0]!.box.left - m.bar.left, 0, `${stylesheet}: horizontal items start at the bar edge`);
+    near(m.bar.right - m.items[3]!.box.right, 0, `${stylesheet}: horizontal items end at the bar edge`);
     assert.equal(h.labelColor, m.roles.secondary, `${stylesheet}: horizontal active label (ItemActiveLabelTextColor)`);
     assert.equal(m.items[1]!.labelColor, m.roles["on-surface-variant"], `${stylesheet}: horizontal inactive label`);
 
