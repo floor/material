@@ -767,7 +767,10 @@ describe("scripts/guard-checks.ts", () => {
       "bun run scripts/generate-adapters.ts --check",
       "heap-budgets:check",
     ]);
-    expect(byName(["scripts/check-heap-budgets.ts"]).get("heap-budgets:check")).toEqual([expect.stringMatching(/^ci-checks \(the fast tier: 1 of \d+ checks\)$/)]);
+    expect(byName(["scripts/check-heap-budgets.ts"]).get("heap-budgets:check")).toEqual([
+      "direct check file scripts/check-heap-budgets.ts in the head's package.json scripts",
+      expect.stringMatching(/^ci-checks \(the fast tier: 1 of \d+ checks\)$/),
+    ]);
   });
 
   test("scripts/check-review-current.ts uses the always-run reporter fixtures", () => {
@@ -1319,7 +1322,7 @@ describe("scripts/guard-checks.ts", () => {
       expect(added).toEqual({
         command: "bun run zz-fixture-only:check",
         kind: "browser",
-        reason: "package.json script zz-fixture-only:check added",
+        reason: "package.json script zz-fixture-only:check added; direct check file scripts/check-zz-fixture-only.ts in the head's package.json scripts",
       });
       expect(parsed.picks.find((pick) => pick.command.includes("changelog:check"))).toEqual({
         command: `CHANGELOG_BASE=${base} CHANGELOG_BASE_REF=next CHANGELOG_HEAD=${head} bun run changelog:check`,
