@@ -1,4 +1,4 @@
-import { writeLive, type ComponentSpec } from "../elements/adapter";
+import { describe, writeLive, type ComponentSpec } from "../elements/adapter";
 import type { DefineOptions } from "../elements";
 import { createAdapter, type PrepareDefaults } from "./runtime";
 import { namedSlots } from "./slots";
@@ -9,4 +9,4 @@ export const adapter = (
   define: (options?: DefineOptions) => string,
   ownEventsOnly = false,
   prepareDefaults?: PrepareDefaults,
-) => createAdapter(spec, define, writeLive, spec.slots?.length ? namedSlots(spec.slots) : undefined, ownEventsOnly, prepareDefaults);
+) => createAdapter(spec, define, describe(spec), writeLive, spec.slots?.length ? namedSlots(spec.slots) : undefined, ownEventsOnly, prepareDefaults);
