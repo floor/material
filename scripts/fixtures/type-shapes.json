@@ -1700,8 +1700,8 @@
   "RenderOptions": {
     "kind": "union",
     "members": [
-      "{ prefix?: string | undefined; nonce?: string | undefined; scaffoldStylesheetUrl?: ScaffoldStylesheetUrl | undefined; } & { styles: \"link\"; cssBase: string; }",
-      "{ prefix?: string | undefined; nonce?: string | undefined; scaffoldStylesheetUrl?: ScaffoldStylesheetUrl | undefined; } & { styles?: \"inline\" | undefined; }"
+      "{ prefix?: string | undefined; nonce?: string | undefined; scaffoldStylesheetUrl?: ScaffoldStylesheetUrl | undefined; elements?: readonly ServerElement[] | undefined; } & { styles: \"link\"; cssBase: string; }",
+      "{ prefix?: string | undefined; nonce?: string | undefined; scaffoldStylesheetUrl?: ScaffoldStylesheetUrl | undefined; elements?: readonly ServerElement[] | undefined; } & { styles?: \"inline\" | undefined; }"
     ]
   },
   "ResponsiveConfig.smallScreen.layout": {
@@ -2236,6 +2236,13 @@
       "\"baseline\"",
       "\"filled\"",
       "\"outlined\""
+    ]
+  },
+  "ServerElement.spec.ssr": {
+    "kind": "union",
+    "members": [
+      "((host: never) => boolean)",
+      "boolean"
     ]
   },
   "ShapeName": {

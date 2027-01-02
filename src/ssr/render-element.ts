@@ -1,7 +1,7 @@
 // src/ssr/render-element.ts
 import { DOMParser } from "linkedom";
-import { elements } from "../elements";
-import { segmentedButtonElement } from "../components/segmented-button/element";
+import { declarations, elements } from "../elements";
+import { segmentDeclaration, segmentedButtonElement } from "../components/segmented-button/element";
 import { renderFabMenu } from "./fab-menu";
 import { stampDeclaredFocus } from "../elements/keep-declarations";
 import { createElementClass, type ElementSpec, type ElementComponent } from "../elements/define";
@@ -20,6 +20,40 @@ import { loadingFirstFrame } from "../components/loading-indicator/features/firs
 
 /** true emits an empty attribute; false, null and undefined omit it. Numbers must be finite. */
 export type RenderAttributes = Readonly<Record<string, string | number | boolean | null | undefined>>;
+/** A foreign element definition registered for one server render call. */
+export interface ServerElement {
+  readonly spec: {
+    readonly name: string;
+    readonly configName?: string;
+    readonly create: (config: Record<string, unknown>) => {
+      readonly element: unknown;
+      readonly destroy: () => void;
+    };
+    readonly ssr?: boolean | ((host: never) => boolean);
+    readonly styles: readonly string[];
+    readonly hostStyles?: string;
+    readonly marker?: string;
+    readonly attributes?: Readonly<Record<string, {
+      readonly type: "string" | "boolean" | "boolean-value" | "number" | "tokens";
+      readonly config?: string;
+      readonly property?: string;
+      readonly default?: boolean;
+      readonly global?: boolean;
+      readonly update?: (component: never, value: never, host: never) => unknown;
+    }>>;
+    readonly slot?: {
+      readonly attribute: string;
+      readonly config: string;
+      readonly place?: (component: never, slot: never) => void;
+    };
+    readonly slots?: readonly string[];
+    readonly config?: (host: never) => Record<string, unknown>;
+    readonly setup?: (host: never, component: never) => (() => void) | void;
+  };
+  /** Base URL serving the element's stylesheet in link mode. */
+  readonly cssBase?: string;
+}
+
 /**
  * Tag prefix defaults to "m".
  *
@@ -50,12 +84,30 @@ export type RenderOptions = {
   nonce?: string;
   /** Publishes generated rules for scaffold hosts rendered in link mode. */
   scaffoldStylesheetUrl?: ScaffoldStylesheetUrl;
+  /** Additional trusted element definitions recognised only by this render call. */
+  elements?: readonly ServerElement[];
 } & StyleOptions;
 let renderingDocument: Document | undefined;
 
 const specs = new Map<string, ElementSpec<ElementComponent>>(
   Object.values(elements).map(({ spec }) => [spec.name, spec as unknown as ElementSpec<ElementComponent>]),
 );
+const reservedNames = new Set<string>([
+  ...specs.keys(),
+  ...Object.values(declarations).map(declaration => declaration.name),
+  segmentedButtonElement.spec.name,
+  segmentDeclaration.name,
+]);
+const TAG_SEGMENT = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+const forbiddenTags = new Set([
+  "annotation-xml", "color-profile", "font-face", "font-face-src",
+  "font-face-uri", "font-face-format", "font-face-name", "missing-glyph",
+]);
+
+interface ResolvedForeign {
+  readonly spec: ElementSpec<ElementComponent>;
+  readonly cssBase?: string;
+}
 const globals = new Set(("id class style title slot part exportparts role tabindex hidden inert lang dir draggable " +
   "accesskey contenteditable spellcheck translate autocapitalize autofocus name form").split(" "));
 
@@ -92,12 +144,76 @@ const validateAttributes = (attributes: RenderAttributes, spec: ElementSpec<Elem
   return result;
 };
 
-const validateOptions = (options: RenderOptions): string => {
+const validateForeignElements = (
+  entries: unknown,
+  prefix: string,
+  scaffoldTag: string,
+  styles: RenderOptions["styles"],
+): Map<string, ResolvedForeign> | undefined => {
+  if (entries === undefined) return undefined;
+  if (!Array.isArray(entries)) throw new TypeError("elements must be an array");
+  const resolved = new Map<string, ResolvedForeign>();
+  for (const entry of entries) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      throw new TypeError("Invalid server element entry");
+    }
+    const { spec, cssBase } = entry as ServerElement;
+    if (!spec || typeof spec !== "object" || Array.isArray(spec)) {
+      throw new TypeError("Invalid server element spec");
+    }
+    const rawName = (spec as { name?: unknown }).name;
+    if (typeof rawName !== "string" || !TAG_SEGMENT.test(rawName)) {
+      const label = typeof rawName === "string" ? `${prefix}-${rawName}` : String(rawName);
+      throw new TypeError(`Invalid server element name: ${label}`);
+    }
+    const tag = `${prefix}-${rawName}`;
+    if (reservedNames.has(rawName) || tag === scaffoldTag || forbiddenTags.has(tag)) {
+      throw new TypeError(`Reserved server element tag: <${tag}>`);
+    }
+    if (typeof (spec as { create?: unknown }).create !== "function") {
+      throw new TypeError(`${tag}: invalid element factory`);
+    }
+    const rawStyles = (spec as { styles?: unknown }).styles;
+    if (!Array.isArray(rawStyles) || rawStyles.some(name => typeof name !== "string")) {
+      throw new TypeError(`${tag}: invalid element styles`);
+    }
+    const rawSsr = (spec as { ssr?: unknown }).ssr;
+    if (rawSsr !== undefined && typeof rawSsr !== "boolean" && typeof rawSsr !== "function") {
+      throw new TypeError(`${tag}: invalid ssr option`);
+    }
+    const file = `${rawName}.css`;
+    let normalizedBase: string | undefined;
+    if (cssBase !== undefined) {
+      if (typeof cssBase !== "string" || cssBase === "") {
+        throw new TypeError(`${tag}: no address for ${file}`);
+      }
+      try {
+        normalizedBase = stylesheetBase("link", cssBase, true);
+      } catch (error) {
+        throw new TypeError(`${tag}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    } else if (styles === "link" && rawSsr !== false) {
+      throw new TypeError(`${tag}: no address for ${file}`);
+    }
+    const castSpec = spec as unknown as ElementSpec<ElementComponent>;
+    const existing = resolved.get(rawName);
+    if (existing) {
+      if (existing.spec === castSpec && existing.cssBase === normalizedBase) continue;
+      throw new TypeError(`Conflicting server element definition for <${tag}>`);
+    }
+    resolved.set(rawName, { spec: castSpec, cssBase: normalizedBase });
+  }
+  return resolved;
+};
+
+// A tuple, because property names survive minification and the built entry may
+// name the opt-in tag only where it routes to the writer.
+const validateOptions = (options: RenderOptions): readonly [prefix: string, scaffoldTag: string, foreign: Map<string, ResolvedForeign> | undefined] => {
   if (!options || typeof options !== "object" || Array.isArray(options)) throw new TypeError("Invalid render options");
   const prefix = options.prefix ?? "m";
-  if (typeof prefix !== "string" || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(prefix)) throw new TypeError("Invalid tag prefix");
+  if (typeof prefix !== "string" || !TAG_SEGMENT.test(prefix)) throw new TypeError("Invalid tag prefix");
   for (const key of Reflect.ownKeys(options)) {
-    if (!["prefix", "styles", "cssBase", "nonce", "scaffoldStylesheetUrl"].includes(String(key))) throw new TypeError(`Invalid render option: ${String(key)}`);
+    if (!["prefix", "styles", "cssBase", "nonce", "scaffoldStylesheetUrl", "elements"].includes(String(key))) throw new TypeError(`Invalid render option: ${String(key)}`);
   }
   if (options.nonce !== undefined) {
     // eslint-disable-next-line no-control-regex
@@ -109,7 +225,9 @@ const validateOptions = (options: RenderOptions): string => {
   if (options.scaffoldStylesheetUrl !== undefined && (options.styles !== "link" || typeof options.scaffoldStylesheetUrl !== "function")) {
     throw new TypeError("scaffoldStylesheetUrl must be a function used with styles: link");
   }
-  return prefix;
+  const scaffoldTag = `${prefix}-scaffold`;
+  const foreign = validateForeignElements(options.elements, prefix, scaffoldTag, options.styles);
+  return [prefix, scaffoldTag, foreign];
 };
 
 /**
@@ -155,7 +273,13 @@ export function renderElement(
 }
 
 /** Internal adapter entry: returns just the root shadow, before serializing light DOM. */
-function renderShadow(tag: string, markup: string, prefix: string, renderedChildren = false): string {
+function renderShadow(
+  tag: string,
+  markup: string,
+  prefix: string,
+  renderedChildren = false,
+  options?: RenderOptions,
+): string {
   const host = new DOMParser().parseFromString(markup, "text/html").querySelector(tag) as unknown as Element;
   // Solid and Vue reuse the page's rendered children, including nested
   // adapters' templates. Remove those only from this detached copy before the
@@ -164,7 +288,12 @@ function renderShadow(tag: string, markup: string, prefix: string, renderedChild
     for (const template of Array.from(host.querySelectorAll("template[shadowrootmode]"))) template.remove();
   }
   const attributes = Object.fromEntries(Array.from(host.attributes, a => [a.name, a.value]));
-  return render(tag, attributes, host.innerHTML, { prefix }, true).shadow;
+  const renderOptions: RenderOptions = options === undefined
+    ? { prefix }
+    : typeof options === "object" && options !== null && !Array.isArray(options)
+      ? { ...options, prefix }
+      : options;
+  return render(tag, attributes, host.innerHTML, renderOptions, true).shadow;
 }
 
 /**
@@ -203,9 +332,8 @@ const scaffoldWriter = (): ScaffoldWriter | undefined => {
 };
 
 function render(tag: string, attributes: RenderAttributes, children: string, options: RenderOptions, shadowOnly = false): { html: string; shadow: string } {
-  const prefix = validateOptions(options);
+  const [prefix, scaffoldTag, foreign] = validateOptions(options);
   const scaffold = scaffoldWriter();
-  const scaffoldTag = `${prefix}-scaffold`;
   // Global defaults also reach factories created inside another component.
   // These paths start native promises/imports, outside the inert scheduler.
   const defaultsFor = getComponentDefaults as (name: string) => {
@@ -219,7 +347,7 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
     // path still refuses that tag until its entry answers.
     return !shadowOnly && component === segmentedButtonElement.spec.name
       ? segmentedButtonElement.spec as unknown as ElementSpec<ElementComponent>
-      : specs.get(component);
+      : specs.get(component) ?? foreign?.get(component)?.spec;
   };
   const spec = typeof tag === "string" ? resolve(tag) : undefined;
   // The scaffold renders through its own writer, once its server entry is loaded.
@@ -271,6 +399,11 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
           }
           if (Array.from(element.children).some(child => child.localName === "template" && child.hasAttribute("shadowrootmode"))) {
             throw new TypeError("SSR host already declares a shadow root");
+          }
+          const foreignEntry = foreign?.get(entry.name);
+          if (foreignEntry && options.styles !== "link" && !asyncDefaults) {
+            const willRender = typeof entry.ssr === "function" ? entry.ssr(element as HTMLElement) : entry.ssr !== false;
+            if (willRender) throw new TypeError(`${element.localName}: no inline stylesheet for ${entry.name}.css`);
           }
           define(entry);
           // Parsed, detached and factory-generated hosts may predate their
@@ -370,8 +503,13 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
           .filter(node => !isFallbackStyle(node))
           .map(node => serializeNode(node, expand, depth + 1)).join("");
         // The mounted markup decides which rules the inline sheet can drop.
-        const styles = renderStyles(entry, options,
-          options.styles === "link" ? undefined : renderedClasses(element.shadowRoot!));
+        const foreignEntry = foreign?.get(entry.name);
+        const styles = renderStyles(
+          entry,
+          options,
+          options.styles === "link" ? undefined : renderedClasses(element.shadowRoot!),
+          foreignEntry ? { tag: element.localName, cssBase: foreignEntry.cssBase } : undefined,
+        );
         if (depth === 0) rootShadow = styles + shadow;
         const content = shadowOnly && depth === 0 ? "" : light.map(node => serializeNode(node, expand, depth + 1)).join("");
         return `<${element.localName}${attributesText(hostAttributes)}><template shadowrootmode="open" shadowrootdelegatesfocus="">` +
