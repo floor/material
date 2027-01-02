@@ -12,6 +12,12 @@ import type { RenderOptions, ServerElement } from "./index";
 const BRIDGE_KEY = Symbol.for("mtrl.ssr");
 const RENDERED_HOST_ATTRIBUTE = "data-mtrl-ssr";
 const DEFAULT_PREFIX = "m";
+const EMPTY_SLOTS: readonly never[] = [];
+
+interface SvelteBridgeResult {
+  readonly shadow?: string;
+  readonly rendered: boolean;
+}
 
 interface HostBridge {
   react?: (
@@ -21,7 +27,35 @@ interface HostBridge {
     optionsOrPrefix: RenderOptions | string,
     maybePrefix?: string,
   ) => string | undefined;
+  svelteHost?: (
+    tag: string,
+    attributes: Readonly<Record<string, unknown>>,
+    children: unknown,
+    slots: ReadonlyArray<readonly [string, unknown]>,
+    optionsOrPrefix: RenderOptions | string,
+    maybePrefix?: string,
+  ) => SvelteBridgeResult;
 }
+
+const hostTag = (element: ServerElement, prefix?: string): { prefix: string; tag: string } => {
+  const resolved = prefix ?? DEFAULT_PREFIX;
+  return { prefix: resolved, tag: `${resolved}-${element.spec.name}` };
+};
+
+const hostElements = (element: ServerElement, dependencies?: readonly ServerElement[]): readonly ServerElement[] =>
+  dependencies?.length ? [element, ...dependencies] : [element];
+
+const markAttributes = (
+  attributes: Readonly<Record<string, unknown>>,
+  marker?: string,
+): Record<string, unknown> => ({
+  ...attributes,
+  ...(marker ? { [marker]: "" } : {}),
+  [RENDERED_HOST_ATTRIBUTE]: "",
+});
+
+const readBridge = (): HostBridge | undefined =>
+  (globalThis as unknown as Record<symbol, HostBridge | undefined>)[BRIDGE_KEY];
 
 /** One host's server-rendering input from a framework wrapper. */
 export interface ServerHostInput<Children = unknown> {
@@ -51,6 +85,38 @@ export interface ReactHostResult<Children = unknown> {
   readonly rendered: boolean;
 }
 
+/** One host's server-rendering input from a Svelte wrapper. */
+export interface SvelteHostInput<Children = unknown, Slot = Children> {
+  /** The host element's server definition (its `.spec` and finished stylesheet). */
+  readonly element: ServerElement;
+  /** Additional foreign definitions the host's factory may create inside its shadow root. */
+  readonly dependencies?: readonly ServerElement[];
+  /** Mapped host attributes to serialize on the host element. */
+  readonly attributes: Readonly<Record<string, unknown>>;
+  /** Default Svelte snippet passed to the host element. */
+  readonly children?: Children;
+  /** Named Svelte slot snippets paired with their target `slot` attribute name. */
+  readonly slots?: ReadonlyArray<readonly [slot: string, snippet: Slot]>;
+  /** Tag prefix without the dash (defaults to `"m"`). */
+  readonly prefix?: string;
+}
+
+/** What `renderSvelteHost` returns for one foreign host element. */
+export interface SvelteHostResult<Children = unknown, Slot = Children> {
+  /** Prefixed custom element tag (`<prefix>-<spec.name>`). */
+  readonly tag: string;
+  /** Host attributes, carrying `data-mtrl-ssr` (and `spec.marker`) only when `rendered` is `true`. */
+  readonly attributes: Readonly<Record<string, unknown>>;
+  /** The original default snippet, unchanged. */
+  readonly children: Children;
+  /** The original named slot snippets, unchanged. */
+  readonly slots: ReadonlyArray<readonly [slot: string, snippet: Slot]>;
+  /** Declarative shadow `<template>` markup for `{@html shadow}`, present only when `rendered` is `true`. */
+  readonly shadow?: string;
+  /** Explicit flag: `true` only when a declarative shadow root was emitted. */
+  readonly rendered: boolean;
+}
+
 /**
  * Renders the declarative shadow root for a foreign React wrapper when
  * `material/ssr/react` is loaded, passing the wrapper's definition as that
@@ -60,8 +126,7 @@ export interface ReactHostResult<Children = unknown> {
 export function renderReactHost<Children = unknown>(
   input: ServerHostInput<Children>,
 ): ReactHostResult<Children> {
-  const prefix = input.prefix ?? DEFAULT_PREFIX;
-  const tag = `${prefix}-${input.element.spec.name}`;
+  const { prefix, tag } = hostTag(input.element, input.prefix);
   const unchanged: ReactHostResult<Children> = {
     tag,
     attributes: input.attributes,
@@ -69,24 +134,55 @@ export function renderReactHost<Children = unknown>(
     rendered: false,
   };
   if (input.element.spec.ssr === false) return unchanged;
-  const render = (globalThis as unknown as Record<symbol, HostBridge | undefined>)[BRIDGE_KEY]?.react;
+  const render = readBridge()?.react;
   if (typeof render !== "function") return unchanged;
-  const elements: readonly ServerElement[] = input.dependencies?.length
-    ? [input.element, ...input.dependencies]
-    : [input.element];
-  const shadow = render(tag, input.attributes, input.children, { elements }, prefix);
+  const shadow = render(tag, input.attributes, input.children, { elements: hostElements(input.element, input.dependencies) }, prefix);
   if (shadow === undefined) return unchanged;
-  const marker = input.element.spec.marker;
-  const attributes: Record<string, unknown> = {
-    ...input.attributes,
-    ...(marker ? { [marker]: "" } : {}),
-    [RENDERED_HOST_ATTRIBUTE]: "",
-  };
   return {
     tag,
-    attributes,
+    attributes: markAttributes(input.attributes, input.element.spec.marker),
     children: input.children as Children,
     shadow,
+    rendered: true,
+  };
+}
+
+/**
+ * Renders the declarative shadow root for a foreign Svelte wrapper when
+ * `material/ssr/svelte` is loaded, passing the wrapper's definition as that
+ * call's `elements`. Returns `rendered: false` with the original attributes,
+ * children and named slots unchanged in the browser or when no renderer is installed.
+ */
+export function renderSvelteHost<Children = unknown, Slot = Children>(
+  input: SvelteHostInput<Children, Slot>,
+): SvelteHostResult<Children, Slot> {
+  const { prefix, tag } = hostTag(input.element, input.prefix);
+  const slots = input.slots ?? EMPTY_SLOTS;
+  const unchanged: SvelteHostResult<Children, Slot> = {
+    tag,
+    attributes: input.attributes,
+    children: input.children as Children,
+    slots,
+    rendered: false,
+  };
+  if (input.element.spec.ssr === false) return unchanged;
+  const render = readBridge()?.svelteHost;
+  if (typeof render !== "function") return unchanged;
+  const result = render(
+    tag,
+    input.attributes,
+    input.children,
+    slots,
+    { elements: hostElements(input.element, input.dependencies) },
+    prefix,
+  );
+  if (!result.rendered) return unchanged;
+  return {
+    tag,
+    attributes: markAttributes(input.attributes, input.element.spec.marker),
+    children: input.children as Children,
+    slots,
+    shadow: result.shadow,
     rendered: true,
   };
 }

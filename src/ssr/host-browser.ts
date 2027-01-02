@@ -1,6 +1,8 @@
 // src/ssr/host-browser.ts
 /** Browser export condition for `material/ssr/host`: inert pass-through with zero server code. */
-import type { ReactHostResult, ServerHostInput } from "./host";
+import type { ReactHostResult, ServerHostInput, SvelteHostInput, SvelteHostResult } from "./host";
+
+const EMPTY_SLOTS: readonly never[] = [];
 
 export function renderReactHost<Children = unknown>(
   input: ServerHostInput<Children>,
@@ -10,6 +12,19 @@ export function renderReactHost<Children = unknown>(
     tag: `${prefix}-${input.element.spec.name}`,
     attributes: input.attributes,
     children: input.children as Children,
+    rendered: false,
+  };
+}
+
+export function renderSvelteHost<Children = unknown, Slot = Children>(
+  input: SvelteHostInput<Children, Slot>,
+): SvelteHostResult<Children, Slot> {
+  const prefix = input.prefix ?? "m";
+  return {
+    tag: `${prefix}-${input.element.spec.name}`,
+    attributes: input.attributes,
+    children: input.children as Children,
+    slots: input.slots ?? EMPTY_SLOTS,
     rendered: false,
   };
 }

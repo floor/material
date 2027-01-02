@@ -10,6 +10,7 @@
  */
 import type { Component } from "svelte";
 import { render } from "svelte/server";
+import type { RenderOptions } from "./render-element";
 /**
  * The identity HTML policy is not a sanitizer; configure a synchronous sanitizer for untrusted markup.
  * @module ssr/svelte
@@ -23,16 +24,31 @@ interface MarkupRenderer {
 }
 
 type ServerSnippet = (renderer: MarkupRenderer, ...args: unknown[]) => void;
+type ServerSlot = readonly [string, ServerSnippet];
+
+interface SvelteShadowResult {
+  readonly shadow?: string;
+  readonly rendered: boolean;
+}
 
 const bridge = (globalThis as unknown as Record<symbol, {
-  shadow: (tag: string, markup: string, prefix: string) => string;
+  shadow: (tag: string, markup: string, prefix: string, renderedChildren?: boolean, options?: RenderOptions) => string;
   svelte?: (
     tag: string,
-    attributes: Record<string, unknown>,
+    attributes: Readonly<Record<string, unknown>>,
     children: ServerSnippet | undefined,
-    slots: Array<[string, ServerSnippet]>,
-    prefix: string,
+    slots: readonly ServerSlot[],
+    optionsOrPrefix: RenderOptions | string,
+    maybePrefix?: string,
   ) => string;
+  svelteHost?: (
+    tag: string,
+    attributes: Readonly<Record<string, unknown>>,
+    children: ServerSnippet | undefined,
+    slots: readonly ServerSlot[],
+    optionsOrPrefix: RenderOptions | string,
+    maybePrefix?: string,
+  ) => SvelteShadowResult;
 }>)[Symbol.for("mtrl.ssr")];
 
 let serializingChildren = false;
@@ -52,7 +68,7 @@ const escapeAttr = (value: string): string =>
   value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** Host attributes as HTML. Functions and unsafe names stay out of the string the bridge parses. */
-const attributeText = (attributes: Record<string, unknown>): string => {
+const attributeText = (attributes: Readonly<Record<string, unknown>>): string => {
   let text = "";
   for (const [name, value] of Object.entries(attributes)) {
     if (!NAME.test(name)) continue;
@@ -67,8 +83,8 @@ const attributeText = (attributes: Record<string, unknown>): string => {
  * Light DOM the element factory reads, without nested declarative roots.
  * Snippets run against a real renderer so dev-mode element checks have a component context.
  */
-const childrenMarkup = (children: ServerSnippet | undefined, slots: Array<[string, ServerSnippet]>): string => {
-  const Capture = (renderer: MarkupRenderer, props: { children?: ServerSnippet; slots: Array<[string, ServerSnippet]> }): void => {
+const childrenMarkup = (children: ServerSnippet | undefined, slots: readonly ServerSlot[]): string => {
+  const Capture = (renderer: MarkupRenderer, props: { children?: ServerSnippet; slots: readonly ServerSlot[] }): void => {
     renderer.component((target) => {
       props.children?.(target);
       for (const [slot, snippet] of props.slots) {
@@ -78,15 +94,24 @@ const childrenMarkup = (children: ServerSnippet | undefined, slots: Array<[strin
       }
     }, Capture);
   };
-  return render(Capture as unknown as Component<{ children?: ServerSnippet; slots: Array<[string, ServerSnippet]> }>, {
+  return render(Capture as unknown as Component<{ children?: ServerSnippet; slots: readonly ServerSlot[] }>, {
     props: { children, slots },
   }).body;
 };
 
-bridge.svelte = (tag, attributes, children, slots, prefix) => {
+const renderSvelte = (
+  tag: string,
+  attributes: Readonly<Record<string, unknown>>,
+  children: ServerSnippet | undefined,
+  slots: readonly ServerSlot[],
+  optionsOrPrefix: RenderOptions | string,
+  maybePrefix?: string,
+): SvelteShadowResult => {
+  const options = typeof optionsOrPrefix === "string" ? undefined : optionsOrPrefix;
+  const prefix = typeof optionsOrPrefix === "string" ? optionsOrPrefix : maybePrefix ?? "m";
   // Nested components emit their own roots in the outer tree. Serializing them
   // again would declare a shadow root twice, which the renderer rejects.
-  if (serializingChildren) return "";
+  if (serializingChildren) return { rendered: false };
   if (!TAG.test(tag)) throw new TypeError(`Invalid tag: ${tag}`);
   for (const [slot] of slots) if (!SLOT.test(slot)) throw new TypeError(`Invalid slot: ${slot}`);
   let light: string;
@@ -102,12 +127,20 @@ bridge.svelte = (tag, attributes, children, slots, prefix) => {
       const message = error instanceof Error ? error.message : String(error);
       console.warn(`[mtrl] <${tag}${id}> child snapshot failed, often because it needs ancestor context; this response has no shadow root for it: ${message}`);
     }
-    return "";
+    return { rendered: false };
   } finally {
     serializingChildren = false;
   }
   const markup = `<${tag}${attributeText(attributes)}>${light}</${tag}>`;
   // An opted-out host has no shadow content and must not get an empty template.
-  const html = bridge.shadow(tag, markup, prefix);
-  return html ? `<template shadowrootmode="open" shadowrootdelegatesfocus="">${html}</template>` : "";
+  const html = bridge.shadow(tag, markup, prefix, false, options);
+  return html
+    ? { shadow: `<template shadowrootmode="open" shadowrootdelegatesfocus="">${html}</template>`, rendered: true }
+    : { rendered: false };
+};
+
+bridge.svelteHost = renderSvelte;
+bridge.svelte = (tag, attributes, children, slots, optionsOrPrefix, maybePrefix) => {
+  const result = renderSvelte(tag, attributes, children, slots, optionsOrPrefix, maybePrefix);
+  return result.rendered ? result.shadow! : "";
 };
