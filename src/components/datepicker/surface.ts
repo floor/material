@@ -14,6 +14,7 @@
 // shell's open state, and the shell operations a calendar interaction calls
 // (commit, close, move the displayed date).
 
+import { pickerText } from "../../core/utils/picker-text";
 import { addIdRef, removeIdRef } from "../../core/dom/attributes";
 import { isImeComposing } from "../../core/dom/ime";
 import { activeElementOf } from "../../core/dom/focus";
@@ -184,7 +185,7 @@ export function createCalendarSurface(state: DatePickerState, dialog: HTMLDialog
     let valid = true;
     fields.forEach((field, index) => {
       const date = values[index];
-      const message = !date ? state.labels.invalidDate.replace("{format}", state.dateFormat) : !state.isAllowed(date) ? state.labels.unselectableDate : index === 1 && values[0] && date < values[0] ? state.labels.rangeOrder : "";
+      const message = !date ? pickerText(state.labels.invalidDate, "format", state.dateFormat) : !state.isAllowed(date) ? state.labels.unselectableDate : index === 1 && values[0] && date < values[0] ? state.labels.rangeOrder : "";
       const errorEl = dialog.querySelector<HTMLElement>(`#${field.id}-error`)!;
       errorEl.textContent = message;
       if (message) {
