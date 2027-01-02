@@ -63,7 +63,7 @@ export const MScaffold = defineComponent({
         }
         root = `<template shadowrootmode="open">${writer.root(attributes)}</template>`;
       }
-      const rules = scaffoldPageRules(prefix, toAttribute("tokens", props.paneBars ?? props["pane-bars"]));
+      const rules = scaffoldPageRules(prefix, toAttribute("tokens", props.paneBars ?? props["pane-bars"]), props.navigation === "auto");
       const pageStyle = isBrowser ? h("style", rules) : h("style", { innerHTML: rules });
       return h(Base, props, {
         ...slots,

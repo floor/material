@@ -1,24 +1,18 @@
 {
-  "version": "3.23.28",
-  "date": "2027-01-01",
+  "version": "3.23.32",
+  "date": "2027-01-02",
   "entries": [
     {
       "type": "Fixed",
-      "component": "Scaffold",
-      "summary": "The Solid component keeps its pane labels when rendering in the browser.",
-      "pr": 2553
+      "component": "Button",
+      "summary": "The hover layer stays visible beneath the ripple while you press a button with a mouse.",
+      "pr": 2740
     },
     {
       "type": "Fixed",
-      "component": "Scaffold",
-      "summary": "A Solid app that sets `paneBars` or `snapAnchors` on its scaffold now renders in the browser instead of stopping with an error.",
-      "pr": 2668
-    },
-    {
-      "type": "Fixed",
-      "component": "Scroll field",
-      "summary": "The Solid component now passes `inputMode` to the field, so the on-screen keyboard fits the values.",
-      "pr": 2553
+      "component": "Slider",
+      "summary": "A vertical slider's handle keeps its full length when you press the track.",
+      "pr": 2741
     }
   ]
 }

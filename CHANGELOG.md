@@ -31,6 +31,60 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.32] - 2027-01-02
+
+### Fixed
+
+- **Button**: The hover layer stays visible beneath the ripple while you press a button with a mouse. (#2740)
+- **Slider**: A vertical slider's handle keeps its full length when you press the track. (#2741)
+
+## [3.23.31] - 2027-01-02
+
+#### Thanks again, everyone!
+
+- **@jay23606** — takes the `aria-label` off the FAB inside `<m-fab-menu>` when it is removed or emptied (#2428; the commit carries the author name `@pr-ai`)
+- **@imanhaikal** — leaves an empty `aria-label` off a new FAB (#2439)
+
+### Fixed
+
+- **FAB**: Creating a FAB with an empty `aria-label` now omits `aria-label` on the inner button instead of writing `aria-label=""`. (#2430)
+- **FAB menu**: Clearing `aria-label` on `<m-fab-menu>` removes it from the inner FAB instead of leaving it empty. (#2423)
+
+## [3.23.30] - 2027-01-02
+
+### Fixed
+
+- **Menu**: A keyboard shortcut moves focus into an open context menu and waits for a hidden or inert menu to become interactive. (#2666)
+- **Menu**: When a close listener replaces the items and reopens the menu, focus returns to the menu unless the app moved it elsewhere. (#2687)
+- **Menu**: Closing and reopening a menu quickly no longer lets a delayed focus frame steal focus back to the opener or a stale blur timer close it. (#2458)
+
+## [3.23.29] - 2027-01-01
+
+#### Thanks again, everyone!
+
+- **@jay23606** — treats an unknown or empty `type` of the top app bar as `small` (#2422; the commit carries the author name `@pr-ai`)
+- **@Valoux-sec** — keeps the colour of the library's buttons in a top app bar (#2469)
+- **@tahakuzgun** — keeps the colour of the library's buttons in a bottom app bar (#2470), and the title of a medium or large bar in its place while the page loads (#2595)
+
+#### Not repaired yet
+
+These cases are not covered completely; there the title or the bar can still move while a page loads:
+
+- `medium-flexible` and `large-flexible` bars, and bars with `inset-layout="wide"` (#2700)
+- a `medium` bar with extra small actions or a chip
+- a title in two lines beside such an action or chip, or above a subtitle
+- a `medium` bar with a subtitle and actions, and no title or a title that holds only spaces
+- a `subtitle` that holds only spaces
+
+### Fixed
+
+- **Top app bar**: a medium or large bar keeps a plain-text title and its `headline` in place when it upgrades. (#2595)
+- **Top app bar**: a medium or large bar with a subtitle keeps its slotted title in place when it upgrades. (#2607)
+- **Bottom app bar**: Library buttons in the bar keep the label colour of their variant. (#2470)
+- **Top app bar**: Library buttons in the bar keep the label colour of their variant. (#2469)
+- **Top app bar**: Unknown or empty `type` values now normalize to `small` at creation and in `setType()`, with no stray modifier class. (#2422)
+- **Top app bar**: Long plain-text titles in small, medium and large baseline bars show an ellipsis. (#2544)
+
 ## [3.23.28] - 2027-01-01
 
 ### Fixed
@@ -993,7 +1047,11 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.28...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.32...HEAD
+[3.23.32]: https://github.com/floor/material/compare/v3.23.31...v3.23.32
+[3.23.31]: https://github.com/floor/material/compare/v3.23.30...v3.23.31
+[3.23.30]: https://github.com/floor/material/compare/v3.23.29...v3.23.30
+[3.23.29]: https://github.com/floor/material/compare/v3.23.28...v3.23.29
 [3.23.28]: https://github.com/floor/material/compare/v3.23.27...v3.23.28
 [3.23.27]: https://github.com/floor/material/compare/v3.23.26...v3.23.27
 [3.23.26]: https://github.com/floor/material/compare/v3.23.25...v3.23.26

@@ -14,10 +14,11 @@
 // reads as coverage. This guard makes that state impossible to reach again.
 //
 //   bun run scripts/check-test-naming.ts
+import { fileURLToPath } from "node:url";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-const ROOT = new URL("..", import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const TEST_DIR = join(ROOT, "test");
 
 /** Suffixes the runner collects, plus fixtures that are spawned deliberately. */

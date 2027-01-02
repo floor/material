@@ -500,7 +500,7 @@ test("inline and linked SSR match through upgrade without a jump and paint with 
       const path = new URL(route2.request().url()).pathname;
       if (path === "/css/hosts/scaffold.css") return route2.fulfill({ contentType: "text/css", body: HOST_STYLES });
       if (path === "/css/scaffold.css") return route2.fulfill({ contentType: "text/css", body: defaultCss });
-      if (path === "/css/scaffold-page.css") return route2.fulfill({ contentType: "text/css", body: scaffoldPageRules() });
+      if (path === "/css/scaffold-page.css") return route2.fulfill({ contentType: "text/css", body: scaffoldPageRules(undefined, undefined, true) });
       if (generated.has(path)) return route2.fulfill({ contentType: "text/css", body: generated.get(path)! });
       return route2.fulfill({ contentType: "text/html", body: html });
     });

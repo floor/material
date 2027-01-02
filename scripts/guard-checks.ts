@@ -50,7 +50,7 @@ import {
   type ElementIndex,
   type Imports,
 } from "./ci-checks";
-import { formatGuardCheckLabel, type CheckComparison } from "./ci-check-plan";
+import { directChecks, formatGuardCheckLabel, isDirectCheckFile, type CheckComparison } from "./ci-check-plan";
 import { mergeCheckManifests, parseCheckManifest, type CheckManifest } from "./ci-check-manifests";
 import { componentStyles } from "./style-manifest";
 import { entries } from "./conformance/entries";
@@ -93,6 +93,7 @@ export interface CiChecksDiff {
 
 export interface GuardInput {
   files: readonly string[];
+  baseScripts?: Readonly<Record<string, string>>;
   labels?: readonly string[];
   components: ReadonlySet<string>;
   scripts: Readonly<Record<string, string>>;
@@ -646,7 +647,7 @@ export function diffCiChecks(baseSource: string, headSource: string, manifestDif
   return { entriesOnly: true, checks: [...changed].sort() };
 }
 
-export function selectGuardChecks({ files, labels = [], components, scripts, imports, elements, exercises, matrixInputs, matrixChanged, styleImporters, packageJsonDiff, ciChecksDiff, testFiles, matrixReadingTests }: GuardInput): GuardCheck[] {
+export function selectGuardChecks({ files, labels = [], components, scripts, baseScripts, imports, elements, exercises, matrixInputs, matrixChanged, styleImporters, packageJsonDiff, ciChecksDiff, testFiles, matrixReadingTests }: GuardInput): GuardCheck[] {
   const ordered: GuardCheck[] = [];
   const byCheck = new Map<string, GuardCheck>();
   const add = (check: string, reason: string): void => {
@@ -735,17 +736,13 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
   }
 
   const extraExplicitlyNamed = new Set<string>();
-  // A browser check the PR itself adds is not in the base GROUPS, so
-  // `checksOfScript` cannot see it (this selector runs the base's code during
-  // gate verify). Map a changed or added browser-checks file through the
-  // head tree's package.json scripts — independent of GROUPS.
-  for (const file of files) {
-    if (!/^browser-checks\/(?:on-demand\/)?[\w.-]+\.pw\.ts$/.test(file)) continue;
-    for (const [name, command] of Object.entries(scripts)) {
-      if (!isGuardCheckScript(name)) continue;
-      if (!(command ?? "").split(/\s+/).includes(file)) continue;
-      extraExplicitlyNamed.add(name);
-      add(name, `browser check file ${file} in the head's package.json scripts`);
+  const known = new Set(GROUPS.flatMap(group => group.checks));
+  for (const [side, manifest] of [["base", baseScripts], ["head", scripts]] as const) {
+    if (!manifest) continue;
+    for (const { check, file } of directChecks(files, manifest, known)) {
+      extraExplicitlyNamed.add(check);
+      const kind = file.startsWith("browser-checks/") ? "browser check" : "direct check";
+      add(check, `${kind} file ${file} in the ${side}'s package.json scripts`);
     }
   }
   if (narrowPackageJson && packageJsonDiff) {
@@ -1135,15 +1132,16 @@ if (import.meta.main) {
   // Read changed package scripts and CI definitions/manifests from the candidate's
   // Git tree. The test inventory below also comes from the candidate.
   let packageJsonDiff: PackageJsonDiff | undefined;
+  let baseScripts: Record<string, string> | undefined;
   let headScripts: Record<string, string> | undefined;
-  // Head scripts also matter when only a browser-checks file changed: a PR
-  // can add `browser-checks/x.pw.ts` plus its package.json script, and the
-  // base's GROUPS cannot name that script.
-  const headScriptsNeeded = files.includes("package.json")
-    || files.some((file) => /^browser-checks\/(?:on-demand\/)?[\w.-]+\.pw\.ts$/.test(file));
+  // A direct check can be renamed or repointed between the two manifests.
+  const headScriptsNeeded = files.includes("package.json") || files.some(isDirectCheckFile);
   if (headScriptsNeeded) {
     const basePkg = readJsonAtGitRef(baseRef, "package.json");
     const headPkg = readJsonAtGitRef(headRef, "package.json");
+    if (basePkg?.scripts && typeof basePkg.scripts === "object" && !Array.isArray(basePkg.scripts)) {
+      baseScripts = basePkg.scripts as Record<string, string>;
+    }
     if (files.includes("package.json") && basePkg && headPkg) packageJsonDiff = diffPackageJson(basePkg, headPkg);
     if (headPkg?.scripts && typeof headPkg.scripts === "object" && !Array.isArray(headPkg.scripts)) {
       headScripts = headPkg.scripts as Record<string, string>;
@@ -1186,7 +1184,7 @@ if (import.meta.main) {
     ? matrixReadingTestsAtGitRef(headCommit)
     : undefined;
   const labels = (process.env.CI_LABELS ?? "").split(/\s+/);
-  let checks = selectGuardChecks({ files, labels, components, scripts, imports, elements, exercises, matrixInputs, matrixChanged, styleImporters, packageJsonDiff, ciChecksDiff, testFiles, matrixReadingTests });
+  let checks = selectGuardChecks({ files, labels, components, scripts, baseScripts, imports, elements, exercises, matrixInputs, matrixChanged, styleImporters, packageJsonDiff, ciChecksDiff, testFiles, matrixReadingTests });
   if (files.some(isSelectorFile) && !isInnerBaseRun) {
     const baseCheckNames = runBaseSelectorChecks(root, baseCommit, headCommit);
     checks = mergeBaseSelectorChecks(checks, baseCheckNames);

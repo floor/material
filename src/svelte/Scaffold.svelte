@@ -96,7 +96,7 @@
   });
   const attributes = $derived(runtime.attributes(normalizedProps, { pane }));
   const shadow = $derived(template(attributes));
-  const rules = $derived(scaffoldPageRules(getPrefix(), props.paneBars));
+  const rules = $derived(scaffoldPageRules(getPrefix(), props.paneBars, props.navigation === "auto"));
   const allSnippets = $derived([...runtime.snippets(normalizedProps), ...customSnippets]);
 </script>
 

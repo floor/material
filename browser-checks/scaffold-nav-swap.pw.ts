@@ -4,7 +4,9 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import * as sass from "sass";
 import { engines, test, type Page } from "./fixtures";
-import { registerStyles } from "../src/elements/styles";
+import { preupgradeSheet, registerStyles } from "../src/elements/styles";
+import { hostStyleText } from "../src/elements/define";
+import { navigationRailElement } from "../src/elements/navigation-rail";
 import { renderScaffold } from "../src/components/scaffold/server";
 import { renderElement } from "../src/ssr/index";
 
@@ -60,15 +62,37 @@ const wrapHtml = (
   </style><style id="pre-css">${sheets.preupgrade}</style><style id="sc-css">${sheets.scaffold}</style><style id="nb-css">${sheets.bar}</style><style id="nr-css">${sheets.rail}</style><style>${sheets.recipe}</style></head><body><div id="host">${body}</div><script src="/bundle.js"></script></body></html>`;
 };
 
-const loadPage = async (p: Page, html: string, width: number): Promise<void> => {
+const loadPage = async (p: Page, html: string, width: number, waitUntil: "load" | "commit" = "load"): Promise<void> => {
   await p.setViewportSize({ width, height: 600 });
   await p.route(`${origin}/test`, (route) => route.fulfill({ body: html, contentType: "text/html" }));
-  await p.goto(`${origin}/test`, { waitUntil: "load" });
+  await p.goto(`${origin}/test`, { waitUntil });
   await p.unroute(`${origin}/test`);
 };
 
 const settle = async (p: Page): Promise<void> => {
   await p.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+};
+
+const waitForRailTransitions = async (page: Page): Promise<void> => {
+  await page.evaluate(async () => {
+    const rails = [...document.querySelectorAll("m-navigation-rail")];
+    const roots = rails.flatMap(rail => [rail, rail.shadowRoot!, rail.querySelector("m-extended-fab")?.shadowRoot]);
+    // Flush the new width before collecting transitions. The spring crosses its target before settling.
+    for (const rail of rails) void rail.getBoundingClientRect();
+    const transitions = roots.flatMap(root => root?.getAnimations({ subtree: true }) ?? [])
+      .filter(animation => "transitionProperty" in animation);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        Promise.all(transitions.map(animation => animation.finished)),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error("Rail transitions did not finish within 5 seconds")), 5000);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  });
 };
 
 const resizeTo = async (p: Page, width: number): Promise<void> => {
@@ -92,13 +116,13 @@ const navMarkup = (layout: "list-detail" | "split-pane", navigationAttr = ' navi
   </m-scaffold>`;
 };
 
-const defineAll = async (p: Page): Promise<void> => {
-  await p.evaluate(() => {
+const defineAll = async (p: Page, stage: "all" | "rail" | "scaffold" = "all", prefix = "m"): Promise<void> => {
+  await p.evaluate(({ stage, prefix }) => {
     const { defineScaffold, defineNavigationBar, defineNavigationRail, registerStyles } = (window as unknown as {
       __navSwapTest: {
-        defineScaffold: () => void;
-        defineNavigationBar: () => void;
-        defineNavigationRail: () => void;
+        defineScaffold: (opts: { prefix: string }) => void;
+        defineNavigationBar: (opts: { prefix: string }) => void;
+        defineNavigationRail: (opts: { prefix: string }) => void;
         registerStyles: (s: Record<string, string>) => void;
       };
     }).__navSwapTest;
@@ -107,10 +131,10 @@ const defineAll = async (p: Page): Promise<void> => {
       "navigation-bar": document.getElementById("nb-css")!.textContent!,
       "navigation-rail": document.getElementById("nr-css")!.textContent!,
     });
-    defineNavigationBar();
-    defineNavigationRail();
-    defineScaffold();
-  });
+    defineNavigationBar({ prefix });
+    if (stage !== "scaffold") defineNavigationRail({ prefix });
+    if (stage !== "rail") defineScaffold({ prefix });
+  }, { stage, prefix });
   await settle(p);
 };
 
@@ -121,10 +145,10 @@ test.use({ plainChromium: true, contextOptions: { viewport: { width: 1200, heigh
 test.beforeAll(async () => {
   scaffoldCss = compileStyle('@use "components/scaffold";');
   navBarCss = compileStyle('@use "components/navigation-bar";');
-  navRailCss = compileStyle('@use "components/navigation-rail";');
+  navRailCss = compileStyle('@use "components/navigation-rail-shadow";');
   rippleCss = compileStyle('@use "utilities/ripple";');
   badgeCss = compileStyle('@use "components/badge";');
-  navPreupgradeCss = compileStyle('@use "elements/navigation-bar"; @use "elements/navigation-rail";');
+  navPreupgradeCss = preupgradeSheet(compileStyle('@use "elements/navigation-bar"; @use "elements/navigation-rail";'));
   registerStyles({
     scaffold: scaffoldCss,
     "navigation-bar": navBarCss,
@@ -151,9 +175,11 @@ test.beforeAll(async () => {
           import { defineScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/element.ts"))};
           import { defineNavigationBar } from ${JSON.stringify(resolve(root, "src/elements/navigation-bar.ts"))};
           import { defineNavigationRail } from ${JSON.stringify(resolve(root, "src/elements/navigation-rail.ts"))};
+          import { setComponentDefaults } from ${JSON.stringify(resolve(root, "src/core/config/global.ts"))};
+          import { defineExtendedFab } from ${JSON.stringify(resolve(root, "src/elements/extended-fab.ts"))};
           import { registerStyles } from ${JSON.stringify(resolve(root, "src/elements/styles.ts"))};
           ${hasNavHelper ? `import { createAdaptiveNavigation } from ${JSON.stringify(navHelperPath)};` : "const createAdaptiveNavigation = undefined;"}
-          window.__navSwapTest = { createScaffold, defineScaffold, defineNavigationBar, defineNavigationRail, registerStyles, createAdaptiveNavigation };
+          window.__navSwapTest = { createScaffold, defineScaffold, defineNavigationBar, defineNavigationRail, defineExtendedFab, registerStyles, createAdaptiveNavigation, setComponentDefaults };
         `,
             loader: "ts",
           }));
@@ -198,6 +224,586 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
       }
     }
   };
+
+  await runRow("served-rail-preview", async () => {
+    const header = '<button slot="header" style="flex:none;width:160px;height:56px">Compose</button>';
+    const rail = (content: string, hide = false, linked = false) => renderElement("m-navigation-rail", {
+      slot: "leading", value: "inbox", "hide-when-collapsed": hide,
+    },
+      declaredNavItems("m-navigation-rail-item", true).replace('value="inbox"', 'value="inbox" href="#inbox"') + content,
+      linked ? { styles: "link", cssBase: "/preview-css" } : {});
+    const frame = (width: number, servedRail: string, bottom = true) => {
+      const children = servedRail + '<div slot="list">List</div><div slot="detail">Detail</div>' +
+        (bottom ? '<m-navigation-bar slot="bottom"></m-navigation-bar>' : "");
+      return `<div style="width:${width}px;height:560px">${renderScaffold({ layout: "list-detail", navigation: "auto" }, children)}</div>`;
+    };
+    const plain = rail(header);
+    const wide = frame(1200, plain);
+    // Compose two already-rendered rails in the page, outside the renderer's input audit.
+    const nested = plain.replace(header, '<div slot="header">' + header + plain + "</div>");
+    await loadPage(page, wrapHtml("ltr", wide + frame(1199, plain) + frame(1200, plain, false) +
+      frame(1200, nested)), 1200);
+    const read = async (phase: string) => {
+      await settle(page);
+      const rows = await page.evaluate(() => [...document.querySelectorAll("m-navigation-rail")].map(host => {
+        const nav = host.shadowRoot!.querySelector(".mtrl-navigation-rail")!;
+        const header = nav.querySelector(".mtrl-navigation-rail__header")!;
+        const button = host.querySelector(":scope > button, :scope > [slot=header] > button")!;
+        const box = (el: Element) => {
+          const { x, width } = el.getBoundingClientRect();
+          return { x, width };
+        };
+        const style = getComputedStyle(host);
+        const visible = [...header.querySelectorAll<HTMLButtonElement>("button[aria-expanded]")]
+          .filter(toggle => getComputedStyle(toggle).display !== "none");
+        const toggles = visible.map(toggle => [toggle.getAttribute("aria-label"), toggle.getAttribute("aria-expanded"), toggle.disabled]);
+        const item = nav.querySelector(".mtrl-navigation-rail__item--active")!;
+        const positions = [header, item, item.querySelector(".mtrl-navigation-rail__icon")!,
+          item.querySelector(".mtrl-navigation-rail__label")!, visible[0]!].map(node => {
+          const { x, y } = node.getBoundingClientRect();
+          return [x, y];
+        });
+        return {
+          host: box(host), nav: box(nav), header: box(header), button: box(button),
+          toggles, positions,
+          pair: style.getPropertyValue("--mtrl-navigation-rail-pair").trim(),
+          signal: style.getPropertyValue("--mtrl-navigation-rail-open").trim(),
+          expanded: host.hasAttribute("expanded"),
+        };
+      }));
+      console.log(JSON.stringify({ engineName, phase, rows }));
+      return rows;
+    };
+    const served = await read("served");
+    // Isolate the CSS handover from the factory's own first decision. Like the
+    // real upgrade, discard the server-only button when the rail is defined.
+    await page.evaluate(() => customElements.define("m-navigation-rail", class extends HTMLElement {
+      connectedCallback() {
+        this.shadowRoot!.querySelector('button[aria-expanded="true"]')?.remove();
+      }
+    }));
+    // The stand-in keeps the served nodes, so losing the preview animates their width.
+    await waitForRailTransitions(page);
+    const live = await read("defined");
+    assert.deepEqual(served.map(row => row.nav.width), [280, 96, 96, 280, 96]);
+    assert.deepEqual(live.map(row => row.nav.width), Array(5).fill(96));
+    const collapsed = [["Expand navigation", "false", false]];
+    const preview = [["Collapse navigation", "true", true]];
+    assert.deepEqual(served.map(row => row.toggles), [preview, collapsed, collapsed, preview, collapsed]);
+    assert.deepEqual(live.map(row => row.toggles), Array(5).fill(collapsed));
+    assert.deepEqual([served[4]!.pair, served[4]!.signal], ["", ""]);
+    for (const row of [...served, ...live]) {
+      assert.equal(row.header.x, row.nav.x);
+      assert.equal(row.header.width, row.nav.width);
+      assert.equal(row.button.x - row.host.x, 20);
+      assert.equal(row.button.width, 160);
+    }
+
+    const hidden = rail(header, true);
+    for (const [name, markup] of [["plain", wide], ["attribute", frame(1200, hidden)], ["app default", wide]] as const) {
+      await loadPage(page, wrapHtml("ltr", markup), 1200);
+      if (name === "app default") await page.evaluate(() => {
+        const { setComponentDefaults } = (window as unknown as {
+          __navSwapTest: { setComponentDefaults: (name: string, defaults: { hideWhenCollapsed: boolean }) => void };
+        }).__navSwapTest;
+        setComponentDefaults("navigation-rail", { hideWhenCollapsed: true });
+      });
+      const first = await read(name + "-served");
+      const accessibility = await page.locator("m-navigation-rail").evaluate(host => {
+        const root = host.shadowRoot!;
+        const nav = root.querySelector("nav")!;
+        const link = nav.querySelector<HTMLAnchorElement>("a[href]")!;
+        link.focus();
+        return { inert: nav.hasAttribute("inert"), hidden: nav.hasAttribute("aria-hidden"), focused: root.activeElement === link };
+      });
+      assert.deepEqual(accessibility, { inert: false, hidden: false, focused: true }, name);
+      await defineAll(page, "rail");
+      const between = await read(name + "-rail-first");
+      const handover = await page.locator("m-navigation-rail").evaluate(host => {
+        const root = host.shadowRoot!;
+        return { hidden: root.querySelector("nav")!.hasAttribute("hidden"), focused: root.activeElement === root.querySelector("a[href]") };
+      });
+      assert.deepEqual(handover, { hidden: false, focused: true }, name);
+      await defineAll(page, "scaffold");
+      const both = await read(name + "-both");
+      assert.deepEqual([first, between, both].map(rows => rows[0]!.nav.width), [280, 280, 280]);
+      assert.deepEqual([first, between, both].map(rows => rows[0]!.expanded), [false, true, true]);
+      assert.deepEqual(first[0]!.toggles, preview);
+      for (const rows of [between, both]) {
+        assert.deepEqual(rows[0]!.toggles, [["Collapse navigation", "true", false]]);
+        const positions = rows[0]!.positions;
+        for (const [index, part] of ["header", "item", "icon", "label", "toggle"].entries()) {
+          assert(positions[index]!.every((value, axis) => Math.abs(value - first[0]!.positions[index]![axis]!) <= TOL),
+            `${part} moved from ${first[0]!.positions[index]} to ${positions[index]}`);
+        }
+      }
+    }
+    await loadPage(page, wrapHtml("ltr", frame(900, hidden)), 900);
+    const hiddenDisplay = () => page.locator("m-navigation-rail").evaluate(host =>
+      getComputedStyle(host.shadowRoot!.querySelector("nav")!).display);
+    const before = await hiddenDisplay();
+    await defineAll(page, "rail");
+    const afterRail = await hiddenDisplay();
+    await defineAll(page, "scaffold");
+    assert.deepEqual([before, afterRail, await hiddenDisplay()], ["none", "none", "none"]);
+
+    const release = Promise.withResolvers<void>();
+    const sheets = `${origin}/preview-css/**`;
+    await page.route(sheets, async route => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === "/preview-css/navigation-rail.css") await release.promise;
+      const body = path.endsWith("/hosts/navigation-rail.css") ? hostStyleText(navigationRailElement.spec)
+        : path.endsWith("/ripple.css") ? rippleCss : navRailCss;
+      await route.fulfill({ contentType: "text/css", body });
+    });
+    try {
+      await loadPage(page, wrapHtml("ltr", frame(1200, rail(header, true, true))), 1200, "commit");
+      await page.waitForFunction(() => !!document.querySelector("m-navigation-rail")?.shadowRoot
+        ?.querySelector('link[rel="stylesheet"][href="/preview-css/navigation-rail.css"]'),
+      undefined, { polling: 50, timeout: 5000 });
+      const held = await page.evaluate(() => {
+        const root = document.querySelector("m-navigation-rail")!.shadowRoot!;
+        const nav = root.querySelector("nav");
+        const link = nav?.querySelector<HTMLAnchorElement>("a[href]");
+        link?.focus();
+        const drawn = Array.from(root.querySelectorAll("*")).filter(element => {
+          const { width, height } = element.getBoundingClientRect();
+          return width > 0 && height > 0;
+        }).map(element => element.localName);
+        // Text can paint outside a zero-sized box, including under display:contents.
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        const range = document.createRange();
+        let text = false;
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (!node.textContent?.trim() || (node.parentElement && getComputedStyle(node.parentElement).visibility !== "visible")) continue;
+          range.selectNodeContents(node);
+          if (Array.from(range.getClientRects()).some(rect => rect.width > 0 && rect.height > 0)) {
+            text = true;
+            break;
+          }
+        }
+        return {
+          nav: !!nav, link: !!link, display: nav ? getComputedStyle(nav).display : null,
+          width: nav?.getBoundingClientRect().width ?? null, focused: !!link && root.activeElement === link,
+          drawn, text,
+        };
+      });
+      const missing = !held.nav || !held.link;
+      const hidden = held.display === "none" && held.width === 0 && !held.focused;
+      assert.ok(!held.drawn.length && !held.text && (missing || hidden),
+        `Rail drawn before navigation-rail.css arrived: ${JSON.stringify(held)}`);
+      console.log(`${engineName}: held rail sheet, ${missing ? "destinations not parsed" : "navigation hidden"}`);
+      release.resolve();
+      await page.waitForLoadState("load", { timeout: 5000 });
+      await page.waitForFunction(() => !!document.querySelector("m-navigation-rail")?.shadowRoot?.querySelector("nav a[href]"),
+        undefined, { polling: 50, timeout: 5000 });
+      const linkedState = () => page.locator("m-navigation-rail").evaluate(host => {
+        const root = host.shadowRoot!;
+        const nav = root.querySelector("nav")!;
+        const link = nav.querySelector<HTMLAnchorElement>("a[href]")!;
+        link.focus();
+        return { display: getComputedStyle(nav).display, width: nav.getBoundingClientRect().width, focused: root.activeElement === link };
+      });
+      assert.deepEqual(await linkedState(), { display: "flex", width: 280, focused: true });
+    } finally {
+      release.resolve();
+      await page.unroute(sheets);
+    }
+
+    await loadPage(page, wrapHtml("ltr", wide), 1200);
+    await defineAll(page);
+    const disabledDisplay = await page.locator("m-navigation-rail").evaluate(host => {
+      const toggle = host.shadowRoot!.querySelector<HTMLButtonElement>("button[aria-expanded]")!;
+      toggle.disabled = true;
+      return getComputedStyle(toggle).display;
+    });
+    assert.equal(disabledDisplay, "grid");
+  });
+
+  await runRow("first-rail-decision", async () => {
+    const fab = '<m-extended-fab slot="header" icon="<span>+</span>">Compose</m-extended-fab>';
+    const markup = navMarkup("list-detail").replace("</m-navigation-rail>", fab + "</m-navigation-rail>");
+    const fabCss = compileStyle('@use "components/extended-fab";');
+    for (const initial of ["visible", "hidden", "zero", "compact"] as const) {
+      await loadPage(page, wrapHtml("ltr", markup), initial === "compact" ? 500 : 1200);
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.evaluate(({ initial, fabCss }) => {
+        const api = (window as unknown as { __navSwapTest: Record<string, (styles?: Record<string, string>) => void> }).__navSwapTest;
+        const host = document.querySelector<HTMLElement>("m-scaffold")!;
+        if (initial === "hidden") host.style.display = "none";
+        if (initial === "zero") host.style.width = "0";
+        api.registerStyles!({
+          scaffold: document.getElementById("sc-css")!.textContent!,
+          "navigation-bar": document.getElementById("nb-css")!.textContent!,
+          "navigation-rail": document.getElementById("nr-css")!.textContent!,
+          "extended-fab": fabCss,
+        });
+        api.defineExtendedFab!();
+        api.defineNavigationBar!();
+        api.defineNavigationRail!();
+      }, { initial, fabCss });
+      await settle(page);
+      await page.evaluate(() => (window as unknown as { __navSwapTest: { defineScaffold(): void } }).__navSwapTest.defineScaffold());
+      await settle(page);
+      if (initial === "hidden" || initial === "zero") {
+        await page.evaluate(() => document.querySelector("m-scaffold")!.removeAttribute("style"));
+        await settle(page);
+      }
+      const read = async (phase: string) => {
+        const state = await page.evaluate(() => {
+          const rail = document.querySelector("m-navigation-rail")!;
+          const nav = rail.shadowRoot!.querySelector<HTMLElement>(".mtrl-navigation-rail")!;
+          const fab = rail.querySelector("m-extended-fab")!.shadowRoot!.querySelector<HTMLElement>(".mtrl-extended-fab")!;
+          const transitions = (element: HTMLElement) => element.getAnimations({ subtree: true })
+            .filter(animation => "transitionProperty" in animation)
+            .map(animation => (animation as CSSTransition).transitionProperty);
+          return {
+            expanded: rail.hasAttribute("expanded"), switching: nav.classList.contains("mtrl-navigation-rail--switching"),
+            rail: transitions(nav), fab: transitions(fab),
+            opacity: getComputedStyle(fab.querySelector(".mtrl-extended-fab__text")!).opacity,
+          };
+        });
+        console.log(JSON.stringify({ engineName, initial, phase, ...state }));
+        return state;
+      };
+      const first = await read("first");
+      if (initial === "compact") {
+        assert.equal(first.expanded, false);
+      } else {
+        assert.deepEqual(first, { expanded: true, switching: false, rail: [], fab: [], opacity: "1" });
+      }
+      await resizeTo(page, 1199);
+      await waitForRailTransitions(page);
+      await resizeTo(page, 1200);
+      const later = await read("resize");
+      assert(later.expanded && later.switching && later.rail.length && later.fab.length, "a later expansion must animate");
+    }
+  });
+
+  await runRow("served-rail-indicator", async () => {
+    const icon = '<svg width="24" height="24" viewBox="0 0 24 24"><path d="M2 4H22V20H2Z"/></svg>';
+    const fabCss = compileStyle('@use "components/extended-fab";');
+    registerStyles({ "extended-fab": fabCss });
+    const fab = `<m-extended-fab slot="header" icon="${icon.replaceAll('"', "&quot;")}">Compose</m-extended-fab>`;
+    for (const preview of [false, true]) {
+      for (const dir of DIRECTIONS) {
+        for (const width of [280, 360]) {
+          for (const variant of ["short", "long", "full-width"] as const) {
+            const label = variant === "long" ? "A very long destination that needs to be truncated" : "Inbox";
+            const item = `<m-navigation-rail-item value="inbox" label="${label}" badge="${variant === "long" ? "" : 3}"
+              icon="${icon.replaceAll('"', "&quot;")}">${label}</m-navigation-rail-item>`;
+            const rail = renderElement("m-navigation-rail", {
+              slot: "leading", expanded: !preview, value: "inbox", "expanded-width": width,
+              ...(variant === "full-width" ? { "indicator-width": "full-width" } : {}),
+            }, item + (preview ? fab : ""));
+            const markup = preview ? renderScaffold({ layout: "list-detail", navigation: "auto" },
+              rail + '<div slot="list">List</div><div slot="detail">Detail</div><m-navigation-bar slot="bottom"></m-navigation-bar>') : rail;
+            await loadPage(page, wrapHtml(dir, markup), 1200);
+            if (preview) await page.evaluate(css => {
+              const api = (window as unknown as { __navSwapTest: {
+                registerStyles(sheets: Record<string, string>): void; defineExtendedFab(): void;
+              } }).__navSwapTest;
+              api.registerStyles({ "extended-fab": css });
+              api.defineExtendedFab();
+            }, fabCss);
+            await page.evaluate(async () => {
+              await document.fonts.ready;
+              const read = () => {
+                const root = document.querySelector("m-navigation-rail")!.shadowRoot!;
+                const box = (part: string) => root.querySelector(".mtrl-navigation-rail__" + part)!.getBoundingClientRect();
+                const item = box("item");
+                const indicator = box("indicator");
+                const label = box("label");
+                const rtl = getComputedStyle(root.host).direction === "rtl";
+                const start = (r: DOMRect) => rtl ? item.right - r.right : r.left - item.left;
+                const fab = root.host.querySelector("m-extended-fab")?.shadowRoot?.querySelector(".mtrl-extended-fab");
+                return [item.width, item.height, start(indicator), indicator.width, start(label),
+                  label.top - item.top, label.width, start(box("icon")), start(box("badge")),
+                  start([...root.querySelectorAll(".mtrl-navigation-rail__toggle")]
+                    .find(toggle => getComputedStyle(toggle).display !== "none")!.getBoundingClientRect()),
+                  fab?.getBoundingClientRect().width ?? 0, root.host.getBoundingClientRect().width];
+              };
+              const samples = [read()];
+              const host = document.querySelector("m-navigation-rail")!;
+              const observer = new MutationObserver(() => {
+                if (!host.matches(":defined")) return;
+                observer.disconnect();
+                requestAnimationFrame(() => {
+                  samples.push(read());
+                  requestAnimationFrame(() => samples.push(read()));
+                });
+              });
+              observer.observe(host.shadowRoot!, { childList: true });
+              (window as unknown as { samples: number[][]; readRail: typeof read }).samples = samples;
+              (window as unknown as { readRail: typeof read }).readRail = read;
+            });
+            await settle(page);
+            await defineAll(page, "rail");
+            if (preview) await defineAll(page, "scaffold");
+            const samples = await page.evaluate(() => {
+              const state = window as unknown as { samples: number[][]; readRail: () => number[] };
+              return [...state.samples, state.readRail()];
+            });
+            assert.equal(samples.length, 4);
+            if (preview) {
+              assert(samples.slice(1, 3).every(sample => sample.at(-1)! >= width),
+                JSON.stringify({ dir, width, variant, samples }));
+            }
+            const settled = samples[3]!;
+            assert.equal(settled[0], width);
+            assert.equal(settled[1], 56);
+            assert(Math.abs(settled[3]! - (variant === "short" ? settled[6]! + 64 : width - 40)) <= 1);
+            for (const sample of samples) {
+              assert(sample.every((value, i) => Math.abs(value - settled[i]!) <= 1),
+                JSON.stringify({ preview, dir, width, variant, samples }));
+            }
+          }
+        }
+      }
+    }
+  });
+
+  await runRow("rail-first-click-and-resize", async () => {
+    const markup = navMarkup("list-detail", ' navigation="auto"', true);
+    for (const dir of ["ltr", "dir-rtl"] as const) {
+      await loadPage(page, wrapHtml(dir, markup), 1200);
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        const rail = document.querySelector("m-navigation-rail")!;
+        rail.setAttribute("data-events", "");
+        for (const name of ["expand", "collapse"]) {
+          rail.addEventListener(name, () => rail.setAttribute("data-events", rail.getAttribute("data-events") + name));
+        }
+      });
+      const read = () => page.evaluate(() => {
+        const rail = document.querySelector("m-navigation-rail")!;
+        const nav = rail.shadowRoot!.querySelector(".mtrl-navigation-rail")!;
+        return {
+          expanded: rail.hasAttribute("expanded"),
+          aria: nav.querySelector("button[aria-expanded]")!.getAttribute("aria-expanded"),
+          events: rail.getAttribute("data-events"),
+          moving: nav.getAnimations({ subtree: true }).some(a => "transitionProperty" in a),
+          bar: !document.querySelector("m-navigation-bar")!.hasAttribute("inert"),
+        };
+      });
+      await defineAll(page, "rail");
+      assert.deepEqual(await read(), { expanded: true, aria: "true", events: "", moving: false, bar: true });
+      await page.locator("m-navigation-rail button[aria-expanded]").click();
+      await defineAll(page, "scaffold");
+      const collapsed = await read();
+      assert.deepEqual([collapsed.expanded, collapsed.aria, collapsed.events], [false, "false", "collapse"]);
+      await resizeTo(page, 500);
+      assert.equal((await read()).bar, true);
+      await resizeTo(page, 900);
+      const tablet = await read();
+      assert.deepEqual([tablet.bar, tablet.expanded, tablet.aria], [false, false, "false"]);
+      await resizeTo(page, 1200);
+      const wide = await read();
+      assert.deepEqual([wide.bar, wide.expanded, wide.aria, wide.moving], [false, true, "true", true]);
+    }
+  });
+
+  await runRow("rail-handover-ends", async () => {
+    const markup = navMarkup("list-detail", ' navigation="auto"', true);
+    for (const change of ["move", "off"] as const) {
+      await loadPage(page, wrapHtml("ltr", markup + markup), 1200);
+      await defineAll(page, "rail");
+      const rail = page.locator("m-navigation-rail").first();
+      await rail.locator("button[aria-expanded=true]").click();
+      await defineAll(page, "scaffold");
+      assert.equal(await rail.getAttribute("expanded"), null);
+      await page.evaluate(change => {
+        const [first, second] = document.querySelectorAll("m-scaffold");
+        if (change === "move") {
+          second!.querySelector("m-navigation-rail")!.replaceWith(first!.querySelector("m-navigation-rail")!);
+        } else {
+          first!.setAttribute("navigation", "off");
+          first!.setAttribute("navigation", "auto");
+        }
+      }, change);
+      await settle(page);
+      assert.equal(await rail.getAttribute("expanded"), "", change);
+    }
+  });
+
+  await runRow("effective-leading-rail", async () => {
+    const markup = navMarkup("list-detail", ' navigation="auto"', true);
+    for (const change of ["slot", "reorder"] as const) {
+      await loadPage(page, wrapHtml("ltr", markup), 1200);
+      await defineAll(page, "rail");
+      const rail = page.locator("m-navigation-rail").first();
+      await rail.locator("button[aria-expanded=true]").click();
+      await defineAll(page, "scaffold");
+      assert.equal(await rail.getAttribute("expanded"), null);
+      await page.evaluate(change => {
+        const scaffold = document.querySelector("m-scaffold")!;
+        const rail = scaffold.querySelector("m-navigation-rail")!;
+        if (change === "reorder") {
+          scaffold.append(rail);
+          return;
+        }
+        const replacement = document.createElement("m-navigation-rail");
+        replacement.slot = "trailing";
+        scaffold.append(replacement);
+      }, change);
+      await settle(page);
+      if (change === "slot") {
+        await page.evaluate(() => {
+          const [original, replacement] = document.querySelectorAll("m-navigation-rail");
+          original!.slot = "trailing";
+          replacement!.slot = "leading";
+        });
+        await settle(page);
+      }
+      assert.equal(await page.locator("m-navigation-rail[slot=leading]").getAttribute("expanded"),
+        change === "slot" ? "" : null, change);
+    }
+  });
+
+  await runRow("rail-signal-scope", async () => {
+    const markup = navMarkup("list-detail", ' navigation="auto"', true);
+    const rail = markup.match(/<m-navigation-rail .*<\/m-navigation-rail>/)![0];
+    for (const [name, html, expected] of [
+      ["lone", rail, false],
+      ["off", markup.replace('navigation="auto"', 'navigation="off"'), false],
+      ["modal", markup.replace(rail, rail.replace("slot=", 'layout="modal" slot=')), false],
+      ["hidden", markup.replace(rail, rail.replace("slot=", "hide-when-collapsed slot=")), true],
+      ["no-toggle", markup.replace(rail, rail.replace("slot=", "no-toggle slot=")), true],
+      ["nested", markup.replace(rail, rail.replace("</m-navigation-rail>", '<div slot="header">' + rail + "</div></m-navigation-rail>")), true],
+      ["narrow", '<div style="width:900px;height:100%">' + markup + "</div>", false],
+      ["split", navMarkup("split-pane"), true],
+    ] as const) {
+      await loadPage(page, wrapHtml("ltr", html), 1400);
+      await defineAll(page, "rail");
+      const states = await page.evaluate(() => [...document.querySelectorAll("m-navigation-rail")].map(node => ({
+        expanded: node.hasAttribute("expanded"),
+        signal: getComputedStyle(node).getPropertyValue("--mtrl-navigation-rail-open").trim(),
+        toggle: !!node.shadowRoot!.querySelector("button[aria-expanded]"),
+      })));
+      assert.equal(states[0]!.expanded, expected, name);
+      if (name === "no-toggle") assert.equal(states[0]!.toggle, false);
+      if (name === "nested") assert.deepEqual([states[1]!.expanded, states[1]!.signal], [false, ""]);
+    }
+    await loadPage(page, wrapHtml("ltr", markup), 1200);
+    await page.evaluate(() => {
+      const api = (window as unknown as {
+        __navSwapTest: { setComponentDefaults: (name: string, defaults: { hideWhenCollapsed: boolean }) => void };
+      }).__navSwapTest;
+      api.setComponentDefaults("navigation-rail", { hideWhenCollapsed: true });
+    });
+    await defineAll(page, "rail");
+    assert.equal(await page.locator("m-navigation-rail").getAttribute("expanded"), "", "app default");
+
+    const children = markup.replace(/^<m-scaffold[^>]*>|<\/m-scaffold>$/g, "").replaceAll("m-", "x-");
+    const served = renderScaffold({ layout: "list-detail", navigation: "auto" }, children, { prefix: "x" });
+    await loadPage(page, wrapHtml("ltr", served), 1200);
+    await defineAll(page, "rail", "x");
+    assert.equal(await page.locator("x-navigation-rail").getAttribute("expanded"), "", "published shadow sheet");
+
+    const withoutBar = renderScaffold({ layout: "list-detail", navigation: "auto" },
+      children.replace(/<x-navigation-bar .*<\/x-navigation-bar>/, ""), { prefix: "x" });
+    await loadPage(page, wrapHtml("ltr", withoutBar), 1200);
+    await defineAll(page, "rail", "x");
+    const unpaired = page.locator("x-navigation-rail");
+    assert.equal(await unpaired.getAttribute("expanded"), null);
+    assert.equal(await unpaired.evaluate(node => node.getBoundingClientRect().width), 96);
+    await defineAll(page, "scaffold", "x");
+    assert.equal(await unpaired.evaluate(node => node.getBoundingClientRect().width), 96);
+
+    const custom = compileStyle(`@use "abstract/element-prefix" with ($tag-prefix: "x");
+      @use "abstract/variables" with ($breakpoints: ("compact": 0, "medium": 600px, "expanded": 840px, "large": 1100px, "extra-large": 1600px));
+      @use "components/scaffold";`);
+    for (const width of [1099, 1100, 1101]) {
+      const html = wrapHtml("ltr", markup.replaceAll("m-", "x-")).replace(scaffoldCss, custom);
+      await loadPage(page, html, width);
+      await defineAll(page, "rail", "x");
+      assert.equal(await page.locator("x-navigation-rail").getAttribute("expanded") !== null, width >= 1100);
+    }
+  });
+
+  await runRow("rail-reserve-between-definitions", async () => {
+    const props = { layout: "list-detail", navigation: "auto" } as const;
+    const readings: {
+      writer: string;
+      requested: number;
+      width: number;
+      direction: Direction;
+      first: string;
+      phase: string;
+      expected: number;
+      left: number;
+      right: number;
+    }[] = [];
+    for (const width of [280, 360]) {
+      const markup = navMarkup("list-detail", ' navigation="auto"', true)
+        .replace("<m-navigation-rail ", `<m-navigation-rail expanded-width="${width}" `);
+      const children = markup.replace(/^<m-scaffold[^>]*>|<\/m-scaffold>$/g, "");
+      for (const [writer, html] of [
+        ["html", markup],
+        ["renderScaffold", renderScaffold(props, children)],
+        ["renderElement", renderElement("m-scaffold", props, children)],
+      ] as const) {
+        for (const direction of DIRECTIONS) {
+          for (const first of ["rail", "scaffold"] as const) {
+            await loadPage(page, wrapHtml(direction, html), 1200);
+            const measure = async (phase: string, expected: number) => {
+              const state = await page.evaluate(() => {
+                const host = document.querySelector("m-scaffold")!;
+                const rail = host.querySelector("m-navigation-rail")!.getBoundingClientRect();
+                const area = host.shadowRoot?.querySelector(".mtrl-scaffold__area")?.getBoundingClientRect();
+                const panes = [...host.querySelectorAll(".pane")].map((pane) => {
+                  const box = pane.getBoundingClientRect();
+                  const style = getComputedStyle(pane);
+                  return { left: box.left - parseFloat(style.marginLeft), right: box.right + parseFloat(style.marginRight) };
+                });
+                return {
+                  width: rail.width,
+                  left: area?.left ?? Math.min(...panes.map((pane) => pane.left)),
+                  right: area?.right ?? Math.max(...panes.map((pane) => pane.right)),
+                };
+              });
+              readings.push({ writer, requested: width, direction, first, phase, expected, ...state });
+            };
+            await settle(page);
+            await measure("served", width);
+            await defineAll(page, first);
+            await measure("between", width);
+            await defineAll(page, first === "rail" ? "scaffold" : "rail");
+            await measure("both", width);
+            await page.evaluate(() => document.querySelector("m-navigation-rail")!.removeAttribute("expanded"));
+            await waitForRailTransitions(page);
+            await settle(page);
+            await measure("collapsed", 96);
+          }
+        }
+      }
+    }
+    console.log(JSON.stringify({ engineName, readings }));
+    for (const row of readings) {
+      const left = row.direction === "ltr" ? row.expected : 0;
+      const right = row.direction === "ltr" ? 1200 : 1200 - row.expected;
+      assert(Math.abs(row.width - row.expected) <= TOL && Math.abs(row.left - left) <= TOL &&
+        Math.abs(row.right - right) <= TOL, JSON.stringify(row));
+    }
+  });
+
+  await runRow("rail-late-bar", async () => {
+    const markup = navMarkup("list-detail", ' navigation="auto"', true);
+    await loadPage(page, wrapHtml("ltr", markup.replace(/<m-navigation-bar .*<\/m-navigation-bar>/, "")), 1200);
+    await defineAll(page);
+    const expanded = () => page.evaluate(() => document.querySelector("m-navigation-rail")!.hasAttribute("expanded"));
+    const before = await expanded();
+    await page.evaluate((html) => {
+      const template = document.createElement("template");
+      template.innerHTML = html;
+      document.querySelector("m-scaffold")!.append(template.content.querySelector("m-navigation-bar")!);
+    }, markup);
+    await settle(page);
+    const after = await expanded();
+    console.log(JSON.stringify({ engineName, before, after }));
+    assert.deepEqual([before, after], [false, true]);
+  });
 
   // Row 1: Factory helper forward & back sweep across 500, 700, 900, 1200, 1600 px (list-detail)
   await runRow("factory-breakpoints", async () => {
@@ -743,12 +1349,17 @@ test("scaffold navigation swap by breakpoint", async ({ page, browserName: engin
     }
   });
 
-  // Row 11 (Finding 4): Default renderScaffold emits no navigation=auto / rail rule in its page <style>
-  await runRow("default-render-scaffold-zero-delta", async () => {
-    const ssr = renderScaffold({ layout: "list-detail" }, '<div slot="list">L</div><div slot="detail">D</div>');
-    const afterTemplate = ssr.slice(ssr.indexOf("</template>") + "</template>".length);
-    const pageStyle = afterTemplate.slice(0, afterTemplate.indexOf("</style>") + "</style>".length);
-    assert(!pageStyle.includes("navigation"), `default renderScaffold page <style> must not include opt-in navigation rules: ${pageStyle}`);
+  // The page rule is shared, but it must not activate a rail on a default scaffold.
+  await runRow("default-render-scaffold-no-preview", async () => {
+    const rail = renderElement("m-navigation-rail", { slot: "leading" }, "");
+    const ssr = renderScaffold({ layout: "list-detail" }, rail +
+      '<div slot="list">L</div><div slot="detail">D</div><m-navigation-bar slot="bottom"></m-navigation-bar>');
+    await loadPage(page, wrapHtml("ltr", ssr), 1200);
+    const state = await page.locator("m-navigation-rail").evaluate(host => ({
+      pair: getComputedStyle(host).getPropertyValue("--mtrl-navigation-rail-pair").trim(),
+      width: host.shadowRoot!.querySelector("nav")!.getBoundingClientRect().width,
+    }));
+    assert.deepEqual(state, { pair: "", width: 96 });
   });
 
   // Row 12 (Finding 5): Factory ariaLabel is preserved across bar, collapsed rail, expanded rail, and back to bar

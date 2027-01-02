@@ -102,6 +102,20 @@ describe('switch', () => {
     expect(mount({ ariaLabel: 'Wireless network' }).input.getAttribute('aria-label')).toBe('Wireless network');
   });
 
+  test('controlLabelOnly keeps ariaLabel on the input and hides the thumb icon', () => {
+    for (const controlLabelOnly of [undefined, false, true]) {
+      const s = mount({
+        label: 'Wi-Fi',
+        ariaLabel: 'Wireless network',
+        ...(controlLabelOnly === undefined ? {} : { controlLabelOnly }),
+      });
+      expect(s.element.getAttribute('aria-label')).toBe(controlLabelOnly ? null : 'Wireless network');
+      expect(s.input.getAttribute('aria-label')).toBe('Wireless network');
+      const icon = s.element.querySelector('.mtrl-switch__thumb-icon');
+      expect(icon?.getAttribute('aria-hidden')).toBe(controlLabelOnly ? 'true' : null);
+    }
+  });
+
   // The published default once said end while a switch rendered its label at
   // the start. The label leads, as in M3 settings rows, and the constant is
   // what the component reads, so the two are asserted together.

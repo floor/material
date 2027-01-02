@@ -123,7 +123,7 @@ describe("combined stylesheet pin workflows", () => {
 });
 
 const NOTICE =
-  "This change moves the combined stylesheet pins. Nothing to do for you: the maintainers add the pin data (`bun run build && bun run pins:update --combined`) before the merge.";
+  "Maintainers renew the combined stylesheet pins with the release, so no action is needed on this pull request.";
 const script = resolve(import.meta.dir, "../../scripts/check-combined-stylesheet-pins.ts");
 const repo = resolve(import.meta.dir, "../..");
 

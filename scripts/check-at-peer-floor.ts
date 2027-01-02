@@ -8,6 +8,9 @@
  *   bun run scripts/check-at-peer-floor.ts vue @vue/server-renderer -- vue-ssr:check
  *   bun run scripts/check-at-peer-floor.ts react @types/react@override -- react-types:check
  *
+ * The React types check also runs against 18.0.28, before JSX.ElementType,
+ * with skipLibCheck enabled for its missing scheduler/tracing dependency.
+ *
  * The floor is read from `peerDependencies` (`>=3.4.20` is 3.4.20), so the check
  * follows the range when it changes. Companions are packages that must match the
  * peer's version, unless the name ends in `@override`: that package is installed
@@ -125,6 +128,32 @@ const entries = async (): Promise<string[]> => {
   return names;
 };
 
+/** Run the checks in order, returning the status of the whole sequence. */
+export async function runFloorChecks(
+  script: string,
+  plan: FloorInstall[],
+  install: (packages: FloorInstall[]) => Promise<void>,
+  check: (command: string[]) => Promise<number>,
+  interrupted: () => boolean,
+): Promise<number> {
+  try {
+    if (interrupted()) return 1;
+    await install(plan);
+    if (interrupted()) return 1;
+    const code = await check(["bun", "run", script]);
+    if (code !== 0 || interrupted() || script !== "react-types:check") return code;
+
+    const version = "18.0.28";
+    console.log(`Checking React JSX against @types/react@${version} with skipLibCheck enabled`);
+    await install(plan.map(item => item.name === "@types/react" ? { name: item.name, version } : item));
+    if (interrupted()) return 1;
+    return await check(["bun", "run", "scripts/check-adapter-types.ts", "react", "--legacy"]);
+  } catch (error) {
+    console.error(String(error));
+    return 1;
+  }
+}
+
 if (import.meta.main) {
   const args = process.argv.slice(2);
   const split = args.indexOf("--");
@@ -176,25 +205,23 @@ if (import.meta.main) {
   try {
     console.log(`${script} at the peer floor: ${plan.map(item => `${item.name}@${item.version}`).join(", ")} (peerDependencies: ${peer} ${range})`);
     for (const item of plan) if (item.reason) console.log(item.reason);
-    if (interrupted !== undefined) throw new Error("Interrupted before the floor install");
-    if (await runWork(["bun", "add", "--no-save", "--ignore-scripts", ...plan.map(item => `${item.name}@${item.version}`)]) !== 0) {
-      throw new Error(interrupted ? "Interrupted during the floor install" : "Could not install the floor versions");
-    }
-    if (interrupted === undefined) {
-      for (const item of plan) {
+    const install = async (packages: FloorInstall[]): Promise<void> => {
+      if (await runWork(["bun", "add", "--no-save", "--ignore-scripts", ...packages.map(item => `${item.name}@${item.version}`)]) !== 0) {
+        throw new Error(interrupted ? "Interrupted during the floor install" : "Could not install the floor versions");
+      }
+      if (interrupted !== undefined) return;
+      for (const item of packages) {
         const version = await installed(item.name);
         if (version !== item.version) throw new Error(`${item.name} is ${version} after the install, not ${item.version}`);
       }
-      code = await runWork(["bun", "run", script]);
-    }
-  } catch (error) {
-    console.error(String(error));
+    };
+    code = await runFloorChecks(script, plan, install, runWork, () => interrupted !== undefined);
   } finally {
     // Nothing of the check may still be running when node_modules changes under it.
     await stopping;
     const restored = await restore();
-    if (!restored) code = code || 1;
-    else if (interrupted !== undefined) code = interrupted;
+    if (interrupted !== undefined) code = interrupted;
+    else if (!restored) code = code || 1;
   }
   process.exit(code);
 }

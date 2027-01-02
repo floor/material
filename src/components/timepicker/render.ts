@@ -11,7 +11,7 @@ import {
 import { TIMEPICKER_ICONS } from "./constants";
 import { isImeComposing } from "../../core/dom/ime";
 import { padZero, convertTo12Hour, limitsOf, reachable, constrainTime, secondsOfTime, timeStep, roundToStep } from "./utils";
-import { createDial, nameFor, type DialSelector } from "./dial";
+import { createDial, timeText, type DialSelector } from "./dial";
 import { createScrollField, type ScrollFieldComponent } from "../scroll-field";
 import { scrollValues } from "./scroll";
 
@@ -168,13 +168,28 @@ export const renderTimePicker = (
   selectors.className = `${config.prefix}-time-picker__selectors`;
   if (dialMode) {
     selectors.setAttribute("role", "radiogroup");
-    selectors.setAttribute("aria-label", "Time");
+    selectors.setAttribute("aria-label", config.timeGroupLabel || "Time");
   }
   if (reuseInline && reused?.side) inputContainer.insertBefore(selectors, reused.side);
   else inputContainer.appendChild(selectors);
 
-  const SELECT: Record<DialSelector, string> = { hour: "Select hour", minute: "Select minutes", second: "Select seconds" };
-  const NAME: Record<DialSelector, string> = { hour: "Hour", minute: "Minute", second: "Second" };
+  const SELECT = {
+    hour: config.format === TIME_FORMAT.MILITARY ? config.hour24SelectorLabel || "Select hour: {value} hours"
+      : config.hour12SelectorLabel || "Select hour: {value} o'clock",
+    minute: config.minuteSelectorLabel || "Select minutes: {value} minutes",
+    second: config.secondSelectorLabel || "Select seconds: {value} seconds",
+  };
+  const SCROLL = {
+    hour: config.format === TIME_FORMAT.MILITARY ? config.hour24ScrollLabel || "{value} hours"
+      : config.hour12ScrollLabel || "{value} o'clock",
+    minute: config.minuteScrollLabel || "{value} minutes",
+    second: config.secondScrollLabel || "{value} seconds",
+  };
+  const NAME: Record<DialSelector, string> = {
+    hour: config.hourLabel || "Hour",
+    minute: config.minuteLabel || "Minute",
+    second: config.secondLabel || "Second",
+  };
   const CLASS: Record<DialSelector, string> = { hour: "hours", minute: "minutes", second: "seconds" };
 
   /** Shows a value in a field: the text of a radio, with its name, or an input's value. */
@@ -183,7 +198,7 @@ export const renderTimePicker = (
     const unit = field.getAttribute("data-type") as DialSelector;
     if (dialMode) {
       field.textContent = padZero(value);
-      field.setAttribute("aria-label", `${SELECT[unit]}: ${nameFor(unit, config.format, value)}`);
+      field.setAttribute("aria-label", timeText(SELECT[unit], value));
     } else if (scrollMode) {
       scrolls[unit]?.syncBounds();
       scrolls[unit]?.update(value);
@@ -210,7 +225,7 @@ export const renderTimePicker = (
         disabled,
         sizing: config.inline ? "fill" : "hug",
         format: item => padZero(Number(item)),
-        text: item => nameFor(unit, config.format, Number(item)),
+        text: item => timeText(SCROLL[unit], Number(item)),
         allowed: item => canReach(unit, Number(item)),
         onSelect: (item, final) => selectFromScroll(unit, Number(item), final),
         onLost: () => { stopFields(false); refresh(); },
@@ -329,7 +344,7 @@ export const renderTimePicker = (
     const periodContainer = document.createElement("div");
     periodContainer.className = `${config.prefix}-time-picker__period`;
     periodContainer.setAttribute("role", "radiogroup");
-    periodContainer.setAttribute("aria-label", "AM or PM");
+    periodContainer.setAttribute("aria-label", config.periodGroupLabel || "AM or PM");
 
     /** One option. Only the selected one is in the tab order. */
     const createPeriodOption = (period: TIME_PERIOD): HTMLElement => {
@@ -338,7 +353,7 @@ export const renderTimePicker = (
       option.className = `${config.prefix}-time-picker__period-${period.toLowerCase()} ${
         selected ? `${config.prefix}-time-picker__period--selected` : ""
       }`;
-      option.textContent = period;
+      option.textContent = period === TIME_PERIOD.AM ? config.amText || "AM" : config.pmText || "PM";
       option.setAttribute("role", "radio");
       option.setAttribute("aria-checked", selected ? "true" : "false");
       option.setAttribute("tabindex", selected && !disabled ? "0" : "-1");
@@ -365,16 +380,19 @@ export const renderTimePicker = (
   // keyboard, with a hand that springs between values. It was a canvas hidden
   // from assistive tech.
   const dial = createDial({
+    config,
     prefix: config.prefix,
     format: config.format,
+    names: NAME,
     onSelect: (value, final, pointer) => selectFromDial(value, final, pointer),
     allowed: (unit, value) => allowed(unit, value),
   });
   dialContainer.appendChild(dial.element);
 
   const toggleAriaLabel = config.type !== TIME_PICKER_TYPE.INPUT
-    ? "Toggle input picker"
-    : config.alternate === TIME_PICKER_TYPE.SCROLL ? "Toggle scroll picker" : "Toggle dial picker";
+    ? config.toggleInputLabel || "Toggle input picker"
+    : config.alternate === TIME_PICKER_TYPE.SCROLL ? config.toggleScrollLabel || "Toggle scroll picker"
+    : config.toggleDialLabel || "Toggle dial picker";
   const toggleIcon = config.type !== TIME_PICKER_TYPE.INPUT
     ? config.keyboardIcon || TIMEPICKER_ICONS.KEYBOARD
     : config.alternate === TIME_PICKER_TYPE.SCROLL

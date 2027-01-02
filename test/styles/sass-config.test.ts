@@ -101,6 +101,9 @@ describe("public configure-once Sass", () => {
   // The forced-colours states in components/_segmented-button.scss (#2359) move main.
   // The slotted title above a subtitle in elements/_shared-app-bar.scss moves elements (#2607).
   // The single 80px bottom app bar height in elements/_bottom-app-bar.scss moves elements (#1423).
+  // The compact wide-inset padding rule in components/_top-app-bar.scss moves main (#2719).
+  // The hover layer under a held ripple in components/_button.scss moves main (#2740).
+  // The pressed handle of a vertical slider in components/_slider.scss moves main (#2741).
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);

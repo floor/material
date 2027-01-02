@@ -20,8 +20,8 @@ import { stripVTControlCharacters } from "node:util";
 import { pack, packBySeconds, runUnit, unitFailed, type Timings } from "../browser-checks/timings";
 import type { BrowserSpec } from "./browser-check-command";
 import { assertCleanCheckoutAtHead, countReferenceTests, discoverTestFiles, readBoundTestShards, runTestShard, writeBoundTestShard } from "./bun-test-shards";
-import { declaredEnginesOfCheck, enginesForBrowserCheck, GROUPS, selectionRequiresFullGroups } from "./ci-checks";
-import { formatCheckCommand, normalizeExpectedCommand } from "./ci-check-plan";
+import { ALWAYS_SINGLE_ENGINE_CHECKS, declaredEnginesOfCheck, enginesForBrowserCheck, FIXED_BROWSER_ENGINES, GROUPS, selectionRequiresFullGroups } from "./ci-checks";
+import { directChecks, formatCheckCommand, isDirectCheckFile, normalizeExpectedCommand } from "./ci-check-plan";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
 import { planDigest, readRunEvidence, RUN_SCOPES, verifyStaticBuildReceipt, type LanePacking, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
 import { laneOfChangedFiles, parseGateLog, resolveThemeCorePaths, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
@@ -569,6 +569,9 @@ export function verifyGateLogCoverage(
   for (const [command, { isBrowser }] of expectedByCommand) {
     const row = byCommand.get(command);
     if (!row) {
+      // A strict pass proves more than a notice on next, never the reverse.
+      if (comparison?.branch === "next" && command === "bun run combined-stylesheet-pins:check --notice" &&
+          byCommand.get("bun run combined-stylesheet-pins:check")?.result === "pass") continue;
       if (isBunTestSubset(command) && hasPassingFullBunTest) continue;
       missing.push(command);
       continue;
@@ -1121,8 +1124,8 @@ async function changedFilesAndCorePaths(base: string, head: string): Promise<{ c
   return { changedFiles, extraCorePaths };
 }
 
-function readHeadPackageScripts(head: string): Record<string, string> | undefined {
-  const res = Bun.spawnSync(["git", "show", `${head}:package.json`], { stdout: "pipe", stderr: "pipe" });
+function readPackageScripts(ref: string): Record<string, string> | undefined {
+  const res = Bun.spawnSync(["git", "show", `${ref}:package.json`], { stdout: "pipe", stderr: "pipe" });
   if (res.exitCode !== 0) return undefined;
   try {
     const parsed = JSON.parse(res.stdout.toString()) as { scripts?: Record<string, string> };
@@ -1159,7 +1162,7 @@ async function renderSubcommand(argv: readonly string[]): Promise<number> {
     console.error("gate-log render: refusing to render a release gate log without --full-groups (release PRs must cover the full GROUPS + guard-checks set).");
     return 1;
   }
-  const headScripts = readHeadPackageScripts(plan.head);
+  const headScripts = readPackageScripts(plan.head);
   const comparison: GuardComparisonRef = { base: plan.base, branch, head: plan.head };
   const jobs = fullGroups ? withFullGroups(plan.jobs, comparison, headScripts) : plan.jobs;
   let browserPlan: BrowserGatePlan | undefined;
@@ -1276,12 +1279,30 @@ async function verifySubcommand(argv: readonly string[]): Promise<number> {
     body,
     releaseFlag,
   });
-  const branch = explicitBranch ?? (detectedRelease ? "main" : baseOverride ? "main" : "next");
-  const headScripts = readHeadPackageScripts(plan.head);
+  const branch = releaseFlag && releaseFlag !== "docs" ? "main"
+    : explicitBranch ?? (detectedRelease ? "main" : baseOverride ? "main" : "next");
+  const headScripts = readPackageScripts(plan.head);
   const selectionFull = releaseFlag !== "docs"
     && selectionRequiresFullGroups({ files: changedFiles, scripts: headScripts }).full;
   const fullGroups = flags.has("full-groups") || (Boolean(releaseFlag) && releaseFlag !== "docs") || detectedRelease || selectionFull;
   const comparison: GuardComparisonRef = { base: plan.base, branch, head: plan.head };
+  // A plan may predate a direct check or omit it. Read both trusted trees.
+  if (changedFiles.some(isDirectCheckFile)) {
+    const known = new Set(GROUPS.flatMap(group => group.checks));
+    const baseScripts = readPackageScripts(plan.base);
+    if (!baseScripts || !headScripts) throw new Error("Cannot verify direct checks without both package manifests");
+    const present = new Set(plan.jobs.map(job => job.check));
+    for (const scripts of [headScripts, baseScripts]) {
+      for (const { check } of directChecks(changedFiles, scripts, known)) {
+        if (present.has(check)) continue;
+        const browser = declaredEnginesOfCheck(check).length || FIXED_BROWSER_ENGINES.has(check)
+          || ALWAYS_SINGLE_ENGINE_CHECKS.has(check) || /\bplaywright\s+test\b/.test(scripts[check] ?? "");
+        const engines = browser ? enginesForBrowserCheck(check, [], scripts) : [];
+        plan.jobs.push({ check, command: formatCheckCommand(check, comparison), engine: engines[0] ?? null, engines });
+        present.add(check);
+      }
+    }
+  }
   const needsBrowserPlan = preliminary.rows.some((row) => row.result.startsWith(NO_PLAYWRIGHT_UNITS));
   const browserPlan = needsBrowserPlan
     ? browserPlanAtHead(fullGroups ? withFullGroups(plan.jobs, comparison, headScripts) : plan.jobs, plan.head)

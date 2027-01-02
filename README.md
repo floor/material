@@ -245,10 +245,11 @@ Every component comes three ways:
 | Actions | Button, Icon button, Button group, Split button, FAB, Extended FAB, FAB menu, Toolbar |
 | Selection and input | Checkbox, Switch, Radio buttons, Chips, Slider, Text field, Select, Search, Date picker, Time picker |
 | Navigation | Navigation bar, Navigation rail, Navigation drawer, Tabs, Menu, App bar |
+| Layout | Scaffold |
 | Containment | Card, Carousel, List, Divider, Dialog, Bottom sheet, Side sheet |
 | Communication | Badge, Progress, Loading indicator, Snackbar, Tooltip |
 
-Each component has a page on [md3.io](https://md3.io/components/) with a playground, its options, events and methods. The factories, all exported from `material`:
+Each component has a page on [md3.io](https://md3.io/components/) with a playground, its options, events and methods. The factories are all exported from `material`, with one exception. `createScaffold` comes from `material/components/scaffold`:
 
 | Group | Factories |
 |-------|-----------|
@@ -256,6 +257,7 @@ Each component has a page on [md3.io](https://md3.io/components/) with a playgro
 | Selection and input | `createCheckbox`, `createSwitch`, `createRadios`, `createChips`, `createSlider`, `createTextField`, `createSelect`, `createSearch`, `createDatePicker`, `createTimePicker` |
 | Chips, one at a time | `createAssistChip`, `createFilterChip`, `createInputChip`, `createSuggestionChip` |
 | Navigation | `createNavigationBar`, `createNavigationRail`, `createNavigationDrawer`, `createTabs`, `createTab`, `createMenu`, `createAppBar` |
+| Layout | `createScaffold` |
 | Containment | `createCard`, `createCarousel`, `createList`, `createDivider`, `createDialog`, `createBottomSheet`, `createSideSheet` |
 | Card parts | `createCardHeader`, `createCardContent`, `createCardMedia`, `createCardActions` |
 | Communication | `createBadge`, `createProgress`, `createLoadingIndicator`, `createSnackbar`, `createTooltip` |
@@ -270,11 +272,11 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 | `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.8 kB |
 | `createButton`, without code splitting (the progress indicator included) | 17.0 kB |
 | `createButton`, `createTextField` and `createCheckbox`, without code splitting | 27.4 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 190.5 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 190.8 kB |
 | `material/styles/base` | 3.2 kB |
 | `material/styles/base-lite` | 1.9 kB |
 | `material/styles/base` and `material/styles/button` | 6.0 kB |
-| `material/styles`, the full stylesheet | 70.7 kB |
+| `material/styles`, the full stylesheet | 70.8 kB |
 <!-- /sizes -->
 
 `bun run size` measures the initial and deferred JavaScript for each component. Release checks report the change from the previous release. Each component's page on [md3.io](https://md3.io/components/) gives its size. The measured table — minified, gzipped and deferred, per component against the core kernel — is in [SIZES.md](https://github.com/floor/material/blob/main/SIZES.md).

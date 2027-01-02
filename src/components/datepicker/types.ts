@@ -150,7 +150,10 @@ export interface DatePickerConfig {
   dateFormat?: string;
   
   /** 
-   * Label text for the datepicker
+   * Label text for the datepicker field and dialog title.
+   * This is separate from `dateHeadlineText`, which changes the modal headline
+   * when no date is selected; set both to translate the whole picker.
+   * @default 'Select date'
    * @example 'Select Date'
    */
   label?: string;
@@ -163,7 +166,153 @@ export interface DatePickerConfig {
    * @example 'MM/DD/YYYY'
    */
   placeholder?: string;
-  
+
+  /** Cancel button text. @default 'Cancel' */
+  cancelText?: string;
+
+  /** Confirm button text in the modal footer. @default 'OK' */
+  confirmText?: string;
+
+  /** Save button text in the full-screen picker. @default 'Save' */
+  saveText?: string;
+
+  /**
+   * Headline when no date is chosen. This does not change the field label or
+   * dialog title; those come from `label`, so set both when translating.
+   * @default 'Select date'
+   */
+  dateHeadlineText?: string;
+
+  /**
+   * Headline when no range is chosen. This does not change the field label or
+   * dialog title; those come from `label`, so set both when translating.
+   * @default 'Select range'
+   */
+  rangeHeadlineText?: string;
+
+  /** Input label for a single date. @default 'Date' */
+  dateInputLabel?: string;
+
+  /** Input label for the start of a range. @default 'Start date' */
+  startDateInputLabel?: string;
+
+  /** Input label for the end of a range. @default 'End date' */
+  endDateInputLabel?: string;
+
+  /**
+   * Input message for text that is not a date. `{format}` is replaced with the
+   * picker's date format.
+   * @default 'Enter a valid date ({format}).'
+   */
+  invalidDateText?: string;
+
+  /** Input message for a date outside the bounds or disabled in specialDates. @default 'Date is not selectable.' */
+  unselectableDateText?: string;
+
+  /** Input message when a range's end is before its start. @default 'End date must be on or after start date.' */
+  rangeOrderText?: string;
+
+  /**
+   * Docked input message for text that is not a selectable date. `{format}`
+   * is replaced with the picker's date format.
+   * @default 'Enter a selectable date ({format}).'
+   */
+  invalidDockedDateText?: string;
+
+  /**
+   * Docked input message for text that is not a selectable range. `{format}`
+   * is replaced with the picker's date format.
+   * @default 'Enter a selectable date range ({format}).'
+   */
+  invalidDockedRangeText?: string;
+
+  /** Required message for a single date. @default 'Select a date.' */
+  requiredDateText?: string;
+
+  /** Required message for a range. @default 'Select a date range.' */
+  requiredRangeText?: string;
+
+  /**
+   * Names the button that opens the picker when the field is empty.
+   * @default "Choose date"
+   */
+  chooseDateLabel?: string;
+  /**
+   * Names the button that opens the picker with {date} set to the displayed date or full range.
+   * @default "Change date, {date}"
+   */
+  changeDateLabel?: string;
+  /**
+   * Names the button that moves to the previous month.
+   * @default "Previous month"
+   */
+  previousMonthLabel?: string;
+  /**
+   * Names the button that moves to the next month.
+   * @default "Next month"
+   */
+  nextMonthLabel?: string;
+  /**
+   * Names the button that moves to the previous year.
+   * @default "Previous year"
+   */
+  previousYearLabel?: string;
+  /**
+   * Names the button that moves to the next year.
+   * @default "Next year"
+   */
+  nextYearLabel?: string;
+  /**
+   * Names the group of months in the month menu.
+   * @default "Choose month"
+   */
+  monthMenuLabel?: string;
+  /**
+   * Names the group of years in the year menu.
+   * @default "Choose year"
+   */
+  yearMenuLabel?: string;
+  /**
+   * Names the month menu button with {value} set to its displayed month.
+   * @default "{value}, Select month"
+   */
+  monthMenuButtonLabel?: string;
+  /**
+   * Names the year menu button with {value} set to its displayed year or month and year.
+   * @default "{value}, Select year"
+   */
+  yearMenuButtonLabel?: string;
+  /**
+   * Announces the month menu while editing the field, with {date} set to the localized month and year.
+   * @default "Choose month, {date}"
+   */
+  monthMenuAnnouncementText?: string;
+  /**
+   * Announces the year menu while editing the field, with {date} set to the localized month and year.
+   * @default "Choose year, {date}"
+   */
+  yearMenuAnnouncementText?: string;
+  /**
+   * Names the button that closes the full-screen picker.
+   * @default "Close"
+   */
+  closeLabel?: string;
+  /**
+   * Names the button that switches from date input to the calendar.
+   * @default "Switch to calendar"
+   */
+  switchToCalendarLabel?: string;
+  /**
+   * Names the button that switches from the calendar to date input.
+   * @default "Switch to date input"
+   */
+  switchToDateInputLabel?: string;
+  /**
+   * Describes the keyboard shortcuts announced with the calendar grid.
+   * @default "Use arrow keys for days, Home and End for the week, Page Up and Page Down for months, with Shift for years."
+   */
+  keyboardHelpText?: string;
+
   /** 
    * Additional CSS classes to add to the datepicker
    * @example 'form-field event-date'
@@ -424,8 +573,30 @@ export interface DatePickerComponent<V = DatePickerValue> {
   off: <K extends keyof DatePickerEvents<V>>(event: K, handler: DatePickerEvents<V>[K]) => DatePickerComponent<V>;
 }
 
+/** The visible words of a date picker, defaults applied. @internal */
+export interface DatePickerLabels {
+  cancel: string;
+  confirm: string;
+  save: string;
+  selectDate: string;
+  selectRange: string;
+  date: string;
+  startDate: string;
+  endDate: string;
+  invalidDate: string;
+  unselectableDate: string;
+  rangeOrder: string;
+  selectableDate: string;
+  selectableRange: string;
+  requiredDate: string;
+  requiredRange: string;
+}
+
 /** Internal calendar view model. Dates are local civil dates, without a time. */
 export interface DatePickerState {
+  labels: DatePickerLabels;
+  /** Picker options used for spoken labels and announcements. */
+  words: DatePickerConfig;
   selectedDate: Date | null;
   rangeEndDate: Date | null;
   currentView: DatePickerView;

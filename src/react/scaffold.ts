@@ -20,9 +20,11 @@ type ScaffoldProps<Name extends string, Layout = unknown> = Omit<
 };
 type ScaffoldRefProps<Name extends string, Layout = unknown> = React.PropsWithoutRef<ScaffoldProps<Name, Layout>>
   & React.RefAttributes<ScaffoldElement<NoInfer<Name>, ScaffoldLayoutExtra<NoInfer<Name>, NoInfer<Layout>>>>;
+type Original = React.ForwardRefExoticComponent<ScaffoldRefProps<ScaffoldPane, string | PresetLayoutDefinition<ScaffoldPane>>>;
+// Older React types require a JSX element or null, before JSX.ElementType.
 type ScaffoldComponent = {
-  <Name extends string = ScaffoldPane, Layout = unknown>(props: ScaffoldRefProps<Name, Layout>): React.ReactNode;
-} & React.ForwardRefExoticComponent<ScaffoldRefProps<ScaffoldPane, string | PresetLayoutDefinition<ScaffoldPane>>>;
+  <Name extends string = ScaffoldPane, Layout = unknown>(props: ScaffoldRefProps<Name, Layout>): ReturnType<Original>;
+} & Original;
 type Writer = {
   root: typeof scaffoldRoot;
   install(framework: "react", tag: string): void;
@@ -59,7 +61,7 @@ export const Scaffold = React.forwardRef<ScaffoldElement, ScaffoldProps<Scaffold
         dangerouslySetInnerHTML: { __html: writer.root(attributes) },
       });
     }
-    const rules = scaffoldPageRules(prefix, props.paneBars);
+    const rules = scaffoldPageRules(prefix, props.paneBars, props.navigation === "auto");
     const pageStyle = isBrowser ? React.createElement("style", null, rules)
       : React.createElement("style", { dangerouslySetInnerHTML: { __html: rules } });
     return React.createElement(Base, { ...(props as ComponentProps<Spec>), ref }, template, pageStyle, props.children);

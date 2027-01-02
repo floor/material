@@ -46,7 +46,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
     padding: 0;
     border: 0;
     min-width: 280px;
-    max-width: 328px;
+    max-width: min(328px, calc(100vw - 32px));
     // M3's dialog width is the one an hh:mm row needs. The seconds field is
     // our extension, and its row is wider than that — 388 px at 12h and 356
     // at 24h against a 280 px content box, so the row overflowed and the hour
@@ -529,15 +529,19 @@ $_standard-default-spatial: 325ms v.spring-linear((
     gap: 8px;
   }
 
-  // Responsive adjustments
+  // Responsive adjustments. The time picker spec gives the input and dial
+  // dialogs a dynamic width and height with 24dp padding on every side
+  // (m3.material.io/components/time-pickers/specs, Baseline Measurements,
+  // read 2026-12-27), with no sub-600px full-width or square variant. Keep the
+  // dialog's own box between the 280px minimum and the 328px maximum at every
+  // width (#1455); the base max-width also leaves 16px at each viewport edge.
+  // The width keeps a non-modal dialog inside its host, as it was. Only the
+  // horizontal dial stacks its content below 600px, where its 520px minimum
+  // width no longer fits beside itself.
   @media (max-width: 599px) {
     &__dialog {
       width: 100%;
-      max-width: 100%;
-      min-height: 460px;
-      border-radius: 0;
-      margin: 0;
-      
+
       &--horizontal {
         flex-direction: column;
         

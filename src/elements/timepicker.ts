@@ -227,12 +227,21 @@ const timepickerSpec = {
     max: { type: "string", config: "maxTime" },
     step: { type: "number", config: "step" },
     "show-seconds": { type: "boolean", config: "showSeconds" },
+    locale: { type: "string", config: "locale" },
     // In the page instead of a dialog. Read once as well.
     inline: { type: "boolean", config: "inline" },
     // The dial's visual style: expressive by default, baseline as the labelled opt-in. Read once.
     variant: { type: "string", config: "variant" },
     label: { type: "string", config: "title", update: (c, v) => void c.picker.setTitle(v === null ? "" : String(v)) },
     "aria-label": { type: "string", config: "ariaLabel", update: (c, v) => void c.picker.setAriaLabel(v === null ? "" : String(v)) },
+    // Visible words, read when the picker is created.
+    "cancel-text": { type: "string", config: "cancelText" },
+    "confirm-text": { type: "string", config: "confirmText" },
+    "hour-label": { type: "string", config: "hourLabel" },
+    "minute-label": { type: "string", config: "minuteLabel" },
+    "second-label": { type: "string", config: "secondLabel" },
+    "am-text": { type: "string", config: "amText" },
+    "pm-text": { type: "string", config: "pmText" },
     required: {
       type: "boolean",
       config: "required",

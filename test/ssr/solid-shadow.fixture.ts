@@ -3,7 +3,7 @@
 import { expect, test } from "bun:test";
 import { createComponent as createSolid, type ComponentProps } from "solid-js";
 import { renderToString } from "solid-js/web";
-import { buttonElement, cardElement, carouselElement, tabsElement, type ButtonElement, type ButtonSpec, type CardElement, type CardSpec } from "../../src/elements";
+import { buttonElement, cardElement, carouselElement, scrollFieldElement, sliderElement, tabsElement, type ButtonElement, type ButtonSpec, type CardElement, type CardSpec } from "../../src/elements";
 import { createComponent } from "../../src/solid/create";
 import { assertGlobalHost, GLOBAL_ATTRS_WITH_IS } from "../../scripts/fixtures/ssr-global-host";
 
@@ -84,4 +84,26 @@ test("an unregistered server returns no template; registration renders one and o
   expect(tabs).toContain('<template shadowrootmode="open" shadowrootdelegatesfocus="">');
   expect(tabs).toContain("Flights");
   expect(tabs).toContain("Trips");
+});
+
+test("a live upper slider handle sets the server attribute and shadow without a lower value", async () => {
+  await import("../../scripts/fixtures/ssr-css");
+  await import("../../src/ssr/solid");
+  const html = render(sliderElement.spec, { range: true, secondValue: 75 });
+  expect([html.match(/second-value="\d+"/)?.[0], html.match(/aria-valuenow="\d+"/g)]).toEqual([
+    'second-value="75"', ['aria-valuenow="0"', 'aria-valuenow="75"'],
+  ]);
+  const withDefault = render(sliderElement.spec, { range: true, secondValue: 75, defaultSecondValue: 70 });
+  expect(withDefault).toContain('second-value="70"');
+});
+
+test("live scroll field label placement reaches the server host and shadow", async () => {
+  await import("../../scripts/fixtures/ssr-css");
+  await import("../../src/ssr/solid");
+  const props = { label: "Size", labelPosition: "bottom", labelAlign: "center" };
+  const html = render(scrollFieldElement.spec, props);
+  const [host, shadow] = html.split("<template");
+  expect(host).toContain('label-position="bottom"');
+  expect(host).toContain('label-align="center"');
+  expect(shadow).toMatch(/class="[^"]*mtrl-scroll-field--label-bottom[^"]*mtrl-scroll-field--label-center/);
 });

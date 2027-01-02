@@ -1,3 +1,4 @@
+import { pickerText } from "../../core/utils/picker-text";
 import { pipe } from "../../core/compose/pipe";
 import { createBase, withElement } from "../../core/compose/component";
 import { withEvents } from "../../core/compose/features/events";
@@ -13,6 +14,7 @@ import { eventsFrom, onModalEscape, type EventsFrom } from "../../core/dom/layer
 import { DATEPICKER_ICONS } from "./constants";
 import { PREFIX } from "../../core/config";
 import { createBaseConfig, getContainerConfig } from "./config";
+import { resolveDatePickerLabels } from "./labels";
 import { withAPI } from "./api";
 import { createRipple } from "../../core/compose/features/ripple";
 import { updateCalendar } from "./render";
@@ -61,7 +63,7 @@ const createDatePicker = <M extends string = "single">(
   const today = parseDate(new Date())!;
   const locale = resolveLocale(settings.locale);
   const state: DatePickerState = {
-    id, prefix: PREFIX, label: settings.label || "Select date", selectedDate: null, rangeEndDate: null,
+    id, prefix: PREFIX, label: settings.label || "Select date", words: settings, labels: resolveDatePickerLabels(settings), selectedDate: null, rangeEndDate: null,
     // The full-screen list has no month or year views.
     currentView: settings.variant !== "fullscreen" && ["month", "year"].includes(settings.initialView ?? "") ? settings.initialView as DatePickerView : "day",
     currentMonth: today.getMonth(), currentYear: today.getFullYear(), focusedDate: today,
@@ -93,7 +95,7 @@ const createDatePicker = <M extends string = "single">(
   }) as HTMLInputElement;
   input.readOnly = modal;
   const trigger = make("button", "trigger", undefined, {
-    type: "button", "data-action": "open", "aria-label": "Choose date", "aria-haspopup": "dialog", "aria-controls": `${id}-dialog`, "aria-expanded": "false",
+    type: "button", "data-action": "open", "aria-label": settings.chooseDateLabel || "Choose date", "aria-haspopup": "dialog", "aria-controls": `${id}-dialog`, "aria-expanded": "false",
   }) as HTMLButtonElement;
   setHTML(trigger, DATEPICKER_ICONS.calendar);
   // The supporting text, the date format unless given.
@@ -146,7 +148,7 @@ const createDatePicker = <M extends string = "single">(
   const syncInput = () => {
     syncedText = formatted(committed, committedEnd);
     input.value = syncedText; setFieldError(input, error, "");
-    trigger.setAttribute("aria-label", committed ? `Change date, ${input.value}` : "Choose date");
+    trigger.setAttribute("aria-label", committed ? pickerText(settings.changeDateLabel || "Change date, {date}", "date", input.value) : settings.chooseDateLabel || "Choose date");
   };
   const resetDraft = () => { state.selectedDate = committed && new Date(committed); state.rangeEndDate = committedEnd && new Date(committedEnd); };
   const setDisplayDate = (date: Date) => { state.focusedDate = new Date(date); state.currentMonth = date.getMonth(); state.currentYear = date.getFullYear(); };
@@ -342,7 +344,7 @@ const createDatePicker = <M extends string = "single">(
     let valid = true;
     fields.forEach((field, index) => {
       const date = values[index];
-      const message = !date ? `Enter a valid date (${state.dateFormat}).` : !state.isAllowed(date) ? "Date is not selectable." : index === 1 && values[0] && date < values[0] ? "End date must be on or after start date." : "";
+      const message = !date ? pickerText(state.labels.invalidDate, "format", state.dateFormat) : !state.isAllowed(date) ? state.labels.unselectableDate : index === 1 && values[0] && date < values[0] ? state.labels.rangeOrder : "";
       if (message) valid = false;
       setFieldError(field, dialog.querySelector<HTMLElement>(`#${field.id}-error`)!, message);
     });
@@ -361,7 +363,7 @@ const createDatePicker = <M extends string = "single">(
     const pieces = state.selectionMode === "range" ? input.value.split(' - ') : [input.value];
     const dates = pieces.map(value => parseInputDate(value, state.dateFormat, state.locale));
     if (dates.length !== (state.selectionMode === 'range' ? 2 : 1) || dates.some(date => !date || !state.isAllowed(date)) || dates[1] && dates[0] && dates[1] < dates[0]) {
-      setFieldError(input, error, `Enter a selectable ${state.selectionMode === "range" ? "date range" : "date"} (${state.dateFormat}).`); return;
+      setFieldError(input, error, pickerText((state.selectionMode === "range" ? state.labels.selectableRange : state.labels.selectableDate), "format", state.dateFormat)); return;
     }
     assignValue(dates.length === 2 ? [dates[0]!, dates[1]!] : dates[0]!, true);
   };
@@ -567,7 +569,7 @@ const createDatePicker = <M extends string = "single">(
   const checkValidity = (): boolean => !(input.required && !committed);
   const reportValidity = (): boolean => {
     const valid = checkValidity();
-    if (!valid) setFieldError(input, error, `Select a ${state.selectionMode === "range" ? "date range" : "date"}.`);
+    if (!valid) setFieldError(input, error, state.selectionMode === "range" ? state.labels.requiredRange : state.labels.requiredDate);
     return valid;
   };
   const destroy = () => {

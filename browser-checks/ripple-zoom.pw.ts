@@ -190,7 +190,7 @@ async function checkButtonPressLayers(page: Page, engine: string): Promise<strin
     const released = await layer();
     const result = `${engine} ${variant}: rest=${rest}, hover=${hovered}, held=${held.layer}+${held.wave}, released=${released}`;
     console.log(result);
-    if (rest !== 0 || held.layer !== 0 || held.wave !== 0.1) {
+    if (rest !== 0 || hovered !== 0.08 || held.layer !== hovered || held.wave !== 0.1 || released !== hovered) {
       failures.push(result);
     }
   }
@@ -442,5 +442,5 @@ test("ripple zoom", async ({ page, browserName: engineName }) => {
     `${engineName}: ${count} ripple zoom readings passed (max dist ${maxDist.toFixed(2)} px)`,
   );
 
-  assert.deepEqual(pressLayerFailures, [], "A held button must paint only the pressed ripple.");
+  assert.deepEqual(pressLayerFailures, [], "A held button must keep hover beneath the pressed ripple.");
 });

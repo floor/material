@@ -128,13 +128,13 @@ for (const variant of VARIANTS) {
   }
 }
 
-// The held ripple wave paints the pressed state layer.
+// The held ripple paints the press over the button's existing hover layer.
 cases.push({
   id: "filled/m/pressed (ripple wave)",
   state: "pressed",
   mount,
   config: { variant: "filled", size: "m" },
-  parts: [{ name: "root", selector: ".mtrl-button" }, rippleWave],
+  parts: [parts[0]!, parts[4]!, rippleWave],
   properties: ["opacity", "backgroundColor", "width", "height"],
 });
 

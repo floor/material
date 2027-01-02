@@ -19,6 +19,7 @@ assert<Equals<SwitchProps["checked"], boolean | undefined>>();
 assert<Equals<SwitchProps["defaultChecked"], boolean | undefined>>();
 assert<Equals<SwitchProps["name"], string | undefined>>();
 assert<Equals<SwitchProps["supportingText"], string | undefined>>();
+assert<Equals<SwitchProps["unselectedIcon"], string | undefined>>();
 
 type SwitchEmits = VueEmits<SwitchSpec>;
 assert<Equals<Parameters<SwitchEmits["change"]>[0], CustomEvent<{ checked: boolean; value: boolean; valueAttribute: string; nativeEvent: Event | undefined }>>>();
