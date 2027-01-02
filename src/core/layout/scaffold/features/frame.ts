@@ -1,6 +1,7 @@
 import type { ElementComponent } from "../../../compose/component";
 import type { LifecycleComponent } from "../../../compose/features/lifecycle";
 import type { Emitter } from "../../../state/emitter";
+import type { ScaffoldPaneBarEdge, ScaffoldRegion } from "../types";
 import type { prepareScaffold } from "../config";
 
 export type PreparedLayout<Name extends string> = ReturnType<typeof prepareScaffold<Name>>;
@@ -21,4 +22,16 @@ export type PanesFrame<Name extends string> = PreparedLayout<Name> & {
   cells: Map<Name | "extra", HTMLElement>;
   handleNode: HTMLElement | null;
   identifyPane: (node: HTMLElement, part: "pane" | "pane-bar", name: Name | "extra") => void;
+};
+
+export type BarsFrame<Name extends string> = PanesFrame<Name> & {
+  placePaneBar: (pane: Name | "extra", edge: ScaffoldPaneBarEdge, element: HTMLElement | null) => void;
+  syncPaneBars: () => void;
+  destroyBars: () => void;
+};
+
+export type RegionsFrame<Name extends string> = BarsFrame<Name> & {
+  regions: Map<ScaffoldRegion, HTMLElement>;
+  place: (region: ScaffoldRegion, element: HTMLElement | null) => void;
+  regionObserver: ((region: ScaffoldRegion, element: HTMLElement | null) => void) | null;
 };

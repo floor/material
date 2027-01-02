@@ -5,23 +5,21 @@ import { withLifecycle } from "../../compose/features/lifecycle";
 import { createElementConfig } from "../../config/component";
 import { PREFIX } from "../../config";
 import { profileKey, watchBreakpointProfile, type BreakpointProfile } from "../breakpoints";
-import { createController, marginsOf, paneLabel, updateGeometryOf } from "./controller";
+import { createController, paneLabel, updateGeometryOf } from "./controller";
 import { createDragHandle, type DragHandleController } from "./drag-handle";
 import { planLayout } from "./geometry";
 import { layoutRules } from "./layout-rules";
 import { notifyBreakpointProfileChange } from "./profile-events";
 import { type LayoutDefinition, type PresetLayoutDefinition } from "./layouts";
-import { createPaneBannerRoles, PANE_BAR_EDGES } from "./pane-bars";
 import { followLayoutRules, followPaneWidths } from "./width-sheets";
 import type {
-  ScaffoldComponent, ScaffoldConfig, ScaffoldPane, ScaffoldPaneBarEdge, ScaffoldPaneRequest, ScaffoldRegion,
+  ScaffoldComponent, ScaffoldConfig, ScaffoldPane, ScaffoldPaneRequest,
 } from "./types";
 
 import { own, prepareScaffold, readProfileFrom } from "./config";
 import { withPanes } from "./features/panes";
-
-/** The regions in the order they are on screen, with the panes' area among them. */
-const ORDER = ["leading", "top", "top-rail", "area", "trailing", "bottom-rail", "bottom"] as const;
+import { withPaneBars } from "./features/bars";
+import { withRegions } from "./features/regions";
 
 type ExtraFor<Layout> = Layout extends LayoutDefinition
   ? Layout extends PresetLayoutDefinition ? "extra" : never
@@ -45,97 +43,10 @@ export default function createScaffold<const Name extends string = ScaffoldPane>
     withElement(createElementConfig(options, { tag: "div" })),
     withLifecycle(),
     withPanes(layout),
+    withPaneBars,
+    withRegions,
   )(options);
-  const { root, getClass, emitter, cls, make, area, panes, grid, state, cells, handleNode, identifyPane, def, widths, geometry, rules } = frame;
-
-  const declared = new Set<string>(options.paneBars);
-  const paneBarBoxes = new Map<string, HTMLElement>();
-  const paneBanners = createPaneBannerRoles();
-  let paneBarObserver: MutationObserver | undefined;
-  const observePaneBars = (): void => {
-    paneBarObserver?.disconnect();
-    if (!paneBarBoxes.size || typeof MutationObserver !== "function") return;
-    paneBarObserver ??= new MutationObserver(syncPaneBars);
-    for (const box of paneBarBoxes.values()) paneBarObserver.observe(box, { childList: true, subtree: true });
-  };
-  function syncPaneBars(): void {
-    const active = new Set<Element>();
-    let removed = false;
-    for (const [name, box] of paneBarBoxes) {
-      for (const child of box.children) active.add(child);
-      if (!box.firstChild && !declared.has(name)) {
-        box.remove();
-        paneBarBoxes.delete(name);
-        removed = true;
-      }
-    }
-    paneBanners.sync(active);
-    if (removed) observePaneBars();
-  }
-
-  const placePaneBar = (pane: Name | "extra", edge: ScaffoldPaneBarEdge, element: HTMLElement | null): void => {
-    const cell = cells.get(pane);
-    if (!cell) return;
-    const name = `${pane}-${edge}`;
-    let box = paneBarBoxes.get(name);
-    if (!box && (element || declared.has(name))) {
-      box = make("__pane-bar");
-      box.classList.add(cls(`__pane-bar--${edge}`));
-      identifyPane(box, "pane-bar", pane);
-      paneBarBoxes.set(name, box);
-      grid.insertBefore(box, edge === "top" ? cell : cell.nextSibling);
-      observePaneBars();
-    }
-    if (!box) return;
-    box.replaceChildren(...(element ? [element] : []));
-    syncPaneBars();
-  };
-  if (declared.size) {
-    for (const pane of cells.keys()) {
-      if (!geometry.ordinals.has(pane)) continue;
-      for (const edge of PANE_BAR_EDGES) {
-        if (declared.has(`${pane}-${edge}`)) placePaneBar(pane, edge, null);
-      }
-    }
-  }
-  if (options.alignPaneBars) root.setAttribute("data-align-pane-bars", "");
-  root.append(area);
-
-  // Regions exist in the tree only while they hold something.
-  const regions = new Map<ScaffoldRegion, HTMLElement>();
-  let regionObserver: ((region: ScaffoldRegion, element: HTMLElement | null) => void) | null = null;
-  const place = (region: ScaffoldRegion, element: HTMLElement | null): void => {
-    regions.get(region)?.remove();
-    regions.delete(region);
-    if (!element) {
-      regionObserver?.(region, null);
-      return;
-    }
-    const box = make(`__${region}`);
-    box.append(element);
-    if (paneBarBoxes.size) syncPaneBars();
-    regions.set(region, box);
-    // Before the first part that comes after it on screen and is in the tree.
-    const after = ORDER.slice(ORDER.indexOf(region) + 1)
-      .map((name) => (name === "area" ? area : regions.get(name as ScaffoldRegion)))
-      .find((node) => node?.parentNode === root);
-    root.insertBefore(box, after ?? null);
-    regionObserver?.(region, box);
-  };
-  for (const [region, element] of [
-    ["leading", options.leading],
-    ["top", options.top],
-    ["top-rail", options.topRail],
-    ["trailing", options.trailing],
-    ["bottom-rail", options.bottomRail],
-    ["bottom", options.bottom],
-  ] as const) {
-    if (element) place(region, element);
-  }
-  const marginMode = marginsOf(options.margins);
-  if (marginMode !== "standard") root.setAttribute("data-margins", marginMode);
-  if (options.safeAreas) root.setAttribute("data-safe-areas", "");
-  if (options.reflow) root.setAttribute("data-reflow", "");
+  const { root, getClass, emitter, panes, grid, state, cells, handleNode, regions, place, placePaneBar, def, widths, geometry, rules } = frame;
 
   const legacyWidths = geometry.preset && geometry.resize ? widths : undefined;
   // Connect early only when the width rules need a root before the controller observes it.
@@ -172,7 +83,7 @@ export default function createScaffold<const Name extends string = ScaffoldPane>
     changed: (pane, visible) => emitter.emit("panechange", { pane, visible }),
     resized: (size) => emitter.emit("sizechange", { size }),
   });
-  regionObserver = controller.observeRegion;
+  frame.regionObserver = controller.observeRegion;
 
   let dragHandle: DragHandleController | null = null;
   if (handleNode) {
@@ -219,8 +130,7 @@ export default function createScaffold<const Name extends string = ScaffoldPane>
     stopProfileWatch();
     dragHandle?.destroy();
     controller.destroy();
-    paneBarObserver?.disconnect();
-    paneBanners.clear();
+    frame.destroyBars();
     widthAttachment?.destroy();
     emitter.clear();
     root.remove();
