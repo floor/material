@@ -483,6 +483,45 @@ test("custom prefix and isolated definitions for the same tag name do not leak",
   expect(htmlA2).not.toContain("from-app-B");
 });
 
+test("propagates a throwing child like a plain element and leaves no state behind", () => {
+  const Skeleton = makeSolidWrapper(skeletonEntry);
+  const buttonBefore = renderToString(() => createSolid(Button, { label: "Save", variant: "filled" }));
+
+  const Boom = (): JSX.Element => {
+    throw new Error("child failed");
+  };
+  const captureThrow = (fn: () => unknown): unknown => {
+    try {
+      fn();
+    } catch (error) {
+      return error;
+    }
+    throw new Error("Expected render to throw");
+  };
+
+  // 1. Throwing child reaches the app with the same error as a plain <section>.
+  const plainErr = captureThrow(() =>
+    renderToString(() => Dynamic({ component: "section", children: () => createSolid(Boom, {}) } as never)),
+  );
+  const foreignErr = captureThrow(() =>
+    renderToString(() => createSolid(Skeleton, { variant: "card", lines: 2, children: () => createSolid(Boom, {}) })),
+  );
+  expect(plainErr).toBeInstanceOf(Error);
+  expect(foreignErr).toBeInstanceOf(Error);
+  expect((foreignErr as Error).constructor).toBe((plainErr as Error).constructor);
+  expect((foreignErr as Error).message).toBe("child failed");
+  expect((foreignErr as Error).message).toBe((plainErr as Error).message);
+
+  // 2. Nothing stays behind: a healthy foreign host and a healthy core component render cleanly.
+  const healthy = renderToString(() => createSolid(Skeleton, { variant: "card", lines: 2, children: "OK" }));
+  expect(healthy).toContain('<template shadowrootmode="open" shadowrootdelegatesfocus="">');
+  expect(healthy).toContain('data-mtrl-ssr=""');
+  expect(healthy).toContain('data-mtrl-skeleton=""');
+  expect(healthy).toContain("mtrl-skeleton--card");
+  expect(stripRunningCounters(renderToString(() => createSolid(Button, { label: "Save", variant: "filled" }))))
+    .toBe(stripRunningCounters(buttonBefore));
+});
+
 test("library Solid components stay byte-for-byte identical and segmented-button/server stays compatible", async () => {
   expect(stripRunningCounters(renderToString(() => createSolid(Button, { label: "Save", variant: "filled" })))).toBe(stripRunningCounters(coreBaseline.button));
   expect(stripRunningCounters(renderToString(() => createSolid(Card, { id: "c1", children: "Body" })))).toBe(stripRunningCounters(coreBaseline.card));

@@ -704,6 +704,90 @@ test("custom prefix and two concurrent interleaved requests with different defin
   expect(htmlB).toContain("child-B");
 });
 
+test("propagates sync and async throwing children like a plain element and leaves no state behind", async () => {
+  const Skeleton = makeVueWrapper(skeletonEntry);
+  const buttonBefore = await renderToString(createSSRApp({ render: () => h(Button, { label: "Save", variant: "filled" }) }));
+
+  const SyncBoom = defineComponent({
+    setup() {
+      throw new Error("child failed");
+    },
+  });
+  const AsyncBoom = defineComponent({
+    async setup() {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      throw new Error("child failed");
+    },
+  });
+  const captureReject = async (fn: () => Promise<unknown>): Promise<unknown> => {
+    try {
+      await fn();
+    } catch (error) {
+      return error;
+    }
+    throw new Error("Expected async render to reject");
+  };
+
+  const originalWarn = console.warn;
+  console.warn = () => {};
+  let plainSyncErr: unknown;
+  let foreignSyncErr: unknown;
+  let plainAsyncErr: unknown;
+  let foreignAsyncErr: unknown;
+  try {
+    // 1a. Child throwing synchronously in setup: same error as a plain <section>.
+    plainSyncErr = await captureReject(() =>
+      renderToString(createSSRApp({ render: () => h("section", null, [h(SyncBoom)]) })),
+    );
+    foreignSyncErr = await captureReject(() =>
+      renderToString(createSSRApp({ render: () => h(Skeleton, { variant: "card", lines: 2 }, () => h(SyncBoom)) })),
+    );
+
+    // 1b. Child rejecting in async setup (through `pending`): same error as a plain <section>.
+    plainAsyncErr = await captureReject(() =>
+      renderToString(createSSRApp({
+        render: () => h(Suspense, null, {
+          default: () => h("section", null, [h(AsyncBoom)]),
+          fallback: () => h("em", "wait"),
+        }),
+      })),
+    );
+    foreignAsyncErr = await captureReject(() =>
+      renderToString(createSSRApp({
+        render: () => h(Suspense, null, {
+          default: () => h(Skeleton, { variant: "card", lines: 2 }, () => h(AsyncBoom)),
+          fallback: () => h("em", "wait"),
+        }),
+      })),
+    );
+  } finally {
+    console.warn = originalWarn;
+  }
+
+  expect(plainSyncErr).toBeInstanceOf(Error);
+  expect(foreignSyncErr).toBeInstanceOf(Error);
+  expect((foreignSyncErr as Error).constructor).toBe((plainSyncErr as Error).constructor);
+  expect((foreignSyncErr as Error).message).toBe("child failed");
+  expect((foreignSyncErr as Error).message).toBe((plainSyncErr as Error).message);
+
+  expect(plainAsyncErr).toBeInstanceOf(Error);
+  expect(foreignAsyncErr).toBeInstanceOf(Error);
+  expect((foreignAsyncErr as Error).constructor).toBe((plainAsyncErr as Error).constructor);
+  expect((foreignAsyncErr as Error).message).toBe("child failed");
+  expect((foreignAsyncErr as Error).message).toBe((plainAsyncErr as Error).message);
+
+  // 2. Nothing stays behind: a healthy foreign host and a healthy core component render cleanly.
+  const healthy = await renderToString(createSSRApp({
+    render: () => h(Skeleton, { variant: "card", lines: 2 }, () => "OK"),
+  }));
+  expect(healthy).toContain('<template shadowrootmode="open" shadowrootdelegatesfocus="">');
+  expect(healthy).toMatch(/\bdata-mtrl-ssr(?:=""|(?=[\s>]))/);
+  expect(healthy).toMatch(/\bdata-mtrl-skeleton(?:=""|(?=[\s>]))/);
+  expect(healthy).toContain("mtrl-skeleton--card");
+  expect(stripRunningCounters(await renderToString(createSSRApp({ render: () => h(Button, { label: "Save", variant: "filled" }) }))))
+    .toBe(stripRunningCounters(buttonBefore));
+});
+
 test("library Vue components stay byte-for-byte identical and segmented-button/server stays compatible", async () => {
   expect(stripRunningCounters(await renderToString(createSSRApp({ render: () => h(Button, { label: "Save", variant: "filled" }) })))).toBe(stripRunningCounters(coreBaseline.button));
   expect(stripRunningCounters(await renderToString(createSSRApp({ render: () => h(Card, { id: "c1" }, () => "Body") })))).toBe(stripRunningCounters(coreBaseline.card));

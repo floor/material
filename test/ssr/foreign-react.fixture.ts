@@ -436,6 +436,91 @@ test("keeps two interleaved requests with different definitions of the same name
   expect(htmlB).toContain("child-B");
 });
 
+test("propagates a throwing child like a plain element, never marks a Suspense host without a shadow root, and leaves no state behind", async () => {
+  const markedSpec = makeSkeletonSpec("throw-skeleton", { marker: "data-mtrl-foreign-mark" });
+  const markedEntry: ServerElement = { spec: markedSpec, css: serverStylesheet(markedSpec, { "throw-skeleton": skeletonOwnCss }) };
+  const Marked = makeReactWrapper(markedEntry);
+
+  const buttonBefore = ReactDOMServer.renderToString(React.createElement(Button, { label: "Save", variant: "filled" }));
+
+  const Boom = (): React.ReactElement => {
+    throw new Error("child failed");
+  };
+  const captureThrow = (fn: () => unknown): unknown => {
+    try {
+      fn();
+    } catch (error) {
+      return error;
+    }
+    throw new Error("Expected render to throw");
+  };
+
+  // 1. Throwing child without Suspense: same error reaches the app as with a plain <section>.
+  const originalWarn = console.warn;
+  console.warn = () => {};
+  let plainErr: unknown;
+  let foreignErr: unknown;
+  try {
+    plainErr = captureThrow(() =>
+      ReactDOMServer.renderToString(React.createElement("section", null, React.createElement(Boom))),
+    );
+    foreignErr = captureThrow(() =>
+      ReactDOMServer.renderToString(React.createElement(Marked, { variant: "text", lines: 2 }, React.createElement(Boom))),
+    );
+  } finally {
+    console.warn = originalWarn;
+  }
+  expect(plainErr).toBeInstanceOf(Error);
+  expect(foreignErr).toBeInstanceOf(Error);
+  expect((foreignErr as Error).constructor).toBe((plainErr as Error).constructor);
+  expect((foreignErr as Error).message).toBe("child failed");
+  expect((foreignErr as Error).message).toBe((plainErr as Error).message);
+
+  // 2. With a Suspense boundary around the failing child, the host outside the
+  // boundary reports the same error and is never marked without a shadow root.
+  const renderStreamWithErrors = async (element: React.ReactElement): Promise<{ html: string; errors: unknown[] }> => {
+    const errors: unknown[] = [];
+    const stream = await ReactDOMServer.renderToReadableStream(element, {
+      onError(error: unknown) {
+        errors.push(error);
+      },
+    });
+    await stream.allReady;
+    return { html: await new Response(stream).text(), errors };
+  };
+  const suspenseChild = (): React.ReactElement =>
+    React.createElement(
+      React.Suspense,
+      { fallback: React.createElement("span", null, "fallback") },
+      React.createElement(Boom),
+    );
+  const plainStream = await renderStreamWithErrors(React.createElement("section", null, suspenseChild()));
+  const foreignStream = await renderStreamWithErrors(
+    React.createElement(Marked, { variant: "text", lines: 2 }, suspenseChild()),
+  );
+  expect(plainStream.errors.length).toBeGreaterThan(0);
+  expect(foreignStream.errors.length).toBeGreaterThan(0);
+  expect(foreignStream.errors[0]).toBeInstanceOf(Error);
+  expect((foreignStream.errors[0] as Error).constructor).toBe((plainStream.errors[0] as Error).constructor);
+  expect((foreignStream.errors[0] as Error).message).toBe((plainStream.errors[0] as Error).message);
+
+  const streamHost = parsed(foreignStream.html);
+  expect(streamHost.localName).toBe("m-throw-skeleton");
+  const hasTemplate = shadowTemplate(streamHost) !== undefined;
+  expect(streamHost.hasAttribute("data-mtrl-ssr"), "host outside Suspense must not carry data-mtrl-ssr without a shadow root").toBe(hasTemplate);
+  expect(streamHost.hasAttribute("data-mtrl-foreign-mark"), "host outside Suspense must not carry spec marker without a shadow root").toBe(hasTemplate);
+
+  // 3. Nothing stays behind: a healthy foreign host and a healthy core component render cleanly.
+  const healthyHost = parsed(
+    ReactDOMServer.renderToString(React.createElement(Marked, { variant: "text", lines: 2 }, React.createElement("span", null, "OK"))),
+  );
+  expect(shadowTemplate(healthyHost), "healthy foreign host emits declarative shadow root").toBeDefined();
+  expect(healthyHost.hasAttribute("data-mtrl-ssr"), "healthy foreign host carries data-mtrl-ssr").toBe(true);
+  expect(healthyHost.hasAttribute("data-mtrl-foreign-mark"), "healthy foreign host carries spec marker").toBe(true);
+  expect(stripRunningCounters(ReactDOMServer.renderToString(React.createElement(Button, { label: "Save", variant: "filled" }))))
+    .toBe(stripRunningCounters(buttonBefore));
+});
+
 test("library React components keep byte-for-byte identical server output", () => {
   expect(stripRunningCounters(ReactDOMServer.renderToString(React.createElement(Button, { label: "Save", variant: "filled" })))).toBe(stripRunningCounters(coreBaseline.button));
   expect(stripRunningCounters(ReactDOMServer.renderToString(React.createElement(Card, { headline: "Title" }, "Body")))).toBe(stripRunningCounters(coreBaseline.card));
