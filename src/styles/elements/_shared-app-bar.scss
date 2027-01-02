@@ -8,6 +8,7 @@
 @use '../abstract/element-prefix' as tags;
 @use '../abstract/mixins' as m;
 @use '../abstract/theme' as t;
+@use '../abstract/variables' as v;
 
 // A button with one of the library's classes keeps its own size in the
 // upgraded bar.
@@ -76,7 +77,7 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
   &:not([inset-layout="wide"]) {
     padding-inline: 16px 4px;
 
-    &:not([type='medium'], [type='large']):has(> [slot='leading']) {
+    &:not([type='medium'], [type='large'], [type$='-flexible']):has(> [slot='leading']) {
       padding-inline-start: 4px;
     }
 
@@ -98,6 +99,15 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
   }
 }
 
+// The pre-upgrade rollback cannot reset custom properties. Resolve the
+// offsets in Sass, including the gap between consecutive trailing buttons.
+@mixin action-margins($inset, $step, $leading: $inset) {
+  > [slot='leading'] { margin-inline-start: $leading; }
+  > [slot='trailing'] { margin-inline-end: $inset; }
+  > :nth-last-child(2 of [slot='trailing']) { margin-inline-end: $inset + $step; }
+  > :nth-last-child(3 of [slot='trailing']) { margin-inline-end: $inset + 2 * $step; }
+}
+
 // Fixed bars keep `bar`'s `position: absolute` (0 px flow contribution when
 // out of flow) and its 64/112/152 px height, so any container that places the
 // bar in flow (`position: static`) reserves the upgraded bar's full height at
@@ -108,6 +118,106 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
   $trailing: ':nth-last-child(-n+3 of [slot="trailing"])';
   $action: ':is([slot="leading"], [slot="trailing"]):not([hidden])';
   $title: ':not([slot])';
+
+  // Reserve the action row even when empty. Keep the shared selector at
+  // one attribute of specificity so the layout-specific rules win below.
+  &:is([type='medium-flexible'], [type='large-flexible'], :where([type='medium'], [type='large'])[inset-layout='wide']) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: end;
+    overflow: visible;
+
+    &::after {
+      content: '';
+      grid-area: 1 / 1;
+    }
+
+    &[headline]:not(:has(> :not([slot])))::after {
+      content: attr(headline);
+      grid-row: 2;
+    }
+
+    > :not([slot]) { grid-area: 2 / 1; }
+
+    > :is([slot='leading'], [slot='trailing']) {
+      grid-area: 1 / 1;
+      align-self: center;
+      margin: 0;
+    }
+    > [slot='leading'] { justify-self: start; }
+    > [slot='trailing'] { justify-self: end; }
+
+    &[subtitle]:not([subtitle=''])::before {
+      content: attr(subtitle);
+      grid-area: 3 / 1;
+      color: t.color('on-surface-variant');
+      @include m.typography('label-large');
+    }
+    &[type^='large'][subtitle]:not([subtitle=''])::before {
+      @include m.typography('title-medium');
+    }
+
+    &[subtitle]:not([subtitle='']) { padding-block-end: 16px; }
+    &[type^='large'][subtitle]:not([subtitle='']) { padding-block-end: 20px; }
+  }
+
+  &:is([type='medium-flexible'], [type='large-flexible']) {
+    grid-template-rows: 64px auto auto;
+    padding-inline: 16px;
+    overflow-wrap: anywhere;
+
+    // The image occupies the first content row. Anonymous text flows into
+    // the next free row, just as it does when there is no image.
+    &:has(> [slot='image']) {
+      grid-template-rows: 64px auto auto auto;
+      > [slot='image'] {
+        grid-area: 2 / 1;
+        justify-self: start;
+        max-inline-size: 100%;
+      }
+      > img[slot='image'] { block-size: auto; }
+      &[headline-align='center'] > [slot='image'] { justify-self: center; }
+      &[headline]:not(:has(> :not([slot])))::after, > :not([slot]) { grid-row: 3; }
+      &[subtitle]:not([subtitle=''])::before { grid-row: 4; }
+    }
+
+    &[headline-align='center'] { text-align: center; }
+
+    @include action-margins(-12px, 48px);
+
+    &[inset-layout='wide'] {
+      padding-inline: 28px;
+      @media not (width >= v.breakpoint('medium')) {
+        padding-inline: 24px;
+        @include action-margins(-12px, 44px);
+      }
+    }
+  }
+
+  &:is([type='medium'], [type='large'])[inset-layout='wide'] {
+    > [slot='image'] { display: none; }
+    grid-template-rows: auto 1fr auto;
+    padding-block-start: 20px;
+    padding-inline: 32px 16px;
+    @include action-margins(0, 48px, -16px);
+
+    @media not (width >= v.breakpoint('medium')) {
+      padding-inline: 44px 28px;
+      @include action-margins(0, 44px, -16px);
+    }
+
+    &[subtitle]:not([subtitle='']) {
+      height: auto;
+      min-block-size: 112px;
+      &::before {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+    &[type='large'][subtitle]:not([subtitle='']) {
+      min-block-size: 152px;
+    }
+  }
 
   &:not([inset-layout='wide'], [type$='-flexible']) {
     contain: layout;

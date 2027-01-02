@@ -112,6 +112,153 @@ const measureBottom = (page: Page) => page.evaluate(() => {
   return { x: rect.x, y: rect.y, w: rect.width, h: rect.height };
 });
 
+// Generated headlines have no DOM Range. Isolate the ink without changing
+// layout and read the painted pixels for all three ways of supplying a title.
+const paintedTitle = async (page: Page, phase: "before" | "after") => {
+  const details = await page.evaluate(async () => {
+    const host = document.querySelector("m-app-bar, m-top-app-bar")!;
+    const surface = host.shadowRoot?.querySelector(".mtrl-top-app-bar") ?? host;
+    if (host.shadowRoot) {
+      const style = document.createElement("style");
+      style.textContent = `
+        *, *::before, *::after { transition:none!important; animation:none!important }
+        .mtrl-top-app-bar { background:white!important }
+        .mtrl-top-app-bar__headline { color:red!important }
+        .mtrl-top-app-bar__subtitle, [slot] { color:transparent!important; visibility:hidden!important }
+      `;
+      host.shadowRoot.append(style);
+    }
+    await document.fonts.ready;
+    const title = host.shadowRoot?.querySelector(".mtrl-top-app-bar__headline") ?? host.querySelector("#title") ?? host;
+    const read = (element: Element, pseudo?: string) => {
+      const style = getComputedStyle(element, pseudo);
+      // Pseudo-elements have no DOM rect. Report computed dimensions and offsets.
+      const box = pseudo
+        ? { width: style.width, height: style.height, top: style.top, left: style.left,
+            right: style.right, bottom: style.bottom }
+        : element.getBoundingClientRect().toJSON();
+      return { color: style.color, display: style.display, content: style.content, box };
+    };
+    return {
+      height: surface.getBoundingClientRect().height,
+      actions: [...host.querySelectorAll("m-icon-button")].map(button => {
+        const { x, y, width, height } = button.getBoundingClientRect();
+        return { x, y, width, height };
+      }),
+      title: read(title), before: read(host, "::before"), after: read(host, "::after"),
+    };
+  });
+  const png = await page.screenshot({ animations: "disabled", clip: { x: 0, y: 0, width: page.viewportSize()!.width, height: 240 } });
+  const ink = await page.evaluate(async data => {
+    const image = new Image();
+    image.src = "data:image/png;base64," + data;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    const { width, height } = image;
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(image, 0, 0);
+    const pixels = ctx.getImageData(0, 0, width, height).data;
+    let left = width, top = height, right = -1, bottom = -1;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i]! - pixels[i + 1]! < 64 || pixels[i]! - pixels[i + 2]! < 64) continue;
+      const x = i / 4 % width, y = Math.floor(i / 4 / width);
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x);
+      bottom = Math.max(bottom, y);
+    }
+    return { left, top, right, bottom };
+  }, png.toString("base64"));
+  const box = { ...ink, height: details.height };
+  const error = ink.right < ink.left || ink.bottom < ink.top ? `${phase}: missing painted title`
+    : !Object.values(box).every(Number.isFinite) ? `${phase}: non-finite geometry` : undefined;
+  return { box, png, details, error };
+};
+
+// A 72 × 32 landscape, with no network request or inline SVG line box.
+const landscape = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAAAgCAIAAAA+KKknAAAAv0lEQVR42u3Wyw3CMBCE4SmGUrjRBKIaTpypKmeaoAaIZCmynMSxo501MSP9DXyHfeD5encZBBNMsD+FfYZLXCewRLXDhqOoam2CrXS63jqEjapQV7BJZW5rCUtUPjb6VlxUsW30O5ZRMebN6fPYVP2ODeaqWtv5cW8Jq1KV20ZVqA1sh6rENqkYNvBUeVuiMreBqlqzLapsbWCr5raMytAGB1Vs21RZ2eCjChWqTGxwUznbQGU0TDDBBBNMsLgvOiSKI+BQw/kAAAAASUVORK5CYII=";
+
+const expandedBars = [
+  ["medium-flexible", "standard"], ["large-flexible", "standard"],
+  ["medium-flexible", "wide"], ["large-flexible", "wide"], ["medium", "wide"], ["large", "wide"],
+] as const;
+const expandedTitles = ["plain", "single", "headline", "two-line"] as const;
+const expandedActions = ["none", "leading", "trailing", "three", "two"] as const;
+
+test("expanded app bars keep their painted title and height through upgrade", async ({ page, browserName }, testInfo) => {
+  const errors: string[] = [];
+  const failed = { title: 0, buttons: 0, image: 0 };
+  let count = 0;
+  // Cross every layout, title and action. Rotate the other axes through
+  // each group so each pair occurs without taking the full product.
+  for (const [i, [type, inset]] of expandedBars.entries()) {
+    const flexible = type.endsWith("-flexible");
+    const titles = flexible ? [...expandedTitles, "headline", "plain"] as const : expandedTitles;
+    for (const [j, title] of titles.entries()) {
+      const image = j >= expandedTitles.length;
+      for (const [k, action] of expandedActions.entries()) {
+        // Two image cases per flexible layout, each in both directions.
+        if (image && k > 1) continue;
+        const tag = (j + k) % 2 ? "m-top-app-bar" : "m-app-bar";
+        const dir = (image ? k : j + Math.floor(k / 2)) % 2 ? "rtl" : "ltr";
+        const subtitle = image ? title === "plain" : (Math.floor(j / 2) + k) % 2 !== 0;
+        const width = [599, 600, 880][(i + j + k) % 3]!;
+        const center = flexible && (image ? k === 1 : (i + Math.floor(j / 2) + Math.floor(k / 2)) % 2 !== 0);
+        const row = [tag, type, inset, width, dir, title, action, subtitle, center, image].join("/");
+        const html = markup(tag, type, title, action === "leading", action === "three" ? 3 : action === "two" ? 2 : Number(action === "trailing"))
+          .replace(">", image ? `><img slot="image" width="72" height="32" alt="" src="${landscape}">` : ">")
+          .replace(' subtitle="Latest"', "")
+          .replace(` type="${type}"`, ` type="${type}" inset-layout="${inset}" no-scroll${subtitle ? ' subtitle="Latest"' : ""}${center ? ' headline-align="center"' : ""}`);
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(`${server.url.href}?expanded=${encodeURIComponent(html)}&direction=${dir}`);
+        try {
+          if (image) await page.locator('img[slot="image"]').evaluate(img => (img as HTMLImageElement).decode());
+          const before = await paintedTitle(page, "before");
+          await page.addScriptTag({ url: "/elements.js", type: "module" });
+          await page.waitForFunction(() => document.querySelector("m-app-bar, m-top-app-bar")?.shadowRoot?.querySelector(".mtrl-top-app-bar__headline"));
+          const after = await paintedTitle(page, "after");
+          const failures = [before.error, after.error].filter(Boolean);
+          if (!failures.length) {
+            for (const axis of ["left", "top", "right", "bottom", "height"] as const) {
+              const a = before.box[axis], b = after.box[axis];
+              if (Math.abs(a - b) > LIMIT) failures.push(`${axis} ${a} → ${b}`);
+            }
+          }
+          if (failures.length && !image) failed.title++;
+          const titleErrors = failures.length;
+          assert.equal(before.details.actions.length, after.details.actions.length, row);
+          before.details.actions.forEach((prior, index) => {
+            const now = after.details.actions[index]!;
+            for (const axis of ["x", "y", "width", "height"] as const) {
+              if (Math.abs(prior[axis] - now[axis]) > LIMIT) {
+                failures.push(`action ${index + 1} ${axis} ${prior[axis]} → ${now[axis]}`);
+              }
+            }
+          });
+          if (failures.length > titleErrors) failed.buttons++;
+          if (image && failures.length) failed.image++;
+          if (failures.length && !errors.length) {
+            for (const [phase, result] of [["before", before], ["after", after]] as const) {
+              console.log(browserName, row, phase, JSON.stringify({ ...result.details, ink: result.box }));
+              await testInfo.attach(`${browserName}-${phase}.png`, { body: result.png, contentType: "image/png" });
+            }
+          }
+          errors.push(...failures.map(failure => `${row}: ${failure}`));
+        } catch (error) {
+          failed[image ? "image" : "title"]++;
+          errors.push(`${row}: ${String(error)}`);
+        }
+        count++;
+      }
+    }
+  }
+  const counts = `Failed rows: title ${failed.title}, buttons ${failed.buttons}, image ${failed.image}`;
+  assert.equal(errors.length, 0, [counts, ...errors.slice(0, 20)].join("\n"));
+  console.log(`${browserName}: ${count} expanded app bars held their painted title and height.`);
+});
+
 const releasePath = process.env.APP_BAR_BASELINE;
 const recordPath = process.env.APP_BAR_RECORD;
 const round = (value: number) => value.toFixed(2);
@@ -292,6 +439,19 @@ test.beforeAll(async () => {
       if (url.pathname === "/icon-button.css") return new Response(Bun.file("dist/styles/icon-button.css"));
       if (url.pathname === "/preupgrade.css") return new Response(Bun.file("dist/elements/preupgrade.css"));
       if (url.pathname === "/elements.js") return new Response(elementsJs, { headers: { "Content-Type": "text/javascript" } });
+      if (url.searchParams.has("expanded")) {
+        const css = `body { width:auto; background:white }
+          *, *::before, *::after { transition:none!important; animation:none!important }
+          :is(m-app-bar, m-top-app-bar) { background:white!important }
+          :is(m-app-bar, m-top-app-bar):not(:defined), #title,
+          :is(m-app-bar, m-top-app-bar):not(:defined)::after { color:red!important }
+          [slot], #following, :is(m-app-bar, m-top-app-bar)::before {
+            color:transparent!important; visibility:hidden!important
+          }`;
+        return new Response(pageHtml(url.searchParams.get("expanded")!, url.searchParams.get("direction")!, css, 100), {
+          headers: { "Content-Type": "text/html" },
+        });
+      }
       if (url.searchParams.get("bottom") !== null) {
         const bottom = bottoms[Number(url.searchParams.get("bottom"))];
         return new Response(pageHtml(bottomMarkup, bottom.dir, bottom.css, 800), { headers: { "Content-Type": "text/html" } });
