@@ -16,7 +16,7 @@ import { checkChips, checkChipSecondaryTargets } from "./check-chips-browser";
 import { checkChipCellNames } from "./check-chip-cell-names";
 import { checkComposeIconLabel } from "./check-compose-icon-browser";
 import { checkCard, checkCardIconSlot } from "./check-card-browser";
-import { checkRippleIsThePress } from "./check-ripple-browser";
+import { checkHeldTouch, checkRippleIsThePress } from "./check-ripple-browser";
 import { checkButtonStateLayers } from "./check-button-browser";
 import { checkButtonIcon } from "./check-button-icon-browser";
 import { checkTimePicker } from "./check-timepicker-browser";
@@ -41,7 +41,7 @@ const fixture = await createPackageFixture();
 let browser: Awaited<ReturnType<typeof chromium.launchPersistentContext>> | undefined;
 try {
   const entry = join(fixture.directory, "core.ts");
-  await writeFile(entry, `import { createButton, createAssistChip, createFilterChip, createInputChip, createSuggestionChip, createChips, createList, createDatePicker } from 'material'; window.core = { createButton, createAssistChip, createFilterChip, createInputChip, createSuggestionChip, createChips, createList, createDatePicker };`);
+  await writeFile(entry, `import { createButton, createButtonGroup, createAssistChip, createFilterChip, createInputChip, createSuggestionChip, createChips, createList, createDatePicker } from 'material'; window.core = { createButton, createButtonGroup, createAssistChip, createFilterChip, createInputChip, createSuggestionChip, createChips, createList, createDatePicker };`);
   await writeFile(entry, `${await readFile(entry, "utf8")} import * as cardParts from 'material/components/card'; window.cardParts = cardParts;`);
   await writeFile(entry, `${await readFile(entry, "utf8")} import { defineCard } from 'material/elements'; import 'material/elements/css/card'; window.cardElement = { defineCard };`);
   await writeFile(entry, `${await readFile(entry, "utf8")} import { createCheckbox, createSwitch, createTextField, createRadios } from 'material'; window.inputs = { createCheckbox, createSwitch, createTextField, createRadios };`);
@@ -117,6 +117,7 @@ try {
   assert.equal(await page.evaluate(() => [...(window as unknown as CoreWindow).documentListeners.values()].reduce((sum, set) => sum + set.size, 0)), 0);
   assert.equal(await page.locator(".mtrl-ripple-wave").count(), 0);
   await checkRippleIsThePress(page);
+  await checkHeldTouch(browser.browser()!, await readFile(join(fixture.installed, "dist/styles.css"), "utf8"), await bundle.outputs[0].text());
   await checkButtonStateLayers(page, artifacts);
   await checkButtonIcon(page);
   await checkChipCellNames(page, artifacts);

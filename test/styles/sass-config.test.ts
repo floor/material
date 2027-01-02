@@ -94,6 +94,7 @@ describe("public configure-once Sass", () => {
   // Button colours and title ellipses in components/_top-app-bar.scss and
   // components/_bottom-app-bar.scss move main. The title and subtitle layout
   // in elements/_shared-app-bar.scss moves elements (#2607).
+  // The hover layer under a held ripple in components/_button.scss moves main (#2740).
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
