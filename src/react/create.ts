@@ -20,6 +20,7 @@
 import * as React from "react";
 import { RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
 import { shadow } from "./shadow";
+import type { buttonIcon } from "./direct-slot";
 import type { DefineOptions, ElementEvents, ElementProps, ElementSlotProp } from "../elements";
 import {
   booleanSeed,
@@ -115,7 +116,8 @@ export const createComponent = <S, E extends HTMLElement>(
   spec: ComponentSpec,
   define: (options?: DefineOptions) => string,
   displayName: string,
-  ownEventsOnly = false
+  ownEventsOnly = false,
+  directSlot?: typeof buttonIcon
 ): MComponent<S, E> => {
   const described = describe(spec);
   const properties = new Set(described.properties);
@@ -131,7 +133,13 @@ export const createComponent = <S, E extends HTMLElement>(
     const live: Record<string, unknown> = {};
     const handlers: Record<string, (event: Event) => void> = {};
     const named: React.ReactNode[] = [];
+    let direct: React.ReactElement | null | undefined;
     for (const [key, value] of Object.entries(props as Record<string, unknown>)) {
+      const projected = directSlot?.take(key, value);
+      if (projected !== undefined) {
+        direct = projected;
+        continue;
+      }
       const event = events.get(key);
       const attribute = attributes.get(key);
       const slot = slots.get(key);
@@ -197,6 +205,7 @@ export const createComponent = <S, E extends HTMLElement>(
       if (!el) return;
       edited ??= editedProperties(el);
       writeLive(el, described, excludingEdits(property => live[property], edited));
+      directSlot?.check(el, direct);
     });
 
     React.useEffect(() => {
@@ -230,7 +239,8 @@ export const createComponent = <S, E extends HTMLElement>(
     // `children` to the default slot, then each named slot's wrapper.
     const { children, ...attributesAndProps } = host;
     const tag = `${getPrefix()}-${spec.name}`;
-    const template = shadow(tag, attributesAndProps, React.createElement(React.Fragment, null, children as React.ReactNode, ...named));
+    const placeholder = directSlot?.placeholder(direct);
+    const template = shadow(tag, attributesAndProps, React.createElement(React.Fragment, null, children as React.ReactNode, ...named, placeholder));
     const hostProps: Record<string, unknown> = { ...attributesAndProps, ref };
     if (template != null) {
       hostProps[RENDERED_HOST_ATTRIBUTE] = "";
@@ -245,7 +255,7 @@ export const createComponent = <S, E extends HTMLElement>(
     // whose `ssr` is a function, still can be). It keeps that difference off
     // the warning, and it also silences every other mismatch on this host.
     if (isBrowser && spec.ssr !== false) hostProps.suppressHydrationWarning = true;
-    return React.createElement(tag, hostProps, template, children as React.ReactNode, ...named);
+    return React.createElement(tag, hostProps, template, children as React.ReactNode, ...named, direct);
   });
   Component.displayName = displayName;
   return Component as MComponent<S, E>;

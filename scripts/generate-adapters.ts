@@ -81,8 +81,18 @@ const elementModule = (framework: Framework, { name, module: from, styles }: (ty
   const C = framework.component(name);
   const note = elementDeprecations[name]?.(framework.component);
   const options = componentOptions(framework, name, dependentLive(elements[name as keyof typeof elements].spec));
-  const body = `${note ? `/** @deprecated ${note} */\n` : ""}export const ${C}: MComponent<${P}Spec, ${P}Element> = /*#__PURE__*/ createComponent(${camel(name)}Element.spec, define${P}, "${C}"${options.args});`;
+  const liveButton = framework.dir === "react" && name === "button";
+  const signature = liveButton ? `type Original = MComponent<ButtonSpec, ButtonElement>;
+type LiveProps = Omit<React.ComponentProps<Original>, "icon"> & { icon?: string | React.ReactElement };
+// A method keeps old string-only stand-ins assignable. Keep the original signature last for ComponentProps.
+type LiveButton = { render(props: LiveProps): React.ReactNode }["render"] & Original;
+
+` : "";
+  const type = liveButton ? "LiveButton" : `MComponent<${P}Spec, ${P}Element>`;
+  const args = liveButton ? ", false, buttonIcon" : options.args;
+  const body = `${signature}${note ? `/** @deprecated ${note} */\n` : ""}export const ${C}: ${type} = /*#__PURE__*/ createComponent(${camel(name)}Element.spec, define${P}, "${C}"${args});`;
   return module(framework, name, body, [
+    ...(liveButton ? ['import type * as React from "react";', 'import { buttonIcon } from "./direct-slot";'] : []),
     ...styles.map((style) => `import "${pkg.name}/elements/css/${style}";`),
     `import { ${camel(name)}Element, define${P}, type ${P}Spec, type ${P}Element } from "../elements/${from}";`,
     ...options.imports,
@@ -347,6 +357,7 @@ const OWN = new Set(["create.ts", "css.d.ts"]);
 // A hand-written opt-in adapter (see optInElements) is kept as it is.
 const optInFiles = new Set(optInElements.filter((entry) => !entry.generated)
   .flatMap((entry) => frameworks.map((framework) => `src/${framework.dir}/${entry.name}.ts`)));
+optInFiles.add("src/react/direct-slot.ts");
 
 const check = process.argv.includes("--check");
 let stale = false;

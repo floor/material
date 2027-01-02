@@ -203,6 +203,8 @@ export interface ElementSpec<C extends ElementComponent> {
   defaults?: readonly string[];
   events?: Record<string, EventSpec>;
   slot?: SlotSpec<C>;
+  /** One direct child position, independent of the default label slot. */
+  directSlot?: { name: string; sync: (host: HTMLElement, component: C, labelled: boolean) => void };
   /**
    * The named slots the element reads: a child with `slot="<name>"` goes
    * there. Declared `as const`, so the adapters type them (a Svelte snippet,
@@ -525,11 +527,11 @@ const removeDeclarativeTemplates = (host: HTMLElement): void => {
   }
 };
 
-const hasContent = (host: HTMLElement): boolean => {
+const hasContent = (host: HTMLElement, directSlot?: string): boolean => {
   // The same test without the childNodes snapshot array.
   for (let node = host.firstChild; node; node = node.nextSibling) {
     if (node.nodeType === 1) {
-      if (!isDeclarativeTemplate(node)) return true;
+      if (!isDeclarativeTemplate(node) && (!directSlot || (node as Element).getAttribute("slot") !== directSlot)) return true;
     } else if (node.nodeType === 3 && (node.textContent ?? "").trim() !== "") {
       return true;
     }
@@ -662,6 +664,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     static #observerHosts = new WeakMap<MutationObserver, MElement>();
     static #childrenChanged(records: MutationRecord[], observer: MutationObserver): void {
       const host = MElement.#observerHosts.get(observer)!;
+      if (spec.directSlot && records.every(record => record.type === "attributes" && record.target.parentNode !== host)) return;
       removeDeclarativeTemplates(host);
       const observe = spec.observeChildren;
       // Declarations changing is not the user: what the update makes the
@@ -678,14 +681,14 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         return;
       }
       if (observe) host.#rebuild(true);
-      else if (spec.slot && !host.#slot && hasContent(host)) {
+      else if (spec.slot && !host.#slot && hasContent(host, spec.directSlot?.name)) {
         if (!host.#placeSlot(host.getAttribute(spec.slot.attribute) ?? "")) host.#rebuild(true);
       }
       // A slot that already exists is not rebuilt. Light DOM added or
       // removed still changes whether the icon is the control's only name,
       // and whether empty text must not hide the label fallback.
-      else if (host.#slot) {
-        host.#syncSlotName();
+      else if (host.#slot || spec.directSlot) {
+        if (host.#slot) host.#syncSlotName();
         host.#syncIcon();
       }
     }
@@ -963,7 +966,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         // The factory places the slot where its text goes; the attribute is
         // the slot's fallback, shown when the element has no content.
         const text = this.getAttribute(spec.slot.attribute);
-        const content = hasContent(this);
+        const content = hasContent(this, spec.directSlot?.name);
         if (text || content) {
           const slot = this.#createSlot(text ?? "", !content && hasTextNode(this));
           config[spec.slot.config] = slot;
@@ -993,7 +996,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
 
     #placeSlot(fallback: string): boolean {
       if (!spec.slot?.place || !this.component || this.#slot) return false;
-      const slot = this.#createSlot(fallback, !hasContent(this) && hasTextNode(this));
+      const slot = this.#createSlot(fallback, !hasContent(this, spec.directSlot?.name) && hasTextNode(this));
       spec.slot.place(this.component, slot);
       if (!this.component.element.contains(slot)) return false;
       this.#slot = slot;
@@ -1011,7 +1014,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     #syncSlotName(): void {
       const slot = this.#slot;
       if (!slot) return;
-      if (!hasContent(this) && hasTextNode(this)) {
+      if (!hasContent(this, spec.directSlot?.name) && hasTextNode(this)) {
         if (slot.getAttribute("name") !== FALLBACK_SLOT_NAME) slot.setAttribute("name", FALLBACK_SLOT_NAME);
       } else if (slot.getAttribute("name") === FALLBACK_SLOT_NAME) {
         slot.removeAttribute("name");
@@ -1020,7 +1023,12 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
 
     /** The icon decoration, once a placed slot can see the host's light DOM. */
     #syncIcon(): void {
-      if (this.component) syncSlottedIcon(this.component.element);
+      if (!this.component) return;
+      if (spec.directSlot) {
+        const labelled = hasContent(this, spec.directSlot.name) || !!this.#slot?.textContent?.trim();
+        spec.directSlot.sync(this, this.component, labelled);
+      }
+      syncSlottedIcon(this.component.element);
     }
 
     /** Reads the host's direction where it stands, and follows it until teardown. */
@@ -1107,7 +1115,8 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         this.#observer.observe(this, {
           childList: true,
           subtree: !!(spec.observeChildren || spec.slot),
-          attributes: !!spec.observeChildren,
+          attributes: !!(spec.observeChildren || spec.directSlot),
+          ...(spec.directSlot && !spec.observeChildren ? { attributeFilter: ["slot"] } : {}),
           characterData: !!(spec.observeChildren || spec.slot),
         });
       }

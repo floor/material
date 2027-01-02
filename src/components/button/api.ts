@@ -1,4 +1,8 @@
 import type { ButtonComponent, ButtonEvents } from "./types";
+import { setIconSlot, type RemovableIconManager } from "../../core/compose/features/icon";
+
+/** Element-only projection, kept off the public component and manager interfaces. */
+export const iconSlots = new WeakMap<ButtonComponent, (assigned: boolean, labelled: boolean) => void>();
 
 interface ComponentWithElements {
   element: HTMLElement;
@@ -7,12 +11,7 @@ interface ComponentWithElements {
     getText: () => string;
     getElement: () => HTMLElement | null;
   };
-  icon: {
-    setIcon: (html: string) => void;
-    removeIcon: () => void;
-    getIcon: () => string;
-    getElement: () => HTMLElement | null;
-  };
+  icon: RemovableIconManager;
   disabled: ButtonComponent["disabled"];
   lifecycle: ButtonComponent["lifecycle"];
   getClass: (name: string) => string;
@@ -47,8 +46,9 @@ export const withAPI = (component: ComponentWithElements): ButtonComponent => {
   };
   const lifecycle = { destroy: () => component.lifecycle.destroy() };
 
+  let labelled: boolean | undefined;
   const syncIconModifier = (): void => {
-    const hasTextIcon = buttonComponent.hasIcon() && component.text.getElement();
+    const hasTextIcon = buttonComponent.hasIcon() && (labelled ?? !!component.text.getElement());
     classList[hasTextIcon ? "add" : "remove"](`${buttonClass}--icon`);
   };
 
@@ -225,5 +225,15 @@ export const withAPI = (component: ComponentWithElements): ButtonComponent => {
     };
   }
 
+  let slot: HTMLSlotElement | null = null;
+  iconSlots.set(buttonComponent, (assigned, hasLabel) => {
+    labelled = hasLabel;
+    if (assigned && !slot) {
+      slot = element.ownerDocument.createElement("slot");
+      slot.name = "icon";
+    } else if (!assigned) slot = null;
+    setIconSlot(component.icon, slot);
+    syncIconModifier();
+  });
   return buttonComponent;
 };

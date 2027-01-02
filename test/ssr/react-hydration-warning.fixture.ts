@@ -66,3 +66,65 @@ test("the client only suppresses hydration warnings on hosts eligible for SSR", 
   expect(menu.suppressHydrationWarning).toBe(true);
   expect(fab.suppressHydrationWarning).toBe(true);
 });
+
+test("boolean icons clear the host and a later element is projected again", async () => {
+  const { buttonIcon } = await import("../../src/react/direct-slot");
+  const { createElementClass } = await import("../../src/elements/define");
+  const { buttonElement } = elementDefinitions;
+  const ButtonClass = createElementClass(buttonElement.spec);
+  Object.defineProperty(ButtonClass.prototype, "attachInternals", { value: undefined });
+  window.customElements.define("m-button", ButtonClass);
+  const Button = createComponent<ButtonSpec, ButtonElement>(buttonElement.spec, () => "m-button", "Button", false, buttonIcon);
+  const container = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(container);
+  const render = async (icon: boolean | React.ReactElement) => {
+    const node = Reflect.apply(React.createElement, React, [Button, { icon, value: false }, "Search"]);
+    await React.act(async () => root.render(node));
+    return container.querySelector("m-button")!;
+  };
+  try {
+    const glyph = React.createElement("svg");
+    const host = await render(glyph);
+    expect(host.querySelector('svg[slot="icon"]')).not.toBeNull();
+    for (const icon of [false, true]) {
+      expect(await render(icon)).toBe(host);
+      expect(host.hasAttribute("icon")).toBe(false);
+      expect(host.querySelector('[slot="icon"]')).toBeNull();
+      expect(host.shadowRoot!.querySelector(".mtrl-button__icon")).toBeNull();
+      expect(host.getAttribute("value")).toBe("false");
+    }
+    expect(await render(glyph)).toBe(host);
+    expect(host.shadowRoot!.querySelector('slot[name="icon"]')).not.toBeNull();
+  } finally {
+    await React.act(async () => root.unmount());
+    container.remove();
+  }
+});
+
+test("a missing icon slot warns once per host until the slot recovers", async () => {
+  const { buttonIcon } = await import("../../src/react/direct-slot");
+  const Button = createComponent<ButtonSpec, ButtonElement>(elementDefinitions.buttonElement.spec, () => "m-button", "Button", false, buttonIcon);
+  const root = createRoot(document.body.appendChild(document.createElement("div")));
+  const warnings: string[] = [];
+  const warn = console.warn;
+  const render = async (icon: React.ReactElement | string) => {
+    const node = Reflect.apply(React.createElement, React, [Button, { icon }, "Search"]);
+    await React.act(async () => root.render(React.createElement(React.StrictMode, null, node)));
+  };
+  const Dropped = () => React.createElement("svg");
+  try {
+    console.warn = message => warnings.push(String(message));
+    await render(React.createElement(Dropped));
+    await render(React.createElement(Dropped));
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('Button icon: no direct child with slot="icon"');
+    await render(React.createElement("svg"));
+    await render(React.createElement(Dropped));
+    expect(warnings).toHaveLength(2);
+    await render("markup");
+    expect(warnings).toHaveLength(2);
+  } finally {
+    console.warn = warn;
+    await React.act(async () => root.unmount());
+  }
+});
