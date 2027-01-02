@@ -1,3 +1,3 @@
 Section: Added
 
-**Components**: `renderElement` accepts per-render foreign elements (`ServerElement`) via `elements` for linked styles. (#2708)
+**Components**: Server rendering can now draw elements of other packages. Pass them to `renderElement` in the `elements` option. (#2708)
