@@ -92,6 +92,71 @@ const readSliderStops = (page: Page, direction: "ltr" | "rtl") => page.evaluate(
   };
 }, direction);
 
+test("vertical track presses keep the full handle length from the first frame through release", async ({ page }) => {
+  await page.goto(`http://127.0.0.1:${server.port}/?motion`);
+  await page.waitForFunction(() => window.ready);
+  const cases: SliderConfig[] = [
+    ...(["XS", "S", "M", "L", "XL"] as const).map(size => ({ size })),
+    { centered: true, min: -50, max: 50, value: -20 },
+    { range: true, secondValue: 80 },
+    { variant: "baseline" },
+  ];
+  for (const topToBottom of [false, true]) {
+    for (const config of cases) {
+      const name = JSON.stringify({ ...config, topToBottom });
+      await page.evaluate(json => {
+        window.mount(JSON.parse(json), 160, "baseline", "light");
+        window.slider.element.style.height = "360px";
+      }, JSON.stringify({ value: 20, orientation: "vertical", topToBottom, showValue: false, ...config }));
+      await settle(page);
+      const track = await page.locator(".mtrl-slider__track").boundingBox();
+      assert(track, name);
+      const x = track.x + track.width / 2;
+      const y = (fraction: number) => track.y + track.height * (topToBottom ? fraction : 1 - fraction);
+      await page.mouse.move(x, y(0.55));
+      const rest = await page.evaluate(() => {
+        const handles = [...document.querySelectorAll<HTMLElement>(".mtrl-slider__handle")];
+        const read = () => handles.map(handle => {
+          const bar = getComputedStyle(handle, "::before");
+          return [parseFloat(bar.width), parseFloat(bar.height)];
+        });
+        const frames: number[][][] = [];
+        let frame = 0;
+        const sample = () => { frames.push(read()); frame = requestAnimationFrame(sample); };
+        window.addEventListener("mousedown", () => {
+          frame = requestAnimationFrame(sample);
+          window.addEventListener("mouseup", () => {
+            cancelAnimationFrame(frame);
+            frames.push(read());
+          }, { capture: true, once: true });
+        }, { capture: true, once: true });
+        Object.assign(window, { handleTrace: { frames, read } });
+        return { bars: read(), widths: handles.map(handle => handle.getBoundingClientRect().width) };
+      });
+      await page.mouse.down();
+      try {
+        await settle(page);
+        await page.mouse.move(x, y(0.65), { steps: 4 });
+        await settle(page);
+      } finally {
+        await page.mouse.up();
+      }
+      await settle(page);
+      const { frames, released } = await page.evaluate(() => {
+        const trace = (window as unknown as { handleTrace: { frames: number[][][]; read(): number[][] } }).handleTrace;
+        return { frames: trace.frames, released: trace.read() };
+      });
+      const count = config.range ? 2 : 1;
+      assert.equal(rest.bars.length, count, name);
+      const expected = rest.widths.map(width => [width, config.variant === "baseline" ? width : 2]);
+      assert.deepEqual(rest.bars, rest.widths.map(width => [width, config.variant === "baseline" ? width : 4]), name);
+      assert(frames.length >= 3, `${name}: sampled the held press and release`);
+      for (const [index, bars] of frames.entries()) assert.deepEqual(bars, expected, `${name} frame ${index}`);
+      assert.deepEqual(released, rest.bars, `${name}: restored dimensions`);
+    }
+  }
+});
+
 for (const direction of ["ltr", "rtl"] as const) {
   for (const withIcon of [false, true]) {
     test(`standard slider stops in ${direction} ${withIcon ? "with" : "without"} an inset icon`, async ({ page }) => {
