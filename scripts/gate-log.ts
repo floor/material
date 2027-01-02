@@ -1276,7 +1276,8 @@ async function verifySubcommand(argv: readonly string[]): Promise<number> {
     body,
     releaseFlag,
   });
-  const branch = explicitBranch ?? (detectedRelease ? "main" : baseOverride ? "main" : "next");
+  const branch = releaseFlag && releaseFlag !== "docs" ? "main"
+    : explicitBranch ?? (detectedRelease ? "main" : baseOverride ? "main" : "next");
   const headScripts = readHeadPackageScripts(plan.head);
   const selectionFull = releaseFlag !== "docs"
     && selectionRequiresFullGroups({ files: changedFiles, scripts: headScripts }).full;

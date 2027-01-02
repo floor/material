@@ -513,7 +513,7 @@ describe("merge evidence", () => {
         .replace("| tests | `bun test --isolate test/build` | pass | 3 |\n", "")
         .replace(
           "| browser | `bun run core:check` | pass | 210 |",
-          "| package | `bun run styles-package:check` | pass | 10 |\n| package | `bun run combined-stylesheet-pins:check` | pass | 1 |\n| browser | `bun run forced-colors-edges:check` | n/a: covered by Full CI 12345678 | 0 |\n| browser | `bun run core:check` | pass | 210 |",
+          "| package | `bun run styles-package:check` | pass | 10 |\n| package | `bun run combined-stylesheet-pins:check --notice` | pass | 1 |\n| browser | `bun run forced-colors-edges:check` | n/a: covered by Full CI 12345678 | 0 |\n| browser | `bun run core:check` | pass | 210 |",
         ),
       changedFiles,
     );

@@ -20,6 +20,8 @@ const COMPARISON_BOUND_CHECKS: ReadonlySet<string> = new Set([
   "tokens:catalogue:check",
 ]);
 
+const COMBINED_PINS = "combined-stylesheet-pins:check";
+
 /**
  * Format a check identifier into its canonical runnable command, binding
  * comparison inputs (`MATRIX_BASE_SHA`, `PROTOTYPE_BASE_SHA`, `CHANGELOG_*`,
@@ -27,6 +29,9 @@ const COMPARISON_BOUND_CHECKS: ReadonlySet<string> = new Set([
  */
 export const formatCheckCommand = (check: string, comparison?: CheckComparison): string => {
   if (comparison) {
+    if (check === COMBINED_PINS && comparison.branch === "next") {
+      return `bun run ${check} --notice`;
+    }
     if (check === "commit-messages:check") {
       return `bun run ${check} ${comparison.base}`;
     }
@@ -51,6 +56,7 @@ export const formatCheckCommand = (check: string, comparison?: CheckComparison):
  * checks expand to their full runnable command; plain script names stay bare.
  */
 export const formatGuardCheckLabel = (check: string, comparison?: CheckComparison): string => {
+  if (check === COMBINED_PINS && comparison?.branch === "next") return formatCheckCommand(check, comparison);
   if (!comparison || !COMPARISON_BOUND_CHECKS.has(check)) return check;
   return formatCheckCommand(check, comparison);
 };
@@ -64,7 +70,7 @@ export const formatPlanCommands = (
   comparison: CheckComparison,
 ): string[] => {
   const resolved: CheckComparison = { ...comparison, branch: comparison.branch || "next" };
-  return picks.map((pick) => formatCheckCommand(pick, resolved));
+  return picks.map((pick) => formatCheckCommand(pick, pick === COMBINED_PINS ? comparison : resolved));
 };
 
 /**
@@ -84,6 +90,8 @@ export const normalizeExpectedCommand = (
   command: string,
   comparison?: CheckComparison,
 ): string => {
+  // A plan recorded for next cannot weaken a main or release verification.
+  if (check === COMBINED_PINS) return formatCheckCommand(check, comparison);
   if (!comparison) {
     return command.replace("CHANGELOG_BASE_REF= ", "CHANGELOG_BASE_REF=next ");
   }

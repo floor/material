@@ -1028,6 +1028,18 @@ describe("scripts/guard-checks.ts", () => {
     }
   });
 
+  test("combined stylesheet pins use notice mode only for a known next target", () => {
+    const check = "combined-stylesheet-pins:check";
+    const selected = [{ check, reasons: ["stylesheet change"] }];
+    for (const branch of ["next", "main", ""]) {
+      const comparison = { base: "a".repeat(40), branch, head: "b".repeat(40) };
+      const command = `bun run ${check}${branch === "next" ? " --notice" : ""}`;
+      expect(guardPicks(selected, comparison)[0]).toMatchObject({ command, kind: "package" });
+      expect(guardJobs(selected, [], comparison)[0]).toEqual({ check, command, engine: null });
+      expect(formatGuardChecks(selected, comparison)).toBe(`${branch === "next" ? command : check}  # stylesheet change`);
+    }
+  });
+
   test("guardPicks maps a recorded selection to runnable commands, kinds and reasons", () => {
     const changelog = { base: "a".repeat(40), branch: "next", head: "b".repeat(40) };
     const recorded = [
@@ -1063,7 +1075,7 @@ describe("scripts/guard-checks.ts", () => {
       { command: "bun test --isolate test/build", kind: "tests", reason: "always" },
       { command: "bun test --isolate test/styles", kind: "tests", reason: "stylesheet change (src/styles/components/_button.scss)" },
       { command: "bun run styles-package:check", kind: "package", reason: "stylesheet change (src/styles/components/_button.scss)" },
-      { command: "bun run combined-stylesheet-pins:check", kind: "package", reason: "stylesheet change (src/styles/components/_button.scss)" },
+      { command: "bun run combined-stylesheet-pins:check --notice", kind: "package", reason: "stylesheet change (src/styles/components/_button.scss)" },
       { command: "bun run release-sync:check", kind: "package", reason: "scripts/check-release-sync.ts" },
       { command: "bun run matrix:provenance", kind: "static", reason: "conformance matrix input (src/core/x.ts)" },
       { command: `MATRIX_BASE_SHA=${changelog.base} bun run matrix:check`, kind: "browser", reason: "conformance matrix input (src/core/x.ts)" },
