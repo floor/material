@@ -36,9 +36,19 @@ try {
     assert.deepEqual(manifest.exports[key], ssrExport(file), key);
     assert.deepEqual(Object.keys(manifest.exports[key]), ["types", "workerd", "worker", "browser", "node", "default"], key);
   }
+  assert.deepEqual(manifest.exports["./ssr/host"], {
+    types: "./dist/ssr/host.d.ts",
+    workerd: "./dist/ssr/host.js",
+    worker: "./dist/ssr/host.js",
+    browser: "./dist/ssr/host-browser.js",
+    node: "./dist/ssr/host.js",
+    default: "./dist/ssr/host.js",
+  }, "./ssr/host");
+  assert.deepEqual(Object.keys(manifest.exports["./ssr/host"]), ["types", "workerd", "worker", "browser", "node", "default"], "./ssr/host");
   const files = pack.files.filter((file: { path: string }) => file.path.startsWith("dist/ssr/"));
   assert.deepEqual(files.map((file: { path: string }) => file.path).sort(), [
-    "dist/ssr/browser.js", "dist/ssr/index.d.ts", "dist/ssr/index.js", "dist/ssr/react.d.ts", "dist/ssr/react.js",
+    "dist/ssr/browser.js", "dist/ssr/host-browser.js", "dist/ssr/host.d.ts", "dist/ssr/host.js",
+    "dist/ssr/index.d.ts", "dist/ssr/index.js", "dist/ssr/react.d.ts", "dist/ssr/react.js",
     "dist/ssr/solid.d.ts", "dist/ssr/solid.js", "dist/ssr/svelte.d.ts", "dist/ssr/svelte.js", "dist/ssr/vue.d.ts", "dist/ssr/vue.js",
   ]);
   console.log("Packed SSR files:");
@@ -107,6 +117,9 @@ try {
         assert.throws(() => module.serverStylesheet(), { message: 'material/ssr is server-only' });
       }
     }
+    const hostResolved = fileURLToPath(import.meta.resolve('material/ssr/host'));
+    const expectedHost = mode === 'browser' ? 'host-browser.js' : 'host.js';
+    assert.ok(hostResolved.endsWith('/dist/ssr/' + expectedHost), 'material/ssr/host -> ' + hostResolved);
     console.log(mode);
   `);
   const resolverRows: Array<{ conditions: string[]; mode: string }> = [
@@ -123,15 +136,23 @@ try {
 
   // The declaration is self-contained, with exactly the five public names.
   const declaration = join(installed, "dist/ssr/index.d.ts");
-  const program = ts.createProgram([declaration], { strict: true, noEmit: true, types: [], lib: ["lib.es2022.d.ts"] });
+  const hostDeclaration = join(installed, "dist/ssr/host.d.ts");
+  const program = ts.createProgram([declaration, hostDeclaration], {
+    strict: true, noEmit: true, types: [], lib: ["lib.es2022.d.ts"],
+    module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext,
+  });
   const source = program.getSourceFile(declaration)!;
+  const hostSource = program.getSourceFile(hostDeclaration)!;
   const checker = program.getTypeChecker();
   assert.deepEqual(checker.getExportsOfModule(checker.getSymbolAtLocation(source)!).map(s => s.name).sort(),
     ["RenderAttributes", "RenderOptions", "ServerElement", "renderElement", "serverStylesheet"]);
+  assert.deepEqual(checker.getExportsOfModule(checker.getSymbolAtLocation(hostSource)!).map(s => s.name).sort(),
+    ["ReactHostResult", "ServerHostInput", "renderReactHost"]);
   assert.equal(ts.getPreEmitDiagnostics(program).length, 0, "SSR declarations must work without DOM or linkedom types");
   const types = join(directory, "types.ts");
   await writeFile(types, `
     import { renderElement, serverStylesheet, type RenderAttributes, type RenderOptions, type ServerElement } from 'material/ssr';
+    import { renderReactHost, type ReactHostResult, type ServerHostInput } from 'material/ssr/host';
     const attributes: RenderAttributes = { variant: 'filled' };
     const spec = {
       name: 'skeleton',
@@ -140,20 +161,24 @@ try {
     };
     const css: string = serverStylesheet(spec, { skeleton: '.mtrl-skeleton{display:block}' });
     const foreign: ServerElement = { spec, cssBase: '/addons', css };
+    const hostInput: ServerHostInput<string> = { element: foreign, attributes: { lines: 2 }, children: 'hi' };
+    const hostResult: ReactHostResult<string> = renderReactHost(hostInput);
     const options: RenderOptions = { styles: 'link', cssBase: '/css', elements: [foreign] };
     const inlineOptions: RenderOptions = { styles: 'inline', elements: [foreign] };
     const html: string = renderElement('m-button', attributes, 'Save', options);
     const inlineHtml: string = renderElement('m-button', attributes, 'Save', inlineOptions);
     void html;
     void inlineHtml;
+    void hostResult;
     // @ts-expect-error link mode requires cssBase
     renderElement('m-button', {}, '', { styles: 'link' });
   `);
+  const dtsPaths: Record<string, string> = { ...ssrPaths, "./ssr/host": "host" };
   for (const mode of ["NodeNext", "Bundler"]) {
     console.log(await run(["node", resolve("node_modules/typescript/bin/tsc"), types, "--noEmit", "--strict",
       "--module", mode === "NodeNext" ? mode : "ESNext", "--moduleResolution", mode,
       "--target", "ES2022", "--lib", "ES2022", "--typeRoots", join(directory, "empty-types")]));
-    for (const row of resolverRows) for (const [key, file] of Object.entries(ssrPaths)) {
+    for (const row of resolverRows) for (const [key, file] of Object.entries(dtsPaths)) {
       const resolution = ts.resolveModuleName("material" + key.slice(1), types, {
         module: mode === "NodeNext" ? ts.ModuleKind.NodeNext : ts.ModuleKind.ESNext,
         moduleResolution: mode === "NodeNext" ? ts.ModuleResolutionKind.NodeNext : ts.ModuleResolutionKind.Bundler,
@@ -161,15 +186,23 @@ try {
       }, ts.sys, undefined, undefined, ts.ModuleKind.ESNext).resolvedModule;
       assert.equal(resolution?.resolvedFileName, join(installed, "dist/ssr", file + ".d.ts"), `${mode} ${key} [${row.conditions}]`);
     }
-    console.log(`${mode}: all five SSR declarations resolve under all five condition sets`);
+    console.log(`${mode}: all six SSR declarations resolve under all five condition sets`);
   }
 
   const browserSmoke = join(directory, "browser.mjs");
   await writeFile(browserSmoke, `
     import assert from 'node:assert/strict';
     import { renderElement, serverStylesheet } from 'material/ssr';
+    import { renderReactHost } from 'material/ssr/host';
     assert.throws(() => renderElement('m-button'), { message: 'material/ssr is server-only' });
     assert.throws(() => serverStylesheet(), { message: 'material/ssr is server-only' });
+    const attrs = { lines: 2 };
+    const host = renderReactHost({ element: { spec: { name: 'skeleton', styles: ['skeleton'], create: () => ({ element: {}, destroy() {} }) } }, attributes: attrs, children: 'hi' });
+    assert.equal(host.rendered, false);
+    assert.equal(host.tag, 'm-skeleton');
+    assert.equal(host.attributes, attrs);
+    assert.equal(host.children, 'hi');
+    assert.equal(host.shadow, undefined);
   `);
   // browser is listed before node, so browser wins when both are set.
   await run(["node", "--conditions=browser", "--conditions=node", browserSmoke], directory);
@@ -221,6 +254,38 @@ try {
       assert.throws(() => stub.renderElement("m-button"), { message: "material/ssr is server-only" });
     }
     console.log(`Vite ${name}: ${specifier} -> ${resolved}; ${Buffer.byteLength(output)} bytes, no linkedom`);
+  }
+
+  {
+    const hostEntry = join(directory, "host-browser.js");
+    await writeFile(hostEntry, 'import { renderReactHost } from "material/ssr/host"; export { renderReactHost };');
+    let hostResolved = "";
+    const hostResult = await build({
+      root: directory, configFile: false, envFile: false, logLevel: "error",
+      plugins: [{
+        name: "assert-host-browser",
+        enforce: "pre",
+        async resolveId(id, importer) {
+          if (id !== "material/ssr/host") return;
+          const resolution = await this.resolve(id, importer, { skipSelf: true });
+          assert(resolution);
+          hostResolved = resolution.id;
+          assert.equal(hostResolved, join(installed, "dist/ssr/host-browser.js"));
+          return resolution;
+        },
+        load(id) {
+          assert(!/linkedom|\/ssr\/(?!host-browser\.js)/.test(id), `Server module reached Vite via host: ${id}`);
+        },
+      }],
+      build: { write: false, minify: true, lib: { entry: hostEntry, formats: ["es"] } },
+    });
+    assert(!("on" in hostResult));
+    const hostChunks = (Array.isArray(hostResult) ? hostResult : [hostResult]).flatMap(item => item.output)
+      .filter(output => output.type === "chunk");
+    const hostOutput = hostChunks.map(chunk => chunk.code).join("\n");
+    assert(hostResolved, "Vite must resolve material/ssr/host to host-browser.js");
+    assert.doesNotMatch(hostOutput, /linkedom|DOMParser|data-mtrl-ssr|mtrl\.ssr/);
+    console.log(`Vite host: material/ssr/host -> ${hostResolved}; ${Buffer.byteLength(hostOutput)} bytes, inert pass-through`);
   }
 
   // Framework peers stay external. This check does not install them.

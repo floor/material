@@ -196,7 +196,13 @@ export function buildModules(outdir: string, graph?: CatalogueInputGraph) {
         // so only the side effects and the import order have to survive.
         ts.sys.writeFile(filename, minifyAdapterModule(text.replace('"./index"', '"./index.js"')));
       }
+      if (filename.endsWith("/ssr/host.js") || filename.endsWith("/ssr/host-browser.js")) {
+        ts.sys.writeFile(filename, stripRuntimeComments(filename, text));
+      }
       if (filename.endsWith("/ssr/react.d.ts") || filename.endsWith("/ssr/svelte.d.ts") || filename.endsWith("/ssr/vue.d.ts") || filename.endsWith("/ssr/solid.d.ts")) ts.sys.writeFile(filename, printDeclarationModule(filename, text));
+      if (filename.endsWith("/ssr/host.d.ts")) {
+        ts.sys.writeFile(filename, printDeclarationModule(filename, text.replace('"./index"', '"./index.js"')));
+      }
       return;
     }
     // Node and browsers require explicit extensions and directory index paths.

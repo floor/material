@@ -641,6 +641,14 @@
       "node": "./dist/ssr/solid.js",
       "default": "./dist/ssr/solid.js"
     },
+    "./ssr/host": {
+      "types": "./dist/ssr/host.d.ts",
+      "workerd": "./dist/ssr/host.js",
+      "worker": "./dist/ssr/host.js",
+      "browser": "./dist/ssr/host-browser.js",
+      "node": "./dist/ssr/host.js",
+      "default": "./dist/ssr/host.js"
+    },
     "./components/scaffold/navigation": {
       "types": "./dist/components/scaffold/navigation.d.ts",
       "import": "./dist/components/scaffold/navigation.js"

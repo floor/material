@@ -111,6 +111,13 @@ interface ResolvedForeign {
   readonly cssBase?: string;
   readonly css?: string;
 }
+const isDevelopment = (): boolean => {
+  try {
+    return typeof process !== "undefined" && process.env != null && process.env.NODE_ENV !== "production";
+  } catch {
+    return false;
+  }
+};
 const globals = new Set(("id class style title slot part exportparts role tabindex hidden inert lang dir draggable " +
   "accesskey contenteditable spellcheck translate autocapitalize autofocus name form").split(" "));
 
@@ -509,6 +516,7 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
           if (anchor && "anchor" in element) (element as HTMLElement & { anchor?: unknown }).anchor = anchor;
         }
         finally { renderingDocument = undefined; }
+        let assignedDirectSlot = false;
         if (directChildren) {
           // Foreign elements such as Stepper assign `slot` onto direct light
           // children during config/setup. Propagate only added or changed
@@ -519,9 +527,20 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
             const assigned = original.getAttribute("slot");
             if (assigned !== null && assigned !== slot) {
               if (assigned.includes("\0")) throw new TypeError("NUL in attribute: slot");
+              assignedDirectSlot = true;
               clone.setAttribute("slot", assigned);
             }
           }
+        }
+        if (shadowOnly && depth === 0 && assignedDirectSlot) {
+          // Framework bridges discard cloned light children, so a host that
+          // assigns a direct child's slot during mount cannot match until the
+          // browser upgrades. Skip the root and marker and warn in development.
+          if (isDevelopment()) {
+            console.warn(`[mtrl] <${element.localName}> assigned a slot to a direct child during server mount; skipping its declarative shadow root so the browser upgrades it instead.`);
+          }
+          rootShadow = "";
+          return "";
         }
         const overflowButton = entry.name === "toolbar"
           ? (element as HTMLElement & { component?: { overflowButton?: HTMLElement | null } }).component?.overflowButton ?? null

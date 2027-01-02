@@ -12,11 +12,18 @@
  */
 import * as React from "react";
 import * as ReactDOMServer from "react-dom/server";
+import type { RenderOptions } from "./render-element";
 import "./index";
 
 const bridge = (globalThis as unknown as Record<symbol, {
-  shadow: (tag: string, markup: string, prefix: string) => string;
-  react?: (tag: string, props: Record<string, unknown>, children: React.ReactNode, prefix: string) => string | undefined;
+  shadow: (tag: string, markup: string, prefix: string, renderedChildren?: boolean, options?: RenderOptions) => string;
+  react?: (
+    tag: string,
+    props: Record<string, unknown>,
+    children: React.ReactNode,
+    optionsOrPrefix: RenderOptions | string,
+    maybePrefix?: string,
+  ) => string | undefined;
 }>)[Symbol.for("mtrl.ssr")];
 
 /** The retry backoff: start next task, then double. See test/ssr/react-suspense.md. */
@@ -292,7 +299,9 @@ const boundaryStillPending = (element: React.ReactElement): boolean => {
   }
 };
 
-bridge.react = (tag, props, children, prefix) => {
+bridge.react = (tag, props, children, optionsOrPrefix, maybePrefix) => {
+  const options = typeof optionsOrPrefix === "string" ? undefined : optionsOrPrefix;
+  const prefix = typeof optionsOrPrefix === "string" ? optionsOrPrefix : maybePrefix ?? "m";
   // Nested hosts emit their own roots when React renders the outer tree.
   // A template from this pass would declare a shadow root twice.
   if (serializingChildren) return undefined;
@@ -350,7 +359,7 @@ bridge.react = (tag, props, children, prefix) => {
       const stored = storedBoundaryProbe(children);
       if (stored?.reported && stored.complete) {
         clearAttempt(children);
-        return bridge.shadow(tag, markup, prefix) || undefined;
+        return bridge.shadow(tag, markup, prefix, false, options) || undefined;
       }
       const probe = withinCap ? boundaryProbe(children, element) : undefined;
       if (probe && !probe.settled) {
@@ -369,5 +378,5 @@ bridge.react = (tag, props, children, prefix) => {
   // Let React serialize host props (style objects, tabIndex, boolean/data/aria
   // attributes). The server bridge parses them in its own DOM realm.
   // An opted-out host has no shadow content and must not get an empty template.
-  return bridge.shadow(tag, markup, prefix) || undefined;
+  return bridge.shadow(tag, markup, prefix, false, options) || undefined;
 };
