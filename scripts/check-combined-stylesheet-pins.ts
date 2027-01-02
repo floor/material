@@ -13,7 +13,7 @@ import { componentStyles } from "./style-manifest";
 import { combinedStylesheetPayloads, stylesheetBaseline, stylesheetPayloadDigest } from "./stylesheet-pins";
 
 export const COMBINED_PINS_NOTICE =
-  "This change moves the combined stylesheet pins. Nothing to do for you: the maintainers add the pin data (`bun run build && bun run pins:update --combined`) before the merge.";
+  "Maintainers renew the combined stylesheet pins with the release, so no action is needed on this pull request.";
 
 export async function measureCombinedPins(root: string) {
   const fixture: typeof baseline = JSON.parse(await readFile(join(root, stylesheetBaseline), "utf8"));
