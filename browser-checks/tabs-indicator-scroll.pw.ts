@@ -3,7 +3,9 @@
  * The indicator of a scrollable row is part of what scrolls: a scroll of the
  * row leaves it on its tab without reading the layout, and does not cut short
  * its slide to a new tab. A tab removed before the active one takes the
- * indicator along, and a tab added after it leaves a slide alone. Runs with the indicator anchored by the stylesheet
+ * indicator along, and a tab added after it leaves a slide alone. Resizing a
+ * visible fixed or scrollable row keeps the indicator sliding to its new spot.
+ * Runs with the indicator anchored by the stylesheet
  * and, as in a browser without anchor positioning, measured by the script.
  */
 import assert from "node:assert/strict";
@@ -364,13 +366,19 @@ for (const mode of ["auto", "measured"] as const) {
           const wait = (ms: number) => new Promise(done => setTimeout(done, ms));
           const frame = () => window.waitForTabsGap();
           const { createTabs } = window as unknown as { createTabs: typeof import("../src/components/tabs").default };
-          const row = async (beforeFrame = false) => {
+          const row = async (beforeFrame = false, resize = false) => {
             const tabs = createTabs({
               scrollable,
               tabs: Array.from({ length: 4 }, (_, i) => ({ text: `Tab ${i}`, value: `s${i}`, state: i === 0 ? "active" : "inactive" })),
             });
             document.body.append(tabs.element);
-            await wait(300);
+            if (resize) {
+              // Scrollable tabs normally keep their width as the viewport changes.
+              tabs.element.style.width = "640px";
+              for (const tab of tabs.getTabs()) tab.element.style.flex = "1 1 0";
+              await frame();
+              await frame();
+            } else await wait(300);
             const indicator = tabs.getIndicator!().element;
             const style = getComputedStyle(indicator);
             report({ measured: indicator.hasAttribute("data-measured"), transition: style.transitionProperty, left: style.left, transform: style.transform });
@@ -501,12 +509,25 @@ for (const mode of ["auto", "measured"] as const) {
           report({ hidden });
           const detached = await afterInterrupt(true);
           report({ detached });
+          const resizing = await row(false, true);
+          const resizeShift = resizing.measureShift(() => { resizing.tabs.element.style.width = "560px"; });
+          const atResize = resizing.gap();
+          let intermediate = false;
+          const resizeEnd = await window.waitForTabsGap(() => {
+            const distance = resizing.gap();
+            if (distance > 1 && distance < atResize - 1) intermediate = true;
+            return distance;
+          }, 0.5);
           return {
+            resizeShift, atResize, intermediate, resizeEnd, resizeMoving: resizing.moving,
             start, moving, firstShift, added, beforeSecond, secondShift, addedAgain, settled, shift, restAfterFrame, atRest, removed, mixed,
             removalDuringSlide, replacementDuringSlide, earlyShift, earlyGap, earlySettled, hidden, detached, reveal,
           };
         }, { mode, scrollable });
         console.log(JSON.stringify(reading));
+        assert(reading.resizeMoving > 5 && reading.resizeShift > 5, "the resize must move the selected tab during a slide");
+        assert(reading.intermediate, "the indicator jumped to the resized tab");
+        assert(reading.resizeEnd < 1, "the indicator missed the resized tab");
         assert(reading.moving <= reading.start - 5 && reading.moving > 5, "the indicator was not sliding before the addition");
         assert(reading.firstShift > 5 && reading.secondShift > 5, "the additions did not move the selected tab");
         assert(reading.beforeSecond > 5, "the slide ended before the second addition");
