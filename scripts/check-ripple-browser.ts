@@ -1,6 +1,6 @@
 /** The ripple is the press: sample the painted press layers in Chromium. */
 import assert from "node:assert/strict";
-import type { Page } from "playwright";
+import type { Browser, Page } from "playwright";
 import type createButton from "../src/components/button";
 import type createButtonGroup from "../src/components/button-group";
 import type createSplitButton from "../src/components/split-button";
@@ -16,6 +16,44 @@ type RippleWindow = Window & {
   openers: { createSplitButton: typeof createSplitButton };
 };
 type Layers = { layer: number; waves: number[] };
+
+// Chromium CDP can hold a real touch down. WebKit has no equivalent here.
+export async function checkHeldTouch(browser: Browser, css: string, js: string): Promise<void> {
+  const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  try {
+    const page = await context.newPage();
+    await page.setContent('<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><body></body>');
+    await page.addStyleTag({ content: css });
+    await page.addScriptTag({ content: js });
+    await page.evaluate(() => {
+      const { core } = window as unknown as RippleWindow;
+      document.body.append(core.createButton({ text: "Press", variant: "filled" }).element);
+    });
+    const button = page.locator(".mtrl-button");
+    const box = (await button.boundingBox())!;
+    const session = await context.newCDPSession(page);
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchStart", touchPoints: [{ id: 1, x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+    });
+    try {
+      await page.waitForFunction(() => document.querySelector(".mtrl-ripple-wave.active:not(.fade-out)"));
+      const held = await button.evaluate(node => ({
+        hover: node.matches(":hover"),
+        fineHover: matchMedia("(hover: hover) and (pointer: fine)").matches,
+        layer: Number(getComputedStyle(node, "::before").opacity),
+        wave: Number(getComputedStyle(node.querySelector(".mtrl-ripple-wave.active:not(.fade-out)")!).opacity),
+      }));
+      console.log("Chromium held touch", JSON.stringify(held));
+      assert.equal(held.fineHover, false);
+      assert.equal(held.layer, 0);
+      assert.equal(held.wave, 0.1);
+    } finally {
+      await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    }
+  } finally {
+    await context.close();
+  }
+}
 
 /**
  * The ripple paints the press over the existing hover layer. A chip's remove

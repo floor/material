@@ -13,7 +13,7 @@ import { checkChips, checkChipSecondaryTargets } from "../scripts/check-chips-br
 import { checkChipCellNames } from "../scripts/check-chip-cell-names";
 import { checkComposeIconLabel } from "../scripts/check-compose-icon-browser";
 import { checkCard, checkCardIconSlot } from "../scripts/check-card-browser";
-import { checkRippleIsThePress } from "../scripts/check-ripple-browser";
+import { checkHeldTouch, checkRippleIsThePress } from "../scripts/check-ripple-browser";
 import { checkButtonStateLayers } from "../scripts/check-button-browser";
 import { checkButtonIcon } from "../scripts/check-button-icon-browser";
 import { checkTimePicker } from "../scripts/check-timepicker-browser";
@@ -149,6 +149,7 @@ test("core", async ({ launch, browserName }) => {
   assert.equal(await page.evaluate(() => [...(window as unknown as CoreWindow).documentListeners.values()].reduce((sum, set) => sum + set.size, 0)), 0);
   assert.equal(await page.locator(".mtrl-ripple-wave").count(), 0);
   await checkRippleIsThePress(page);
+  await checkHeldTouch(browser.browser()!, stylesCss, bundleText);
   await checkButtonStateLayers(page, artifacts);
   await checkButtonIcon(page);
   await checkChipCellNames(page, artifacts);

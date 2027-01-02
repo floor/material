@@ -173,10 +173,21 @@ $content-color: (
     opacity: f.get-state-opacity('pressed');
   }
 
-  // The press wave sits over hover. Without hover it paints the press alone.
-  &:not(:hover):has(> .#{base.$prefix}-ripple > .#{base.$prefix}-ripple-wave.active:not(.fade-out))::before {
+  // A touch can match :hover while held. Only a fine hovering pointer keeps
+  // its steady layer under the wave.
+  @mixin wave-only {
     opacity: 0;
     transition: none;
+  }
+
+  &:has(> .#{base.$prefix}-ripple > .#{base.$prefix}-ripple-wave.active:not(.fade-out)) {
+    @media (hover: hover) and (pointer: fine) {
+      &:not(:hover)::before { @include wave-only; }
+    }
+
+    @media not all and (hover: hover) and (pointer: fine) {
+      &::before { @include wave-only; }
+    }
   }
 
   // Icon
