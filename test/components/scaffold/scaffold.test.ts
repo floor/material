@@ -432,6 +432,33 @@ describe('destroy', () => {
 });
 
 describe('landmarks', () => {
+  test('a replacement bar that moves to the top region during demotion regains its banner role', () => {
+    const scaffold = listDetail({ container: document.body });
+    const registry = dom.window.customElements;
+    registry.define('replacement-bar', class extends dom.window.HTMLElement {
+      static observedAttributes = ['role'];
+      attributeChangedCallback() {
+        if (this.getAttribute('role') === 'group') scaffold.setRegion('top', this);
+      }
+    });
+    const replacement = el('replacement-bar');
+    replacement.setAttribute('role', 'banner');
+    registry.define('initial-bar', class extends dom.window.HTMLElement {
+      connectedCallback() {
+        scaffold.setPaneBar('list', 'top', replacement);
+      }
+    });
+
+    try {
+      scaffold.setPaneBar('list', 'top', el('initial-bar'));
+      expect(part(scaffold.element, 'top')?.firstElementChild).toBe(replacement);
+      expect(part(scaffold.element, 'pane-bar')).toBeNull();
+      expect(replacement.getAttribute('role')).toBe('banner');
+    } finally {
+      scaffold.destroy();
+    }
+  });
+
   test('the scaffold writes no main or navigation role across any layout or region', () => {
     for (const layout of ['list-detail', 'supporting-pane', 'split-pane', 'feed', 'single-pane'] as const) {
       const scaffold = createScaffold({

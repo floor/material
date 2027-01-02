@@ -17,7 +17,8 @@ export function withPaneBars<Name extends string>(frame: PanesFrame<Name>): Bars
     for (const box of paneBarBoxes.values()) paneBarObserver.observe(box, { childList: true, subtree: true });
   };
   function syncPaneBars(): void {
-    if (!paneBarBoxes.size) return;
+    // A role change can move the last bar out during a nested sync. The outer
+    // sync must still release its banner role after that change returns.
     const active = new Set<Element>();
     let removed = false;
     for (const [name, box] of paneBarBoxes) {
