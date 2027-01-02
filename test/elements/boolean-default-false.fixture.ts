@@ -27,6 +27,7 @@ const restore = installGlobals({
 const { setComponentDefaults, clearGlobalDefaults } = await import("../../src/core/config/global");
 const { buttonElement, defineButton } = await import("../../src/elements/button");
 const { checkboxElement, defineCheckbox } = await import("../../src/elements/checkbox");
+const { navigationDrawerElement, defineNavigationDrawer } = await import("../../src/elements/navigation-drawer");
 const { defineSlider } = await import("../../src/elements/slider");
 const { scrollFieldElement, defineScrollField } = await import("../../src/elements/scroll-field");
 const { registerStyles } = await import("../../src/elements/styles");
@@ -37,7 +38,7 @@ const { createApp, createSSRApp, h, nextTick, ref } = await import("vue");
 const { createComponent: vueComponent } = await import("../../src/vue/create");
 const { configure } = await import("../../src/elements/adapter");
 
-registerStyles({ ripple: "", progress: "", button: "", checkbox: "", slider: "" });
+registerStyles({ ripple: "", progress: "", button: "", checkbox: "", slider: "", drawer: "" });
 defineButton();
 defineCheckbox();
 defineSlider();
@@ -49,6 +50,21 @@ afterEach(async () => {
   clearGlobalDefaults();
 });
 afterAll(() => { w.close(); restore(); });
+
+const NavigationDrawer = createComponent(navigationDrawerElement.spec, defineNavigationDrawer, "NavigationDrawer");
+for (const key of ["drawer", "navigation-drawer"] as const) {
+  test(`${key} defaults reach the React navigation drawer`, async () => {
+    setComponentDefaults(key, { headline: "Inbox" });
+    const root = createRoot(mount);
+    try {
+      await act(async () => root.render(createElement(NavigationDrawer)));
+      const host = mount.querySelector("m-navigation-drawer")!;
+      expect(host.shadowRoot!.querySelector('[role="navigation"]')!.getAttribute("aria-label")).toBe("Inbox");
+    } finally {
+      await act(async () => root.unmount());
+    }
+  });
+}
 
 const cases = [
   {

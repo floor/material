@@ -262,6 +262,16 @@ Each component has a page on [md3.io](https://md3.io/components/) with a playgro
 | Card parts | `createCardHeader`, `createCardContent`, `createCardMedia`, `createCardActions` |
 | Communication | `createBadge`, `createProgress`, `createLoadingIndicator`, `createSnackbar`, `createTooltip` |
 
+For a navigation drawer, you can import the factory directly and set defaults for all drawers:
+
+```ts
+import { setComponentDefaults } from "material";
+import { createNavigationDrawer } from "material/components/navigation-drawer";
+
+setComponentDefaults("navigation-drawer", { headline: "Mail" });
+const drawer = createNavigationDrawer({ open: true });
+```
+
 ## Sizes
 
 What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from the packed package by `bun run size:check`. The table records measurements from the latest release.

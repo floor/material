@@ -43,7 +43,11 @@ export function setComponentDefaults<K extends keyof ComponentConfigMap>(
   component: K,
   config: ComponentConfigMap[K]
 ): void {
-  configStore[component] = config;
+  if (component === "drawer" || component === "navigation-drawer") {
+    Object.assign(configStore, { drawer: config, "navigation-drawer": config });
+  } else {
+    configStore[component] = config;
+  }
 }
 
 /**
@@ -72,7 +76,11 @@ export function getComponentDefaults<K extends keyof ComponentConfigMap>(
  * ```
  */
 export function setGlobalDefaults(configs: Partial<ComponentConfigMap>): void {
-  Object.assign(configStore, configs);
+  for (const key of Object.keys(configs) as (keyof ComponentConfigMap)[]) {
+    // The full name wins within one call, regardless of property order.
+    if (key === "drawer" && Object.prototype.propertyIsEnumerable.call(configs, "navigation-drawer")) continue;
+    setComponentDefaults(key, configs[key]);
+  }
 }
 
 /**
@@ -82,4 +90,4 @@ export function clearGlobalDefaults(): void {
   Object.keys(configStore).forEach(key => {
     delete configStore[key as keyof ComponentConfigMap];
   });
-} 
+}

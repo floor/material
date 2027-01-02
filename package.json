@@ -286,6 +286,14 @@
       "types": "./dist/components/navigation-bar/index.d.ts",
       "import": "./dist/components/navigation-bar/index.js"
     },
+    "./components/navigation-drawer": {
+      "types": "./dist/components/drawer/index.d.ts",
+      "import": "./dist/components/drawer/index.js"
+    },
+    "./components/navigation-drawer/constants": {
+      "types": "./dist/components/drawer/constants.d.ts",
+      "import": "./dist/components/drawer/constants.js"
+    },
     "./components/navigation-rail": {
       "types": "./dist/components/navigation-rail/index.d.ts",
       "import": "./dist/components/navigation-rail/index.js"

@@ -34,7 +34,7 @@ import { DRAWER_DEFAULTS } from "./constants";
  * @example
  * ```ts
  * // Create a standard navigation drawer
- * const drawer = createDrawer({
+ * const drawer = createNavigationDrawer({
  *   variant: 'standard',
  *   headline: 'Mail',
  *   open: true,
@@ -51,7 +51,7 @@ import { DRAWER_DEFAULTS } from "./constants";
  * document.body.appendChild(drawer.element);
  *
  * // Create a modal drawer
- * const modalDrawer = createDrawer({
+ * const modalDrawer = createNavigationDrawer({
  *   variant: 'modal',
  *   headline: 'Navigation',
  *   items: [
@@ -66,7 +66,7 @@ import { DRAWER_DEFAULTS } from "./constants";
  *
  * @category Components
  * @deprecated use {@link createNavigationDrawer}. Material Design 3 names the
- * component the navigation drawer; this name stays for 3.x.
+ * component the navigation drawer. Removal in 4.0.
  */
 export default function createDrawer(config: DrawerConfig = {}): DrawerComponent {
   return buildDrawer(config, false);

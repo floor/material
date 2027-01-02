@@ -52,7 +52,7 @@ export const elementDeprecations: Record<string, (component: (name: string) => s
   topAppBar: (component) =>
     `Material Design 3 names this the app bar. Use ${component("appBar")} instead.`,
   drawer: (component) =>
-    `Material Design 3 names this the navigation drawer. Use ${component("navigationDrawer")} instead.`,
+    `Material Design 3 names this the navigation drawer. Use ${component("navigationDrawer")} instead. Removal in 4.0.`,
   segmentedButton: (component) =>
     `Use the connected button group (${component("buttonGroup")} with kind="connected") instead; segmented buttons are no longer recommended in M3 Expressive.`,
 };
@@ -60,7 +60,7 @@ export const elementDeprecations: Record<string, (component: (name: string) => s
 /** Deprecated declaration children, with the note their generated adapters carry. */
 export const declarationDeprecations: Record<string, (component: (name: string) => string) => string> = {
   drawerItem: (component) =>
-    `Material Design 3 names this the navigation drawer. Use ${component("navigationDrawerItem")} instead.`,
+    `Material Design 3 names this the navigation drawer. Use ${component("navigationDrawerItem")} instead. Removal in 4.0.`,
   segment: (component) =>
     `Use ${component("buttonGroupItem")} in a connected button group (${component("buttonGroup")} with kind="connected") instead; segmented buttons are no longer recommended in M3 Expressive.`,
 };

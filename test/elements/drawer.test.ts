@@ -1,4 +1,5 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
+import { clearGlobalDefaults, getComponentDefaults, setComponentDefaults, setGlobalDefaults } from "../../src/core/config/global";
 import createDrawer, { type DrawerConfig } from "../../src/components/drawer";
 import { drawerElement } from "../../src/elements/drawer";
 import { createElementClass } from "../../src/elements/define";
@@ -6,6 +7,55 @@ import { navigationDrawerSpec } from "../../src/elements/navigation-drawer";
 import { callbacksFixture } from "../components/callbacks.fixture";
 
 const mount = callbacksFixture();
+afterEach(clearGlobalDefaults);
+
+for (const key of ["drawer", "navigation-drawer"] as const) {
+  test(`${key} and its alias share one replaceable defaults object`, () => {
+    const other = key === "drawer" ? "navigation-drawer" : "drawer";
+    const first = { headline: "Inbox", open: true };
+    setComponentDefaults(key, first);
+    expect(getComponentDefaults(other)).toBe(first);
+    const second = { headline: "Mail" };
+    setComponentDefaults(other, second);
+    expect(getComponentDefaults(key)).toBe(second);
+    expect(getComponentDefaults(other)).toBe(second);
+    clearGlobalDefaults();
+    expect(getComponentDefaults(key)).toEqual({});
+    expect(getComponentDefaults(other)).toEqual({});
+  });
+
+  test(`${key} defaults reach the factory and both element names`, () => {
+    setComponentDefaults(key, { headline: "Inbox" });
+    expect(mount(createDrawer()).getHeadline()).toBe("Inbox");
+    for (const spec of [navigationDrawerSpec, drawerElement.spec]) {
+      const tag = `m-${spec.name}`;
+      window.customElements.define(tag, createElementClass(spec));
+      const host = document.createElement(tag);
+      document.body.append(host);
+      const drawer = host.shadowRoot!.querySelector('[role="navigation"]')!;
+      expect(drawer.getAttribute("aria-label")).toBe("Inbox");
+      host.setAttribute("headline", "Mail");
+      host.removeAttribute("headline");
+      expect(drawer.getAttribute("aria-label")).toBe("Inbox");
+    }
+  });
+}
+
+test("the full name wins as a whole within one batch and instance settings win over both", () => {
+  const full = { headline: "Inbox" };
+  const short = { headline: "Old", open: true };
+  for (const batch of [{ "navigation-drawer": full, drawer: short }, { drawer: short, "navigation-drawer": full }]) {
+    setGlobalDefaults(batch);
+    expect(getComponentDefaults("drawer")).toBe(full);
+    expect(getComponentDefaults("navigation-drawer")).toBe(full);
+  }
+  const drawer = mount(createDrawer());
+  expect(drawer.getHeadline()).toBe("Inbox");
+  expect(drawer.isOpen()).toBe(false);
+  expect(mount(createDrawer({ headline: "Mail" })).getHeadline()).toBe("Mail");
+  setGlobalDefaults({ drawer: short });
+  expect(getComponentDefaults("navigation-drawer")).toBe(short);
+});
 
 const mountDrawer = (label?: string) => {
   window.customElements.define("m-navigation-drawer", createElementClass(navigationDrawerSpec));
