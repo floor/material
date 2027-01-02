@@ -1,4 +1,10 @@
 {
+ "bottom-app-bar/container-height/centred-fab/rest": {
+  "reason": "Material's measurements drawing shows 12 dp above and below the 56 dp FAB (80 dp total) and Compose uses 80 dp; the published token table lists 72 dp."
+ },
+ "bottom-app-bar/container-height/end-fab/rest": {
+  "reason": "Material's measurements drawing shows 12 dp above and below the 56 dp FAB (80 dp total) and Compose uses 80 dp; the published token table lists 72 dp."
+ },
  "bottom-app-bar/end-padding/no-fab/rest": {
   "reason": "Compose applies 4 dp end padding when there is no FAB. The diagram labels 16 dp beside the FAB and leaves the no-FAB end unspecified.",
   "compose": {

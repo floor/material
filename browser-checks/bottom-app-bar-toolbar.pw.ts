@@ -128,7 +128,7 @@ test("bottom app bar toolbar", async ({ launch }) => {
     check(legacyAfter.length === 13_680, "legacy entry raw bytes");
     console.log(JSON.stringify({ graphs: report.graphs, changedDefaults: changed }));
 
-    const pageBuild = async (name: string, installed: string, source: string) => {
+    const pageBuild = async (name: string, installed: string, source: string, extraStyle = "") => {
       const dir = join(scratch!, name); await mkdir(join(dir, "node_modules"), { recursive: true });
       await symlink(installed, join(dir, "node_modules/material"), "dir");
       await writeFile(join(dir, "package.json"), '{"type":"module","sideEffects":true}');
@@ -136,7 +136,7 @@ test("bottom app bar toolbar", async ({ launch }) => {
       // Fix the probe's inline margins alongside its button dimensions so the
       // old-base comparison measures toolbar parity independently of the bare
       // button target spacing covered by bottom-app-bar-slots:check.
-      await writeFile(join(dir, "index.html"), '<!doctype html><html data-theme="baseline"><head><meta charset="utf-8"><style>body{margin:0;min-height:5000px}.probe{position:relative;width:min(360px,100%);height:160px}button{width:44px;height:40px;padding:0;border:0}:is(#subject,#legacy) button{margin-inline:0}</style></head><body><script type="module" src="./entry.js"></script></body></html>');
+      await writeFile(join(dir, "index.html"), `<!doctype html><html data-theme="baseline"><head><meta charset="utf-8">${extraStyle}<style>body{margin:0;min-height:5000px}.probe{position:relative;width:min(360px,100%);height:160px}button{width:44px;height:40px;padding:0;border:0}:is(#subject,#legacy) button{margin-inline:0}</style></head><body><script type="module" src="./entry.js"></script></body></html>`);
       const result = await build({ root: dir, base: `/${name}/`, configFile: false, envFile: false, logLevel: "error", build: {
         write: false, minify: true, cssMinify: true, modulePreload: { polyfill: false },
       } });
@@ -203,8 +203,12 @@ Object.assign(window,{probe:{bar,old,normal,events,button,setReenter:v=>reenter=
         const label=`${name}-${opt?"opt-in":"baseline"}`;
         const general=full?"import 'material/styles';":"import 'material/styles/bottom-app-bar';import 'material/styles/toolbar';";
         const optional=opt?"import 'material/styles/bottom-app-bar-toolbar';":"";
+        // The base revision still drew a 72px bar with a FAB; keep the
+        // baseline page at the 80px bar this change keeps so parity compares
+        // the same height.
+        const baselineStyle=opt?"":'<style>.mtrl-bottom-app-bar--with-fab{height:80px!important}m-bottom-app-bar:has(> [slot="fab"])::before{height:80px!important}</style>';
         await pageBuild(label,opt?candidate!.installed:baseline!.installed,
-          (base?"import 'material/styles/base';":"")+(reverse?optional+general:general+optional)+app(opt));
+          (base?"import 'material/styles/base';":"")+(reverse?optional+general:general+optional)+app(opt),baselineStyle);
         const page=await browser.browser()!.newPage({viewport:{width:800,height:700}});page.setDefaultTimeout(10000);
         const errors: string[]=[];page.on('pageerror',error=>errors.push(error.message));
         await page.goto(`${server!.url}${label}/`);await page.waitForFunction(()=>document.documentElement.dataset.ready==='true');

@@ -40,7 +40,9 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 80px; // Default height as per specs
+  // Base alignment: Material's measurements drawing shows one 80px bar with
+  // or without a FAB, 12px above and below the 56px FAB.
+  height: 80px;
   // Without the base reset: the 12px/16px padding must stay inside the 80px.
   box-sizing: border-box;
   padding: 12px 16px 12px 4px; // top/bottom 12px, right 16px, left 4px
@@ -81,11 +83,6 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
     align-items: center;
     justify-content: center;
     margin-left: auto;
-  }
-  
-  // Adjustment for when FAB is present - use the specified height
-  &--with-fab {
-    height: 72px;
   }
   
   // Adjustment for when FAB is centered

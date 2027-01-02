@@ -73,14 +73,14 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BottomAppBarTokens.kt#L30"
         },
         "material": {
-          "value": "72px",
+          "value": "80px",
           "engines": null
         },
         "status": {
-          "spec": "match",
-          "compose": "drift"
+          "spec": "drift",
+          "compose": "match"
         },
-        "note": "",
+        "note": "Material's measurements drawing shows 12 dp above and below the 56 dp FAB (80 dp total) and Compose uses 80 dp; the published token table lists 72 dp.",
         "issue": null
       },
       {
@@ -107,14 +107,14 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BottomAppBarTokens.kt#L30"
         },
         "material": {
-          "value": "72px",
+          "value": "80px",
           "engines": null
         },
         "status": {
-          "spec": "match",
-          "compose": "drift"
+          "spec": "drift",
+          "compose": "match"
         },
-        "note": "",
+        "note": "Material's measurements drawing shows 12 dp above and below the 56 dp FAB (80 dp total) and Compose uses 80 dp; the published token table lists 72 dp.",
         "issue": null
       },
       {
@@ -263,5 +263,5 @@
       }
     ]
   },
-  "measured": "2026-12-25"
+  "measured": "2027-01-01"
 }

@@ -102,6 +102,7 @@ describe("public configure-once Sass", () => {
   // The slotted title above a subtitle in elements/_shared-app-bar.scss moves elements (#2607).
   // The flexible image and wide action spacing at first paint in elements/_shared-app-bar.scss move elements (#2700).
   // Long title clipping in elements/_shared-app-bar.scss moves elements (#2700).
+  // The single 80px bottom app bar height in elements/_bottom-app-bar.scss moves elements (#1423).
   // The compact wide-inset padding rule in components/_top-app-bar.scss moves main (#2719).
   // The hover layer under a held ripple in components/_button.scss moves main (#2740).
   // The pressed handle of a vertical slider in components/_slider.scss moves main (#2741).
