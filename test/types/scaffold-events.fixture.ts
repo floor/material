@@ -10,7 +10,7 @@
 import type { ComponentProps as ReactProps } from "react";
 import type { Scaffold as ReactScaffold } from "../../src/react/scaffold";
 import type { scaffoldSpec, ScaffoldElement, ScaffoldPaneChangeEvent } from "../../src/components/scaffold/element";
-import type { ScaffoldEvents, ScaffoldLayout, ScaffoldPane, ScaffoldPaneRequest, ScaffoldSize } from "../../src/components/scaffold/types";
+import type { ScaffoldEvents, ScaffoldLayout, ScaffoldPane, ScaffoldPaneRequest, ScaffoldSize } from "../../src/core/layout/scaffold/types";
 import type { ElementEvents } from "../../src/elements";
 import type { VueEmits } from "../../src/vue/create";
 import type { SvelteProps } from "../../src/svelte/runtime";

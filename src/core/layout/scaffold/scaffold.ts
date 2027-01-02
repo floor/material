@@ -1,12 +1,12 @@
-// src/components/scaffold/scaffold.ts
-import { pipe } from "../../core/compose/pipe";
-import { createBase, withElement } from "../../core/compose/component";
-import { withLifecycle } from "../../core/compose/features/lifecycle";
-import { createComponentConfig, createElementConfig } from "../../core/config/component";
-import { createEmitter } from "../../core/state/emitter";
-import { PREFIX } from "../../core/config";
-import { DEFAULT_BREAKPOINT_PROFILE, profileKey, readBreakpointProfile, watchBreakpointProfile, type BreakpointProfile } from "../../core/layout/breakpoints";
-import { warnDev } from "../../core/utils/warn";
+// src/core/layout/scaffold/scaffold.ts
+import { pipe } from "../../compose/pipe";
+import { createBase, withElement } from "../../compose/component";
+import { withLifecycle } from "../../compose/features/lifecycle";
+import { createComponentConfig, createElementConfig } from "../../config/component";
+import { createEmitter } from "../../state/emitter";
+import { PREFIX } from "../../config";
+import { DEFAULT_BREAKPOINT_PROFILE, profileKey, readBreakpointProfile, watchBreakpointProfile, type BreakpointProfile } from "../breakpoints";
+import { warnDev } from "../../utils/warn";
 import { createController, labelPane, marginsOf, paneLabel, paneOrder, updateGeometryOf } from "./controller";
 import { createDragHandle, defaultHandleLabel, type DragHandleController } from "./drag-handle";
 import { planLayout } from "./geometry";

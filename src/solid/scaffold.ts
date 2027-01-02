@@ -2,9 +2,9 @@ import { createComponent as component, createSignal, mergeProps, onMount, splitP
 import { Dynamic, isServer, ssr } from "solid-js/web";
 import "material/elements/css/scaffold";
 import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldAdapterSpec, type ScaffoldElement, type ScaffoldLayoutExtra } from "../components/scaffold/element";
-import { serializeLayout, type LayoutDefinition, type PresetLayoutDefinition } from "../components/scaffold/layouts";
+import { serializeLayout, type LayoutDefinition, type PresetLayoutDefinition } from "../core/layout/scaffold/layouts";
 import type { scaffoldRoot } from "../components/scaffold/server";
-import type { ScaffoldPane } from "../components/scaffold/types";
+import type { ScaffoldPane } from "../core/layout/scaffold/types";
 import { describe, getPrefix, toAttribute } from "../elements/adapter";
 import { createComponent, type SolidProps } from "./create";
 

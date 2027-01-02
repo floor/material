@@ -15,16 +15,16 @@ import { DEFAULT_BREAKPOINT_PROFILE, profileKey, watchBreakpointProfile, type Br
 import { warnDev } from "../../core/utils/warn";
 import type { ComponentSpec } from "../../elements/adapter";
 import { applyStyles, DEFAULT_PREFIX, registerStyles, styleText } from "../../elements/styles";
-import { createController, labelPane, marginsOf, paneLabel, paneOrder, SUPPORTING_POSITIONS, updateGeometryOf, type ScaffoldController } from "./controller";
-import { createDragHandle, defaultHandleLabel, parsePaneWidth, parseResizeMode, parseResizeToggle, parseSnapAnchors, type DragHandleController, type DragHandleOptions } from "./drag-handle";
-import { planLayout, type LayoutGeometry } from "./geometry";
-import { LAYOUT_ATTRIBUTE, layoutRules, ORDINAL_ATTRIBUTE, PANE_NAME_ATTRIBUTE, SELECTED_ORDINAL_ATTRIBUTE, type LayoutRules } from "./layout-rules";
-import { parseLayoutAttribute, presetNameOf, resolveLayout, serializeLayout, type LayoutDefinition, type PresetLayoutDefinition } from "./layouts";
-import { createPaneBannerRoles, declaredPaneBars, paneBarSlots, PANE_BARS, PANE_BAR_EDGES } from "./pane-bars";
-import { EXTRA_WIDTH, extraWidthOption, FIXED_PANE_WIDTH, frameLayoutWidth, INITIAL_WIDTHS_ATTRIBUTE, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
-import { acquireLayoutRules, acquirePaneWidths } from "./width-sheets";
+import { createController, labelPane, marginsOf, paneLabel, paneOrder, SUPPORTING_POSITIONS, updateGeometryOf, type ScaffoldController } from "../../core/layout/scaffold/controller";
+import { createDragHandle, defaultHandleLabel, parsePaneWidth, parseResizeMode, parseResizeToggle, parseSnapAnchors, type DragHandleController, type DragHandleOptions } from "../../core/layout/scaffold/drag-handle";
+import { planLayout, type LayoutGeometry } from "../../core/layout/scaffold/geometry";
+import { LAYOUT_ATTRIBUTE, layoutRules, ORDINAL_ATTRIBUTE, PANE_NAME_ATTRIBUTE, SELECTED_ORDINAL_ATTRIBUTE, type LayoutRules } from "../../core/layout/scaffold/layout-rules";
+import { parseLayoutAttribute, presetNameOf, resolveLayout, serializeLayout, type LayoutDefinition, type PresetLayoutDefinition } from "../../core/layout/scaffold/layouts";
+import { createPaneBannerRoles, declaredPaneBars, paneBarSlots, PANE_BARS, PANE_BAR_EDGES } from "../../core/layout/scaffold/pane-bars";
+import { EXTRA_WIDTH, extraWidthOption, FIXED_PANE_WIDTH, frameLayoutWidth, INITIAL_WIDTHS_ATTRIBUTE, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "../../core/layout/scaffold/pane-widths";
+import { acquireLayoutRules, acquirePaneWidths } from "../../core/layout/scaffold/width-sheets";
 import { openedBeforeScaffold } from "./rail-start";
-import type { ScaffoldEvents, ScaffoldLayout, ScaffoldMargins, ScaffoldPane, ScaffoldPaneRequest, ScaffoldPaneResizeDetail, ScaffoldResizeMode, ScaffoldResizeToggle, ScaffoldRulers, ScaffoldSize, ScaffoldSnapAnchor } from "./types";
+import type { ScaffoldEvents, ScaffoldLayout, ScaffoldMargins, ScaffoldPane, ScaffoldPaneRequest, ScaffoldPaneResizeDetail, ScaffoldResizeMode, ScaffoldResizeToggle, ScaffoldRulers, ScaffoldSize, ScaffoldSnapAnchor } from "../../core/layout/scaffold/types";
 
 const blockClass = (): string => `${PREFIX}-scaffold`;
 const HOST = "host:scaffold";

@@ -42,7 +42,7 @@ const browserEntry = async (): Promise<string> => {
         plugin.onLoad({ filter: /scaffold-reflow-entry\.ts$/ }, () => ({
           contents: `
 import { defineScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/element.ts"))};
-import { createScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/index.ts"))};
+import { createScaffold } from ${JSON.stringify(resolve(root, "src/core/layout/scaffold/index.ts"))};
 import { registerStyles } from ${JSON.stringify(resolve(root, "src/elements/styles.ts"))};
 registerStyles({ scaffold: ${JSON.stringify(shadowCss)} });
 defineScaffold();

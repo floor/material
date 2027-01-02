@@ -1,4 +1,4 @@
-import { DEFAULT_BREAKPOINT_PROFILE, type BreakpointProfile } from "../../core/layout/breakpoints";
+import { DEFAULT_BREAKPOINT_PROFILE, type BreakpointProfile } from "../breakpoints";
 import { breakpointPx, isFlippableLayout, isUnnamedDefaultLayout, presetNameOf, type LayoutDefinition } from "./layouts";
 import type { ScaffoldLayout } from "./types";
 

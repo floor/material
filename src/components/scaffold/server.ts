@@ -18,17 +18,17 @@
  * and call `defineScaffold()`.
  * @module components/scaffold/server
  */
-import { declaredPaneBars, PANE_BARS } from "./pane-bars";
-import { parseLayoutAttribute, presetNameOf, serializeLayout, type LayoutDefinition } from "./layouts";
-import { planLayout } from "./geometry";
-import { LAYOUT_ATTRIBUTE, layoutRules } from "./layout-rules";
+import { declaredPaneBars, PANE_BARS } from "../../core/layout/scaffold/pane-bars";
+import { parseLayoutAttribute, presetNameOf, serializeLayout, type LayoutDefinition } from "../../core/layout/scaffold/layouts";
+import { planLayout } from "../../core/layout/scaffold/geometry";
+import { LAYOUT_ATTRIBUTE, layoutRules } from "../../core/layout/scaffold/layout-rules";
 import { getHTMLPolicy } from "../../core/dom/html";
 import { stylesheetBase, type ScaffoldStylesheetUrl } from "../../core/dom/stylesheet-options";
 import { DEFAULT_PREFIX, styleText } from "../../elements/styles";
 import { SCAFFOLD_HOST_STYLES, scaffoldPageRules, scaffoldTree, type ScaffoldTreeOptions } from "./element";
-import { parsePaneWidth } from "./drag-handle";
-import { EXTRA_WIDTH, FIXED_PANE_WIDTH, INITIAL_WIDTHS_ATTRIBUTE, paneWidth, paneWidthRules, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey } from "./pane-widths";
-import type { ScaffoldPane } from "./types";
+import { parsePaneWidth } from "../../core/layout/scaffold/drag-handle";
+import { EXTRA_WIDTH, FIXED_PANE_WIDTH, INITIAL_WIDTHS_ATTRIBUTE, paneWidth, paneWidthRules, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey } from "../../core/layout/scaffold/pane-widths";
+import type { ScaffoldPane } from "../../core/layout/scaffold/types";
 
 /**
  * The host's attributes. The scaffold's own (`layout`, `pane`, `supporting-position`,

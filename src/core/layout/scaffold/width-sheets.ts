@@ -1,4 +1,4 @@
-import { DEFAULT_BREAKPOINT_PROFILE, type BreakpointProfile } from "../../core/layout/breakpoints";
+import { DEFAULT_BREAKPOINT_PROFILE, type BreakpointProfile } from "../breakpoints";
 import { LAYOUT_ATTRIBUTE, type LayoutRules } from "./layout-rules";
 import { paneWidthRules, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
 

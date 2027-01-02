@@ -1,11 +1,11 @@
-// Ties src/components/scaffold/pane-widths.ts to the single-source Sass layout
+// Ties src/core/layout/scaffold/pane-widths.ts to the single-source Sass layout
 // maps in src/styles/abstract/_variables.scss (#1896) so the script's numbers
 // and the stylesheet's M3 breakpoints, margins, spacer, and fixed pane widths
 // cannot drift apart.
 import { describe, expect, test } from "bun:test";
 import { resolve } from "node:path";
 import * as sass from "sass";
-import { mediumTwoPaneThreshold, paneWidthRules } from "../../../src/components/scaffold/pane-widths";
+import { mediumTwoPaneThreshold, paneWidthRules } from "../../../src/core/layout/scaffold/pane-widths";
 
 const stylesDir = resolve(import.meta.dir, "../../../src/styles");
 

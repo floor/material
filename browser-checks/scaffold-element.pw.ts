@@ -12,7 +12,7 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import * as sass from "sass";
-import { PANES, SUPPORTING_POSITIONS } from "../src/components/scaffold/controller";
+import { PANES, SUPPORTING_POSITIONS } from "../src/core/layout/scaffold/controller";
 import { SCAFFOLD_HOST_STYLES, scaffoldSpec, scaffoldTree, type ScaffoldElement, type ScaffoldTreeOptions } from "../src/components/scaffold/element";
 
 import type { Page } from "./fixtures";

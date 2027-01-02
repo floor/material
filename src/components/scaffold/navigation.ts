@@ -30,10 +30,10 @@ import createNavigationBar from "../navigation-bar";
 import type { NavigationBarComponent, NavigationBarSelectEvent } from "../navigation-bar/types";
 import createNavigationRail from "../navigation-rail";
 import type { NavigationRailComponent, NavigationRailSelectEvent } from "../navigation-rail/types";
-import { geometryOf } from "./controller";
-import { frameLayoutWidth } from "./pane-widths";
-import { onBreakpointProfileChange } from "./profile-events";
-import type { ScaffoldComponent, ScaffoldSize } from "./types";
+import { geometryOf } from "../../core/layout/scaffold/controller";
+import { frameLayoutWidth } from "../../core/layout/scaffold/pane-widths";
+import { onBreakpointProfileChange } from "../../core/layout/scaffold/profile-events";
+import type { ScaffoldComponent, ScaffoldSize } from "../../core/layout/scaffold/types";
 
 /** The active navigation presentation selected by the breakpoint rules. */
 export type ScaffoldNavigationMode = "bar" | "rail-collapsed" | "rail-expanded";

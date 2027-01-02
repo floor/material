@@ -1,4 +1,4 @@
-// src/components/scaffold/layouts.ts
+// src/core/layout/scaffold/layouts.ts
 //
 // Scaffold layouts as data (layout design, §13a).
 //
@@ -16,7 +16,7 @@
 //   extra-large 1600dp+; single pane at compact/medium, two at expanded/large,
 //   three at extra-large)
 
-import { BREAKPOINT_NAMES, DEFAULT_BREAKPOINT_PROFILE, type BreakpointProfile } from "../../core/layout/breakpoints";
+import { BREAKPOINT_NAMES, DEFAULT_BREAKPOINT_PROFILE, type BreakpointProfile } from "../breakpoints";
 import type { ScaffoldLayout, ScaffoldPane, ScaffoldSize } from "./types";
 
 /** Width rule of a pane: flexible, M3's default fixed width (360/412 px), or whole CSS pixels (1..10000). */

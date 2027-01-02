@@ -1,5 +1,5 @@
-import { PREFIX } from "../../core/config";
-import { profileKey } from "../../core/layout/breakpoints";
+import { PREFIX } from "../../config";
+import { profileKey } from "../breakpoints";
 import { FIXED_FLEX_MIN, PANE_GAP, type LayoutGeometry } from "./geometry";
 
 export const LAYOUT_ATTRIBUTE = "data-scaffold-layout";

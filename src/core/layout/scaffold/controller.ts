@@ -1,7 +1,7 @@
-// src/components/scaffold/controller.ts
-import { PREFIX } from "../../core/config";
-import { shadowHost } from "../../core/dom/shadow-host";
-import { warnDev } from "../../core/utils/warn";
+// src/core/layout/scaffold/controller.ts
+import { PREFIX } from "../../config";
+import { shadowHost } from "../../dom/shadow-host";
+import { warnDev } from "../../utils/warn";
 import type { LayoutGeometry } from "./geometry";
 import { ORDINAL_ATTRIBUTE, SELECTED_ORDINAL_ATTRIBUTE } from "./layout-rules";
 import { PRESET_LAYOUTS } from "./layouts";

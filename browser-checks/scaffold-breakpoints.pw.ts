@@ -19,7 +19,7 @@ import { renderScaffold } from "../src/components/scaffold/server";
 import { scaffoldPageRules } from "../src/components/scaffold/element";
 import { defineLayout } from "../src/components/scaffold";
 import { registerStyles } from "../src/elements/styles";
-import type { ScaffoldComponent } from "../src/components/scaffold/types";
+import type { ScaffoldComponent } from "../src/core/layout/scaffold/types";
 import { engines, test, type Page } from "./fixtures";
 
 engines("chromium", "firefox", "webkit");
@@ -136,7 +136,7 @@ test.beforeAll(async () => {
         plugin.onResolve({ filter: /scaffold-breakpoints-entry\.ts$/ }, () => ({ path: entry }));
         plugin.onLoad({ filter: /scaffold-breakpoints-entry\.ts$/ }, () => ({
           contents: `
-import { createScaffold, defineLayout } from ${JSON.stringify(resolve(root, "src/components/scaffold/index.ts"))};
+import { createScaffold, defineLayout } from ${JSON.stringify(resolve(root, "src/core/layout/scaffold/index.ts"))};
 import { defineScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/element.ts"))};
 import { createAdaptiveNavigation } from ${JSON.stringify(resolve(root, "src/components/scaffold/navigation.ts"))};
 import { registerStyles } from ${JSON.stringify(resolve(root, "src/elements/styles.ts"))};

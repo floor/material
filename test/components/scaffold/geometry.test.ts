@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { planLayout } from "../../../src/components/scaffold/geometry";
+import { planLayout } from "../../../src/core/layout/scaffold/geometry";
 
 describe("scaffold geometry", () => {
   test("separates pane-area fit from the frame threshold and navigation cutoff", () => {

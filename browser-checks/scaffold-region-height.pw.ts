@@ -56,7 +56,7 @@ test.beforeAll(async () => {
           plugin.onLoad({ filter: /scaffold-region-height-entry\.ts$/ }, () => ({
             contents: `
 import { defineScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/element.ts"))};
-import { createScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/index.ts"))};
+import { createScaffold } from ${JSON.stringify(resolve(root, "src/core/layout/scaffold/index.ts"))};
 import { defineNavigationRail } from ${JSON.stringify(resolve(root, "src/elements/navigation-rail.ts"))};
 import { defineNavigationDrawer } from ${JSON.stringify(resolve(root, "src/elements/navigation-drawer.ts"))};
 import { defineDrawer } from ${JSON.stringify(resolve(root, "src/elements/drawer.ts"))};

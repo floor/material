@@ -1,4 +1,4 @@
-// src/components/scaffold/drag-handle.ts
+// src/core/layout/scaffold/drag-handle.ts
 //
 // Interactive drag handle controller for two-pane scaffolds (#987).
 //
@@ -8,8 +8,8 @@
 //   - COLLAPSE_THRESHOLD (180px): dragging a fixed pane below this snaps it to collapsed (0px)
 //   - KEY_STEP (24px) / KEY_STEP_LARGE (48px): ArrowLeft/ArrowRight and Shift+Arrow keyboard steps
 //   - DRAG_THRESHOLD (4px), LONG_PRESS_MS (500ms), DOUBLE_TAP_MS (350ms): gesture disambiguation
-import { PREFIX } from "../../core/config";
-import type { BreakpointProfile } from "../../core/layout/breakpoints";
+import { PREFIX } from "../../config";
+import type { BreakpointProfile } from "../breakpoints";
 import { paneOrder, readExtra, readFit } from "./controller";
 import { FIXED_FLEX_MIN, PANE_GAP, planLayout, type LayoutGeometry } from "./geometry";
 import { resolveLayout } from "./layouts";
