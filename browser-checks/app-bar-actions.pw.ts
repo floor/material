@@ -26,17 +26,19 @@ const directions = [
 
 // `plain` is a short title given as plain text, which no selector can place.
 // `headline` is the attribute, with a subtitle.
-type Title = "single" | "wrapped" | "text" | "plain" | "headline" | "subtitle" | "two-line";
+type Title = "single" | "wrapped" | "text" | "plain" | "headline" | "subtitle" | "two-line" | "long-slot" | "long-headline";
 // A plain button after the actions: a text one, 24px high, or one that holds an
 // svg, which the upgrade makes 48px high unless it has the library's classes.
 // `hidden` is an icon button nobody sees; `link` and `count` are no buttons.
 type Plain = "" | "text" | "svg" | "library" | "hidden" | "link" | "count";
 const markup = (tag: string, type: string, titleKind: Title, leading: boolean, trailing: number, xs = 0, plain: Plain = ""): string => {
   const typeAttr = (type ? ` type="${type}"` : "") + (titleKind === "headline" ? ' headline="Inbox"' : "")
+    + (titleKind === "long-headline" ? ` headline="${TITLE}"` : "")
     + (titleKind === "headline" || titleKind === "subtitle" || titleKind === "two-line" ? ' subtitle="Latest"' : "");
   const button = (slot: string, label: string, size = "") =>
     `<m-icon-button slot="${slot}"${size} aria-label="${label}" icon="${ICON}"></m-icon-button>`;
-  const title = titleKind === "wrapped" ? `<span id="title" style="white-space:normal">${TITLE}</span>`
+  const title = titleKind === "long-headline" ? "" : titleKind === "long-slot" ? `<span id="title">${TITLE}</span>`
+    : titleKind === "wrapped" ? `<span id="title" style="white-space:normal">${TITLE}</span>`
     : titleKind === "two-line" ? '<span id="title">Inbox<br>Archive</span>'
     : titleKind === "single" || titleKind === "subtitle" ? '<span id="title">Inbox</span>' : titleKind === "plain" ? "Inbox" : titleKind === "headline" ? "" : TITLE;
   const classes = plain === "library" ? ' class="mtrl-icon-button mtrl-icon-button--xs"' : "";
@@ -137,10 +139,13 @@ const paintedTitle = async (page: Page, phase: "before" | "after") => {
         ? { width: style.width, height: style.height, top: style.top, left: style.left,
             right: style.right, bottom: style.bottom }
         : element.getBoundingClientRect().toJSON();
-      return { color: style.color, display: style.display, content: style.content, box };
+      return { color: style.color, display: style.display, content: style.content, box,
+        width: parseFloat(style.width), height: parseFloat(style.height) };
     };
     return {
       height: surface.getBoundingClientRect().height,
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
       actions: [...host.querySelectorAll("m-icon-button")].map(button => {
         const { x, y, width, height } = button.getBoundingClientRect();
         return { x, y, width, height };
@@ -189,23 +194,28 @@ const expandedActions = ["none", "leading", "trailing", "three", "two"] as const
 
 test("expanded app bars keep their painted title and height through upgrade", async ({ page, browserName }, testInfo) => {
   const errors: string[] = [];
-  const failed = { title: 0, buttons: 0, image: 0 };
+  const failed = { title: 0, buttons: 0, image: 0, longSlot: 0, longHeadline: 0 };
   let count = 0;
   // Cross every layout, title and action. Rotate the other axes through
   // each group so each pair occurs without taking the full product.
   for (const [i, [type, inset]] of expandedBars.entries()) {
     const flexible = type.endsWith("-flexible");
-    const titles = flexible ? [...expandedTitles, "headline", "plain"] as const : expandedTitles;
+    const titles = flexible ? [...expandedTitles, "headline", "plain", "long-slot", "long-headline"] as const
+      : [...expandedTitles, "long-slot", "long-headline"] as const;
     for (const [j, title] of titles.entries()) {
-      const image = j >= expandedTitles.length;
+      const long = title === "long-slot" || title === "long-headline";
+      const image = !long && j >= expandedTitles.length;
+      const kind = image ? "image" : title === "long-slot" ? "longSlot" : title === "long-headline" ? "longHeadline" : "title";
       for (const [k, action] of expandedActions.entries()) {
         // Two image cases per flexible layout, each in both directions.
         if (image && k > 1) continue;
+        // Long titles cross both widths and directions, with and without actions.
+        if (long && k > 3) continue;
         const tag = (j + k) % 2 ? "m-top-app-bar" : "m-app-bar";
-        const dir = (image ? k : j + Math.floor(k / 2)) % 2 ? "rtl" : "ltr";
-        const subtitle = image ? title === "plain" : (Math.floor(j / 2) + k) % 2 !== 0;
-        const width = [599, 600, 880][(i + j + k) % 3]!;
-        const center = flexible && (image ? k === 1 : (i + Math.floor(j / 2) + Math.floor(k / 2)) % 2 !== 0);
+        const dir = (image || long ? k : j + Math.floor(k / 2)) % 2 ? "rtl" : "ltr";
+        const subtitle = long ? false : image ? title === "plain" : (Math.floor(j / 2) + k) % 2 !== 0;
+        const width = long ? (k < 2 ? 360 : 880) : [599, 600, 880][(i + j + k) % 3]!;
+        const center = !long && flexible && (image ? k === 1 : (i + Math.floor(j / 2) + Math.floor(k / 2)) % 2 !== 0);
         const row = [tag, type, inset, width, dir, title, action, subtitle, center, image].join("/");
         const html = markup(tag, type, title, action === "leading", action === "three" ? 3 : action === "two" ? 2 : Number(action === "trailing"))
           .replace(">", image ? `><img slot="image" width="72" height="32" alt="" src="${landscape}">` : ">")
@@ -226,7 +236,21 @@ test("expanded app bars keep their painted title and height through upgrade", as
               if (Math.abs(a - b) > LIMIT) failures.push(`${axis} ${a} → ${b}`);
             }
           }
-          if (failures.length && !image) failed.title++;
+          if (long) {
+            const prior = title === "long-headline" ? before.details.after : before.details.title;
+            for (const axis of ["width", "height"] as const) {
+              const a = prior[axis], b = after.details.title[axis];
+              if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a - b) > LIMIT) {
+                failures.push(`title ${axis} ${a} → ${b}`);
+              }
+            }
+            for (const [phase, { details }] of [["before", before], ["after", after]] as const) {
+              if (details.scrollWidth > details.clientWidth) {
+                failures.push(`${phase} page width ${details.scrollWidth} > ${details.clientWidth}`);
+              }
+            }
+          }
+          if (failures.length && !image) failed[kind]++;
           const titleErrors = failures.length;
           assert.equal(before.details.actions.length, after.details.actions.length, row);
           before.details.actions.forEach((prior, index) => {
@@ -247,14 +271,14 @@ test("expanded app bars keep their painted title and height through upgrade", as
           }
           errors.push(...failures.map(failure => `${row}: ${failure}`));
         } catch (error) {
-          failed[image ? "image" : "title"]++;
+          failed[kind]++;
           errors.push(`${row}: ${String(error)}`);
         }
         count++;
       }
     }
   }
-  const counts = `Failed rows: title ${failed.title}, buttons ${failed.buttons}, image ${failed.image}`;
+  const counts = `Failed rows: title ${failed.title}, buttons ${failed.buttons}, image ${failed.image}, long slot ${failed.longSlot}, long headline ${failed.longHeadline}`;
   assert.equal(errors.length, 0, [counts, ...errors.slice(0, 20)].join("\n"));
   console.log(`${browserName}: ${count} expanded app bars held their painted title and height.`);
 });
