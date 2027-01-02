@@ -153,6 +153,9 @@ export interface TimePickerConfig {
    */
   format?: TimeFormat;
 
+  /** Locale for day periods in the 12-hour picker. Omit for AM and PM. */
+  locale?: string;
+
   /**
    * Layout orientation for the time picker
    * @default TIME_PICKER_ORIENTATION.VERTICAL
@@ -238,19 +241,105 @@ export interface TimePickerConfig {
    * Label for the hour field
    * @default 'Hour'
    */
-  hourText?: string;
+  hourLabel?: string;
 
   /**
    * Label for the minute field
    * @default 'Minute'
    */
-  minuteText?: string;
+  minuteLabel?: string;
 
   /**
    * Label for the second field
    * @default 'Second'
    */
-  secondText?: string;
+  secondLabel?: string;
+
+  /**
+   * Names the group of time selectors above the dial.
+   * @default "Time"
+   */
+  timeGroupLabel?: string;
+  /**
+   * Names the group of AM and PM choices.
+   * @default "AM or PM"
+   */
+  periodGroupLabel?: string;
+  /**
+   * Names the button that switches to typed time input.
+   * @default "Toggle input picker"
+   */
+  toggleInputLabel?: string;
+  /**
+   * Names the button that switches from input to the scroll picker.
+   * @default "Toggle scroll picker"
+   */
+  toggleScrollLabel?: string;
+  /**
+   * Names the button that switches from input to the dial.
+   * @default "Toggle dial picker"
+   */
+  toggleDialLabel?: string;
+  /**
+   * Names the hour selector above the dial in 12-hour mode, using {value} for the hour or passing that number to a function.
+   * @default "Select hour: {value} o'clock"
+   */
+  hour12SelectorLabel?: string | ((value: number) => string);
+  /**
+   * Names the hour selector above the dial in 24-hour mode, using {value} for the hour or passing that number to a function.
+   * @default "Select hour: {value} hours"
+   */
+  hour24SelectorLabel?: string | ((value: number) => string);
+  /**
+   * Names the minute selector above the dial, using {value} for the minute or passing that number to a function.
+   * @default "Select minutes: {value} minutes"
+   */
+  minuteSelectorLabel?: string | ((value: number) => string);
+  /**
+   * Names the second selector above the dial, using {value} for the second or passing that number to a function.
+   * @default "Select seconds: {value} seconds"
+   */
+  secondSelectorLabel?: string | ((value: number) => string);
+  /**
+   * Names the hour option on the dial in 12-hour mode, using {value} for the hour or passing that number to a function.
+   * @default "Hour {value} of 12"
+   */
+  hour12DialLabel?: string | ((value: number) => string);
+  /**
+   * Names the hour option on the dial in 24-hour mode, using {value} for the hour or passing that number to a function.
+   * @default "Hour {value}"
+   */
+  hour24DialLabel?: string | ((value: number) => string);
+  /**
+   * Names the minute option on the dial, using {value} for the minute or passing that number to a function.
+   * @default "Minute {value} of 60"
+   */
+  minuteDialLabel?: string | ((value: number) => string);
+  /**
+   * Names the second option on the dial, using {value} for the second or passing that number to a function.
+   * @default "{value} seconds"
+   */
+  secondDialLabel?: string | ((value: number) => string);
+  /**
+   * Names the hour value in the scroll field in 12-hour mode, using {value} for the hour or passing that number to a function.
+   * @default "{value} o'clock"
+   */
+  hour12ScrollLabel?: string | ((value: number) => string);
+  /**
+   * Names the hour value in the scroll field in 24-hour mode, using {value} for the hour or passing that number to a function.
+   * @default "{value} hours"
+   */
+  hour24ScrollLabel?: string | ((value: number) => string);
+  /**
+   * Names the minute value in the scroll field, using {value} for the minute or passing that number to a function.
+   * @default "{value} minutes"
+   */
+  minuteScrollLabel?: string | ((value: number) => string);
+  /**
+   * Names the second value in the scroll field, using {value} for the second or passing that number to a function.
+   * @default "{value} seconds"
+   */
+  secondScrollLabel?: string | ((value: number) => string);
 
   /**
    * Text for the AM option
@@ -358,9 +447,9 @@ export type ResolvedTimePickerConfig = TimePickerConfig &
       | "secondStep"
       | "cancelText"
       | "confirmText"
-      | "hourText"
-      | "minuteText"
-      | "secondText"
+      | "hourLabel"
+      | "minuteLabel"
+      | "secondLabel"
       | "amText"
       | "pmText"
       | "open"
@@ -531,4 +620,11 @@ export interface TimePickerComponent {
    * @returns The time picker component for chaining
    */
   off: <K extends keyof TimePickerEvents>(event: K, handler: TimePickerEvents[K]) => TimePickerComponent;
+}
+
+/** Register the time picker's options with the component-defaults map. */
+declare module "../../core/config/global" {
+  interface ComponentConfigMap {
+    "time-picker"?: Partial<TimePickerConfig>;
+  }
 }
