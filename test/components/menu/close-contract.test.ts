@@ -49,6 +49,8 @@ const NO_REVEAL = 160;
  * 50 ms the class waits and the 300 ms the removal waits.
  */
 const CLOSE_WINDOW = 420;
+/** A bounded observation window for focus that must stay on the reopened menu's item. */
+const FOCUS_WINDOW = 160;
 const LAYERS = [undefined, "top"] as const;
 const named = (layer: typeof LAYERS[number]): string => (layer ? "top layer" : "default layer");
 
@@ -157,6 +159,28 @@ const staysShown = async (element: HTMLElement): Promise<void> => {
     expect(element.classList.contains(VISIBLE)).toBe(true);
   } finally {
     observer.disconnect();
+  }
+};
+
+/**
+ * Observe focus for a bounded window: it must stay on an element with this
+ * role. `tick` runs inside the window, so work that arrives just after focus
+ * is caught as a loss.
+ */
+const staysFocused = async (role: string, tick?: () => void): Promise<void> => {
+  const focused = () => document.activeElement?.getAttribute("role") === role;
+  let lost = !focused();
+  const onFocusChange = () => { if (!focused()) lost = true; };
+  document.addEventListener("focusin", onFocusChange, true);
+  document.addEventListener("focusout", onFocusChange, true);
+  try {
+    tick?.();
+    await wait(FOCUS_WINDOW);
+    expect(lost).toBe(false);
+    expect(focused()).toBe(true);
+  } finally {
+    document.removeEventListener("focusin", onFocusChange, true);
+    document.removeEventListener("focusout", onFocusChange, true);
   }
 };
 
@@ -621,13 +645,15 @@ describe("reopen cancels stale opener timers", () => {
 
       // Wait for showTimer (20 ms) + focusTimer (100 ms) to focus the first menuitem.
       await until("the reopened menu to focus its first menuitem", () => document.activeElement?.getAttribute("role") === "menuitem");
-      expect(document.activeElement?.getAttribute("role")).toBe("menuitem");
 
-      // Now flush any stale rAF callbacks that survived from the prior close.
-      for (const [id, cb] of [...queued]) {
-        queued.delete(id);
-        cb(performance.now());
-      }
+      // Now flush any stale rAF callbacks that survived from the prior close,
+      // and watch that focus stays on the menu item over a bounded window.
+      await staysFocused("menuitem", () => {
+        for (const [id, cb] of [...queued]) {
+          queued.delete(id);
+          cb(performance.now());
+        }
+      });
 
       expect(menu.isOpen()).toBe(true);
       expect(document.activeElement?.getAttribute("role")).toBe("menuitem");
@@ -655,8 +681,9 @@ describe("reopen cancels stale opener timers", () => {
 
     // The new open focuses its first menuitem after 20 ms + 100 ms, past the
     // old 50 ms blur timer: if that stale timer had closed the reopened menu,
-    // the focus would never arrive.
+    // the focus would never arrive. Then watch that focus stays there.
     await until("the reopened menu to focus its first menuitem", () => document.activeElement?.getAttribute("role") === "menuitem");
+    await staysFocused("menuitem");
     expect(menu.isOpen()).toBe(true);
     expect(seen).toEqual(["open", "close", "open"]);
   });
