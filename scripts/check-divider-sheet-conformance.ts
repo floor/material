@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
-// Divider insets, bottom-sheet corners at the viewport edge, and the side
-// sheet's inner border and pressed close button.
+// Divider insets, the expanded bottom sheet's top clearance and corners, and
+// the side sheet's inner border and pressed close button.
 //
 //   bun run scripts/check-divider-sheet-conformance.ts
 //
@@ -291,14 +291,17 @@ try {
   assert.equal(report.named.start, 16);
   assert.deepEqual(report.element, { start: 24, end: 12, width: 444 });
 
-  assert.equal(report.tall.full, true);
-  assert.equal(report.tall.top, 0);
-  assert.equal(report.tall.start, 0);
-  assert.equal(report.tall.end, 0);
-  assert.equal(report.tallStandard.full, true);
-  assert.equal(report.tallStandard.start, 0);
+  // 480 px is a compact window: an expanded sheet stops 72 px short of the top
+  // and keeps its extra-large top corners (m3.material.io bottom sheet specs).
+  assert.equal(report.tall.full, false);
+  assert.equal(report.tall.top, 72);
+  assert.equal(report.tall.start, 28);
+  assert.equal(report.tall.end, 28);
+  assert.equal(report.tallStandard.full, false);
+  assert.equal(report.tallStandard.top, 72);
+  assert.equal(report.tallStandard.start, 28);
   assert.equal(report.short.full, false);
-  assert.ok(report.short.top > 0);
+  assert.ok(report.short.top > 72);
   assert.equal(report.short.start, 28);
 
   assert.deepEqual(report.vertical, { start: 24, end: 12, width: 1, height: 164 });
@@ -311,22 +314,22 @@ try {
   assert.equal(report.beforeGrow.full, false);
   assert.ok(report.beforeGrow.top > 0);
   assert.equal(report.beforeGrow.start, 28);
-  assert.equal(report.afterInPlaceGrow.full, true);
-  assert.equal(report.afterInPlaceGrow.top, 0);
-  assert.equal(report.afterInPlaceGrow.start, 0);
+  assert.equal(report.afterInPlaceGrow.full, false);
+  assert.equal(report.afterInPlaceGrow.top, 72);
+  assert.equal(report.afterInPlaceGrow.start, 28);
   assert.equal(report.afterInPlaceShrink.full, false);
   assert.ok(report.afterInPlaceShrink.top > 0);
   assert.equal(report.afterInPlaceShrink.start, 28);
 
-  assert.equal(report.beforeSwap.full, true);
-  assert.equal(report.beforeSwap.top, 0);
-  assert.equal(report.beforeSwap.start, 0);
+  assert.equal(report.beforeSwap.full, false);
+  assert.equal(report.beforeSwap.top, 72);
+  assert.equal(report.beforeSwap.start, 28);
   assert.equal(report.afterShrink.full, false);
   assert.ok(report.afterShrink.top > 0);
   assert.equal(report.afterShrink.start, 28);
-  assert.equal(report.afterGrow.full, true);
-  assert.equal(report.afterGrow.top, 0);
-  assert.equal(report.afterGrow.start, 0);
+  assert.equal(report.afterGrow.full, false);
+  assert.equal(report.afterGrow.top, 72);
+  assert.equal(report.afterGrow.start, 28);
   console.log("ok");
 } finally {
   await browser.close();

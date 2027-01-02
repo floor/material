@@ -110,14 +110,17 @@ export const withState =
       );
     };
     // An expand or collapse move runs to the content's real height, read from
-    // the box at max-height 100% (the sheet's own cap): the height is written
-    // as a custom property only for the move and dropped when the spring ends
-    // or is cancelled, so at rest max-height 100% stands and content can grow
-    // freely. drag.ts writes the same heights inline.
+    // the box at its expanded cap, the window less the top clearance: the
+    // height is written as a custom property only for the move and dropped
+    // when the spring ends or is cancelled, so at rest the cap stands and
+    // content can grow freely. drag.ts writes the same heights inline.
     const box = structure.container;
     const view = element.ownerDocument.defaultView;
     const expandedVar = `--${PREFIX}-bottom-sheet-expanded-height`;
+    const topClearance = `var(--${PREFIX}-bottom-sheet-top-clearance, var(--${PREFIX}-bottom-sheet-top-clearance-default, 72px))`;
+    const expandedCap = `calc(100% - ${topClearance})`;
     const peekValue = `var(--${PREFIX}-bottom-sheet-peek-height, 50%)`;
+    const peekCap = `min(${peekValue}, ${expandedCap})`;
     let moveRun = 0;
     /** The container's layout height in its own CSS pixels (not scaled by CSS zoom). */
     const layoutHeight = (): number => {
@@ -129,7 +132,7 @@ export const withState =
       const transition = box.style.transition;
       const maxHeight = box.style.maxHeight;
       box.style.transition = "none";
-      box.style.maxHeight = "100%";
+      box.style.maxHeight = expandedCap;
       void box.offsetHeight;
       const height = layoutHeight();
       box.style.transition = transition;
@@ -228,13 +231,13 @@ export const withState =
       let usesHeight = false;
       let releasesTransition = false;
       // The closed sheet rests at max-height 100%. Opening directly to expanded
-      // already has its rest cap (max-height 100%), so only transform travels
+      // already has its rest cap, so only transform travels
       // and mid-open content growth is never held behind a measured cap. Opening
       // to partial sets the peek height offscreen before sliding in.
       if (starting && !moving) {
         if (next === BOTTOM_SHEET_STATES.PARTIAL) {
           box.style.transition = "none";
-          box.style.maxHeight = peekValue;
+          box.style.maxHeight = peekCap;
           void box.offsetHeight;
         }
       } else if (starting && next === BOTTOM_SHEET_STATES.EXPANDED) {
@@ -244,7 +247,7 @@ export const withState =
       } else if (!starting && previous !== BOTTOM_SHEET_STATES.EXPANDED && next === BOTTOM_SHEET_STATES.EXPANDED) {
         const maxHeight = box.style.maxHeight;
         box.style.transition = "none";
-        box.style.maxHeight = "100%";
+        box.style.maxHeight = expandedCap;
         void box.offsetHeight;
         const height = layoutHeight();
         box.style.maxHeight = maxHeight;

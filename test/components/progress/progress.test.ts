@@ -672,6 +672,95 @@ describe('progress', () => {
     }
   });
 
+  test('an empty total announces zero even when the value is omitted', () => {
+    const progress = createProgress({ max: 0, showLabel: true });
+    expect(progress.element.getAttribute('aria-valuemax')).toBe('0');
+    expect(progress.element.getAttribute('aria-valuenow')).toBe('0');
+    expect(progress.element.textContent).toBe('0%');
+    expect(progress.element.getAttribute('aria-valuetext')).toBe('0%');
+    progress.destroy();
+  });
+
+  test('creation clamps the announced value to an empty total', () => {
+    const progress = createProgress({
+      value: 50, max: 0, showLabel: true, labelFormatter: (value, max) => `${value} of ${max}`,
+    });
+    expect(progress.getValue()).toBe(0);
+    expect(progress.element.textContent).toBe('0 of 0');
+    expect(progress.element.getAttribute('aria-valuenow')).toBe('0');
+    expect(progress.element.getAttribute('aria-valuetext')).toBe('0 of 0');
+    progress.destroy();
+  });
+
+  test('an empty total follows the formatter and omits value text while indeterminate', () => {
+    const progress = createProgress({ max: 0, indeterminate: true, showLabel: true });
+    const text = () => progress.element.getAttribute('aria-valuetext');
+    expect(text()).toBeNull();
+    progress.setIndeterminate(false);
+    expect(text()).toBe('0%');
+    progress.setLabelFormatter((value, max) => `${value} of ${max}`);
+    expect(text()).toBe(progress.element.textContent);
+    progress.setIndeterminate(true);
+    expect(text()).toBeNull();
+    progress.setIndeterminate(false);
+    expect(text()).toBe('0 of 0');
+    progress.destroy();
+  });
+
+  test('a value write refreshes the empty total announcement with the label', () => {
+    let message = 'Waiting';
+    const progress = createProgress({ max: 0, showLabel: true, labelFormatter: () => message });
+    message = 'Empty';
+    progress.setValue(50, false);
+    expect(progress.element.textContent).toBe(message);
+    expect(progress.element.getAttribute('aria-valuetext')).toBe(message);
+    progress.destroy();
+  });
+
+  test('showing the label again refreshes the empty total announcement', () => {
+    let message = 'Waiting';
+    const progress = createProgress({ max: 0, showLabel: true, labelFormatter: () => message });
+    progress.hideLabel();
+    message = 'Empty';
+    progress.showLabel();
+    expect(progress.element.textContent).toBe(message);
+    expect(progress.element.getAttribute('aria-valuetext')).toBe(message);
+    progress.destroy();
+  });
+
+  test('indeterminate changes leave authored value text alone for a positive total', () => {
+    const progress = createProgress({ max: 100, value: 50 });
+    progress.element.setAttribute('aria-valuetext', 'Halfway');
+    progress.setIndeterminate(true);
+    expect(progress.element.getAttribute('aria-valuetext')).toBe('Halfway');
+    progress.setIndeterminate(false);
+    expect(progress.element.getAttribute('aria-valuetext')).toBe('Halfway');
+    progress.destroy();
+  });
+
+  test('a NaN maximum falls back to the default range', () => {
+    const progress = createProgress({ max: NaN, value: 50 });
+    expect(progress.element.getAttribute('aria-valuemax')).toBe('100');
+    expect(progress.element.getAttribute('aria-valuenow')).toBe('50');
+    expect(progress.getMax()).toBe(100);
+    expect(progress.getValue()).toBe(50);
+    progress.destroy();
+  });
+
+  test('an empty total uses the formatter even without a visible label', () => {
+    const progress = createProgress({ max: 0, labelFormatter: (value, max) => `${value} of ${max}` });
+    expect(progress.element.textContent).toBe('');
+    expect(progress.element.getAttribute('aria-valuetext')).toBe('0 of 0');
+    progress.destroy();
+  });
+
+  test('a repeated write to an empty total still announces the clamped value', () => {
+    const progress = createProgress({ value: 50, max: 0 });
+    progress.setValue(50, false);
+    expect(progress.element.getAttribute('aria-valuenow')).toBe('0');
+    progress.destroy();
+  });
+
   test('a total of 0 stays 0 and is shown as 0%', () => {
     const progress = createProgress({ value: 0, buffer: 0, max: 0, showLabel: true });
     const completed: unknown[] = [];

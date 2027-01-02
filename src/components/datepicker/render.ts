@@ -1,3 +1,4 @@
+import { pickerText } from "../../core/utils/picker-text";
 import { DATEPICKER_ICONS } from "./constants";
 import { setHTML } from "../../core/dom/html";
 import { createElement } from "../../core/dom/create";
@@ -5,8 +6,6 @@ import { stylePickerButton } from "../../core/dom/picker-buttons";
 import type { LiveRegion } from "../../core/dom/live";
 import type { DatePickerState } from "./types";
 import { civilDate, dtf, formatDate, generateCalendarDates, getMonthNames, getWeekdayNames, isSameDay, parseDate } from "./utils";
-
-const menuLabel = (view: "month" | "year") => view === "month" ? "Choose month" : "Choose year";
 
 /** Replace the calendar without disconnecting the live region during navigation. */
 export function updateCalendar(state: DatePickerState, dialog: HTMLElement, live: LiveRegion): void {
@@ -18,7 +17,7 @@ export function updateCalendar(state: DatePickerState, dialog: HTMLElement, live
   // With focus in the edited input, the open menu cannot announce itself.
   const date = dtf(state.locale, { month: "long", year: "numeric" }).format(civilDate(state.currentYear, state.currentMonth, 1));
   const view = state.currentView;
-  live.announce(view !== "day" && state.hasFocusedEdit() ? `${menuLabel(view)}, ${date}` : date);
+  live.announce(view !== "day" && state.hasFocusedEdit() ? pickerText(view === "month" ? state.words.monthMenuAnnouncementText || "Choose month, {date}" : state.words.yearMenuAnnouncementText || "Choose year, {date}", "date", date) : date);
 }
 
 /** Rendering is passive: one delegated listener owns each picker, including rerenders. */
@@ -39,7 +38,7 @@ export function renderCalendar(state: DatePickerState): HTMLElement {
       type: "button",
       "data-action": action,
       "aria-expanded": String(expanded),
-      "aria-label": `${text}, Select ${action}`,
+      "aria-label": pickerText(action === "month" ? state.words.monthMenuButtonLabel || "{value}, Select month" : state.words.yearMenuButtonLabel || "{value}, Select year", "value", text),
       disabled,
     });
     stylePickerButton(element as HTMLButtonElement, state.prefix, {
@@ -104,7 +103,7 @@ export function renderCalendar(state: DatePickerState): HTMLElement {
     if (fullscreen) {
       const save = button("save", state.labels.save, "confirm") as HTMLButtonElement;
       save.disabled = confirmDisabled;
-      header.append(button("close", "", "cancel", "Close"), save);
+      header.append(button("close", "", "cancel", state.words.closeLabel || "Close"), save);
     }
     header.append(make("div", "title", state.label, { id: `${state.id}-title` }));
     // The full-screen headline drops the year, as m3's does ("Aug 17 – Aug 23"), to fit
@@ -112,7 +111,7 @@ export function renderCalendar(state: DatePickerState): HTMLElement {
     const pattern = fullscreen ? "MMM D" : "MMM D, YYYY";
     const headline = state.selectedDate ? formatDate(state.selectedDate, pattern, state.locale) : state.selectionMode === "range" ? state.labels.selectRange : state.labels.selectDate;
     header.append(make("div", "headline", state.selectionMode === "range" && state.rangeEndDate ? `${headline} – ${formatDate(state.rangeEndDate, pattern, state.locale)}` : headline));
-    header.append(button("mode-toggle", "", "toggle-mode", state.inputMode ? "Switch to calendar" : "Switch to date input"));
+    header.append(button("mode-toggle", "", "toggle-mode", state.inputMode ? state.words.switchToCalendarLabel || "Switch to calendar" : state.words.switchToDateInputLabel || "Switch to date input"));
     content.append(header);
   }
   if (state.inputMode) {
@@ -154,15 +153,15 @@ export function renderCalendar(state: DatePickerState): HTMLElement {
     if (modal) {
       nav.append(menuButton("year-menu", `${monthsLong[state.currentMonth]} ${state.currentYear}`, "year", openView));
       header.append(nav);
-      if (!openView) header.append(button("prev", "", "prev", "Previous month", outMonth(state.currentMonth - 1)), button("next", "", "next", "Next month", outMonth(state.currentMonth + 1)));
+      if (!openView) header.append(button("prev", "", "prev", state.words.previousMonthLabel || "Previous month", outMonth(state.currentMonth - 1)), button("next", "", "next", state.words.nextMonthLabel || "Next month", outMonth(state.currentMonth + 1)));
     } else {
-      if (!openView) nav.append(button("prev", "", "prev", "Previous month", outMonth(state.currentMonth - 1)));
+      if (!openView) nav.append(button("prev", "", "prev", state.words.previousMonthLabel || "Previous month", outMonth(state.currentMonth - 1)));
       nav.append(menuButton("month-selector", monthsShort[state.currentMonth], "month", state.currentView === "month", state.currentView === "year", true));
-      if (!openView) nav.append(button("next", "", "next", "Next month", outMonth(state.currentMonth + 1)));
+      if (!openView) nav.append(button("next", "", "next", state.words.nextMonthLabel || "Next month", outMonth(state.currentMonth + 1)));
       const yearNav = make("div", "navigation");
-      if (!openView) yearNav.append(button("prev", "", "prev-year", "Previous year", outYear(state.currentYear - 1)));
+      if (!openView) yearNav.append(button("prev", "", "prev-year", state.words.previousYearLabel || "Previous year", outYear(state.currentYear - 1)));
       yearNav.append(menuButton("year-selector", String(state.currentYear), "year", state.currentView === "year", state.currentView === "month"));
-      if (!openView) yearNav.append(button("next", "", "next-year", "Next year", outYear(state.currentYear + 1)));
+      if (!openView) yearNav.append(button("next", "", "next-year", state.words.nextYearLabel || "Next year", outYear(state.currentYear + 1)));
       header.append(nav, yearNav);
     }
     content.append(header);
@@ -187,7 +186,7 @@ export function renderCalendar(state: DatePickerState): HTMLElement {
     } else {
       const months = state.currentView === "month";
       const monthLabels = months ? (modal ? monthsShort : monthsLong) : [];
-      const grid = make("div", months ? "months" : "years", undefined, { role: "group", "aria-label": menuLabel(state.currentView) });
+      const grid = make("div", months ? "months" : "years", undefined, { role: "group", "aria-label": months ? state.words.monthMenuLabel || "Choose month" : state.words.yearMenuLabel || "Choose year" });
       // Every year from minDate to maxDate, or Compose's default 1900-2100, in a list
       // that scrolls vertically (m3.material.io: "To navigate across years, scroll
       // vertically"); it was ±10 years paged by the arrows.
@@ -223,7 +222,7 @@ export function renderCalendar(state: DatePickerState): HTMLElement {
     }
   }
   if (!state.inputMode) {
-    content.append(make("div", "sr-only", "Use arrow keys for days, Home and End for the week, Page Up and Page Down for months, with Shift for years.", { id: `${state.id}-keyboard` }));
+    content.append(make("div", "sr-only", state.words.keyboardHelpText || "Use arrow keys for days, Home and End for the week, Page Up and Page Down for months, with Shift for years.", { id: `${state.id}-keyboard` }));
   }
   if (modal && !fullscreen) {
     const footer = make("div", "footer");

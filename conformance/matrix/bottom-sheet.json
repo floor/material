@@ -179,18 +179,19 @@
           }
         },
         "material": {
-          "value": "0px",
+          "value": "CornerExtraLargeTop",
           "engines": null,
           "resolved": {
-            "radius": "0px"
+            "radius": "28px"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null
+        "note": "",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "bottom-sheet/corner/modal-partial",
@@ -766,14 +767,14 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0px",
+          "value": "56px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured fixture fills the available window; the website uses 72 dp in compact windows and 56 dp above 640 dp. Compose states no top clearance for an expanded sheet (SheetValue is a state enum, not a clearance).",
+        "note": "The 900 px fixture is above 640 dp, where the website gives an expanded sheet a 56 dp top clearance, matching the measured value; compact windows use 72 dp. Compose states no top clearance for an expanded sheet (SheetValue is a state enum, not a clearance).",
         "issue": null
       },
       {
@@ -797,17 +798,17 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0px",
+          "value": "56px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured fixture fills the available window; the website uses 72 dp in compact windows and 56 dp above 640 dp. Compose states no top clearance for an expanded sheet (SheetValue is a state enum, not a clearance).",
+        "note": "The 900 px fixture is above 640 dp, where the website gives an expanded sheet a 56 dp top clearance, matching the measured value; compact windows use 72 dp. Compose states no top clearance for an expanded sheet (SheetValue is a state enum, not a clearance).",
         "issue": null
       }
     ]
   },
-  "measured": "2026-12-25"
+  "measured": "2027-01-01"
 }
