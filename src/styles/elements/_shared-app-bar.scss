@@ -206,6 +206,9 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
   }
 
   &:is([type='medium'], [type='large'])[inset-layout='wide'] {
+    // Bare text is an anonymous grid item. Clip it without changing the
+    // containing block or cutting off anything above or below the bar.
+    overflow-x: clip;
     > [slot='image'] { display: none; }
     grid-template-rows: auto 1fr auto;
     padding-block-start: 20px;
