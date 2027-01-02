@@ -45,7 +45,7 @@ let stylesCss: string;
 test.beforeAll(async () => {
   fixture = await createPackageFixture();
   const entry = join(fixture.directory, "core.ts");
-  await writeFile(entry, `import { createButton, createAssistChip, createFilterChip, createInputChip, createSuggestionChip, createChips, createList, createDatePicker } from 'material'; window.core = { createButton, createAssistChip, createFilterChip, createInputChip, createSuggestionChip, createChips, createList, createDatePicker };`);
+  await writeFile(entry, `import { createButton, createButtonGroup, createAssistChip, createFilterChip, createInputChip, createSuggestionChip, createChips, createList, createDatePicker } from 'material'; window.core = { createButton, createButtonGroup, createAssistChip, createFilterChip, createInputChip, createSuggestionChip, createChips, createList, createDatePicker };`);
   await writeFile(entry, `${await readFile(entry, "utf8")} import * as cardParts from 'material/components/card'; window.cardParts = cardParts;`);
   await writeFile(entry, `${await readFile(entry, "utf8")} import { defineCard } from 'material/elements'; import 'material/elements/css/card'; window.cardElement = { defineCard };`);
   await writeFile(entry, `${await readFile(entry, "utf8")} import { createCheckbox, createSwitch, createTextField, createRadios } from 'material'; window.inputs = { createCheckbox, createSwitch, createTextField, createRadios };`);
