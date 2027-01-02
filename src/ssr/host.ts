@@ -24,6 +24,12 @@ interface SolidBridgeResult {
   readonly rendered: boolean;
 }
 
+interface VueBridgeResult {
+  readonly html?: string;
+  readonly pending?: Promise<string>;
+  readonly rendered: boolean;
+}
+
 interface HostBridge {
   react?: (
     tag: string,
@@ -47,6 +53,14 @@ interface HostBridge {
     optionsOrPrefix: RenderOptions | string,
     maybePrefix?: string,
   ) => SolidBridgeResult;
+  vueHost?: (
+    tag: string,
+    props: Readonly<Record<string, unknown>>,
+    children: unknown,
+    marker: string | undefined,
+    optionsOrPrefix: RenderOptions | string,
+    maybePrefix?: string,
+  ) => VueBridgeResult;
 }
 
 const hostTag = (element: ServerElement, prefix?: string): { prefix: string; tag: string } => {
@@ -138,6 +152,22 @@ export interface SolidHostResult<Children = unknown> {
   /** Replaced Solid children carrying the shadow template plus resolved light markup, or the original children unchanged. */
   readonly children: Children;
   /** Explicit flag: `true` only when a declarative shadow root was emitted. */
+  readonly rendered: boolean;
+}
+
+/** What `renderVueHost` returns for one foreign host element. */
+export interface VueHostResult<Children = unknown> {
+  /** Prefixed custom element tag (`<prefix>-<spec.name>`). */
+  readonly tag: string;
+  /** Host attributes, carrying `data-mtrl-ssr` (and `spec.marker`) only when `rendered` is `true`. */
+  readonly attributes: Readonly<Record<string, unknown>>;
+  /** The original slot nodes, unchanged. */
+  readonly children: Children;
+  /** Synchronous inner HTML (shadow template plus resolved light markup) when slot nodes resolved synchronously. */
+  readonly html?: string;
+  /** Buffered whole-host HTML promise (`<tag ...>...</tag>`) when an async child deferred the rendering decision. */
+  readonly pending?: Promise<string>;
+  /** Explicit flag: `true` only when a synchronous declarative shadow root was emitted. */
   readonly rendered: boolean;
 }
 
@@ -251,6 +281,62 @@ export function renderSolidHost<Children = unknown>(
     tag,
     attributes: markAttributes(input.attributes, input.element.spec.marker),
     children: result.children as Children,
+    rendered: true,
+  };
+}
+
+/**
+ * Renders the declarative shadow root for a foreign Vue wrapper when
+ * `material/ssr/vue` is loaded, passing the wrapper's definition as that
+ * call's `elements`. Renders slots once with the current instance and scope
+ * ids; buffers the whole host in `pending` when an async child defers the
+ * rendering decision, and returns `rendered: false` with the original
+ * attributes and children unchanged in the browser or when no renderer is installed.
+ */
+export function renderVueHost<Children = unknown>(
+  input: ServerHostInput<Children>,
+): VueHostResult<Children> {
+  const { prefix, tag } = hostTag(input.element, input.prefix);
+  const unchanged: VueHostResult<Children> = {
+    tag,
+    attributes: input.attributes,
+    children: input.children as Children,
+    rendered: false,
+  };
+  if (input.element.spec.ssr === false) return unchanged;
+  const render = readBridge()?.vueHost;
+  if (typeof render !== "function") return unchanged;
+  const result = render(
+    tag,
+    input.attributes,
+    input.children,
+    input.element.spec.marker,
+    { elements: hostElements(input.element, input.dependencies) },
+    prefix,
+  );
+  if (result.pending) {
+    return {
+      tag,
+      attributes: input.attributes,
+      children: input.children as Children,
+      pending: result.pending,
+      rendered: false,
+    };
+  }
+  if (!result.rendered) {
+    return {
+      tag,
+      attributes: input.attributes,
+      children: input.children as Children,
+      html: result.html,
+      rendered: false,
+    };
+  }
+  return {
+    tag,
+    attributes: markAttributes(input.attributes, input.element.spec.marker),
+    children: input.children as Children,
+    html: result.html,
     rendered: true,
   };
 }

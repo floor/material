@@ -6,16 +6,34 @@
  */
 import { getCurrentInstance, h, type ComponentInternalInstance, type VNode } from "vue";
 import { ssrRenderVNode } from "vue/server-renderer";
+import type { RenderOptions } from "./render-element";
 import "./index";
 
+const RENDERED_HOST_ATTRIBUTE = "data-mtrl-ssr";
+
+interface VueShadowResult {
+  readonly html?: string;
+  readonly pending?: Promise<string>;
+  readonly rendered: boolean;
+}
+
 const bridge = (globalThis as unknown as Record<symbol, {
-  shadow: (tag: string, markup: string, prefix: string, renderedChildren?: boolean) => string;
+  shadow: (tag: string, markup: string, prefix: string, renderedChildren?: boolean, options?: RenderOptions) => string;
   vue?: (
     tag: string,
-    props: Record<string, unknown>,
+    props: Readonly<Record<string, unknown>>,
     children: () => VNode[],
-    prefix: string,
+    optionsOrPrefix: RenderOptions | string,
+    maybePrefix?: string,
   ) => string | Promise<string>;
+  vueHost?: (
+    tag: string,
+    props: Readonly<Record<string, unknown>>,
+    children: unknown,
+    marker: string | undefined,
+    optionsOrPrefix: RenderOptions | string,
+    maybePrefix?: string,
+  ) => VueShadowResult;
 }>)[Symbol.for("mtrl.ssr")];
 
 const TAG = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
@@ -64,13 +82,18 @@ const renderNodes = (nodes: VNode[], parent: ComponentInternalInstance | null): 
 };
 
 /** Opening tag, so the shadow renderer can read the host attributes. Children stay separate. */
-const openTag = (tag: string, props: Record<string, unknown>, parent: ComponentInternalInstance | null): string => {
+const openTag = (
+  tag: string,
+  props: Readonly<Record<string, unknown>>,
+  parent: ComponentInternalInstance | null,
+  scope?: string,
+): string => {
   const parts: unknown[] = [];
   const push = (item: unknown): void => {
     parts.push(item);
   };
   const instance = parent ?? (null as unknown as ComponentInternalInstance);
-  ssrRenderVNode(push as Parameters<typeof ssrRenderVNode>[0], h(tag, props), instance);
+  ssrRenderVNode(push as Parameters<typeof ssrRenderVNode>[0], h(tag, props), instance, scope);
   const html = flatten(parts);
   if (typeof html !== "string") throw new TypeError("Vue SSR host attributes must be synchronous");
   const closing = `</${tag}>`;
@@ -79,7 +102,7 @@ const openTag = (tag: string, props: Record<string, unknown>, parent: ComponentI
 };
 
 /** Include Vue's fallthrough attributes in the detached host used to render the shadow root. */
-const shadowProps = (props: Record<string, unknown>, attrs: Record<string, unknown>): Record<string, unknown> => {
+const shadowProps = (props: Readonly<Record<string, unknown>>, attrs: Readonly<Record<string, unknown>>): Record<string, unknown> => {
   const result: Record<string, unknown> = {};
   for (const source of [props, attrs]) {
     for (const [key, value] of Object.entries(source)) {
@@ -90,7 +113,50 @@ const shadowProps = (props: Record<string, unknown>, attrs: Record<string, unkno
   return result;
 };
 
-bridge.vue = (tag, props, children, prefix) => {
+const normalizeNodes = (children: unknown): VNode[] => {
+  const raw = typeof children === "function" ? (children as () => unknown)() : children;
+  if (raw == null) return [];
+  return Array.isArray(raw) ? raw as VNode[] : [raw as VNode];
+};
+
+bridge.vueHost = (tag, props, children, marker, optionsOrPrefix, maybePrefix) => {
+  const options = typeof optionsOrPrefix === "string" ? undefined : optionsOrPrefix;
+  const prefix = typeof optionsOrPrefix === "string" ? optionsOrPrefix : maybePrefix ?? "m";
+  if (!TAG.test(tag)) throw new TypeError(`Invalid tag: ${tag}`);
+  const parent = getCurrentInstance();
+  const scope = (parent?.vnode as { slotScopeIds?: string[] | null } | undefined)?.slotScopeIds?.join(" ") || undefined;
+  const merged = shadowProps(props, parent?.attrs ?? {});
+  const open = openTag(tag, merged, parent, scope);
+  // One render of the real slot nodes with the parent and scope ids.
+  const light = renderNodes(normalizeNodes(children), parent);
+  const buildShadow = (lightHtml: string): string =>
+    bridge.shadow(tag, `${open}${lightHtml}</${tag}>`, prefix, true, options);
+  if (typeof light === "string") {
+    const html = buildShadow(light);
+    if (!html) return { html: light, rendered: false };
+    return {
+      html: `<template shadowrootmode="open" shadowrootdelegatesfocus="">${html}</template>${light}`,
+      rendered: true,
+    };
+  }
+  // Async children: buffer the whole foreign host (including its opening tag
+  // and conditional markers) until the slot promise settles and bridge.shadow decides.
+  const pending = light.then((lightHtml): string => {
+    const html = buildShadow(lightHtml);
+    if (!html) return `${open}${lightHtml}</${tag}>`;
+    const marked = openTag(tag, {
+      ...merged,
+      ...(marker ? { [marker]: "" } : {}),
+      [RENDERED_HOST_ATTRIBUTE]: "",
+    }, parent, scope);
+    return `${marked}<template shadowrootmode="open" shadowrootdelegatesfocus="">${html}</template>${lightHtml}</${tag}>`;
+  });
+  return { pending, rendered: false };
+};
+
+bridge.vue = (tag, props, children, optionsOrPrefix, maybePrefix) => {
+  const options = typeof optionsOrPrefix === "string" ? undefined : optionsOrPrefix;
+  const prefix = typeof optionsOrPrefix === "string" ? optionsOrPrefix : maybePrefix ?? "m";
   if (!TAG.test(tag)) throw new TypeError(`Invalid tag: ${tag}`);
   const parent = getCurrentInstance();
   const open = openTag(tag, shadowProps(props, parent?.attrs ?? {}), parent);
@@ -100,7 +166,7 @@ bridge.vue = (tag, props, children, prefix) => {
   const finish = (lightHtml: string): string => {
     // Nested hosts already emitted declarative roots. Strip them only from
     // the renderer's detached copy; the page keeps this light HTML.
-    const html = bridge.shadow(tag, `${open}${lightHtml}</${tag}>`, prefix, true);
+    const html = bridge.shadow(tag, `${open}${lightHtml}</${tag}>`, prefix, true, options);
     const template = html ? `<template shadowrootmode="open" shadowrootdelegatesfocus="">${html}</template>` : "";
     return `${template}${lightHtml}`;
   };
