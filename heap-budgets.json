@@ -1,8 +1,8 @@
 {
-  "version": "3.23.29",
+  "version": "3.23.30",
   "measured": {
-    "commit": "c2ef8e6b1a4d2c7bd7c23d7b7b3dfe3b7bcbeb8b",
-    "date": "2027-01-01"
+    "commit": "26f76d704e5f57dbc79239f357c4888bf0fb4579",
+    "date": "2027-01-02"
   },
   "method": {
     "browser": "HeadlessChrome/161.0.8219.4",
@@ -16,12 +16,12 @@
       "component": "textField",
       "instances": 1000,
       "factory": {
-        "bytes": 9626.232,
+        "bytes": 9630.14,
         "ceilingBytes": 9875,
         "pass": true
       },
       "element": {
-        "bytes": 11023.672,
+        "bytes": 11023.112,
         "ceilingBytes": 11579,
         "pass": true
       }
@@ -30,12 +30,12 @@
       "component": "carousel",
       "instances": 200,
       "factory": {
-        "bytes": 12933.16,
+        "bytes": 12933,
         "ceilingBytes": 13312,
         "pass": true
       },
       "element": {
-        "bytes": 13946.9,
+        "bytes": 13948.7,
         "ceilingBytes": 14530,
         "pass": true
       }
@@ -44,12 +44,12 @@
       "component": "button",
       "instances": 1000,
       "factory": {
-        "bytes": 4914.816,
+        "bytes": 4914.844,
         "ceilingBytes": 5217,
         "pass": true
       },
       "element": {
-        "bytes": 5753.296,
+        "bytes": 5753.308,
         "ceilingBytes": 6250,
         "pass": true
       }
@@ -58,12 +58,12 @@
       "component": "switch",
       "instances": 1000,
       "factory": {
-        "bytes": 4917.636,
+        "bytes": 4917.5,
         "ceilingBytes": 5315,
         "pass": true
       },
       "element": {
-        "bytes": 5651.888,
+        "bytes": 5651.664,
         "ceilingBytes": 6337,
         "pass": true
       }
@@ -72,12 +72,12 @@
       "component": "checkbox",
       "instances": 1000,
       "factory": {
-        "bytes": 4477.548,
+        "bytes": 4477.52,
         "ceilingBytes": 4867,
         "pass": true
       },
       "element": {
-        "bytes": 5255.592,
+        "bytes": 5255.608,
         "ceilingBytes": 5898,
         "pass": true
       }
