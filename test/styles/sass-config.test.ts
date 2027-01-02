@@ -103,6 +103,7 @@ describe("public configure-once Sass", () => {
   // The compact wide-inset padding rule in components/_top-app-bar.scss moves main (#2719).
   // The hover layer under a held ripple in components/_button.scss moves main (#2740).
   // The pressed handle of a vertical slider in components/_slider.scss moves main (#2741).
+  // The measured indicator fallback in components/_tabs.scss moves main (#2646).
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
