@@ -165,7 +165,10 @@ export interface VueHostResult<Children = unknown> {
   readonly children: Children;
   /** Synchronous inner HTML (shadow template plus resolved light markup) when slot nodes resolved synchronously. */
   readonly html?: string;
-  /** Buffered whole-host HTML promise (`<tag ...>...</tag>`) when an async child deferred the rendering decision. */
+  /**
+   * When an async child defers rendering, return a static vnode with this whole-host HTML promise as its children.
+   * Read the setup context's attribute values during render so Vue knows the wrapper handles fallthrough attributes.
+   */
   readonly pending?: Promise<string>;
   /** Explicit flag: `true` only when a synchronous declarative shadow root was emitted. */
   readonly rendered: boolean;

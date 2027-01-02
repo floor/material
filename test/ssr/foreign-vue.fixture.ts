@@ -1,7 +1,7 @@
 // test/ssr/foreign-vue.fixture.ts
 // Spawned by render-element.test.ts. No DOM shim until the hydration test at the end.
 import "./css.fixture";
-import { expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, test } from "bun:test";
 import { PassThrough } from "node:stream";
 import { JSDOM } from "jsdom";
 import {
@@ -25,6 +25,17 @@ import { renderVueHost } from "../../src/ssr/host";
 import { renderVueHost as renderVueHostBrowser } from "../../src/ssr/host-browser";
 import { serverStylesheet, type ServerElement } from "../../src/ssr";
 import { stripRunningCounters } from "./normalize-counters";
+
+const warnings: string[] = [];
+const originalWarn = console.warn;
+beforeEach(() => {
+  warnings.length = 0;
+  console.warn = (...args) => { warnings.push(args.map(String).join(" ")); };
+});
+afterEach(() => {
+  console.warn = originalWarn;
+  expect(warnings).toEqual([]);
+});
 
 const readStream = async (app: App): Promise<string> => {
   const stream = renderToWebStream(app);
@@ -143,7 +154,7 @@ const makeVueWrapper = (
       lines: Number,
       busy: Boolean,
     },
-    setup(props, { slots }) {
+    setup(props, { slots, attrs }) {
       return () => {
         const attributes: Record<string, unknown> = { ...(options.ownAttributes ?? {}) };
         if (props.variant !== undefined) attributes.variant = props.variant;
@@ -158,6 +169,8 @@ const makeVueWrapper = (
           prefix: options.prefix,
         });
         if (result.pending) {
+          // Vue tracks reads from the setup proxy, not the instance's raw attrs.
+          Object.values(attrs);
           const held = createStaticVNode("", 1);
           held.children = result.pending as unknown as string;
           return held;
@@ -608,7 +621,7 @@ test("foreign host assigning a direct child's slot skips root (sync and async) w
     warnings.length = 0;
     const asyncSkipped = await renderToString(createSSRApp({
       render: () => h(Suspense, null, {
-        default: () => h(Stepper, null, () => h(AsyncStep)),
+        default: () => h(Stepper, { id: "s-async" }, () => h(AsyncStep)),
         fallback: () => h("em", "wait"),
       }),
     }));
