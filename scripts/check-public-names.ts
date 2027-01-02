@@ -6,9 +6,10 @@
 // allowed to spell them, are in public-names.ts.
 //
 //   bun run public-names:check
+import { fileURLToPath } from "node:url";
 import { scanTrackedTree } from "./public-names";
 
-const ROOT = new URL("..", import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 const findings = scanTrackedTree(ROOT);
 
