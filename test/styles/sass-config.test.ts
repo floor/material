@@ -95,6 +95,7 @@ describe("public configure-once Sass", () => {
   // components/_bottom-app-bar.scss move main. The title and subtitle layout
   // in elements/_shared-app-bar.scss moves elements (#2607).
   // The hover layer under a held ripple in components/_button.scss moves main (#2740).
+  // The pressed handle of a vertical slider in components/_slider.scss moves main (#2741).
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
