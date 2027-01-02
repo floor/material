@@ -275,7 +275,7 @@ export async function buildAdapterFixture(framework: Framework, baseline: boolea
   if (framework === "svelte") {
     await Bun.write(join(dir, "App.svelte"), svelteApp(baseline));
     if (baseline) {
-      const source = componentSource("scaffold", ["pane"], "scaffold", ["scaffold"], [], scaffoldSpec.slots)
+      const source = componentSource("scaffold", "scaffold", ["scaffold"], scaffoldSpec)
         .replace('import { scaffoldElement, defineScaffold } from "../elements/scaffold.js";',
           `import { scaffoldSpec, defineScaffold } from "material/components/scaffold/element";`)
         .replace('from "./runtime.js"', `from ${path("dist/svelte/runtime.js")}`)

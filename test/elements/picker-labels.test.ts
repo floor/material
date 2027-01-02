@@ -6,6 +6,7 @@ import { JSDOM } from "jsdom";
 import { datepickerElement, type DatepickerElement } from "../../src/elements/datepicker";
 import { timepickerElement, type TimepickerElement } from "../../src/elements/timepicker";
 import { createElementClass } from "../../src/elements/define";
+import { clearGlobalDefaults, setComponentDefaults } from "../../src/core/config/global";
 
 const dom = new JSDOM("<!doctype html><body></body>", { pretendToBeVisual: true, url: "http://localhost/" });
 const previous = new Map<string, PropertyDescriptor | undefined>();
@@ -87,25 +88,25 @@ const dateWords: Record<string, string> = {
   "cancel-text": "cancel-x",
   "confirm-text": "confirm-x",
   "save-text": "save-x",
-  "select-date-text": "select-date-x",
-  "select-range-text": "select-range-x",
-  "date-text": "date-x",
-  "start-date-text": "start-date-x",
-  "end-date-text": "end-date-x",
+  "date-headline-text": "select-date-x",
+  "range-headline-text": "select-range-x",
+  "date-input-label": "date-x",
+  "start-date-input-label": "start-date-x",
+  "end-date-input-label": "end-date-x",
   "invalid-date-text": "invalid-date-x ({format})",
   "unselectable-date-text": "unselectable-date-x",
   "range-order-text": "range-order-x",
-  "selectable-date-text": "selectable-date-x ({format})",
-  "selectable-range-text": "selectable-range-x ({format})",
+  "invalid-docked-date-text": "selectable-date-x ({format})",
+  "invalid-docked-range-text": "selectable-range-x ({format})",
   "required-date-text": "required-date-x",
   "required-range-text": "required-range-x",
 };
 const timeWords: Record<string, string> = {
   "cancel-text": "cancel-x",
   "confirm-text": "confirm-x",
-  "hour-text": "hour-x",
-  "minute-text": "minute-x",
-  "second-text": "second-x",
+  "hour-label": "hour-x",
+  "minute-label": "minute-x",
+  "second-label": "second-x",
   "am-text": "am-x",
   "pm-text": "pm-x",
 };
@@ -199,6 +200,40 @@ test("m-timepicker defaults to the current words", () => {
     .toEqual(["Hour", "Minute", "Second"]);
   expect(Array.from([".mtrl-time-picker__period-am", ".mtrl-time-picker__period-pm"], selector => dialog.querySelector(selector)!.textContent))
     .toEqual(["AM", "PM"]);
+});
+
+test("the elements take spoken phrases from app defaults before creation", () => {
+  setComponentDefaults("datepicker", { chooseDateLabel: "Pick a day" });
+  setComponentDefaults("time-picker", { timeGroupLabel: "Clock", hour12SelectorLabel: n => `Hour ${n}` });
+  try {
+    const date = datepicker();
+    expect(date.component!.element.querySelector('[data-action="open"]')!.getAttribute("aria-label")).toBe("Pick a day");
+    const time = timepicker({ value: "10:30" });
+    time.show();
+    const dialog = time.component!.picker.dialogElement;
+    expect(dialog.querySelector(".mtrl-time-picker__selectors")!.getAttribute("aria-label")).toBe("Clock");
+    expect(dialog.querySelector('[data-type="hour"]')!.getAttribute("aria-label")).toBe("Hour 10");
+  } finally {
+    clearGlobalDefaults();
+  }
+});
+
+test("m-timepicker uses the locale when format changes from 24h to 12h", () => {
+  const host = timepicker({ locale: "zh-CN", format: "24h", value: "16:30" });
+  host.show();
+  expect(host.component!.picker.dialogElement.querySelector(".mtrl-time-picker__period")).toBeNull();
+  host.setAttribute("format", "12h");
+  const dialog = host.component!.picker.dialogElement;
+  expect(dialog.querySelector(".mtrl-time-picker__period-am")!.textContent).toBe("上午");
+  expect(dialog.querySelector(".mtrl-time-picker__period-pm")!.textContent).toBe("下午");
+});
+
+test("m-timepicker reads the locale and an explicit period override", () => {
+  const host = timepicker({ locale: "zh-CN", "pm-text": "Late" });
+  host.show();
+  const dialog = host.component!.picker.dialogElement;
+  expect(dialog.querySelector(".mtrl-time-picker__period-am")!.textContent).toBe("上午");
+  expect(dialog.querySelector(".mtrl-time-picker__period-pm")!.textContent).toBe("Late");
 });
 
 test("m-timepicker applies every label attribute", () => {
