@@ -14,8 +14,13 @@ import { cascadeLayerOrder, optInElementStyleModule, shadowOptIns, styleIdentifi
 import { assertRollbackBeats, repeatedAttributeBytes, specificityText, type Specificity } from "./preupgrade-specificity";
 import { preupgradeRollback } from "../src/elements/styles";
 import { componentStyles, resolveStyleDependencies, typographyDependencies } from "./style-manifest";
+import { hostHasSelector } from "./shadow-selectors";
 
 const dir = "dist/elements/css";
+const checkShadowSelectors = (name: string, css: string): void => {
+  const selector = hostHasSelector(css);
+  assert(!selector, `${name} uses :has() inside :host() in a shadow sheet: ${selector}`);
+};
 const names = ["ripple", ...resolveStyleDependencies(Object.values(elements).flatMap(element => [...element.spec.styles]))];
 // The manifest's opt-in entries that ask for a shadow stylesheet module: written
 // by the build for an element outside the registry.
@@ -31,6 +36,7 @@ const stylesJs = await readFile("dist/elements/styles.js", "utf8");
 for (const name of names) {
   const js = await readFile(join(dir, `${name}.js`), "utf8");
   const css = await readFile(join(dir, `${name}.css`), "utf8");
+  checkShadowSelectors(name, css);
   const id = styleIdentifier(name);
   assert(css.length > 0, `${name}.css is empty`);
   assert(
@@ -60,6 +66,7 @@ const indexJs = await readFile(join(dir, "index.js"), "utf8");
 for (const name of optIns) {
   const js = await readFile(join(dir, `${name}.js`), "utf8");
   const css = await readFile(join(dir, `${name}.css`), "utf8");
+  checkShadowSelectors(name, css);
   assert(css.length > 0, `${name}.css is empty`);
   assert.equal(js, optInElementStyleModule(name, css), `${name}.js must register the text of ${name}.css, and do nothing else`);
   assert(!stylesJs.includes(`export const ${styleIdentifier(name)} `), `styles.js exports the CSS of the opt-in ${name}`);
@@ -94,11 +101,13 @@ for (const name of names) {
       assert(!output.includes(marker), `${name}.js bundle failed to tree-shake unrelated CSS for ${candidate}`);
     }
   }
-  assert(!output.includes(":not(:defined)"), `${name}.js bundle failed to tree-shake preupgradeCss from styles.js`);
+  // Shadow sheets may themselves style an undefined host. Check the pre-upgrade export instead.
+  assert(!output.includes("preupgradeCss"), `${name}.js bundle failed to tree-shake preupgradeCss from styles.js`);
 }
 
 for (const { spec } of Object.values(elements)) {
   const file = join(dir, "hosts", `${spec.name}.css`);
+  checkShadowSelectors(file, hostStyleText(spec));
   assert.equal(
     await readFile(file, "utf8"),
     hostStyleText(spec),
