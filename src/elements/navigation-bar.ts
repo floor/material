@@ -30,6 +30,7 @@ import {
   type ElementHost, type ElementInstance, type ElementSpec,
 } from "./define";
 import { declaredItems } from "./navigation-rail";
+import { trackSelection, type SelectionChanged } from "./selection";
 
 const readBar = (host: HTMLElement): Config =>
   ({
@@ -82,12 +83,16 @@ const navigationBarSpec = {
     visibility: { detail: (payload) => ({ hidden: (payload as { hidden: boolean }).hidden }), state: true },
   },
   config: (host) => readBar(host),
-  setup: (host, component) => {
+  setup: (host, component, changed?: SelectionChanged<NavigationBarComponent>) => {
+    const restore = trackSelection(host, component, changed);
     const onSelect = ({ id }: { id: string }): void => {
       host.dispatchEvent(new CustomEvent("change", { detail: { value: id }, bubbles: true, composed: true }));
     };
     component.on("select", onSelect);
-    return () => component.off("select", onSelect);
+    return () => {
+      restore();
+      component.off("select", onSelect);
+    };
   },
   observeChildren: updateBar,
 } satisfies ElementSpec<NavigationBarComponent>;

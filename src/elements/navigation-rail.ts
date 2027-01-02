@@ -40,6 +40,7 @@ import { setHTML } from "../core/dom/html";
 import { openedBeforeScaffold } from "../components/scaffold/rail-start";
 import { destinationKey } from "../core/navigation/destinations";
 import { keeping } from "./keep";
+import { trackSelection, type SelectionChanged } from "./selection";
 import { PREFIX } from "../core/config";
 import type {
   NavigationRailComponent, NavigationRailConfig, NavigationRailItemConfig,
@@ -260,12 +261,16 @@ const navigationRailSpec = {
     collapse: { detail: () => null, state: true },
   },
   config: (host) => ({ ...readRail(host), host }),
-  setup: (host, component) => {
+  setup: (host, component, changed?: SelectionChanged<NavigationRailComponent>) => {
+    const restore = trackSelection(host, component, changed);
     const onSelect = ({ id }: { id: string }): void => {
       host.dispatchEvent(new CustomEvent("change", { detail: { value: id }, bubbles: true, composed: true }));
     };
     component.on("select", onSelect);
-    return () => component.off("select", onSelect);
+    return () => {
+      restore();
+      component.off("select", onSelect);
+    };
   },
   observeChildren: updateRail,
 } satisfies ElementSpec<NavigationRailComponent>;

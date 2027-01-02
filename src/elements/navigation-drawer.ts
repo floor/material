@@ -33,6 +33,7 @@
  */
 
 import { createShadowDrawer } from "../components/drawer/drawer";
+import { trackSelection, type SelectionChanged } from "./selection";
 import type { NavigationDrawerComponent, NavigationDrawerConfig, NavigationDrawerItemConfig, NavigationDrawerSectionEvent } from "../components/drawer/types";
 import {
   createDeclarationClass, defineElement, DEFAULT_PREFIX, reflectConfiguredBoolean,
@@ -226,7 +227,8 @@ export const createDrawerSpec = (name: string) => ({
     collapse: { detail: sectionDetail, state: true },
   },
   config: readDrawer,
-  setup: (host, component) => {
+  setup: (host, component, changed?: SelectionChanged<NavigationDrawerComponent>) => {
+    const restore = trackSelection(host, component, changed, "");
     const onSelect = ({ id }: { id: string }): void => {
       host.dispatchEvent(new CustomEvent("change", { detail: { value: id }, bubbles: true, composed: true }));
     };
@@ -251,6 +253,7 @@ export const createDrawerSpec = (name: string) => ({
     component.on("open", reflect);
     component.on("close", reflect);
     return () => {
+      restore();
       root.removeEventListener("click", onClick, true);
       root.removeEventListener("cancel", onCancel, true);
       component.off("select", onSelect);
