@@ -741,9 +741,10 @@ const withController =
           const keys = takeOpeningKeys() ?? config.takePendingKeys?.();
           if (focusOrigin !== undefined) {
             const focused = deepActiveElement(doc);
-            // A refill can remove the chosen row before this timer runs.
-            const lost = focusOrigin && !focusOrigin.isConnected && (!focused || focused === doc.body);
-            if (!lost && focused !== focusOrigin && !focusWithin(config, component.element, focused)) return;
+            // Removing the origin leaves focus on the body or nowhere. That is not a move.
+            const moved = focused !== focusOrigin &&
+              (focusOrigin?.isConnected !== false || (focused && focused !== doc.body));
+            if (moved && !focusWithin(config, component.element, focused)) return;
           }
           const retry = component.keyboard?.handleInitialFocus(component.element, interactionType, event);
           const ownsFocus = () => focusTimer === timer &&

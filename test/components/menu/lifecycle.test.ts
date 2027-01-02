@@ -137,7 +137,7 @@ test("a body menu takes initial focus in a DOM without the popover API", () => {
   tick(); // Run the delayed initial-focus callback.
   expect(document.activeElement).toBe(menu.element);
 });
-test.each(["Enter", "field", "Escape", "close", "openAt", "openAt with key",
+test.each(["Enter", "Enter without Escape handling", "field", "Escape", "close", "openAt", "openAt with key",
   "shadow", "shadow field", "second document", "second document field"] as const)(
   "refilling and reopening in the close listener: %s",
   (action) => {
@@ -151,7 +151,7 @@ test.each(["Enter", "field", "Escape", "close", "openAt", "openAt with key",
     const field = doc.createElement("input");
     (root === doc ? doc.body : root).append(container, field);
     container.append(opener);
-    const menu = createMenu({ opener, items: FLAT, container });
+    const menu = createMenu({ opener, items: FLAT, container, closeOnEscape: action !== "Enter without Escape handling" });
     menus.push(menu);
     tick();
     opener.focus();
