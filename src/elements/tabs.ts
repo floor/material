@@ -19,12 +19,13 @@
  */
 
 import { keepingDeclaredControl } from "./keep-declarations";
+import { onDirectionChange } from "../core/dom/direction";
 import { PREFIX } from "../core/config";
 import createTabs from "../components/tabs";
 import type { TabConfig, TabsComponent, TabsConfig } from "../components/tabs/types";
 import {
   createDeclarationClass, defineElement, DEFAULT_PREFIX, type Config, type DefineOptions, type ElementAttributes,
-  type ElementInstance, type ElementSpec,
+  type ElementHost, type ElementInstance, type ElementSpec,
 } from "./define";
 
 const declaredTabs = (host: HTMLElement): TabConfig[] => {
@@ -59,7 +60,7 @@ const readTabs = (host: HTMLElement): Config => ({ tabs: declaredTabs(host) }) s
  * place (a reorder, an insertion before existing tabs, a repeated value), so
  * the element rebuilds instead.
  */
-const updateTabs = (host: HTMLElement, component: TabsComponent): boolean => {
+const updateTabs = (host: ElementHost<TabsComponent>, component: TabsComponent): boolean => {
   const declared = declaredTabs(host);
   const values = declared.map((tab) => tab.value ?? "");
   if (new Set(values).size !== values.length) return false;
@@ -91,6 +92,11 @@ const updateTabs = (host: HTMLElement, component: TabsComponent): boolean => {
     if (config.disabled) tab.disable();
     else tab.enable();
   }
+  // `value` can name a tab before it is added. Until the user or script has
+  // changed the selection, the tab it names is the selected one. The component's
+  // setActiveTab() leaves the host clean, so a tab already selected stays too.
+  const value = host.dirty || component.getActiveTab() ? null : host.getAttribute("value");
+  if (value !== null && !existing.has(value) && values.includes(value)) component.setActiveTab(value);
   return true;
 };
 
@@ -117,7 +123,19 @@ const tabsSpec = {
       update: (c, v) => v === null ? c.element.removeAttribute("aria-label") : c.element.setAttribute("aria-label", String(v)),
     },
     variant: { type: "string", config: "variant" },
-    value: { type: "string" },
+    value: {
+      type: "string",
+      // The attribute is the default selection: move the live one in place,
+      // and only until the user or script has changed it (the model guard).
+      // A value no current tab carries asks for a rebuild, so a tab appended
+      // just before the change is read; removing the attribute is a no-op.
+      update: (c, v) => {
+        if (v === null) return;
+        const value = String(v);
+        if (!c.getTabs().some((tab) => tab.getValue() === value)) return false;
+        c.setActiveTab(value);
+      },
+    },
     // The factory's `scrollable`, true by default: `scrollable="false"` builds the
     // fixed row (no scroll container, the tabs dividing the row evenly). No
     // update, so a change rebuilds, as the two forms differ in structure.
@@ -136,6 +154,10 @@ const tabsSpec = {
     },
   },
   config: readTabs,
+  setup: (host, component) => onDirectionChange(host, () => {
+    const indicator = component.getIndicator?.();
+    if (indicator?.element.hasAttribute("data-measured")) indicator.update();
+  }),
   observeChildren: updateTabs,
 } satisfies ElementSpec<TabsComponent>;
 

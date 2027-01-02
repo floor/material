@@ -78,6 +78,7 @@ describe("the browser matrix", () => {
       "components-a": ["components-a", "components-a-interactions"],
       "container-03": ["components-b", "components-b-interactions", "datepicker-menu-buttons"],
       "container-04": ["select-opening-keys", "select-menu-keyboard", "select-menu-density", "slider", "wrapper-values", "listbox"],
+      "container-09": ["carousel-compare", "tabs-indicator-scroll"],
       "forced-colors-edges": ["forced-colors-edges", "forced-colors-control-states"],
     })) {
       expect(shards.find(shard => shard.group === name)?.groups.map(group => group.group)).toEqual(groups);

@@ -31,6 +31,21 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.33] - 2027-01-02
+
+#### Thanks again, everyone!
+
+- **@tahakuzgun** — selects a tab that is added after the `value` that names it (#2636)
+- **@Zixu-Toby-He** — changes `value` on `<m-tabs>` without building the tab bar again (#2395)
+
+### Fixed
+
+- **Tabs**: Adding a tab while the indicator slides no longer cuts the slide short. (#2628)
+- **Tabs**: In Firefox, the indicator slides between tabs and stays aligned with the selected tab in a scrollable right-to-left row. (#2646)
+- **Tabs**: Resizing a visible tab row while the indicator slides no longer cuts the slide short. (#2646)
+- **Tabs**: A tab added after the `value` that names it is selected, unless the user or script has changed the selection. (#2636)
+- **Tabs**: Changing `value` on `<m-tabs>` moves an untouched selection without rebuilding the tab bar, as long as a tab has that value. (#2395)
+
 ## [3.23.32] - 2027-01-02
 
 ### Fixed
@@ -1047,7 +1062,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.32...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.33...HEAD
+[3.23.33]: https://github.com/floor/material/compare/v3.23.32...v3.23.33
 [3.23.32]: https://github.com/floor/material/compare/v3.23.31...v3.23.32
 [3.23.31]: https://github.com/floor/material/compare/v3.23.30...v3.23.31
 [3.23.30]: https://github.com/floor/material/compare/v3.23.29...v3.23.30
