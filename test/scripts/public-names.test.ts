@@ -8,6 +8,7 @@
  * finding the check reports.
  */
 
+import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'bun:test';
 import {
   personaNames,
@@ -18,7 +19,7 @@ import {
 
 const seat = (role: string, suffix: string) => [role, suffix].join('-');
 const roleSeat = (word: string) => ['the', word].join(' ');
-const ROOT = new URL('../..', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
 describe('public name guard', () => {
   test('finds a persona name as a whole word', () => {

@@ -140,8 +140,10 @@ export const withDrag = () => <C extends DragComponent>(component: C) => {
     for (const animation of (node.getAnimations?.() ?? []).filter(isSheetTransition)) animation.cancel();
     style.transition = "none";
     const heightOf = (value: string): number => { style.maxHeight = value; return node.getBoundingClientRect().height; };
-    full = heightOf("100%");
-    peek = heightOf(`var(--${PREFIX}-bottom-sheet-peek-height, 50%)`);
+    const topClearance = `var(--${PREFIX}-bottom-sheet-top-clearance, var(--${PREFIX}-bottom-sheet-top-clearance-default, 72px))`;
+    full = heightOf(`calc(100% - ${topClearance})`);
+    // Partial stops at the expanded cap, so dragging cannot grow past full.
+    peek = Math.min(full, heightOf(`var(--${PREFIX}-bottom-sheet-peek-height, 50%)`));
     from = Math.min(Math.max(seen.top - (rootBox.bottom - full), 0), Math.max(full, 0));
     offset = from;
     place(offset);

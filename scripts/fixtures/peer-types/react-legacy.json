@@ -1,5 +1,4 @@
 {
   "extends": "./react.json",
-  "compilerOptions": { "skipLibCheck": true },
-  "files": ["react-button.tsx"]
+  "compilerOptions": { "skipLibCheck": true }
 }

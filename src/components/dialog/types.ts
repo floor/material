@@ -382,6 +382,8 @@ export interface DialogEvent {
  * @internal
  */
 export interface DialogStructure {
+  /** Reserved for the headline even when the dialog starts without one */
+  titleId: string;
   /** Always built by withStructure, whatever the config */
   header: HTMLElement;
   /** Always built by withStructure, whatever the config */

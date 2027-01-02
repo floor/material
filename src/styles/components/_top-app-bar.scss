@@ -356,7 +356,7 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
     &[data-inset-layout="wide"] {
       padding: 0 12px;
 
-      :is(.#{$component}__leading, .#{$component}__trailing) button {
+      :where(.#{$component}__leading, .#{$component}__trailing) #{$bare-button} {
         padding: 8px;
       }
     }

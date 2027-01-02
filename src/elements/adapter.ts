@@ -174,7 +174,7 @@ export const writeAttribute = (element: HTMLElement, name: string, markup: strin
  * so explicit false survives without an attribute. An omitted prop leaves
  * server markup alone unless it clears an earlier reflected prop.
  */
-export const writeDefaults = (element: HTMLElement, described: Described, props: Record<string, unknown>): void => {
+export const writeDefaults = (element: HTMLElement, described: Pick<Described, "attributes">, props: Record<string, unknown>): void => {
   const target = element as unknown as Record<string, unknown>;
   for (const [key, { shadowed, written, type, name }] of described.attributes) {
     if (written) {
@@ -207,7 +207,7 @@ export const excludingEdits = (read: (property: string) => unknown, edited?: rea
   } : read;
 
 /** Omitted values leave the element's own state. */
-export const writeOrdinaryLive = (element: HTMLElement, described: Described, read: (property: string) => unknown): void => {
+export const writeOrdinaryLive = (element: HTMLElement, described: Pick<Described, "writeOrder">, read: (property: string) => unknown): void => {
   const target = element as unknown as Record<string, unknown>;
   for (const property of described.writeOrder) {
     const value = read(property);
@@ -216,7 +216,7 @@ export const writeOrdinaryLive = (element: HTMLElement, described: Described, re
 };
 
 /** Writes live-state props to the element, accounting for dependent properties. */
-export const writeLive = (element: HTMLElement, described: Described, read: (property: string) => unknown): void => {
+export const writeLive = (element: HTMLElement, described: Pick<Described, "writeOrder">, read: (property: string) => unknown): void => {
   const target = element as unknown as Record<string, unknown>;
   // Each slider handle stops at the other. When the new range lies wholly
   // above the old one, move the upper handle out of the way first.
@@ -237,7 +237,7 @@ export const writeLive = (element: HTMLElement, described: Described, read: (pro
  * that state before it hydrates: the attribute each given live property
  * shadows, with its value.
  */
-export const serverDefaults = (described: Described, live: Record<string, unknown>, result: Record<string, unknown>): void => {
+export const serverDefaults = (described: Pick<Described, "properties" | "shadowedBy">, live: Record<string, unknown>, result: Record<string, unknown>): void => {
   for (const property of described.properties) {
     const attribute = described.shadowedBy.get(property);
     if (!attribute || result[attribute.name] != null) continue;

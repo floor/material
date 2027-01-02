@@ -36,7 +36,7 @@ beforeEach(() => {
     target[name] = value;
     restore.push(() => { target[name] = previous; });
   };
-  for (const name of ["window", "document", "HTMLElement", "Element", "Node", "Event", "MouseEvent", "KeyboardEvent", "CustomEvent", "MutationObserver", "getComputedStyle"]) {
+  for (const name of ["window", "document", "HTMLElement", "Element", "Node", "DOMRect", "Event", "MouseEvent", "KeyboardEvent", "CustomEvent", "MutationObserver", "getComputedStyle"]) {
     replace(globalThis, name, name === "window" ? dom.window : (dom.window as any)[name]);
   }
   // Track only global listeners owned by menus (not JSDOM's internal events).
@@ -137,6 +137,58 @@ test("a body menu takes initial focus in a DOM without the popover API", () => {
   tick(); // Run the delayed initial-focus callback.
   expect(document.activeElement).toBe(menu.element);
 });
+test.each(["Enter", "Enter without Escape handling", "field", "Escape", "close", "openAt", "openAt with key",
+  "shadow", "shadow field", "second document", "second document field"] as const)(
+  "refilling and reopening in the close listener: %s",
+  (action) => {
+    const frame = document.createElement("iframe");
+    if (action.startsWith("second document")) document.body.append(frame);
+    const doc = frame.contentDocument ?? document;
+    const host = doc.createElement("div");
+    doc.body.append(host);
+    const root = action.startsWith("shadow") ? host.attachShadow({ mode: "open" }) : doc;
+    const container = doc.createElement("div");
+    const field = doc.createElement("input");
+    (root === doc ? doc.body : root).append(container, field);
+    container.append(opener);
+    const menu = createMenu({ opener, items: FLAT, container, closeOnEscape: action !== "Enter without Escape handling" });
+    menus.push(menu);
+    tick();
+    opener.focus();
+    menu.open(new KeyboardEvent("keydown", { key: "Enter" }));
+    tick();
+    tick();
+    const chosen = menu.element.querySelector<HTMLElement>('[data-id="a"]')!;
+    expect(root.activeElement === chosen).toBe(true);
+    let origin: Element | null = null;
+    menu.on("close", ({ originalEvent }) => {
+      origin = root.activeElement;
+      menu.setItems([{ id: "new", text: "New" }, { id: "next", text: "Next" }]);
+      if (action === "openAt" || action === "openAt with key") {
+        menu.openAt(140, 130, action === "openAt" ? undefined : originalEvent);
+      } else {
+        menu.open(originalEvent);
+      }
+    });
+    const key = new KeyboardEvent("keydown", {
+      key: action === "Escape" ? "Escape" : "Enter", bubbles: true, cancelable: true,
+    });
+    if (action === "close") menu.close(key);
+    else chosen.dispatchEvent(key);
+    expect(menu.isOpen()).toBe(true);
+    expect(chosen.isConnected).toBe(false);
+    expect(origin === chosen).toBe(true);
+    expect(doc.activeElement).toBe(doc.body);
+    const first = menu.element.querySelector<HTMLElement>('[data-id="new"]')!;
+    expect(first).not.toBeNull();
+    if (action.endsWith("field")) field.focus();
+    tick(); // Position the replacement menu.
+    tick(); // Initial focus, unless the app chose another destination.
+    const expected = action.endsWith("field") ? field : action === "openAt" ? menu.element : first;
+    expect(root.activeElement?.tagName).toBe(expected.tagName);
+    expect(root.activeElement === expected).toBe(true);
+  },
+);
 test("initial keyboard focus does not undo an arrow pressed before its timer", () => {
   const menu = make(false, FLAT);
   tick(); // Initialize the menu.
@@ -188,6 +240,45 @@ test.each(["none", "moved", "closed", "reopened", "kept failing"] as const)(
     focus.mockRestore();
   },
 );
+
+test("a keyboard point request supersedes a pending pointer open and keeps an active item", () => {
+  const menu = make(false, FLAT);
+  const key = new KeyboardEvent("keydown", { key: "ContextMenu" });
+  opener.focus();
+  menu.openAt(10, 10);
+  menu.openAt(20, 20, key);
+  tick();
+  tick();
+  const items = menu.element.querySelectorAll<HTMLElement>(".mtrl-menu__item");
+  expect(document.activeElement).toBe(items[0]);
+  items[1]!.focus();
+  menu.openAt(30, 30, key);
+  menu.openAt(40, 40, new MouseEvent("contextmenu"));
+  tick();
+  expect(document.activeElement).toBe(items[1]);
+});
+
+test.each(["ready", "moved", "closed"])("a keyboard open waits for an inert container: %s", outcome => {
+  const container = document.createElement("div");
+  container.setAttribute("inert", "");
+  document.body.append(container);
+  const menu = createMenu({ opener, container, items: FLAT });
+  menus.push(menu);
+  opener.focus();
+  menu.openAt(10, 10, new KeyboardEvent("keydown", { key: "ContextMenu" }));
+  tick();
+  tick();
+  tick();
+  expect(document.activeElement).toBe(opener);
+  const outside = document.createElement("button");
+  document.body.append(outside);
+  if (outcome === "moved") outside.focus();
+  if (outcome === "closed") menu.close();
+  container.removeAttribute("inert");
+  tick();
+  expect(document.activeElement).toBe(outcome === "ready" ? menu.element.querySelector(".mtrl-menu__item")
+    : outcome === "moved" ? outside : opener);
+});
 
 test("initial focus respects an arrow inside a shadow-root menu", () => {
   const host = document.createElement("div");

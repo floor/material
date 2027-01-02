@@ -7,6 +7,7 @@
 // it right after `npm publish`). A behind `next` with no such prerelease is
 // stale, not misleading, and is skipped with a printed line. The comparison
 // is semver, prereleases included.
+import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -124,7 +125,7 @@ describe("the CLI with --tags", () => {
     const dir = makeDir();
     const file = join(dir, "morning.json");
     writeFileSync(file, JSON.stringify(MORNING));
-    const root = new URL("../..", import.meta.url).pathname;
+    const root = fileURLToPath(new URL("../..", import.meta.url));
     const proc = Bun.spawn(["bun", "run", "scripts/check-dist-tags.ts", "--tags", file], {
       cwd: root,
       stdout: "pipe",
@@ -144,7 +145,7 @@ describe("the CLI with --tags", () => {
     const dir = makeDir();
     const file = join(dir, "evening.json");
     writeFileSync(file, JSON.stringify(EVENING));
-    const root = new URL("../..", import.meta.url).pathname;
+    const root = fileURLToPath(new URL("../..", import.meta.url));
     const proc = Bun.spawn(["bun", "run", "scripts/check-dist-tags.ts", "--tags", file], {
       cwd: root,
       stdout: "pipe",
@@ -159,7 +160,7 @@ describe("the CLI with --tags", () => {
     const dir = makeDir();
     const file = join(dir, "lagging.json");
     writeFileSync(file, JSON.stringify(LAGGING));
-    const root = new URL("../..", import.meta.url).pathname;
+    const root = fileURLToPath(new URL("../..", import.meta.url));
     const proc = Bun.spawn(["bun", "run", "scripts/check-dist-tags.ts", PUBLISHED, "--tags", file], {
       cwd: root,
       stdout: "pipe",
@@ -176,7 +177,7 @@ describe("the CLI with --tags", () => {
   });
 
   test("an unknown argument is a usage error, not a silent run", async () => {
-    const root = new URL("../..", import.meta.url).pathname;
+    const root = fileURLToPath(new URL("../..", import.meta.url));
     const proc = Bun.spawn(["bun", "run", "scripts/check-dist-tags.ts", "3.3.0", "3.3.1"], {
       cwd: root,
       stdout: "pipe",
