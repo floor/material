@@ -31,6 +31,13 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.31] - 2027-01-02
+
+### Fixed
+
+- **FAB**: Creating a FAB with an empty `aria-label` now omits `aria-label` on the inner button instead of writing `aria-label=""`. (#2430)
+- **FAB menu**: Clearing `aria-label` on `<m-fab-menu>` removes it from the inner FAB instead of leaving it empty. (#2423)
+
 ## [3.23.30] - 2027-01-02
 
 ### Fixed
@@ -1028,7 +1035,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.30...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.31...HEAD
+[3.23.31]: https://github.com/floor/material/compare/v3.23.30...v3.23.31
 [3.23.30]: https://github.com/floor/material/compare/v3.23.29...v3.23.30
 [3.23.29]: https://github.com/floor/material/compare/v3.23.28...v3.23.29
 [3.23.28]: https://github.com/floor/material/compare/v3.23.27...v3.23.28
