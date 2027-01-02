@@ -79,7 +79,10 @@ const openPicker = (page: Page, config: { dir: "ltr" | "rtl"; format: "12h" | "2
     picker.element.querySelector<HTMLElement>("button, [role='button'], input")?.click();
     const dialog = document.querySelector<HTMLElement>(".mtrl-time-picker__dialog")!;
     dialog.setAttribute("open", "");
-    await new Promise((done) => setTimeout(done, 350));
+    // Let the open style start the dialog's scale animation before collecting it.
+    // A cancelled animation rejects finished but no longer scales the dialog.
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    await Promise.allSettled(dialog.getAnimations().map(animation => animation.finished));
     const content = dialog.querySelector<HTMLElement>(".mtrl-time-picker__content")!;
     const contentRect = content.getBoundingClientRect();
     // The content's own box: a field that leaves it is clipped by

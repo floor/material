@@ -25,8 +25,8 @@ export const activeElementOf = (node: Node): Element | null => {
  *
  * @returns The innermost focused element, or null
  */
-export const deepActiveElement = (): Element | null => {
-  let active = document.activeElement;
+export const deepActiveElement = (doc: Document = document): Element | null => {
+  let active = doc.activeElement;
   while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
   return active;
 };
