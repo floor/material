@@ -9,7 +9,7 @@
 //   - KEY_STEP (24px) / KEY_STEP_LARGE (48px): ArrowLeft/ArrowRight and Shift+Arrow keyboard steps
 //   - DRAG_THRESHOLD (4px), LONG_PRESS_MS (500ms), DOUBLE_TAP_MS (350ms): gesture disambiguation
 import { PREFIX } from "../../config";
-import type { BreakpointProfile } from "../../layout/breakpoints";
+import type { BreakpointProfile } from "../breakpoints";
 import { paneOrder, readExtra, readFit } from "./controller";
 import { FIXED_FLEX_MIN, PANE_GAP, planLayout, type LayoutGeometry } from "./geometry";
 import { resolveLayout } from "./layouts";

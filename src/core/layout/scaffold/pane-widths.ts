@@ -1,5 +1,5 @@
 import { PREFIX } from "../../config";
-import { DEFAULT_BREAKPOINT_PROFILE, profileKey, type BreakpointProfile } from "../../layout/breakpoints";
+import { DEFAULT_BREAKPOINT_PROFILE, profileKey, type BreakpointProfile } from "../breakpoints";
 import { warnDev } from "../../utils/warn";
 import { planLayout } from "./geometry";
 import { listDetail, resolveLayout, splitPane } from "./layouts";

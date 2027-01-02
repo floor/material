@@ -5,7 +5,7 @@ import { withLifecycle } from "../../compose/features/lifecycle";
 import { createComponentConfig, createElementConfig } from "../../config/component";
 import { createEmitter } from "../../state/emitter";
 import { PREFIX } from "../../config";
-import { DEFAULT_BREAKPOINT_PROFILE, profileKey, readBreakpointProfile, watchBreakpointProfile, type BreakpointProfile } from "../../layout/breakpoints";
+import { DEFAULT_BREAKPOINT_PROFILE, profileKey, readBreakpointProfile, watchBreakpointProfile, type BreakpointProfile } from "../breakpoints";
 import { warnDev } from "../../utils/warn";
 import { createController, labelPane, marginsOf, paneLabel, paneOrder, updateGeometryOf } from "./controller";
 import { createDragHandle, defaultHandleLabel, type DragHandleController } from "./drag-handle";
