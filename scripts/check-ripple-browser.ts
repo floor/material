@@ -149,10 +149,26 @@ export async function checkRippleIsThePress(page: Page): Promise<void> {
       assert.deepEqual(sample, { layer: hover, waves: [press] }, `${name}: hover stays under the wave`);
     }
   }
-  await page.mouse.move(0, 0);
+  // The rectangular ::after hit area covers the first button's rounded corner
+  // at (0, 0). Park beyond the 540px row, inside the viewport.
+  const parkPointer = async () => {
+    const x = await page.evaluate(() => {
+      const x = document.documentElement.clientWidth - 1;
+      const hit = document.elementFromPoint(x, 1);
+      if (!hit || hit.closest("button, .mtrl-button")) throw new Error("Pointer parking point is not clear");
+      return x;
+    });
+    await page.mouse.move(x, 1);
+  };
+  await parkPointer();
   const first = buttons.first();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  // Moving away and blurring can start a transition on the state layer.
+  await page.waitForFunction(node =>
+    !node.matches(":hover, :focus") &&
+    !node.getAnimations({ subtree: true }).some(animation => animation.playState === "running" || animation.pending),
+    await first.elementHandle());
   await first.evaluate(node => {
-    (document.activeElement as HTMLElement | null)?.blur();
     node.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 7, pointerType: "touch", isPrimary: true, bubbles: true }));
   });
   assert.deepEqual(await first.evaluate(node => ({
@@ -178,5 +194,5 @@ export async function checkRippleIsThePress(page: Page): Promise<void> {
   assert.deepEqual(await pressed("#press-input .mtrl-chip__remove", "#press-input", "::after"), { layer: press, waves: [] },
     "a pressed remove button, which has no ripple, keeps the static 0.10 pressed layer");
   await page.evaluate(() => document.getElementById("press-host")!.remove());
-  await page.mouse.move(0, 0);
+  await parkPointer();
 }
