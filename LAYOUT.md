@@ -14,7 +14,7 @@ Start with a working two-pane screen using the opt-in prebuilt CSS (`material/st
 ```ts
 import "material/styles/base";
 import "material/styles/scaffold";
-import { createScaffold } from "material/components/scaffold";
+import { createScaffold } from "material";
 
 const host = document.getElementById("app")!;
 host.style.height = "100dvh";
@@ -36,12 +36,12 @@ host.append(scaffold.element);
 
 ### Custom element (`<m-scaffold>`)
 
-The default element registry and default CSS bundle skip `<m-scaffold>`. Load `material/elements/css/scaffold` and call `defineScaffold()` from `material/components/scaffold/element`, then pass direct children with matching `slot` names:
+The default element registry and default CSS bundle skip `<m-scaffold>`. Load `material/elements/css/scaffold` and call `defineScaffold()` from `material/scaffold/element`, then pass direct children with matching `slot` names:
 
 ```ts
 import "material/styles/base";
 import "material/elements/css/scaffold";
-import { defineScaffold } from "material/components/scaffold/element";
+import { defineScaffold } from "material/scaffold/element";
 
 defineScaffold();
 ```
@@ -55,14 +55,14 @@ defineScaffold();
 </div>
 ```
 
-For direct HTML server rendering before framework SSR, import `material/components/scaffold/server`:
+For direct HTML server rendering before framework SSR, import `material/scaffold/server`:
 - `renderScaffold(attrs, children, options)` emits the complete `<m-scaffold>` host with its declarative shadow root and page rules.
 - `scaffoldRoot(attrs, options)` and `scaffoldTemplate(attrs, options)` emit only the inner shadow root or `<template shadowrootmode="open">` when you render the host tag yourself.
 - On the client, call `defineScaffold()` (after importing `material/elements/css/scaffold`) to upgrade the server-rendered root in place.
 
 ## Layouts as data
 
-`material/components/scaffold` exports `defineLayout`, `serializeLayout`, and the five frozen preset definitions alongside the kebab-case string names:
+`material/scaffold` exports `defineLayout`, `serializeLayout`, and the five frozen preset definitions alongside the kebab-case string names:
 
 | Preset export | Kebab attribute name | Panes |
 | --- | --- | --- |
@@ -87,7 +87,7 @@ For direct HTML server rendering before framework SSR, import `material/componen
 
 **What the scaffold leaves alone:**
 - Content adaptation inside each pane: use `m.breakpoint()` / `@container` against the pane container.
-- Navigation components: bars and rails sit in regions as children; only the opt-in `material/components/scaffold/navigation` subpath (`createAdaptiveNavigation`) imports them.
+- Navigation components: bars and rails sit in regions as children; only the opt-in `material/scaffold/navigation` subpath (`createAdaptiveNavigation`) imports them.
 - A wrapper around a rail or standard drawer in a leading or trailing slot: the scaffold fills the direct slot child, not a wrapper around it, so the app owns its wrapper and gives it `block-size: 100%` when it uses one.
 - Drawers and overlays: the scaffold has no drawer region; a modal navigation rail or sheet floats over the frame.
 - Application state and persistence: the app owns routing history and any persisted pane width.
@@ -244,7 +244,7 @@ Use `defineLayout()` with two panes in reading order, one fixed and one flexible
 **3.22 mapping:** if you configured widths or thresholds per scaffold in 3.22, map `fixedPaneWidth` → the fixed pane's `width`, and `twoPaneMinWidth` → `shows.two`.
 
 ```ts
-import { createScaffold, defineLayout } from "material/components/scaffold";
+import { createScaffold, defineLayout } from "material/scaffold";
 
 const layout = defineLayout({
   panes: [
@@ -292,10 +292,10 @@ Import the opt-in scaffold adapter from its framework subpath:
 | Solid | `material/solid/scaffold` | `Scaffold` | `onPanechange`, `onPanerequest`, `onPaneresize`, `onSizechange` |
 | Svelte | `material/svelte/scaffold` | `Scaffold` | `onpanechange`, `onpanerequest`, `onpaneresize`, `onsizechange` |
 
-**Framework SSR requirement:** import `material/components/scaffold/server` once on the server before rendering any framework scaffold adapter; otherwise server rendering throws `"Import material/components/scaffold/server to render Scaffold."`
+**Framework SSR requirement:** import `material/scaffold/server` once on the server before rendering any framework scaffold adapter; otherwise server rendering throws `"Import material/scaffold/server to render Scaffold."`
 
 **TypeScript and refs:**
-- Use `ScaffoldElement<typeof layout.home>` from `material/components/scaffold/element` for an element or React ref used with a preset definition (`layout={listDetail}`) or custom `defineLayout(...)`. A bare `useRef<ScaffoldElement>(null)` fails with `layout={listDetail}` because `ScaffoldElement`'s pane type parameter is invariant — type it as `useRef<ScaffoldElement<typeof listDetail.home>>(null)` (or `useRef<ScaffoldElement<typeof layout.home>>(null)`).
+- Use `ScaffoldElement<typeof layout.home>` from `material/scaffold/element` for an element or React ref used with a preset definition (`layout={listDetail}`) or custom `defineLayout(...)`. A bare `useRef<ScaffoldElement>(null)` fails with `layout={listDetail}` because `ScaffoldElement`'s pane type parameter is invariant — type it as `useRef<ScaffoldElement<typeof listDetail.home>>(null)` (or `useRef<ScaffoldElement<typeof layout.home>>(null)`).
 - The default `ScaffoldElement` accepts preset names and preset definitions, and reading its `layout` returns the preset name.
 - React and Solid infer custom pane names from `layout={layout}` in JSX. When extracting props with an adapter's `ComponentProps` helper, specialize the component first so the props retain the custom pane names. Use the same specialization for Vue's `h()` and Svelte's `mount()`.
 
@@ -320,7 +320,7 @@ Material Design 3 guidance read December 23, 2026. [Dialogs](https://m3.material
 
 The server does not know the client's viewport or container width. Therefore:
 
-1. **Render every region and pane in the server markup.** Container queries in the stylesheet choose which regions and panes show at first paint, with no script deciding the initial layout (`renderScaffold` in `material/components/scaffold/server` upgrades in place).
+1. **Render every region and pane in the server markup.** Container queries in the stylesheet choose which regions and panes show at first paint, with no script deciding the initial layout (`renderScaffold` in `material/scaffold/server` upgrades in place).
 2. **Never branch a server or initial client render on size class.** `material` intentionally exports no breakpoint hook or reactive store for rendering, because doing so causes hydration mismatches and a second paint.
 3. **Use `getSize()` and `sizechange` only for behaviour after mount** (for example, analytics, focus adjustments, or imperative side effects once the element is live in the browser).
 

@@ -242,6 +242,22 @@
       "types": "./dist/components/listbox/index.d.ts",
       "import": "./dist/components/listbox/index.js"
     },
+    "./scaffold": {
+      "types": "./dist/components/scaffold/index.d.ts",
+      "import": "./dist/components/scaffold/index.js"
+    },
+    "./scaffold/element": {
+      "types": "./dist/components/scaffold/element.d.ts",
+      "import": "./dist/components/scaffold/element.js"
+    },
+    "./scaffold/server": {
+      "types": "./dist/components/scaffold/server.d.ts",
+      "import": "./dist/components/scaffold/server.js"
+    },
+    "./scaffold/navigation": {
+      "types": "./dist/components/scaffold/navigation.d.ts",
+      "import": "./dist/components/scaffold/navigation.js"
+    },
     "./components/scaffold": {
       "types": "./dist/components/scaffold/index.d.ts",
       "import": "./dist/components/scaffold/index.js"

@@ -12,6 +12,33 @@
  */
 
 export * from "./components";
+export { createScaffold } from "./components/scaffold";
+export type {
+  LayoutBreakpoint,
+  LayoutDefinition,
+  LayoutInput,
+  LayoutPaneAdapt,
+  LayoutPaneDefinition,
+  LayoutPaneWidth,
+  LayoutShows,
+  PresetLayoutDefinition,
+  ScaffoldComponent,
+  ScaffoldConfig,
+  ScaffoldEvents,
+  ScaffoldLayout,
+  ScaffoldMargins,
+  ScaffoldPane,
+  ScaffoldPaneBarEdge,
+  ScaffoldPaneBarSlot,
+  ScaffoldPaneRequest,
+  ScaffoldPaneResizeDetail,
+  ScaffoldRegion,
+  ScaffoldResizeMode,
+  ScaffoldResizeToggle,
+  ScaffoldRulers,
+  ScaffoldSize,
+  ScaffoldSnapAnchor,
+} from "./components/scaffold";
 
 // The public root beyond the components
 export { setComponentDefaults, getComponentDefaults, setGlobalDefaults, clearGlobalDefaults, setIcons, getIcon, EXPAND_MORE_ICON, schemeToTokens, THEME_ROLES, configureHTML, setPrefix, getPrefix } from "./core";

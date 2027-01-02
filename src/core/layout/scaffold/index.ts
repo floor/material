@@ -2,9 +2,9 @@
 
 /**
  * Scaffold
- * @module components/scaffold
+ * @module scaffold
  * @description The frame of a page: bars, rails and panes arranged by the
- * frame's own width. Opt-in: it ships only at this subpath, with its styles at
+ * frame's own width. Import the factory from the root or this subpath, with styles at
  * `material/styles/scaffold`, and no other component imports it.
  *
  * Named containers (same names at every depth; `m-` under `$prefix: 'm'`):

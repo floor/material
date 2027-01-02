@@ -6,6 +6,10 @@ This guide covers `mtrl` applications moving to `material` 3, checked against th
 
 Changes below took effect in **3.0.0**, unless another version is stated. Canonical names often existed alongside deprecated names in 0.10.x; material 3 removes the aliases. Search application code, templates, styles, saved theme settings, and generated markup.
 
+## Upgrading to 3.24.0
+
+Import `createScaffold` and the scaffold and layout types from `material`, or use `material/scaffold` for the full layout API. Use `material/scaffold/element`, `material/scaffold/server` and `material/scaffold/navigation` for the optional integrations. The four paths under `material/components/scaffold` are deprecated and work until 4.0.
+
 ## Upgrading to 3.23.0
 
 See [LAYOUT.md](LAYOUT.md) for the full 3.23 layout guide, presets, nesting contract, and framework adapter reference. Existing scaffold preset strings (`"list-detail"`, `"supporting-pane"`, `"split-pane"`, `"feed"`, `"single-pane"`) continue to work unchanged.

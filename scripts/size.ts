@@ -135,6 +135,7 @@ export const KNOWN_DEFERRED_DEPS: Partial<Record<ComponentName, readonly Compone
 
 export const SCENARIO_DEFS = [
   { name: "core", imports: ["pipe", "createBase", "withElement"] },
+  { name: "scaffold", imports: ["createScaffold"] },
   ...COMPONENTS.map((component) => ({
     name: component.name,
     imports: component.imports,
@@ -663,7 +664,7 @@ const main = async (): Promise<void> => {
 
   // core and the shapes scenarios may carry no component at all
   const keepFor = (scenario: string, deferred: boolean): ReadonlySet<ComponentName> => {
-    if (scenario === "core" || scenario === "shapes" || scenario === "shape-heart") {
+    if (scenario === "core" || scenario === "scaffold" || scenario === "shapes" || scenario === "shape-heart") {
       return new Set<ComponentName>();
     }
     const name = SCENARIO_COMPONENTS[scenario as ScenarioName] ?? scenario as ComponentName;

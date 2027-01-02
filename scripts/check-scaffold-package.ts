@@ -8,6 +8,9 @@
 //   bun run scripts/check-scaffold-package.ts
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
+import { createPackageFixture, run } from "./package-fixture";
 import { PREFIX } from "../src/core/config";
 import { shadowOptIns } from "./build-styles";
 import { componentStyles } from "./style-manifest";
@@ -18,7 +21,6 @@ const block = `${PREFIX}-scaffold`;
 // Where nothing of the scaffold may be: what an app gets without asking for it.
 const WITHOUT = [
   "styles.css",               // the full stylesheet
-  "index.js",                 // the root entry
   "elements/index.js",        // the element registry
   "elements/styles.js",       // the CSS text every element stylesheet module shares
   "elements/css/index.js",    // every element's stylesheet in one import
@@ -27,6 +29,128 @@ const WITHOUT = [
 for (const path of WITHOUT) {
   assert(existsSync(`dist/${path}`), `dist/${path} is missing: run the build first`);
   assert(!read(path).includes("scaffold"), `dist/${path} names the scaffold: an app that never imports it would carry it`);
+}
+
+// The root exports the factory. A consumer importing only Button must shake it out.
+const fixture = await createPackageFixture({ forSize: true });
+try {
+  const { directory } = fixture;
+  const dist = join(fixture.installed, "dist");
+  const root = readFileSync(join(dist, "index.js"), "utf8");
+  const before = root.replace(/^export .*scaffold.*$/m, "");
+  assert.notEqual(before, root, "the root exports the scaffold");
+  await Bun.write(join(dist, "before.js"), before);
+  const bundle = async (name: string, source: string) => {
+    const entry = join(directory, name + ".js");
+    await Bun.write(entry, source);
+    const result = await Bun.build({ entrypoints: [entry], minify: true, target: "browser" });
+    const code = await result.outputs[0]!.text();
+    console.log(`Bun ${name}: ${Buffer.byteLength(code)} B minified, ${gzipSync(code).length} B gzip`);
+    return code;
+  };
+  const baseline = await bundle("button-before", 'export { createButton } from "./node_modules/material/dist/before.js";');
+  const button = await bundle("button", 'export { createButton } from "material";');
+  assert(!button.includes("scaffold"), "the Button bundle retains scaffold code");
+  assert(Buffer.byteLength(button) <= Buffer.byteLength(baseline), "the Button bundle grew");
+  // The server supplies the Rollup CLI separately from the package's dependencies.
+  const rollup = process.argv.find(arg => arg.startsWith("--rollup="))?.slice("--rollup=".length);
+  if (rollup) {
+    const build = async (entry: string) => {
+      const code = await run([rollup, "--input", join(dist, entry), "--format", "es", "--silent"], directory);
+      console.log(`Rollup ${entry}: ${Buffer.byteLength(code)} B raw, ${gzipSync(code).length} B gzip`);
+      return code;
+    };
+    for (const name of ["before", "index"]) {
+      await Bun.write(join(dist, name + "-button.js"), `export { createButton } from "./${name}.js";`);
+    }
+    const oldButton = await build("before-button.js");
+    const newButton = await build("index-button.js");
+    assert(!newButton.includes("scaffold"), "Rollup retains scaffold code in Button");
+    assert(Buffer.byteLength(newButton) <= Buffer.byteLength(oldButton), "the Rollup Button bundle grew");
+  }
+  await bundle("root", 'export * from "material";');
+  const frame = await bundle("frame", 'export { createScaffold } from "material";');
+  const mixed = await bundle("mixed", 'export { createScaffold } from "material"; export { default as legacy } from "material/components/scaffold";');
+  assert.equal(mixed.split("mtrl-scaffold-frame").length, frame.split("mtrl-scaffold-frame").length);
+  assert(!frame.includes("mtrl.scaffold.ssr") && !frame.includes("navigation-rail"), "the frame excludes SSR and navigation");
+  const consumer = join(directory, "consumer.mts");
+  await Bun.write(consumer, `
+    import { createScaffold, type ScaffoldConfig } from "material";
+    import { defineLayout, supportingPane } from "material/scaffold";
+    import { createScaffold as legacy } from "material/components/scaffold";
+    import type { ScaffoldElement } from "material/scaffold/element";
+    import { renderScaffold } from "material/components/scaffold/server";
+    import { createAdaptiveNavigation } from "material/scaffold/navigation";
+    const config: ScaffoldConfig = { layout: supportingPane };
+    const extra = document.createElement("div");
+    createScaffold({ layout: supportingPane, panes: { extra } });
+    const layout = defineLayout({ panes: [{ name: "list", width: "fixed" }, { name: "detail", width: "flex" }] });
+    legacy({ layout });
+    // @ts-expect-error a custom definition has no extra pane
+    createScaffold({ layout, panes: { extra } });
+    declare const element: ScaffoldElement;
+    element.layout = supportingPane;
+    // @ts-expect-error matching names do not make a custom layout a preset
+    element.layout = layout;
+  `);
+  for (const [module, resolution] of [["NodeNext", "NodeNext"], ["ESNext", "Bundler"]]) {
+    await run(["node", join(process.cwd(), "node_modules/typescript/bin/tsc"), "--noEmit", "--strict",
+      "--skipLibCheck", "--target", "ES2022", "--module", module!, "--moduleResolution", resolution!, consumer], directory);
+  }
+  console.log("Packed scaffold imports type-check under NodeNext and Bundler");
+  await Bun.write(join(directory, "dependency.mjs"), 'export * from "material/components/scaffold";');
+  const imports = [
+    'import * as old from "./dependency.mjs";',
+    'import * as current from "material/scaffold";',
+    'import { createScaffold } from "material";',
+  ];
+  for (const order of [imports, [...imports].reverse()]) {
+    const source = `
+      import assert from "node:assert/strict";
+      import { JSDOM } from "${import.meta.resolve("jsdom")}";
+      ${order.join("\n")}
+      assert.equal(createScaffold, old.createScaffold);
+      assert.equal(createScaffold, current.default);
+      for (const key of ["feed", "listDetail", "singlePane", "splitPane", "supportingPane"]) {
+        assert.equal(old[key], current[key]);
+      }
+      for (const suffix of ["", "/element", "/navigation", "/server"]) {
+        assert.equal(await import("material/scaffold" + suffix), await import("material/components/scaffold" + suffix));
+      }
+      const { window } = new JSDOM("<body></body>", { pretendToBeVisual: true });
+      for (const key of ["window", "document", "customElements", "HTMLElement", "Element", "Node", "MutationObserver", "CustomEvent", "getComputedStyle"]) {
+        globalThis[key] = window[key];
+      }
+      const panes = [{ name: "folders", width: 240 }, { name: "detail", width: "flex" }];
+      const make = (factory, define) => factory({ container: document.body, layout: define({ panes, home: "folders" }) });
+      const first = make(createScaffold, old.defineLayout);
+      const second = make(old.createScaffold, current.defineLayout);
+      const sheets = () => document.head.querySelectorAll("style").length;
+      assert.equal(sheets(), 1);
+      first.destroy();
+      assert.equal(sheets(), 1);
+      second.destroy();
+      assert.equal(sheets(), 0);
+      const writer = globalThis[Symbol.for("mtrl.scaffold.ssr")];
+      assert.equal(typeof writer.root, "function");
+      assert.equal((await import("material/scaffold/server")).renderScaffold,
+        (await import("material/components/scaffold/server")).renderScaffold);
+      document.body.innerHTML = '<m-scaffold navigation="auto"><m-navigation-rail slot="leading" style="--mtrl-navigation-rail-open:inline-size"></m-navigation-rail><div slot="bottom"></div></m-scaffold>';
+      const rail = document.querySelector("m-navigation-rail");
+      const { defineNavigationRail } = await import("material/elements");
+      defineNavigationRail();
+      assert(rail.hasAttribute("expanded"), "the rail starts open before scaffold registration");
+      const { defineScaffold } = await import("material/scaffold/element");
+      defineScaffold();
+      assert(rail.hasAttribute("expanded"), "the scaffold keeps the preview rail open");
+      window.close();
+    `;
+    await Bun.write(join(directory, "identity.mjs"), source);
+    await run(["node", "identity.mjs"], directory);
+  }
+  console.log("Packed scaffold identity and stylesheet teardown passed in both import orders");
+} finally {
+  await fixture.cleanup();
 }
 
 // Where it is: its own entries.
