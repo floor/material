@@ -27,7 +27,7 @@
     const writer = globals[Symbol.for("mtrl.scaffold.ssr")] as { root: typeof scaffoldRoot } | undefined;
     if (!writer) {
       if ((globals[Symbol.for("mtrl.ssr")] as { svelte?: unknown } | undefined)?.svelte) {
-        throw new Error("Import material/components/scaffold/server to render Scaffold.");
+        throw new Error("Import material/scaffold/server to render Scaffold.");
       }
       return "";
     }

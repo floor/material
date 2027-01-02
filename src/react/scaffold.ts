@@ -45,7 +45,7 @@ export const Scaffold = React.forwardRef<ScaffoldElement, ScaffoldProps<Scaffold
     const globals = globalThis as unknown as Record<symbol, unknown>;
     const writer = !isBrowser ? globals[Symbol.for("mtrl.scaffold.ssr")] as Writer | undefined : undefined;
     if (!isBrowser && !writer && (globals[Symbol.for("mtrl.ssr")] as { react?: unknown } | undefined)?.react) {
-      throw new Error("Import material/components/scaffold/server to render Scaffold.");
+      throw new Error("Import material/scaffold/server to render Scaffold.");
     }
     let template: React.ReactNode = null;
     if (writer && described) {

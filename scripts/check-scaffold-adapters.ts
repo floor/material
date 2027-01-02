@@ -36,7 +36,7 @@ if (!baseline) {
   try {
     for (const fixture of fixtures.values()) {
       await assert.rejects(fixture.render("route", "bridge-only"), {
-        message: "Import material/components/scaffold/server to render Scaffold.",
+        message: "Import material/scaffold/server to render Scaffold.",
       });
     }
   } finally {

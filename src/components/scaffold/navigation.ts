@@ -1,7 +1,7 @@
 // src/components/scaffold/navigation.ts
 //
 // Optional breakpoint-driven navigation swap helper for `createScaffold`.
-// Separate subpath (`material/components/scaffold/navigation`) so apps that
+// Separate subpath (`material/scaffold/navigation`) so apps that
 // do not opt in pay zero bytes for navigation-bar or navigation-rail.
 //
 // Rules (Material 3 breakpoints, read 2026-12-06):

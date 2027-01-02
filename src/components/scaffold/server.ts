@@ -14,9 +14,9 @@
  * paint — the document, or the app's own shadow root.
  *
  * The markup is not a sanitizer: children are the app's HTML, as with
- * `material/ssr`. Import `material/components/scaffold/element` in the browser
+ * `material/ssr`. Import `material/scaffold/element` in the browser
  * and call `defineScaffold()`.
- * @module components/scaffold/server
+ * @module scaffold/server
  */
 import { declaredPaneBars, PANE_BARS } from "../../core/layout/scaffold/pane-bars";
 import { parseLayoutAttribute, presetNameOf, serializeLayout, type LayoutDefinition } from "../../core/layout/scaffold/layouts";

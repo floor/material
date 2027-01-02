@@ -43,7 +43,7 @@ export const MScaffold = defineComponent({
       const globals = globalThis as unknown as Record<symbol, unknown>;
       const writer = !isBrowser ? globals[Symbol.for("mtrl.scaffold.ssr")] as Writer | undefined : undefined;
       if (!isBrowser && !writer && (globals[Symbol.for("mtrl.ssr")] as { vue?: unknown } | undefined)?.vue) {
-        throw new Error("Import material/components/scaffold/server to render Scaffold.");
+        throw new Error("Import material/scaffold/server to render Scaffold.");
       }
       const props: Record<string, unknown> = { ...attrs, ref: instance };
       if (props.layout !== undefined) props.layout = serializeLayout(props.layout as Parameters<typeof serializeLayout>[0]);

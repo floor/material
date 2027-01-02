@@ -34,7 +34,7 @@ export const Scaffold: ScaffoldComponent = <Name extends string = ScaffoldPane, 
   const globals = globalThis as unknown as Record<symbol, unknown>;
   const writer = isServer ? globals[Symbol.for("mtrl.scaffold.ssr")] as Writer | undefined : undefined;
   if (isServer && !writer && (globals[Symbol.for("mtrl.ssr")] as { solid?: unknown } | undefined)?.solid) {
-    throw new Error("Import material/components/scaffold/server to render Scaffold.");
+    throw new Error("Import material/scaffold/server to render Scaffold.");
   }
   const keys = writer && described ? [...described.attributes.keys(), ...described.properties] : [];
   const [owned, , rest] = splitProps(input as Record<string, unknown>, ["defaultPane", "children"], keys);
