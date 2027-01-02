@@ -1010,7 +1010,7 @@
         "property": "Container elevation",
         "aspect": "elevation",
         "m3Token": "md.comp.dialog.container.elevation",
-        "case": "900/medium/light/basic-geometry",
+        "case": "900/medium/light/rest",
         "element": "dialog",
         "variant": "basic",
         "state": "rest",
@@ -1022,11 +1022,14 @@
           "read": "2026-12-06"
         },
         "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+          "value": "Level3",
+          "file": "DialogTokens.kt",
+          "symbol": "ContainerElevation",
+          "line": 42,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DialogTokens.kt#L42",
+          "resolved": {
+            "elevation": "6.0dp"
+          }
         },
         "material": {
           "value": "Level3",
@@ -1038,7 +1041,7 @@
         },
         "status": {
           "spec": "match",
-          "compose": "no-value"
+          "compose": "match"
         },
         "note": "",
         "issue": null
