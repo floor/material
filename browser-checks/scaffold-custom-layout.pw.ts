@@ -412,6 +412,12 @@ test("custom scaffold factory shares rules by geometry and chooses navigation be
   await expect(host.locator('[slot="leading"]')).toBeHidden();
   await expect(host.locator('[slot="bottom"]')).toBeVisible();
   assert.deepEqual(await host.evaluate((node: ScaffoldElement) => node.visible), ["detail", "constructor"]);
+  const second = frame(608, renderScaffold({ layout: pair(216, 600), navigation: "auto" }, nav + pane("detail") + pane("constructor")));
+  const before = await page.evaluate(() => document.adoptedStyleSheets.length);
+  await page.evaluate(markup => document.body.insertAdjacentHTML("beforeend", markup), second);
+  await settle(page);
+  assert.equal(await page.evaluate(() => document.adoptedStyleSheets.length), before, "a second served scaffold shares the page sheets");
+  await page.locator(".frame").last().evaluate(node => node.remove());
   const result = await page.evaluate(async () => {
     const build = (fixed: string, flexible: string, width: number) => {
       const box = document.createElement("div");
@@ -457,6 +463,7 @@ test("custom scaffold factory shares rules by geometry and chooses navigation be
   });
   assert.deepEqual(result, {
     shared: true, collapsed: ["detail"], restored: ["detail", "constructor"],
-    moved: { sheets: 1, visible: ["detail"] }, released: 0, rules: [3, 3, 2, 1],
+    // The app-bar and auto rail-pair sheets stay on the page as factory geometry is released.
+    moved: { sheets: 1, visible: ["detail"] }, released: 0, rules: [4, 4, 3, 2],
   });
 });
