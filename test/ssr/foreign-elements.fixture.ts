@@ -635,3 +635,341 @@ test("renderShadow preserves RenderOptions on its way down", () => {
   expect(coreShadow).toContain("<style>");
   expect(coreShadow).toContain("<slot>Ok</slot>");
 });
+
+// ---------------------------------------------------------------------------
+// Step 2: direct light-DOM children whose `slot` is assigned during mount
+// (modeled on material-addons's `src/elements/stepper.ts`).
+
+interface DeclaredStep {
+  readonly value: string;
+  readonly label: string;
+  readonly slot: string;
+}
+
+const stepTagOf = (host: HTMLElement): string => host.localName.replace(/stepper$/, "step");
+
+const readDeclaredSteps = (host: HTMLElement): DeclaredStep[] => {
+  const stepTag = stepTagOf(host);
+  const steps: DeclaredStep[] = [];
+  for (const child of Array.from(host.children) as HTMLElement[]) {
+    if (child.localName !== stepTag) continue;
+    const slot = `step-${steps.length}`;
+    if (child.getAttribute("slot") !== slot) child.setAttribute("slot", slot);
+    steps.push({
+      value: child.getAttribute("value") ?? String(steps.length),
+      label: child.getAttribute("label") ?? "",
+      slot,
+    });
+  }
+  return steps;
+};
+
+const stepperSpec: ElementSpec<ElementComponent> = {
+  name: "stepper",
+  styles: ["stepper"],
+  hostStyles: ":host{display:block;contain:layout}",
+  attributes: {
+    value: { type: "string", config: "value" },
+    orientation: { type: "string", config: "orientation" },
+  },
+  config: (host: HTMLElement) => ({ steps: readDeclaredSteps(host) }),
+  create: (config: Record<string, unknown>) => {
+    const steps = (config.steps as DeclaredStep[] | undefined) ?? [];
+    const orientation = typeof config.orientation === "string" ? config.orientation : "horizontal";
+    const requested = typeof config.value === "string" ? config.value : undefined;
+    const active = steps.some(step => step.value === requested) ? requested : steps[0]?.value;
+
+    const root = document.createElement("div");
+    root.className = `mtrl-stepper mtrl-stepper--${orientation}`;
+    const list = document.createElement("ol");
+    list.className = "mtrl-stepper__list";
+    root.append(list);
+
+    for (const step of steps) {
+      const isActive = step.value === active;
+      const item = document.createElement("li");
+      item.className = isActive ? "mtrl-stepper__item mtrl-stepper__item--active" : "mtrl-stepper__item";
+      const button = document.createElement("button");
+      button.className = "mtrl-stepper__header";
+      button.type = "button";
+      if (isActive) button.setAttribute("aria-current", "step");
+      button.textContent = step.label;
+      item.append(button);
+      list.append(item);
+
+      const panel = document.createElement("div");
+      panel.className = "mtrl-stepper__panel";
+      panel.setAttribute("data-step", step.value);
+      if (!isActive) panel.setAttribute("hidden", "");
+      const target = document.createElement("slot");
+      target.setAttribute("name", step.slot);
+      panel.append(target);
+      root.append(panel);
+    }
+
+    return {
+      element: root,
+      destroy: () => { root.innerHTML = ""; },
+    };
+  },
+};
+
+const stepperEntry: ServerElement = { spec: stepperSpec, cssBase: "/addons" };
+
+test("propagates slot attributes assigned during mount for a Stepper-like foreign element", () => {
+  const children =
+    '<m-step value="one" label="Account"><p>Account form</p></m-step>' +
+    '<m-step value="two" label="Shipping"><p>Shipping address</p><m-button label="Continue"></m-button></m-step>' +
+    '<m-step value="three" label="Review"><p>Order summary</p></m-step>';
+  const html = renderElement("m-stepper", { value: "two", orientation: "horizontal" }, children, {
+    styles: "link",
+    cssBase: "/css",
+    elements: [stepperEntry],
+  });
+  const host = parsed(html);
+  expect(host.hasAttribute(RENDERED_HOST_ATTRIBUTE), "rendered stepper carries data-mtrl-ssr").toBe(true);
+  const shadow = shadowTemplate(host)!.content;
+  expect(linkHrefs(shadow), "stepper links its own stylesheet").toEqual(["/addons/stepper.css"]);
+
+  // Direct <m-step> children stay in place in light DOM and carry the slots the panels ask for.
+  const lightSteps = Array.from(host.children).filter(child => child.localName === "m-step");
+  expect(lightSteps.map(step => step.getAttribute("value")), "steps stay in authored order").toEqual(["one", "two", "three"]);
+  expect(lightSteps.map(step => step.getAttribute("slot")), "each step carries its assigned slot").toEqual(["step-0", "step-1", "step-2"]);
+
+  // Second step is active and its panel is visible (not hidden) with the matching slot before JS.
+  const panels = Array.from(shadow.querySelectorAll(".mtrl-stepper__panel"));
+  expect(panels.map(panel => [
+    panel.getAttribute("data-step"),
+    panel.hasAttribute("hidden"),
+    panel.querySelector("slot")?.getAttribute("name"),
+  ]), "only the second step panel is visible and matches step-1").toEqual([
+    ["one", true, "step-0"],
+    ["two", false, "step-1"],
+    ["three", true, "step-2"],
+  ]);
+  expect(shadow.querySelector('button[aria-current="step"]')?.textContent, "second header is active").toBe("Shipping");
+
+  // Nested core element inside the active step still renders its own shadow root.
+  const innerButton = lightSteps[1]!.querySelector("m-button")!;
+  expect(shadowTemplate(innerButton), "nested core button inside step renders shadow root").toBeDefined();
+  expect(html).toContain("<slot>Continue</slot>");
+
+  // Custom prefix works the same way.
+  const prefixed = parsed(renderElement("ui-stepper", { value: "two" },
+    '<ui-step value="one" label="A">One</ui-step><ui-step value="two" label="B">Two</ui-step>', {
+      prefix: "ui",
+      styles: "link",
+      cssBase: "/css",
+      elements: [stepperEntry],
+    }));
+  const uiSteps = Array.from(prefixed.children).filter(child => child.localName === "ui-step");
+  expect(uiSteps.map(step => step.getAttribute("slot")), "prefixed steps carry assigned slots").toEqual(["step-0", "step-1"]);
+});
+
+test("copies only slot and leaves tabindex, style, class, data-*, text and grandchildren untouched", () => {
+  const mutatorSpec: ElementSpec<ElementComponent> = {
+    name: "slot-mutator",
+    styles: ["slot-mutator"],
+    create: () => {
+      const root = document.createElement("div");
+      root.className = "mtrl-slot-mutator";
+      const target = document.createElement("slot");
+      target.setAttribute("name", "panel-0");
+      root.append(target);
+      return { element: root, destroy: () => { root.innerHTML = ""; } };
+    },
+    setup: (host) => {
+      const child = host.firstElementChild as HTMLElement | null;
+      if (!child) return;
+      child.setAttribute("slot", "panel-0");
+      child.setAttribute("tabindex", "-1");
+      child.setAttribute("style", "color:red");
+      child.setAttribute("class", "mutated");
+      child.setAttribute("data-mutated", "yes");
+      child.setAttribute("data-keep", "changed");
+      const grand = child.querySelector("span");
+      grand?.setAttribute("slot", "deep-slot");
+      child.append(" extra-text");
+    },
+  };
+
+  const html = renderElement(
+    "m-slot-mutator",
+    {},
+    '<div id="item" tabindex="0" style="margin:4px" class="authored" data-keep="orig"><span>Original</span></div>',
+    {
+      styles: "link",
+      cssBase: "/css",
+      elements: [{ spec: mutatorSpec, cssBase: "/addons" }],
+    },
+  );
+  const item = parsed(html).querySelector("#item")!;
+  expect(item.getAttribute("slot"), "assigned slot is propagated").toBe("panel-0");
+  expect(item.getAttribute("tabindex"), "authored tabindex stays unchanged").toBe("0");
+  expect(item.getAttribute("style"), "authored style stays unchanged").toBe("margin:4px");
+  expect(item.getAttribute("class"), "authored class stays unchanged").toBe("authored");
+  expect(item.getAttribute("data-keep"), "authored data-* stays unchanged").toBe("orig");
+  expect(item.hasAttribute("data-mutated"), "injected data-* is not copied").toBe(false);
+  expect(item.textContent, "authored text stays unchanged").toBe("Original");
+  expect(item.querySelector("span")?.hasAttribute("slot"), "grandchild slot is not propagated").toBe(false);
+});
+
+test("leaves moved or removed children as the author wrote them", () => {
+  const moverSpec: ElementSpec<ElementComponent> = {
+    name: "child-mover",
+    styles: ["child-mover"],
+    create: () => {
+      const root = document.createElement("div");
+      root.className = "mtrl-child-mover";
+      return { element: root, destroy: () => { root.innerHTML = ""; } };
+    },
+    setup: (host, component) => {
+      const removed = host.querySelector("#removed") as HTMLElement | null;
+      const movedOut = host.querySelector("#moved-out") as HTMLElement | null;
+      const kept = host.querySelector("#kept") as HTMLElement | null;
+      if (removed) {
+        removed.setAttribute("slot", "should-not-stick-removed");
+        removed.remove();
+      }
+      if (movedOut) {
+        movedOut.setAttribute("slot", "should-not-stick-moved");
+        component.element.append(movedOut);
+      }
+      if (kept) {
+        kept.setAttribute("slot", "kept-slot");
+      }
+    },
+  };
+
+  const html = renderElement(
+    "m-child-mover",
+    {},
+    '<div id="removed" data-role="a">Removed</div><div id="moved-out" data-role="b">Moved</div><div id="kept" data-role="c">Kept</div>',
+    {
+      styles: "link",
+      cssBase: "/css",
+      elements: [{ spec: moverSpec, cssBase: "/addons" }],
+    },
+  );
+  const host = parsed(html);
+  const direct = Array.from(host.children).filter(child => child.localName === "div");
+  expect(direct.map(el => el.id), "all authored children stay in authored order").toEqual(["removed", "moved-out", "kept"]);
+  expect(direct[0]!.hasAttribute("slot"), "removed child does not receive slot").toBe(false);
+  expect(direct[0]!.textContent).toBe("Removed");
+  expect(direct[1]!.hasAttribute("slot"), "moved-out child does not receive slot").toBe(false);
+  expect(direct[1]!.textContent).toBe("Moved");
+  expect(direct[2]!.getAttribute("slot"), "unmoved direct child still receives assigned slot").toBe("kept-slot");
+
+  // Reordering children inside the host still keeps authored order in light DOM.
+  const reorderSpec: ElementSpec<ElementComponent> = {
+    name: "child-reorder",
+    styles: ["child-reorder"],
+    create: () => {
+      const root = document.createElement("div");
+      root.className = "mtrl-child-reorder";
+      return { element: root, destroy: () => { root.innerHTML = ""; } };
+    },
+    setup: (host) => {
+      const first = host.firstElementChild;
+      if (first) host.append(first);
+    },
+  };
+  const reordered = parsed(renderElement("m-child-reorder", {}, '<div id="first">1</div><div id="second">2</div>', {
+    styles: "link",
+    cssBase: "/css",
+    elements: [{ spec: reorderSpec, cssBase: "/addons" }],
+  }));
+  const reorderedIds = Array.from(reordered.children).filter(child => child.localName === "div").map(el => el.id);
+  expect(reorderedIds, "light DOM keeps authored order even when setup reorders children").toEqual(["first", "second"]);
+});
+
+test("keeps a child's own slot when unchanged or removed, and updates it when changed", () => {
+  const slotKeeperSpec: ElementSpec<ElementComponent> = {
+    name: "slot-keeper",
+    styles: ["slot-keeper"],
+    create: () => {
+      const root = document.createElement("div");
+      root.className = "mtrl-slot-keeper";
+      return { element: root, destroy: () => { root.innerHTML = ""; } };
+    },
+    setup: (host) => {
+      // Leave #own untouched; remove slot on #cleared; change slot on #changed.
+      host.querySelector("#cleared")?.removeAttribute("slot");
+      host.querySelector("#changed")?.setAttribute("slot", "step-0");
+    },
+  };
+
+  const html = renderElement(
+    "m-slot-keeper",
+    {},
+    '<div id="own" slot="footer">Footer</div><div id="cleared" slot="header">Header</div><div id="changed" slot="stale">Changed</div>',
+    {
+      styles: "link",
+      cssBase: "/css",
+      elements: [{ spec: slotKeeperSpec, cssBase: "/addons" }],
+    },
+  );
+  const host = parsed(html);
+  expect(host.querySelector("#own")?.getAttribute("slot"), "unchanged authored slot stays").toBe("footer");
+  expect(host.querySelector("#cleared")?.getAttribute("slot"), "removed slot does not strip authored slot").toBe("header");
+  expect(host.querySelector("#changed")?.getAttribute("slot"), "changed slot updates to new value").toBe("step-0");
+});
+
+test("never propagates slot mutations for library elements (byte-for-byte unchanged)", () => {
+  const markup = '<p id="a">Body</p><button id="b" slot="actions">Ok</button>';
+  const baseline = renderElement("m-card", {}, markup, { styles: "link", cssBase: "/css" });
+
+  const containerSpec = cardElement.spec as ElementSpec<ElementComponent>;
+  const originalSetup = containerSpec.setup;
+  containerSpec.setup = (host, component) => {
+    const cleanup = originalSetup?.(host, component);
+    host.querySelector("#a")?.setAttribute("slot", "core-should-not-leak");
+    return cleanup;
+  };
+  try {
+    const rendered = renderElement("m-card", {}, markup, { styles: "link", cssBase: "/css" });
+    expect(rendered, "core element output stays byte-for-byte identical").toBe(baseline);
+    expect(parsed(rendered).querySelector("#a")?.hasAttribute("slot"), "core child does not receive setup slot").toBe(false);
+  } finally {
+    containerSpec.setup = originalSetup;
+  }
+});
+
+test("repeated slot-assigning renders and a throwing render in between leave no trace", () => {
+  const children = '<m-step value="one" label="First">One</m-step><m-step value="two" label="Second">Two</m-step>';
+  const opts: RenderOptions = { styles: "link", cssBase: "/css", elements: [stepperEntry] };
+
+  const first = renderElement("m-stepper", { value: "two" }, children, opts);
+
+  const throwingAssigner: ElementSpec<ElementComponent> = {
+    name: "throwing-assigner",
+    styles: ["throwing-assigner"],
+    create: () => {
+      const root = document.createElement("div");
+      root.className = "mtrl-throwing-assigner";
+      return { element: root, destroy: () => { root.innerHTML = ""; } };
+    },
+    setup: (host) => {
+      host.firstElementChild?.setAttribute("slot", "partial-0");
+      throw new Error("boom after assigning slot");
+    },
+  };
+
+  const beforeDoc = Object.getOwnPropertyDescriptor(globalThis, "document");
+  expect(() => renderElement("m-throwing-assigner", {}, '<div id="x">X</div>', {
+    styles: "link",
+    cssBase: "/css",
+    elements: [stepperEntry, { spec: throwingAssigner, cssBase: "/addons" }],
+  })).toThrow(/boom after assigning slot/);
+  expect(Object.getOwnPropertyDescriptor(globalThis, "document"), "globals restored after throwing slot assigner").toEqual(beforeDoc);
+
+  const second = renderElement("m-stepper", { value: "two" }, children, opts);
+  expect(second, "second stepper render matches first byte for byte after a throwing render").toBe(first);
+
+  const switched = parsed(renderElement("m-stepper", { value: "one" }, children, opts));
+  const panels = Array.from(shadowTemplate(switched)!.content.querySelectorAll(".mtrl-stepper__panel"));
+  expect(panels.map(panel => [panel.getAttribute("data-step"), panel.hasAttribute("hidden")]), "active panel switches cleanly").toEqual([
+    ["one", false],
+    ["two", true],
+  ]);
+});

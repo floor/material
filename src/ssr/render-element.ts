@@ -445,7 +445,18 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
         if (!entry) return undefined;
         audit(element, depth);
         const authored = Array.from(element.attributes, a => [a.name, a.value] as const);
-        const light = Array.from(element.childNodes, node => node.cloneNode(true));
+        const foreignEntry = foreign?.get(entry.name);
+        const directChildren = foreignEntry
+          ? new Map<Element, { readonly clone: Element; readonly slot: string | null }>()
+          : undefined;
+        const light = Array.from(element.childNodes, node => {
+          const clone = node.cloneNode(true);
+          if (directChildren && node.nodeType === 1) {
+            const child = node as Element;
+            directChildren.set(child, { clone: clone as Element, slot: child.getAttribute("slot") });
+          }
+          return clone;
+        });
         const ssr = !asyncDefaults && (typeof entry.ssr === "function" ? entry.ssr(element) : entry.ssr !== false);
         // The sheet matches the attribute, not the shadow. An opted-out host
         // keeps the reserved box; a rendered one must not be painted over.
@@ -470,6 +481,20 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
           if (anchor && "anchor" in element) (element as HTMLElement & { anchor?: unknown }).anchor = anchor;
         }
         finally { renderingDocument = undefined; }
+        if (directChildren) {
+          // Foreign elements such as Stepper assign `slot` onto direct light
+          // children during config/setup. Propagate only added or changed
+          // `slot` values onto unmoved direct child clones; never touch core
+          // elements or any other attribute.
+          for (const [original, { clone, slot }] of directChildren) {
+            if (original.parentNode !== element) continue;
+            const assigned = original.getAttribute("slot");
+            if (assigned !== null && assigned !== slot) {
+              if (assigned.includes("\0")) throw new TypeError("NUL in attribute: slot");
+              clone.setAttribute("slot", assigned);
+            }
+          }
+        }
         const overflowButton = entry.name === "toolbar"
           ? (element as HTMLElement & { component?: { overflowButton?: HTMLElement | null } }).component?.overflowButton ?? null
           : null;
@@ -501,7 +526,6 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
           .filter(node => !isFallbackStyle(node))
           .map(node => serializeNode(node, expand, depth + 1)).join("");
         // The mounted markup decides which rules the inline sheet can drop.
-        const foreignEntry = foreign?.get(entry.name);
         const styles = renderStyles(
           entry,
           options,
