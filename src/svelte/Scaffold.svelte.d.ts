@@ -1,7 +1,7 @@
 import type { Component, Snippet } from "svelte";
 import type { ScaffoldAdapterSpec, ScaffoldElement, ScaffoldLayoutExtra, scaffoldSpec } from "../components/scaffold/element.js";
-import type { LayoutDefinition, PresetLayoutDefinition } from "../components/scaffold/layouts.js";
-import type { ScaffoldPane } from "../components/scaffold/types.js";
+import type { LayoutDefinition, PresetLayoutDefinition } from "../core/layout/scaffold/layouts.js";
+import type { ScaffoldPane } from "../core/layout/scaffold/types.js";
 import type { Bindable, SvelteProps } from "./runtime.js";
 
 type Camel<S extends string> = S extends `${infer Head}-${infer Tail}` ? `${Head}${Capitalize<Camel<Tail>>}` : S;

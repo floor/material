@@ -5,7 +5,7 @@ import * as sass from "sass";
 import { engines, test, type Page } from "./fixtures";
 import { renderScaffold } from "../src/components/scaffold/server";
 import { registerStyles } from "../src/elements/styles";
-import type { ScaffoldRulers, ScaffoldSize } from "../src/components/scaffold/types";
+import type { ScaffoldRulers, ScaffoldSize } from "../src/core/layout/scaffold/types";
 
 const root = resolve(".");
 // removed: assert(requested in engines, `Unknown engine: ${requested}`);
@@ -70,7 +70,7 @@ test.beforeAll(async () => {
           }));
           plugin.onLoad({ filter: /scaffold-rulers-entry\.ts$/ }, () => ({
             contents: `import { defineScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/element.ts"))};
-import { createScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/index.ts"))};
+import { createScaffold } from ${JSON.stringify(resolve(root, "src/core/layout/scaffold/index.ts"))};
 import { registerStyles } from ${JSON.stringify(resolve(root, "src/elements/styles.ts"))};
 registerStyles({ scaffold: ${JSON.stringify(css)} });
 defineScaffold();

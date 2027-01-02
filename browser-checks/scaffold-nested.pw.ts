@@ -87,7 +87,7 @@ import { createRoot } from "react-dom/client";
 import { createApp, h as vueH } from "vue";
 import { createComponent as solidComp } from "solid-js";
 import { render as solidRender } from "solid-js/web";
-import createScaffold from ${JSON.stringify(resolve(repoRoot, "src/components/scaffold/scaffold.ts"))};
+import createScaffold from ${JSON.stringify(resolve(repoRoot, "src/core/layout/scaffold/scaffold.ts"))};
 import { defineScaffold, scaffoldSpec } from ${JSON.stringify(resolve(repoRoot, "src/components/scaffold/element.ts"))};
 import { Scaffold as ReactScaffold } from ${JSON.stringify(resolve(repoRoot, "src/react/scaffold.ts"))};
 import { MScaffold as VueScaffold } from ${JSON.stringify(resolve(repoRoot, "src/vue/scaffold.ts"))};

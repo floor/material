@@ -1,7 +1,7 @@
 // test/styles/breakpoint-mixin.test.ts
 import { describe, expect, test } from 'bun:test';
 import { compileString } from 'sass';
-import { paneWidthRules } from '../../src/components/scaffold/pane-widths';
+import { paneWidthRules } from '../../src/core/layout/scaffold/pane-widths';
 
 const compile = (scss: string) =>
   compileString(scss, { loadPaths: ['src/styles'], style: 'expanded' }).css;

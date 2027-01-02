@@ -3,9 +3,9 @@
   import type { Action } from "svelte/action";
   import "material/elements/css/scaffold";
   import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldAdapterSpec, type ScaffoldElement, type ScaffoldLayoutExtra } from "../components/scaffold/element.js";
-  import { isLayoutDefinition, serializeLayout, type LayoutDefinition } from "../components/scaffold/layouts.js";
+  import { isLayoutDefinition, serializeLayout, type LayoutDefinition } from "../core/layout/scaffold/layouts.js";
   import type { scaffoldRoot } from "../components/scaffold/server.js";
-  import type { ScaffoldPane } from "../components/scaffold/types.js";
+  import type { ScaffoldPane } from "../core/layout/scaffold/types.js";
   import { camel, getPrefix, isBrowser } from "../elements/adapter.js";
   import { adapter, type Binding, type SvelteProps } from "./runtime.js";
 

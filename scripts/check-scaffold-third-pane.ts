@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { chromium, firefox, webkit, type Browser, type Page } from "playwright";
 import * as sass from "sass";
 import type { ScaffoldElement } from "../src/components/scaffold/element";
-import type { ScaffoldComponent, ScaffoldConfig } from "../src/components/scaffold/types";
+import type { ScaffoldComponent, ScaffoldConfig } from "../src/core/layout/scaffold/types";
 import { renderScaffold } from "../src/components/scaffold/server";
 import { registerStyles } from "../src/elements/styles";
 
@@ -40,7 +40,7 @@ const browserEntry = async (): Promise<string> => {
         plugin.onLoad({ filter: /scaffold-third-pane-entry\.ts$/ }, () => ({
           contents: `
 import { defineScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/element.ts"))};
-import { createScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/index.ts"))};
+import { createScaffold } from ${JSON.stringify(resolve(root, "src/core/layout/scaffold/index.ts"))};
 import { defineSideSheet } from ${JSON.stringify(resolve(root, "src/elements/side-sheet.ts"))};
 import { registerStyles } from ${JSON.stringify(resolve(root, "src/elements/styles.ts"))};
 registerStyles(${JSON.stringify(sheets)});

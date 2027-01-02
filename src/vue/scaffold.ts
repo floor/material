@@ -1,9 +1,9 @@
 import { camelize, createStaticVNode, defineComponent, h, onMounted, shallowRef, type DefineSetupFnComponent } from "vue";
 import "material/elements/css/scaffold";
 import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldAdapterSpec, type ScaffoldElement, type ScaffoldLayoutExtra } from "../components/scaffold/element";
-import { serializeLayout, type LayoutDefinition, type PresetLayoutDefinition } from "../components/scaffold/layouts";
+import { serializeLayout, type LayoutDefinition, type PresetLayoutDefinition } from "../core/layout/scaffold/layouts";
 import type { scaffoldRoot } from "../components/scaffold/server";
-import type { ScaffoldPane } from "../components/scaffold/types";
+import type { ScaffoldPane } from "../core/layout/scaffold/types";
 import { describe, getPrefix, isBrowser, toAttribute } from "../elements/adapter";
 import { createComponent, type Exposed, type VueEmits, type VueProps, type VueSlots } from "./create";
 

@@ -71,7 +71,7 @@ const bundle = await Bun.build({
       plugin.onResolve({ filter: /^nav-swap-entry\.ts$/ }, () => ({ path: "nav-swap-entry.ts", namespace: "virtual" }));
       plugin.onLoad({ filter: /^nav-swap-entry\.ts$/, namespace: "virtual" }, () => ({
         contents: `
-          import createScaffold from ${JSON.stringify(resolve(root, "src/components/scaffold/scaffold.ts"))};
+          import createScaffold from ${JSON.stringify(resolve(root, "src/core/layout/scaffold/scaffold.ts"))};
           import { defineScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/element.ts"))};
           import { defineNavigationBar } from ${JSON.stringify(resolve(root, "src/elements/navigation-bar.ts"))};
           import { defineNavigationRail } from ${JSON.stringify(resolve(root, "src/elements/navigation-rail.ts"))};
@@ -805,7 +805,7 @@ try {
     const factory = await page.evaluate(async (items) => {
       const { createScaffold, createAdaptiveNavigation } = (window as unknown as {
         __navSwapTest: {
-          createScaffold: typeof import("../src/components/scaffold/scaffold").default;
+          createScaffold: typeof import("../src/core/layout/scaffold/scaffold").default;
           createAdaptiveNavigation: typeof import("../src/components/scaffold/navigation").createAdaptiveNavigation;
         };
       }).__navSwapTest;

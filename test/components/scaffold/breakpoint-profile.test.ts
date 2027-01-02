@@ -4,10 +4,10 @@
 // generated layout rules, served pane-width rules and navigation cutoffs.
 import { describe, expect, test } from "bun:test";
 import { profileFromTuple, profileKey, type BreakpointProfile } from "../../../src/core/layout/breakpoints";
-import { planLayout } from "../../../src/components/scaffold/geometry";
-import { layoutRules } from "../../../src/components/scaffold/layout-rules";
-import { defineLayout, resolveLayout } from "../../../src/components/scaffold/layouts";
-import { mediumTwoPaneThreshold, paneWidthRules } from "../../../src/components/scaffold/pane-widths";
+import { planLayout } from "../../../src/core/layout/scaffold/geometry";
+import { layoutRules } from "../../../src/core/layout/scaffold/layout-rules";
+import { defineLayout, resolveLayout } from "../../../src/core/layout/scaffold/layouts";
+import { mediumTwoPaneThreshold, paneWidthRules } from "../../../src/core/layout/scaffold/pane-widths";
 
 const CUSTOM: BreakpointProfile = profileFromTuple([0, 640, 900, 1280, 1920]);
 

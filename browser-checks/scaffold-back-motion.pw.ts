@@ -24,7 +24,7 @@ test.beforeAll(async () => {
       setup(plugin) {
         plugin.onResolve({ filter: /^scaffold-back-entry\.ts$/ }, () => ({ path: resolve(root, "scaffold-back-entry.ts") }));
         plugin.onLoad({ filter: /scaffold-back-entry\.ts$/ }, () => ({
-          contents: `import { createScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/index.ts"))};\nwindow.createScaffold = createScaffold;`,
+          contents: `import { createScaffold } from ${JSON.stringify(resolve(root, "src/core/layout/scaffold/index.ts"))};\nwindow.createScaffold = createScaffold;`,
           loader: "ts",
         }));
       },

@@ -52,7 +52,7 @@ const bundle = await Bun.build({
       plugin.onResolve({ filter: /^rail-regions-entry\.ts$/ }, () => ({ path: "rail-regions-entry.ts", namespace: "virtual" }));
       plugin.onLoad({ filter: /^rail-regions-entry\.ts$/, namespace: "virtual" }, () => ({
         contents: `
-          import createScaffold from ${JSON.stringify(resolve(root, "src/components/scaffold/scaffold.ts"))};
+          import createScaffold from ${JSON.stringify(resolve(root, "src/core/layout/scaffold/scaffold.ts"))};
           import { defineScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/element.ts"))};
           import { registerStyles } from ${JSON.stringify(resolve(root, "src/elements/styles.ts"))};
           window.__railTest = { createScaffold, defineScaffold, registerStyles };

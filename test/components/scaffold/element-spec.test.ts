@@ -7,7 +7,7 @@
 import { describe as suite, test, expect } from "bun:test";
 import { camel, describe, type ComponentSpec } from "../../../src/elements/adapter";
 import { elements } from "../../../src/elements";
-import { PANES } from "../../../src/components/scaffold/controller";
+import { PANES } from "../../../src/core/layout/scaffold/controller";
 import { scaffoldPageRules, scaffoldSpec, scaffoldTree } from "../../../src/components/scaffold/element";
 
 suite("the scaffold's spec, as the adapters read it", () => {

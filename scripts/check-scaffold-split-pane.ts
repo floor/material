@@ -49,7 +49,7 @@ const bundle = await Bun.build({
       plugin.onResolve({ filter: /^split-pane-entry\.ts$/ }, () => ({ path: "split-pane-entry.ts", namespace: "virtual" }));
       plugin.onLoad({ filter: /^split-pane-entry\.ts$/, namespace: "virtual" }, () => ({
         contents: `
-          import createScaffold from ${JSON.stringify(resolve(root, "src/components/scaffold/scaffold.ts"))};
+          import createScaffold from ${JSON.stringify(resolve(root, "src/core/layout/scaffold/scaffold.ts"))};
           import { defineScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/element.ts"))};
           import { registerStyles } from ${JSON.stringify(resolve(root, "src/elements/styles.ts"))};
           window.__scaffoldTest = { createScaffold, defineScaffold, registerStyles };

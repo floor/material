@@ -57,7 +57,7 @@ async function renderSvelteApp(appSource: string): Promise<string> {
 
 test("Scaffold.svelte renders custom pane and pane-bar snippets into slotted spans without leaking attributes", async () => {
   const scaffoldPath = JSON.stringify(join(root, "src/svelte/Scaffold.svelte"));
-  const layoutsPath = JSON.stringify(join(root, "src/components/scaffold/layouts.ts"));
+  const layoutsPath = JSON.stringify(join(root, "src/core/layout/scaffold/layouts.ts"));
   const html = await renderSvelteApp(`
     <script>
       import Scaffold from ${scaffoldPath};

@@ -153,7 +153,7 @@ test.beforeAll(async () => {
           plugin.onResolve({ filter: /^pane-bars-entry\.ts$/ }, () => ({ path: "pane-bars-entry.ts", namespace: "virtual" }));
           plugin.onLoad({ filter: /^pane-bars-entry\.ts$/, namespace: "virtual" }, () => ({
             contents: `
-          import createScaffold from ${JSON.stringify(resolve(root, "src/components/scaffold/scaffold.ts"))};
+          import createScaffold from ${JSON.stringify(resolve(root, "src/core/layout/scaffold/scaffold.ts"))};
           import { defineScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/element.ts"))};
           import { registerStyles } from ${JSON.stringify(resolve(root, "src/elements/styles.ts"))};
           import createTopAppBar from ${JSON.stringify(resolve(root, "src/components/top-app-bar/index.ts"))};

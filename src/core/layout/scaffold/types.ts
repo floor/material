@@ -1,5 +1,5 @@
-// src/components/scaffold/types.ts
-import type { Breakpoint } from "../../core/layout/breakpoints";
+// src/core/layout/scaffold/types.ts
+import type { Breakpoint } from "../../layout/breakpoints";
 import type { LayoutDefinition } from "./layouts";
 
 /** The layouts a scaffold arranges its panes in. */

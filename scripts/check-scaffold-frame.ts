@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { chromium, firefox, webkit } from "playwright";
 import * as sass from "sass";
-import type { ScaffoldComponent } from "../src/components/scaffold/types";
+import type { ScaffoldComponent } from "../src/core/layout/scaffold/types";
 import type { ScaffoldElement } from "../src/components/scaffold/element";
 
 const root = resolve(import.meta.dir, "..");

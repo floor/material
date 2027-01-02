@@ -27,10 +27,10 @@ import {
   PRESET_LAYOUTS,
   presetNameOf,
   resolveLayout,
-} from "../../../src/components/scaffold/layouts";
-import { PANES } from "../../../src/components/scaffold/controller";
-import { controlledPaneOf } from "../../../src/components/scaffold/drag-handle";
-import { mediumTwoPaneThreshold } from "../../../src/components/scaffold/pane-widths";
+} from "../../../src/core/layout/scaffold/layouts";
+import { PANES } from "../../../src/core/layout/scaffold/controller";
+import { controlledPaneOf } from "../../../src/core/layout/scaffold/drag-handle";
+import { mediumTwoPaneThreshold } from "../../../src/core/layout/scaffold/pane-widths";
 import { renderScaffold } from "../../../src/components/scaffold/server";
 import { registerStyles } from "../../../src/elements/styles";
 

@@ -172,7 +172,7 @@ test.beforeAll(async () => {
         plugin.onResolve({ filter: /^drag-handle-entry\.ts$/ }, () => ({ path: "drag-handle-entry.ts", namespace: "virtual" }));
         plugin.onLoad({ filter: /^drag-handle-entry\.ts$/, namespace: "virtual" }, () => ({
           contents: `
-            import createScaffold from ${JSON.stringify(resolve(root, "src/components/scaffold/scaffold.ts"))};
+            import createScaffold from ${JSON.stringify(resolve(root, "src/core/layout/scaffold/scaffold.ts"))};
             import { defineScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/element.ts"))};
             import { registerStyles } from ${JSON.stringify(resolve(root, "src/elements/styles.ts"))};
             window.__dragTest = { createScaffold, defineScaffold, registerStyles };
