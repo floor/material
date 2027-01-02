@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
+import { build as viteBuild } from "vite";
 import { createPackageFixture, run } from "./package-fixture";
 import { PREFIX } from "../src/core/config";
 import { shadowOptIns } from "./build-styles";
@@ -52,22 +53,24 @@ try {
   const button = await bundle("button", 'export { createButton } from "material";');
   assert(!button.includes("scaffold"), "the Button bundle retains scaffold code");
   assert(Buffer.byteLength(button) <= Buffer.byteLength(baseline), "the Button bundle grew");
-  // The server supplies the Rollup CLI separately from the package's dependencies.
-  const rollup = process.argv.find(arg => arg.startsWith("--rollup="))?.slice("--rollup=".length);
-  if (rollup) {
-    const build = async (entry: string) => {
-      const code = await run([rollup, "--input", join(dist, entry), "--format", "es", "--silent"], directory);
-      console.log(`Rollup ${entry}: ${Buffer.byteLength(code)} B raw, ${gzipSync(code).length} B gzip`);
-      return code;
-    };
-    for (const name of ["before", "index"]) {
-      await Bun.write(join(dist, name + "-button.js"), `export { createButton } from "./${name}.js";`);
-    }
-    const oldButton = await build("before-button.js");
-    const newButton = await build("index-button.js");
-    assert(!newButton.includes("scaffold"), "Rollup retains scaffold code in Button");
-    assert(Buffer.byteLength(newButton) <= Buffer.byteLength(oldButton), "the Rollup Button bundle grew");
-  }
+  const viteButton = async (name: string) => {
+    const output = await viteBuild({
+      root: directory, configFile: false, logLevel: "silent",
+      build: { write: false, minify: true, lib: { entry: join(directory, name + ".js"), formats: ["es"] } },
+    });
+    const builds = Array.isArray(output) ? output : [output];
+    const code = builds.flatMap(build => {
+      assert("output" in build, "expected a Vite build");
+      return build.output.flatMap(chunk => chunk.type === "chunk" ? [chunk.code] : []);
+    }).join("");
+    assert(code.length > 0, "Vite produced no JavaScript");
+    console.log(`Vite ${name}: ${Buffer.byteLength(code)} B minified, ${gzipSync(code).length} B gzip`);
+    return code;
+  };
+  const oldButton = await viteButton("button-before");
+  const newButton = await viteButton("button");
+  assert(!newButton.includes("scaffold"), "Vite retains scaffold code in Button");
+  assert(Buffer.byteLength(newButton) <= Buffer.byteLength(oldButton), "the Vite Button bundle grew");
   await bundle("root", 'export * from "material";');
   const frame = await bundle("frame", 'export { createScaffold } from "material";');
   const mixed = await bundle("mixed", 'export { createScaffold } from "material"; export { default as legacy } from "material/components/scaffold";');
