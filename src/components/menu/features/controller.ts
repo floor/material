@@ -659,7 +659,8 @@ const withController =
     // was opened by pointer, by key or by code.
     menuOpened(registryEntry, event);
 
-    const focusOrigin = !listbox && (interactionType === "keyboard" || point) ? deepActiveElement() : undefined;
+    const doc = component.element.ownerDocument;
+    const focusOrigin = !listbox && (interactionType === "keyboard" || point) ? deepActiveElement(doc) : undefined;
     const opener = getOpenerElement();
     pointFocus = undefined;
     if (point) {
@@ -739,12 +740,15 @@ const withController =
         const timer = tasks.setTimeout(() => {
           const keys = takeOpeningKeys() ?? config.takePendingKeys?.();
           if (focusOrigin !== undefined) {
-            const focused = deepActiveElement();
-            if (focused !== focusOrigin && !focusWithin(config, component.element, focused)) return;
+            const focused = deepActiveElement(doc);
+            // Removing the origin leaves focus on the body or nowhere. That is not a move.
+            const moved = focused !== focusOrigin &&
+              (focusOrigin?.isConnected !== false || (focused && focused !== doc.body));
+            if (moved && !focusWithin(config, component.element, focused)) return;
           }
           const retry = component.keyboard?.handleInitialFocus(component.element, interactionType, event);
           const ownsFocus = () => focusTimer === timer &&
-            component.element.contains(deepActiveElement());
+            component.element.contains(deepActiveElement(doc));
           const replay = () => {
             if (keys?.length && ownsFocus()) component.keyboard?.replayKeys(component.element, keys, ownsFocus);
           };
