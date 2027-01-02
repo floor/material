@@ -33,6 +33,11 @@ Older releases:
 
 ## [3.23.33] - 2027-01-02
 
+#### Thanks again, everyone!
+
+- **@tahakuzgun** — selects a tab that is added after the `value` that names it (#2636)
+- **@Zixu-Toby-He** — changes `value` on `<m-tabs>` without building the tab bar again (#2395)
+
 ### Fixed
 
 - **Tabs**: Adding a tab while the indicator slides no longer cuts the slide short. (#2628)
@@ -40,11 +45,6 @@ Older releases:
 - **Tabs**: Resizing a visible tab row while the indicator slides no longer cuts the slide short. (#2646)
 - **Tabs**: A tab added after the `value` that names it is selected, unless the user or script has changed the selection. (#2636)
 - **Tabs**: Changing `value` on `<m-tabs>` moves an untouched selection without rebuilding the tab bar, as long as a tab has that value. (#2395)
-
-#### Thanks again, everyone!
-
-- **@tahakuzgun** — selects a tab that is added after the `value` that names it (#2636)
-- **@Zixu-Toby-He** — changes `value` on `<m-tabs>` without building the tab bar again (#2395)
 
 ## [3.23.32] - 2027-01-02
 
