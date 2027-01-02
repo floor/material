@@ -407,6 +407,13 @@
       "Omit<BaseComponentConfig, \"class\">"
     ]
   },
+  "CarouselConfig.class": {
+    "kind": "union",
+    "members": [
+      "string",
+      "string[]"
+    ]
+  },
   "CarouselSlide.content": {
     "kind": "union",
     "members": [

@@ -31,6 +31,7 @@ export const createBaseConfig = (config: CarouselConfig = {}): CarouselConfig =>
 
 export const getElementConfig = (config: CarouselConfig) => {
   const { variant } = resolveLayoutDefaults(config);
+  const classes = config.class === undefined ? [] : Array.isArray(config.class) ? config.class : [config.class];
   // The name is written once, as the element option every component uses;
   // it was also written as an attribute here.
   return createElementConfig({ ...config, ariaLabel: config.ariaLabel || "Carousel" }, {
@@ -40,7 +41,7 @@ export const getElementConfig = (config: CarouselConfig) => {
       "aria-roledescription": "carousel",
     },
     className: [
-      config.class,
+      ...classes,
       `${config.prefix}-carousel--${variant}`,
       variant === CAROUSEL_VARIANTS.FULL_SCREEN ? `${config.prefix}-carousel--vertical` : null,
     ],
