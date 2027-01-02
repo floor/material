@@ -1,18 +1,36 @@
 {
-  "version": "3.23.32",
+  "version": "3.23.33",
   "date": "2027-01-02",
   "entries": [
     {
       "type": "Fixed",
-      "component": "Button",
-      "summary": "The hover layer stays visible beneath the ripple while you press a button with a mouse.",
-      "pr": 2740
+      "component": "Tabs",
+      "summary": "Adding a tab while the indicator slides no longer cuts the slide short.",
+      "pr": 2628
     },
     {
       "type": "Fixed",
-      "component": "Slider",
-      "summary": "A vertical slider's handle keeps its full length when you press the track.",
-      "pr": 2741
+      "component": "Tabs",
+      "summary": "In Firefox, the indicator slides between tabs and stays aligned with the selected tab in a scrollable right-to-left row.",
+      "pr": 2646
+    },
+    {
+      "type": "Fixed",
+      "component": "Tabs",
+      "summary": "Resizing a visible tab row while the indicator slides no longer cuts the slide short.",
+      "pr": 2646
+    },
+    {
+      "type": "Fixed",
+      "component": "Tabs",
+      "summary": "A tab added after the `value` that names it is selected, unless the user or script has changed the selection.",
+      "pr": 2636
+    },
+    {
+      "type": "Fixed",
+      "component": "Tabs",
+      "summary": "Changing `value` on `<m-tabs>` moves an untouched selection without rebuilding the tab bar, as long as a tab has that value.",
+      "pr": 2395
     }
   ]
 }
