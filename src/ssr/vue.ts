@@ -4,7 +4,7 @@
  * The identity HTML policy is not a sanitizer; configure a synchronous sanitizer for untrusted markup.
  * @module ssr/vue
  */
-import { getCurrentInstance, h, type ComponentInternalInstance, type VNode } from "vue";
+import { getCurrentInstance, h, mergeProps, type ComponentInternalInstance, type VNode } from "vue";
 import { ssrRenderVNode } from "vue/server-renderer";
 import type { RenderOptions } from "./render-element";
 import "./index";
@@ -86,14 +86,46 @@ const openTag = (
   tag: string,
   props: Readonly<Record<string, unknown>>,
   parent: ComponentInternalInstance | null,
-  scope?: string,
 ): string => {
   const parts: unknown[] = [];
   const push = (item: unknown): void => {
     parts.push(item);
   };
   const instance = parent ?? (null as unknown as ComponentInternalInstance);
-  ssrRenderVNode(push as Parameters<typeof ssrRenderVNode>[0], h(tag, props), instance, scope);
+  ssrRenderVNode(push as Parameters<typeof ssrRenderVNode>[0], h(tag, props), instance);
+  const html = flatten(parts);
+  if (typeof html !== "string") throw new TypeError("Vue SSR host attributes must be synchronous");
+  const closing = `</${tag}>`;
+  if (!html.endsWith(closing)) throw new TypeError(`Vue SSR host did not close <${tag}>`);
+  return html.slice(0, -closing.length);
+};
+
+/**
+ * Opening tag for the page's real buffered host element on the async path.
+ * Temporarily binds `parent.subTree` to the host vnode so Vue's own element
+ * renderer emits the exact same `data-v-*` scope ids as the sync path.
+ */
+const pageOpenTag = (
+  tag: string,
+  props: Readonly<Record<string, unknown>>,
+  parent: ComponentInternalInstance | null,
+  scope: string | undefined,
+  hostScopeId: string | null,
+): string => {
+  const parts: unknown[] = [];
+  const push = (item: unknown): void => {
+    parts.push(item);
+  };
+  const vnode = h(tag, props);
+  if (hostScopeId) vnode.scopeId = hostScopeId;
+  const instance = parent ?? (null as unknown as ComponentInternalInstance);
+  const previousSubTree = parent?.subTree;
+  if (parent) parent.subTree = vnode;
+  try {
+    ssrRenderVNode(push as Parameters<typeof ssrRenderVNode>[0], vnode, instance, scope);
+  } finally {
+    if (parent) parent.subTree = previousSubTree!;
+  }
   const html = flatten(parts);
   if (typeof html !== "string") throw new TypeError("Vue SSR host attributes must be synchronous");
   const closing = `</${tag}>`;
@@ -125,12 +157,14 @@ bridge.vueHost = (tag, props, children, marker, optionsOrPrefix, maybePrefix) =>
   if (!TAG.test(tag)) throw new TypeError(`Invalid tag: ${tag}`);
   const parent = getCurrentInstance();
   const scope = (parent?.vnode as { slotScopeIds?: string[] | null } | undefined)?.slotScopeIds?.join(" ") || undefined;
-  const merged = shadowProps(props, parent?.attrs ?? {});
-  const open = openTag(tag, merged, parent, scope);
+  const hostScopeId = h(tag).scopeId;
+  const inheritAttrs = (parent?.type as { inheritAttrs?: boolean } | undefined)?.inheritAttrs !== false;
+  const fallthrough = inheritAttrs && parent?.attrs ? { ...parent.attrs } : undefined;
+  const detachedOpen = openTag(tag, shadowProps(props, fallthrough ?? {}), parent);
   // One render of the real slot nodes with the parent and scope ids.
   const light = renderNodes(normalizeNodes(children), parent);
   const buildShadow = (lightHtml: string): string =>
-    bridge.shadow(tag, `${open}${lightHtml}</${tag}>`, prefix, true, options);
+    bridge.shadow(tag, `${detachedOpen}${lightHtml}</${tag}>`, prefix, true, options);
   if (typeof light === "string") {
     const html = buildShadow(light);
     if (!html) return { html: light, rendered: false };
@@ -139,17 +173,28 @@ bridge.vueHost = (tag, props, children, marker, optionsOrPrefix, maybePrefix) =>
       rendered: true,
     };
   }
-  // Async children: buffer the whole foreign host (including its opening tag
-  // and conditional markers) until the slot promise settles and bridge.shadow decides.
+  const hasFallthrough = fallthrough !== undefined && Object.keys(fallthrough).length > 0;
+  const pageProps = (extra?: Readonly<Record<string, unknown>>): Record<string, unknown> => {
+    const own = extra ? { ...props, ...extra } : { ...props };
+    return hasFallthrough ? mergeProps(own, fallthrough) : own;
+  };
+  // Async children: buffer the whole foreign host (including its real Vue
+  // opening tag, merged fallthrough class/style, scope ids, and conditional
+  // markers) until the slot promise settles and bridge.shadow decides.
   const pending = light.then((lightHtml): string => {
     const html = buildShadow(lightHtml);
-    if (!html) return `${open}${lightHtml}</${tag}>`;
-    const marked = openTag(tag, {
-      ...merged,
-      ...(marker ? { [marker]: "" } : {}),
-      [RENDERED_HOST_ATTRIBUTE]: "",
-    }, parent, scope);
-    return `${marked}<template shadowrootmode="open" shadowrootdelegatesfocus="">${html}</template>${lightHtml}</${tag}>`;
+    if (!html) {
+      const pageOpen = pageOpenTag(tag, pageProps(), parent, scope, hostScopeId);
+      return `${pageOpen}${lightHtml}</${tag}>`;
+    }
+    const pageOpen = pageOpenTag(
+      tag,
+      pageProps({ ...(marker ? { [marker]: "" } : {}), [RENDERED_HOST_ATTRIBUTE]: "" }),
+      parent,
+      scope,
+      hostScopeId,
+    );
+    return `${pageOpen}<template shadowrootmode="open" shadowrootdelegatesfocus="">${html}</template>${lightHtml}</${tag}>`;
   });
   return { pending, rendered: false };
 };

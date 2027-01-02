@@ -10,7 +10,9 @@ import {
   Fragment,
   h,
   inject,
+  popScopeId,
   provide,
+  pushScopeId,
   Suspense,
   type App,
   type VNode,
@@ -122,11 +124,18 @@ const makeSkeletonElement = (options: {
 /** Minimal foreign Vue wrapper delegating server shadow rendering to `renderVueHost`. */
 const makeVueWrapper = (
   entry: ServerElement,
-  options: { dependencies?: readonly ServerElement[]; prefix?: string; browser?: boolean } = {},
+  options: {
+    dependencies?: readonly ServerElement[];
+    prefix?: string;
+    browser?: boolean;
+    ownAttributes?: Readonly<Record<string, unknown>>;
+    inheritAttrs?: boolean;
+  } = {},
 ) => {
   const fn = options.browser ? renderVueHostBrowser : renderVueHost;
   return defineComponent({
     name: `Foreign-${entry.spec.name}`,
+    ...(options.inheritAttrs === false ? { inheritAttrs: false } : {}),
     props: {
       variant: String,
       lines: Number,
@@ -134,7 +143,7 @@ const makeVueWrapper = (
     },
     setup(props, { slots }) {
       return () => {
-        const attributes: Record<string, unknown> = {};
+        const attributes: Record<string, unknown> = { ...(options.ownAttributes ?? {}) };
         if (props.variant !== undefined) attributes.variant = props.variant;
         if (props.lines !== undefined) attributes.lines = props.lines;
         if (props.busy) attributes.busy = "";
@@ -386,6 +395,115 @@ test("async setup children buffer the whole foreign host across string, web stre
   // Web stream and Node stream produce byte-for-byte identical output.
   expect(await readStream(makeApp())).toBe(html);
   expect(await readNode(makeApp())).toBe(html);
+});
+
+test("async buffered host opening tag matches Vue's sync opening tag for merged class/style, walked scope ids, and inheritAttrs: false", async () => {
+  const conditional = makeSkeletonElement({
+    name: "parity-skeleton",
+    marker: "data-mtrl-parity",
+    ssr: (host) => !host.hasAttribute("busy"),
+  });
+  const ownAttributes = { class: "from-wrapper", style: "color: red; padding: 4px" };
+  const InheritHost = makeVueWrapper(conditional, { ownAttributes });
+  const NoInheritHost = makeVueWrapper(conditional, { ownAttributes, inheritAttrs: false });
+
+  const SyncChild = defineComponent({
+    setup: () => () => h("i", "same-body"),
+  });
+  const AsyncChild = defineComponent({
+    async setup() {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      return () => h("i", "same-body");
+    },
+  });
+
+  const extractOpenTag = (html: string): string => {
+    const match = html.match(/<m-parity-skeleton\b[^>]*>/);
+    expect(match, `expected <m-parity-skeleton> in ${html}`).not.toBeNull();
+    return match![0];
+  };
+
+  const renderInScopedAncestors = async (
+    HostComponent: ReturnType<typeof makeVueWrapper>,
+    child: typeof SyncChild | typeof AsyncChild,
+    busy: boolean,
+  ): Promise<string> => {
+    const Middle = defineComponent({
+      name: "ScopedMiddle",
+      render() {
+        pushScopeId("data-v-mid");
+        const vnode = h(
+          HostComponent,
+          {
+            id: "host-eq",
+            class: "from-parent",
+            style: { background: "blue", color: "green" },
+            "data-extra": "yes",
+            variant: "card",
+            lines: 2,
+            busy,
+          },
+          () => h(child),
+        );
+        popScopeId();
+        return vnode;
+      },
+    });
+    const Grandparent = defineComponent({
+      name: "ScopedGrandparent",
+      render() {
+        pushScopeId("data-v-grand");
+        const vnode = h(Middle);
+        popScopeId();
+        return vnode;
+      },
+    });
+    return renderToString(createSSRApp({
+      render: () => h(Suspense, null, {
+        default: () => h(Grandparent),
+        fallback: () => h("em", "wait"),
+      }),
+    }));
+  };
+
+  // 1. Rendered host with default inheritAttrs: sync and async opening tags match byte for byte.
+  const syncRendered = extractOpenTag(await renderInScopedAncestors(InheritHost, SyncChild, false));
+  const asyncRendered = extractOpenTag(await renderInScopedAncestors(InheritHost, AsyncChild, false));
+  expect(asyncRendered, "async rendered opening tag matches Vue's sync opening tag").toBe(syncRendered);
+  expect(asyncRendered).toContain('class="from-wrapper from-parent"');
+  expect(asyncRendered).toContain("padding:4px");
+  expect(asyncRendered).toContain("background:blue");
+  expect(asyncRendered).toContain("color:green");
+  expect(asyncRendered).toContain('id="host-eq"');
+  expect(asyncRendered).toContain('data-extra="yes"');
+  expect(asyncRendered).toContain("data-v-mid");
+  expect(asyncRendered).toContain("data-v-grand");
+  expect(asyncRendered).toMatch(/\bdata-mtrl-ssr(?:=""|(?=[\s>]))/);
+  expect(asyncRendered).toMatch(/\bdata-mtrl-parity(?:=""|(?=[\s>]))/);
+
+  // 2. Predicate-opted-out host with default inheritAttrs: sync and async opening tags match byte for byte without markers.
+  const syncBusy = extractOpenTag(await renderInScopedAncestors(InheritHost, SyncChild, true));
+  const asyncBusy = extractOpenTag(await renderInScopedAncestors(InheritHost, AsyncChild, true));
+  expect(asyncBusy, "async opted-out opening tag matches Vue's sync opening tag").toBe(syncBusy);
+  expect(asyncBusy).toContain('class="from-wrapper from-parent"');
+  expect(asyncBusy).toContain("data-v-mid");
+  expect(asyncBusy).toContain("data-v-grand");
+  expect(asyncBusy).not.toContain("data-mtrl-ssr");
+  expect(asyncBusy).not.toContain("data-mtrl-parity");
+
+  // 3. inheritAttrs: false — fallthrough attrs stay off the page's host tag on both sync and async paths.
+  const syncNoInherit = extractOpenTag(await renderInScopedAncestors(NoInheritHost, SyncChild, false));
+  const asyncNoInherit = extractOpenTag(await renderInScopedAncestors(NoInheritHost, AsyncChild, false));
+  expect(asyncNoInherit, "async inheritAttrs: false opening tag matches Vue's sync opening tag").toBe(syncNoInherit);
+  expect(asyncNoInherit).toContain('class="from-wrapper"');
+  expect(asyncNoInherit).toContain("color:red");
+  expect(asyncNoInherit).toContain("padding:4px");
+  expect(asyncNoInherit).not.toContain("from-parent");
+  expect(asyncNoInherit).not.toContain("host-eq");
+  expect(asyncNoInherit).not.toContain("background");
+  expect(asyncNoInherit).not.toContain("data-extra");
+  expect(asyncNoInherit).toContain("data-v-mid");
+  expect(asyncNoInherit).toContain("data-v-grand");
 });
 
 test("static and sync predicate opt-outs emit no template, no markers, and evaluate children once", async () => {
