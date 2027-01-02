@@ -147,12 +147,12 @@ try {
   assert.deepEqual(checker.getExportsOfModule(checker.getSymbolAtLocation(source)!).map(s => s.name).sort(),
     ["RenderAttributes", "RenderOptions", "ServerElement", "renderElement", "serverStylesheet"]);
   assert.deepEqual(checker.getExportsOfModule(checker.getSymbolAtLocation(hostSource)!).map(s => s.name).sort(),
-    ["ReactHostResult", "ServerHostInput", "SvelteHostInput", "SvelteHostResult", "renderReactHost", "renderSvelteHost"]);
+    ["ReactHostResult", "ServerHostInput", "SolidHostResult", "SvelteHostInput", "SvelteHostResult", "renderReactHost", "renderSolidHost", "renderSvelteHost"]);
   assert.equal(ts.getPreEmitDiagnostics(program).length, 0, "SSR declarations must work without DOM or linkedom types");
   const types = join(directory, "types.ts");
   await writeFile(types, `
     import { renderElement, serverStylesheet, type RenderAttributes, type RenderOptions, type ServerElement } from 'material/ssr';
-    import { renderReactHost, renderSvelteHost, type ReactHostResult, type ServerHostInput, type SvelteHostInput, type SvelteHostResult } from 'material/ssr/host';
+    import { renderReactHost, renderSolidHost, renderSvelteHost, type ReactHostResult, type ServerHostInput, type SolidHostResult, type SvelteHostInput, type SvelteHostResult } from 'material/ssr/host';
     const attributes: RenderAttributes = { variant: 'filled' };
     const spec = {
       name: 'skeleton',
@@ -163,6 +163,7 @@ try {
     const foreign: ServerElement = { spec, cssBase: '/addons', css };
     const hostInput: ServerHostInput<string> = { element: foreign, attributes: { lines: 2 }, children: 'hi' };
     const hostResult: ReactHostResult<string> = renderReactHost(hostInput);
+    const solidResult: SolidHostResult<string> = renderSolidHost(hostInput);
     const svelteInput: SvelteHostInput<() => void> = { element: foreign, attributes: { lines: 2 }, children: () => {}, slots: [['actions', () => {}]] };
     const svelteResult: SvelteHostResult<() => void> = renderSvelteHost(svelteInput);
     const options: RenderOptions = { styles: 'link', cssBase: '/css', elements: [foreign] };
@@ -172,6 +173,7 @@ try {
     void html;
     void inlineHtml;
     void hostResult;
+    void solidResult;
     void svelteResult;
     // @ts-expect-error link mode requires cssBase
     renderElement('m-button', {}, '', { styles: 'link' });
@@ -196,7 +198,7 @@ try {
   await writeFile(browserSmoke, `
     import assert from 'node:assert/strict';
     import { renderElement, serverStylesheet } from 'material/ssr';
-    import { renderReactHost, renderSvelteHost } from 'material/ssr/host';
+    import { renderReactHost, renderSolidHost, renderSvelteHost } from 'material/ssr/host';
     assert.throws(() => renderElement('m-button'), { message: 'material/ssr is server-only' });
     assert.throws(() => serverStylesheet(), { message: 'material/ssr is server-only' });
     const attrs = { lines: 2 };
@@ -207,6 +209,12 @@ try {
     assert.equal(host.attributes, attrs);
     assert.equal(host.children, 'hi');
     assert.equal(host.shadow, undefined);
+    const solidHost = renderSolidHost({ element, attributes: attrs, children: 'hi' });
+    assert.equal(solidHost.rendered, false);
+    assert.equal(solidHost.tag, 'm-skeleton');
+    assert.equal(solidHost.attributes, attrs);
+    assert.equal(solidHost.children, 'hi');
+    assert.equal('shadow' in solidHost, false);
     const slots = [['actions', () => {}]];
     const svelteHost = renderSvelteHost({ element, attributes: attrs, children: 'hi', slots });
     assert.equal(svelteHost.rendered, false);
@@ -270,7 +278,7 @@ try {
 
   {
     const hostEntry = join(directory, "host-browser.js");
-    await writeFile(hostEntry, 'import { renderReactHost, renderSvelteHost } from "material/ssr/host"; export { renderReactHost, renderSvelteHost };');
+    await writeFile(hostEntry, 'import { renderReactHost, renderSolidHost, renderSvelteHost } from "material/ssr/host"; export { renderReactHost, renderSolidHost, renderSvelteHost };');
     let hostResolved = "";
     const hostResult = await build({
       root: directory, configFile: false, envFile: false, logLevel: "error",
@@ -404,7 +412,7 @@ try {
 
   const hostStubBundle = await bundleSsr(
     "webworker-default-host",
-    'export { renderReactHost, renderSvelteHost } from "material/ssr/host";',
+    'export { renderReactHost, renderSolidHost, renderSvelteHost } from "material/ssr/host";',
     { "material/ssr/host": "host-browser.js" },
     undefined,
   );
@@ -412,7 +420,7 @@ try {
 
   const hostWorkerBundle = await bundleSsr(
     "workerd-host",
-    'export { renderReactHost, renderSvelteHost } from "material/ssr/host";',
+    'export { renderReactHost, renderSolidHost, renderSvelteHost } from "material/ssr/host";',
     { "material/ssr/host": "host.js" },
     ["workerd", "worker", "browser"],
   );
@@ -422,7 +430,7 @@ try {
 
   // An unknown condition falls through to default, which is the server entry.
   const matrixEntries = { ...allEntries, "material/ssr/host": "host.js" };
-  const matrixImports = `${allImports}\nexport { renderReactHost, renderSvelteHost } from "material/ssr/host";`;
+  const matrixImports = `${allImports}\nexport { renderReactHost, renderSolidHost, renderSvelteHost } from "material/ssr/host";`;
   for (const condition of ["workerd", "worker", "not-a-real-runtime"]) {
     const fallbackBundle = await bundleSsr(
       `matrix-${condition}`, matrixImports, matrixEntries,

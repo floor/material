@@ -19,6 +19,11 @@ interface SvelteBridgeResult {
   readonly rendered: boolean;
 }
 
+interface SolidBridgeResult {
+  readonly children: unknown;
+  readonly rendered: boolean;
+}
+
 interface HostBridge {
   react?: (
     tag: string,
@@ -35,6 +40,13 @@ interface HostBridge {
     optionsOrPrefix: RenderOptions | string,
     maybePrefix?: string,
   ) => SvelteBridgeResult;
+  solidHost?: (
+    tag: string,
+    props: Readonly<Record<string, unknown>>,
+    children: unknown,
+    optionsOrPrefix: RenderOptions | string,
+    maybePrefix?: string,
+  ) => SolidBridgeResult;
 }
 
 const hostTag = (element: ServerElement, prefix?: string): { prefix: string; tag: string } => {
@@ -117,6 +129,18 @@ export interface SvelteHostResult<Children = unknown, Slot = Children> {
   readonly rendered: boolean;
 }
 
+/** What `renderSolidHost` returns for one foreign host element. */
+export interface SolidHostResult<Children = unknown> {
+  /** Prefixed custom element tag (`<prefix>-<spec.name>`). */
+  readonly tag: string;
+  /** Host attributes, carrying `data-mtrl-ssr` (and `spec.marker`) only when `rendered` is `true`. */
+  readonly attributes: Readonly<Record<string, unknown>>;
+  /** Replaced Solid children carrying the shadow template plus resolved light markup, or the original children unchanged. */
+  readonly children: Children;
+  /** Explicit flag: `true` only when a declarative shadow root was emitted. */
+  readonly rendered: boolean;
+}
+
 /**
  * Renders the declarative shadow root for a foreign React wrapper when
  * `material/ssr/react` is loaded, passing the wrapper's definition as that
@@ -183,6 +207,50 @@ export function renderSvelteHost<Children = unknown, Slot = Children>(
     children: input.children as Children,
     slots,
     shadow: result.shadow,
+    rendered: true,
+  };
+}
+
+/**
+ * Renders the declarative shadow root for a foreign Solid wrapper when
+ * `material/ssr/solid` is loaded, passing the wrapper's definition as that
+ * call's `elements`. Resolves children once under the active Solid owner,
+ * preserving hydration keys, and returns `rendered: false` with the original
+ * attributes unchanged in the browser, when no renderer is installed, or when
+ * the host opts out.
+ */
+export function renderSolidHost<Children = unknown>(
+  input: ServerHostInput<Children>,
+): SolidHostResult<Children> {
+  const { prefix, tag } = hostTag(input.element, input.prefix);
+  const unchanged: SolidHostResult<Children> = {
+    tag,
+    attributes: input.attributes,
+    children: input.children as Children,
+    rendered: false,
+  };
+  if (input.element.spec.ssr === false) return unchanged;
+  const render = readBridge()?.solidHost;
+  if (typeof render !== "function") return unchanged;
+  const result = render(
+    tag,
+    input.attributes,
+    input.children,
+    { elements: hostElements(input.element, input.dependencies) },
+    prefix,
+  );
+  if (!result.rendered) {
+    return {
+      tag,
+      attributes: input.attributes,
+      children: result.children as Children,
+      rendered: false,
+    };
+  }
+  return {
+    tag,
+    attributes: markAttributes(input.attributes, input.element.spec.marker),
+    children: result.children as Children,
     rendered: true,
   };
 }

@@ -45,3 +45,9 @@ test("foreign Svelte wrappers through material/ssr/host in an isolated realm", a
   const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
   expect(code, stdout + stderr).toBe(0);
 }, 30000);
+
+test("foreign Solid wrappers through material/ssr/host in an isolated realm", async () => {
+  const child = Bun.spawn([process.execPath, "test", "--timeout", "20000", fileURLToPath(new URL("./foreign-solid.fixture.ts", import.meta.url))], { stdout: "pipe", stderr: "pipe" });
+  const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+  expect(code, stdout + stderr).toBe(0);
+}, 30000);
