@@ -1,3 +1,4 @@
+import type { BreakpointProfile } from "../../breakpoints";
 import type { ElementComponent } from "../../../compose/component";
 import type { LifecycleComponent } from "../../../compose/features/lifecycle";
 import type { Emitter } from "../../../state/emitter";
@@ -39,7 +40,6 @@ export type RegionsFrame<Name extends string> = BarsFrame<Name> & {
 };
 
 export type WidthsFrame<Name extends string> = RegionsFrame<Name> & {
-  early: boolean;
   widthAttachment: { sync: () => void; destroy: () => void } | undefined;
   attachWidthRules: () => void;
 };
@@ -50,4 +50,9 @@ export type ControlFrame<Name extends string> = WidthsFrame<Name> & {
 
 export type ResizeFrame<Name extends string> = ControlFrame<Name> & {
   dragHandle: DragHandleController | null;
+};
+
+export type BreakpointsFrame<Name extends string> = ResizeFrame<Name> & {
+  refreshBreakpoints: (next?: BreakpointProfile) => void;
+  stopProfileWatch: () => void;
 };

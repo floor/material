@@ -22,7 +22,7 @@ export function prepareScaffold<Name extends string>(config: ScaffoldConfig<Name
   const geometry = planLayout(def, widths, breakpoints);
   if (!geometry.preset && hasLegacyWidths) warnDev("Scaffold", "custom pane widths and thresholds come from defineLayout()");
   const rules = geometry.preset ? undefined : layoutRules(geometry);
-  return { options, def, widths, breakpoints, geometry, rules };
+  return { options, widths, geometry, rules };
 }
 
 export const own = <Name extends string, Value>(values: Partial<Record<Name | "extra", Value>> | undefined, pane: Name | "extra"): Value | undefined =>

@@ -15,6 +15,7 @@ export function withPaneBars<Name extends string>(frame: PanesFrame<Name>): Bars
     for (const box of paneBarBoxes.values()) paneBarObserver.observe(box, { childList: true, subtree: true });
   };
   function syncPaneBars(): void {
+    if (!paneBarBoxes.size) return;
     const active = new Set<Element>();
     let removed = false;
     for (const [name, box] of paneBarBoxes) {
@@ -61,6 +62,5 @@ export function withPaneBars<Name extends string>(frame: PanesFrame<Name>): Bars
     paneBarObserver?.disconnect();
     paneBanners.clear();
   };
-  const syncMovedBars = () => { if (paneBarBoxes.size) syncPaneBars(); };
-  return Object.assign(frame, { placePaneBar, syncPaneBars: syncMovedBars, destroyBars });
+  return Object.assign(frame, { placePaneBar, syncPaneBars, destroyBars });
 }

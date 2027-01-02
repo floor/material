@@ -21,7 +21,7 @@ export function withResize<Name extends string>(frame: ControlFrame<Name>): Resi
         resizeToggle: options.resizeToggle,
         handleLabel: options.handleLabel,
         controlledPaneLabel,
-        breakpoints: () => frame.breakpoints,
+        breakpoints: () => frame.geometry.breakpoints,
       },
       (detail) => frame.emitter.emit("paneresize", detail),
     );
