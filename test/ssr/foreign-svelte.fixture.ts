@@ -1,5 +1,6 @@
 // test/ssr/foreign-svelte.fixture.ts
 // Spawned by render-element.test.ts. No DOM shim: this process is the server.
+import "./css.fixture";
 import { expect, test } from "bun:test";
 import type { Component } from "svelte";
 import { render } from "svelte/server";
@@ -196,7 +197,6 @@ const coreTabs = adapter(tabsElement.spec, () => "m-tabs");
 const coreSlider = adapter(sliderElement.spec, () => "m-slider");
 
 test("renders a foreign Svelte host alone with children, named slots, marker, symbol attachments, and explicit rendered flag", async () => {
-  await import("../../scripts/fixtures/ssr-css");
   await import("../../src/ssr/svelte");
 
   coreBaseline.button = shadowMarkup(coreButton, { label: "Save", variant: "filled" }, undefined, {});

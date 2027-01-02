@@ -1,5 +1,6 @@
 // test/ssr/foreign-solid.fixture.ts
 // Spawned by render-element.test.ts. No DOM shim: this process is the server.
+import "./css.fixture";
 import { expect, test } from "bun:test";
 import { createComponent as createSolid, createContext, getOwner, mergeProps, useContext, type JSX } from "solid-js";
 import { Dynamic, renderToString, ssrElement } from "solid-js/web";
@@ -157,7 +158,6 @@ const Slider = createComponent<SliderSpec, SliderElement>(sliderElement.spec, ()
 const coreBaseline: Record<string, string> = {};
 
 test("renders a foreign Solid host alone with marker, explicit rendered flag, active owner context, single child pass, and preserved hydration keys", async () => {
-  await import("../../scripts/fixtures/ssr-css");
   await import("../../src/ssr/solid");
 
   coreBaseline.button = renderToString(() => createSolid(Button, { label: "Save", variant: "filled" }));

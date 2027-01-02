@@ -1,5 +1,6 @@
 // test/ssr/foreign-vue.fixture.ts
 // Spawned by render-element.test.ts. No DOM shim until the hydration test at the end.
+import "./css.fixture";
 import { expect, test } from "bun:test";
 import { PassThrough } from "node:stream";
 import { JSDOM } from "jsdom";
@@ -214,7 +215,6 @@ const Slider = createComponent(sliderElement.spec, () => "m-slider", "MSlider");
 const coreBaseline: Record<string, string> = {};
 
 test("renders a foreign Vue host alone with marker, provide/inject context, fragments, and explicit rendered flag", async () => {
-  await import("../../scripts/fixtures/ssr-css");
   await import("../../src/ssr/vue");
 
   coreBaseline.button = await renderToString(createSSRApp({ render: () => h(Button, { label: "Save", variant: "filled" }) }));
@@ -377,7 +377,11 @@ test("async setup children buffer the whole foreign host across string, web stre
   expect(html).not.toContain("pending-");
 
   // Rendered async host has fallthrough attrs, both markers, template, and resolved light DOM.
-  const okHost = html.slice(html.indexOf('id="host-ok"') - 30, html.indexOf('id="host-busy"'));
+  const okStart = html.lastIndexOf("<m-async-skeleton", html.indexOf('id="host-ok"'));
+  const busyStart = html.lastIndexOf("<m-async-skeleton", html.indexOf('id="host-busy"'));
+  expect(okStart).toBeGreaterThanOrEqual(0);
+  expect(busyStart).toBeGreaterThan(okStart);
+  const okHost = html.slice(okStart, busyStart);
   expect(okHost).toContain('class="fallthrough"');
   expect(okHost).toMatch(/\bdata-mtrl-ssr(?:=""|(?=[\s>]))/);
   expect(okHost).toMatch(/\bdata-mtrl-async(?:=""|(?=[\s>]))/);
@@ -386,7 +390,7 @@ test("async setup children buffer the whole foreign host across string, web stre
   expect(okHost).toContain('<i id="async-ok">loaded-ok</i>');
 
   // Predicate-opted-out async host buffered the whole host and omitted BOTH template AND markers.
-  const busyHost = html.slice(html.indexOf('id="host-busy"') - 30);
+  const busyHost = html.slice(busyStart);
   expect(busyHost).toContain('class="fallthrough"');
   expect(busyHost).not.toContain("shadowrootmode");
   expect(busyHost).not.toContain("data-mtrl-ssr");

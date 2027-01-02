@@ -12,7 +12,7 @@ import type { RenderOptions, ServerElement } from "./index";
 const BRIDGE_KEY = Symbol.for("mtrl.ssr");
 const RENDERED_HOST_ATTRIBUTE = "data-mtrl-ssr";
 const DEFAULT_PREFIX = "m";
-const EMPTY_SLOTS: readonly never[] = [];
+const EMPTY_SLOTS: ReadonlyArray<readonly [string, never]> = [];
 
 interface SvelteBridgeResult {
   readonly shadow?: string;

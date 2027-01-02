@@ -2,7 +2,7 @@
 /** Browser export condition for `material/ssr/host`: inert pass-through with zero server code. */
 import type { ReactHostResult, ServerHostInput, SolidHostResult, SvelteHostInput, SvelteHostResult, VueHostResult } from "./host";
 
-const EMPTY_SLOTS: readonly never[] = [];
+const EMPTY_SLOTS: ReadonlyArray<readonly [string, never]> = [];
 
 export function renderReactHost<Children = unknown>(
   input: ServerHostInput<Children>,
