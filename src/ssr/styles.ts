@@ -5,14 +5,34 @@ import { escapeAttribute, rawText } from "./serialize";
 import { pruneStyles } from "./prune-styles";
 import type { RenderOptions } from "./render-element";
 
+export interface ForeignStylesheet {
+  readonly tag: string;
+  readonly cssBase?: string;
+}
+
 /**
  * `present` is the class set of the rendered shadow root. Inline mode drops
  * every rule the root can never match; link mode serves whole files and takes
  * no set.
  */
-export const renderStyles = (spec: ElementSpec<ElementComponent>, options: RenderOptions, present?: ReadonlySet<string>): string => {
-  const names = styleNames([...SHADOW_BASE_STYLES, ...spec.styles]);
+export const renderStyles = (
+  spec: ElementSpec<ElementComponent>,
+  options: RenderOptions,
+  present?: ReadonlySet<string>,
+  foreign?: ForeignStylesheet,
+): string => {
   const nonceAttr = options.nonce ? ` nonce="${escapeAttribute(options.nonce)}"` : "";
+  if (foreign) {
+    const file = `${spec.name}.css`;
+    if (options.styles !== "link") {
+      throw new TypeError(`${foreign.tag}: no inline stylesheet for ${file}`);
+    }
+    if (foreign.cssBase === undefined) {
+      throw new TypeError(`${foreign.tag}: no address for ${file}`);
+    }
+    return `<link rel="stylesheet"${nonceAttr} href="${escapeAttribute(`${foreign.cssBase}/${file}`)}">`;
+  }
+  const names = styleNames([...SHADOW_BASE_STYLES, ...spec.styles]);
   if (options.styles === "link") {
     const base = options.cssBase.replace(/\/$/, "");
     // The opt-in segmented button has no separate host stylesheet.

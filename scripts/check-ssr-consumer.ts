@@ -120,19 +120,27 @@ try {
     console.log(`${runtime}: all five SSR paths resolve under [${row.conditions.join(", ") || "ordinary"}]`);
   }
 
-  // The declaration is self-contained, with exactly the three public names.
+  // The declaration is self-contained, with exactly the four public names.
   const declaration = join(installed, "dist/ssr/index.d.ts");
   const program = ts.createProgram([declaration], { strict: true, noEmit: true, types: [], lib: ["lib.es2022.d.ts"] });
   const source = program.getSourceFile(declaration)!;
   const checker = program.getTypeChecker();
   assert.deepEqual(checker.getExportsOfModule(checker.getSymbolAtLocation(source)!).map(s => s.name).sort(),
-    ["RenderAttributes", "RenderOptions", "renderElement"]);
+    ["RenderAttributes", "RenderOptions", "ServerElement", "renderElement"]);
   assert.equal(ts.getPreEmitDiagnostics(program).length, 0, "SSR declarations must work without DOM or linkedom types");
   const types = join(directory, "types.ts");
   await writeFile(types, `
-    import { renderElement, type RenderAttributes, type RenderOptions } from 'material/ssr';
+    import { renderElement, type RenderAttributes, type RenderOptions, type ServerElement } from 'material/ssr';
     const attributes: RenderAttributes = { variant: 'filled' };
-    const options: RenderOptions = { styles: 'inline' };
+    const foreign: ServerElement = {
+      spec: {
+        name: 'skeleton',
+        styles: ['skeleton'],
+        create: () => ({ element: {}, destroy() {} }),
+      },
+      cssBase: '/addons',
+    };
+    const options: RenderOptions = { styles: 'link', cssBase: '/css', elements: [foreign] };
     const html: string = renderElement('m-button', attributes, 'Save', options);
     void html;
     // @ts-expect-error link mode requires cssBase
