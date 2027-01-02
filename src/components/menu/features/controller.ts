@@ -64,6 +64,7 @@ const withController =
   type Timer = ReturnType<typeof tasks.setTimeout>;
   let showTimer: Timer = null;
   let focusTimer: Timer = null;
+  let focusRequest: (() => void) | undefined;
   let hideTimer: Timer = null;
   let removeTimer: Timer = null;
   let initialTimer: Timer = null;
@@ -628,6 +629,45 @@ const withController =
     for (const { menuItem } of branch.slice(0, level + 1)) mark(menuItem);
   };
 
+  const requestFocus = (type: "keyboard" | "mouse", event: Event | undefined, origin: Element | null | undefined) => {
+    const element = component.element;
+    const doc = element.ownerDocument;
+    const attempt = () => {
+      if (focusRequest !== attempt) return;
+      if (origin !== undefined) {
+        const focused = deepActiveElement(doc);
+        // Removing the origin leaves focus on the body or nowhere. That is not a move.
+        const moved = focused !== origin &&
+          (origin?.isConnected !== false || (focused && focused !== doc.body));
+        if (moved && !focusWithin(config, element, focused)) {
+          focusRequest = undefined;
+          return;
+        }
+      }
+      // A panel may be laid out but inert until its entrance finishes.
+      if (type === "keyboard" && (element.closest("[inert]") ||
+          element.checkVisibility?.({ visibilityProperty: true }) === false)) {
+        tasks.requestAnimationFrame(attempt);
+        return;
+      }
+      const keys = takeOpeningKeys() ?? config.takePendingKeys?.();
+      const retry = component.keyboard?.handleInitialFocus(element, type, event);
+      const ownsFocus = () => focusRequest === attempt && element.contains(deepActiveElement(doc));
+      const replay = () => {
+        if (keys?.length && ownsFocus()) component.keyboard?.replayKeys(element, keys, ownsFocus);
+        if (focusRequest === attempt) focusRequest = undefined;
+      };
+      if (retry) tasks.requestAnimationFrame(() => {
+        if (focusRequest === attempt) {
+          retry();
+          replay();
+        }
+      });
+      else replay();
+    };
+    focusRequest = attempt;
+  };
+
   /**
    * Opens the menu
    * @param {Event} [event] - Optional event that triggered the open
@@ -643,6 +683,13 @@ const withController =
     anchorPoint = point;
     if (state.visible) {
       if (changedAnchor) reposition();
+      if (point && !listbox && event instanceof KeyboardEvent) {
+        const focused = deepActiveElement(component.element.ownerDocument);
+        if (focused !== component.element && component.element.contains(focused)) return;
+        tasks.clearTimeout(focusTimer);
+        requestFocus("keyboard", event, focused);
+        if (!showTimer) focusRequest?.();
+      }
       return;
     }
 
@@ -672,6 +719,7 @@ const withController =
     }
 
     // Open from here on. A close still on its way out is abandoned.
+    if (!listbox) requestFocus(interactionType, event, focusOrigin);
     state.visible = true;
     finishSelectionExit();
     if (config.takePendingKeys || inertOnExit) component.element.inert = false;
@@ -735,35 +783,8 @@ const withController =
       // the string listener accepts, and not part of the public event type.
       component.emit("positioned", { menu: getComponent(), originalEvent: event });
 
-      // A listbox leaves focus on its combobox.
-      if (!listbox && state.visible) {
-        const timer = tasks.setTimeout(() => {
-          const keys = takeOpeningKeys() ?? config.takePendingKeys?.();
-          if (focusOrigin !== undefined) {
-            const focused = deepActiveElement(doc);
-            // Removing the origin leaves focus on the body or nowhere. That is not a move.
-            const moved = focused !== focusOrigin &&
-              (focusOrigin?.isConnected !== false || (focused && focused !== doc.body));
-            if (moved && !focusWithin(config, component.element, focused)) return;
-          }
-          const retry = component.keyboard?.handleInitialFocus(component.element, interactionType, event);
-          const ownsFocus = () => focusTimer === timer &&
-            component.element.contains(deepActiveElement(doc));
-          const replay = () => {
-            if (keys?.length && ownsFocus()) component.keyboard?.replayKeys(component.element, keys, ownsFocus);
-          };
-          if (retry) tasks.requestAnimationFrame(() => {
-            // Only this opening can retry. The keyboard handler checks that
-            // focus and the destination still match the failed attempt.
-            if (focusTimer === timer) {
-              retry();
-              replay();
-            }
-          });
-          else replay();
-        }, 100);
-        focusTimer = timer;
-      }
+      showTimer = null;
+      if (focusRequest && state.visible) focusTimer = tasks.setTimeout(focusRequest, 100);
 
       followOpener();
     }, 20); // Short delay for browser to process
@@ -808,6 +829,7 @@ const withController =
     tasks.clearTimeout(showTimer);
     tasks.clearTimeout(focusTimer);
     focusTimer = null;
+    focusRequest = undefined;
 
     menuClosed(registryEntry);
 
@@ -1096,6 +1118,7 @@ const withController =
       if (tasks.destroyed) return;
       takeOpeningKeys();
       stopInitialMount();
+      focusRequest = undefined;
       tasks.destroy();
       stopLayerClose?.();
       state.visible = false;

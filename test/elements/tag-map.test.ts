@@ -5,11 +5,12 @@
 // each element's type; this reads every defined tag from the specs and finds
 // its entry, so a new element without one fails here. The types themselves
 // are pinned in test/types/tag-map.fixture.ts.
+import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { declarations, elements } from "../../src/elements";
 
-const ROOT = new URL("../../", import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const sources = new Map<string, string>();
 const source = (file: string): string => {
   if (!sources.has(file)) sources.set(file, readFileSync(`${ROOT}src/elements/${file}.ts`, "utf8"));

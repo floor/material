@@ -19,7 +19,7 @@ import { toolbarElement } from "../../src/elements/toolbar";
 import { cardElement } from "../../src/elements/card";
 import type { ComponentSpec } from "../../src/elements/adapter";
 import { componentSource } from "../../scripts/svelte-package";
-import { configuredProps } from "../../scripts/element-modules";
+import { describe as describeElement } from "../../src/elements/adapter";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   url: "http://localhost/",
@@ -96,8 +96,7 @@ const renderComponent = async (
   exercise?: (host: HTMLElement, update: () => void) => void,
   hydrating = false,
 ): Promise<HTMLElement> => {
-  const live = Object.keys(spec.properties ?? {});
-  let source = componentSource(name, live, name, [...(spec.styles ?? [])], configuredProps(spec), spec.slots);
+  let source = componentSource(name, name, [...(spec.styles ?? [])], spec);
   source = source
     .replace(/^\s*import\s+"material\/elements\/css\/[^"]+";\s*$/gm, "")
     .replaceAll(`from "../elements/${name}.js"`, `from ${JSON.stringify(join(root, "src/elements", `${name}.ts`))}`)
@@ -251,7 +250,7 @@ test("the attribute-only action reads the current handler and removes it on dest
   const { defineToolbar } = await import("../../src/elements/toolbar");
   const { registerStyles } = await import("../../src/elements/styles");
   registerStyles({ ripple: "", toolbar: "", "icon-button": "" });
-  const runtime = createPlainAdapter(toolbarElement.spec, defineToolbar, namedSlots(toolbarElement.spec.slots));
+  const runtime = createPlainAdapter(toolbarElement.spec, defineToolbar, describeElement(toolbarElement.spec), namedSlots(toolbarElement.spec.slots));
   const calls: string[] = [];
   const attachment = Symbol("attachment");
   const overflow = () => "More";

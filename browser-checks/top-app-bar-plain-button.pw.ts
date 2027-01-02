@@ -38,11 +38,11 @@ let bundleBuild: Awaited<ReturnType<typeof Bun.build>>;
 
 test.beforeAll(async () => {
   entrySource = `
-import { createButton, createTopAppBar } from ${JSON.stringify(resolve(repoRoot, "src/index.ts"))};
+import { createButton, createTopAppBar, createIconButton } from ${JSON.stringify(resolve(repoRoot, "src/index.ts"))};
 import { defineAll, registerStyles } from ${JSON.stringify(resolve(repoRoot, "src/elements/index.ts"))};
 registerStyles({ "top-app-bar": ${JSON.stringify(compile("components/top-app-bar"))} });
 defineAll();
-window.api = { createButton, createTopAppBar };
+window.api = { createButton, createTopAppBar, createIconButton };
 `;
   bundleBuild = await Bun.build({
     entrypoints: ["top-app-bar-plain-button-entry.ts"],
@@ -685,4 +685,145 @@ test("top app bar library buttons keep their variant label colour", async ({ lau
   assert.deepEqual(errors, []);
   await context.close();
   console.log(`Passed top app bar library button colours: ${rows.length} buttons in Chromium.`);
+});
+
+test("top app bar library buttons keep their variant padding", async ({ launch }) => {
+  const browser = (await launch()) as BrowserContext;
+  const context = await browser.browser()!.newContext({ viewport: { width: 800, height: 600 }, reducedMotion: "reduce" });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.setContent(`<!DOCTYPE html><html lang="en" data-theme="baseline"><head><meta charset="utf-8"></head><body></body></html>`);
+  await page.addStyleTag({ content: compile("main") });
+  await page.addStyleTag({ content: ".mtrl-top-app-bar__leading > button.nav-button[data-nav] { padding: 4px 9px; }" });
+  await page.addScriptTag({ content: await bundleBuild.outputs[0]!.text() });
+
+  type Padding = { top: string; right: string; bottom: string; left: string };
+  type PaddingRow = {
+    viewport: number;
+    kind: "factory" | "element";
+    slot: "leading" | "trailing";
+    variant: string;
+    padding: Padding;
+    expected: Padding;
+  };
+  const rows: PaddingRow[] = [];
+  const bareRows: Array<{ viewport: number; name: string; padding: Padding; expected: Padding }> = [];
+
+  for (const viewport of [400, 800] as const) {
+    await page.setViewportSize({ width: viewport, height: 600 });
+    const sample = await page.evaluate(async () => {
+      type LibraryButton = { element: HTMLButtonElement };
+      type Bar = {
+        element: HTMLElement;
+        addLeadingElement: (element: HTMLElement) => void;
+        addTrailingElement: (element: HTMLElement) => void;
+      };
+      type Side = { top: string; right: string; bottom: string; left: string };
+      const api = (window as unknown as {
+        api: {
+          createTopAppBar: (config: { title: string; insetLayout: "wide" }) => Bar;
+          createButton: (config: { text: string; variant: string }) => LibraryButton;
+          createIconButton: (config: { ariaLabel: string; icon: string; width: string }) => LibraryButton;
+        };
+      }).api;
+      const variants = ["filled", "tonal", "elevated", "outlined", "text"] as const;
+      const side = (element: Element): Side => {
+        const style = getComputedStyle(element);
+        return { top: style.paddingTop, right: style.paddingRight, bottom: style.paddingBottom, left: style.paddingLeft };
+      };
+      const settle = () => new Promise((resolve) => setTimeout(resolve, 60));
+      const bare = (probe: string, className?: string): HTMLButtonElement => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.probe = probe;
+        if (className) button.className = className;
+        return button;
+      };
+
+      const reference: Record<string, Side> = {};
+      for (const variant of variants) {
+        const button = api.createButton({ text: variant, variant }).element;
+        document.body.append(button);
+        reference[variant] = side(button);
+      }
+      const outside = bare("outside-bare");
+      document.body.append(outside);
+      const outsideBare = side(outside);
+      const iconSvg = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/></svg>';
+      const narrowOutside = api.createIconButton({ ariaLabel: "More", icon: iconSvg, width: "narrow" }).element;
+      document.body.append(narrowOutside);
+      const outsideNarrow = side(narrowOutside);
+      document.body.replaceChildren();
+
+      const factory = api.createTopAppBar({ title: "Title", insetLayout: "wide" });
+      document.body.append(factory.element);
+      const host = document.createElement("m-top-app-bar");
+      host.setAttribute("inset-layout", "wide");
+      host.setAttribute("headline", "Title");
+      document.body.append(host);
+      await settle();
+
+      factory.addLeadingElement(bare("factory-bare"));
+      const appPadding = bare("factory-app-padding", "nav-button");
+      appPadding.setAttribute("data-nav", "");
+      factory.addLeadingElement(appPadding);
+      factory.addTrailingElement(bare("factory-author", "nav-button"));
+      const narrowInFactory = api.createIconButton({ ariaLabel: "More", icon: iconSvg, width: "narrow" }).element;
+      narrowInFactory.dataset.probe = "factory-narrow";
+      factory.addTrailingElement(narrowInFactory);
+      for (const variant of variants) {
+        for (const slot of ["leading", "trailing"] as const) {
+          const inFactory = api.createButton({ text: variant, variant }).element;
+          inFactory.dataset.probe = `factory-${slot}-${variant}`;
+          if (slot === "leading") factory.addLeadingElement(inFactory);
+          else factory.addTrailingElement(inFactory);
+          const inElement = api.createButton({ text: variant, variant }).element;
+          inElement.dataset.probe = `element-${slot}-${variant}`;
+          inElement.slot = slot;
+          host.append(inElement);
+        }
+      }
+      await settle();
+
+      const library: Array<{ kind: "factory" | "element"; slot: "leading" | "trailing"; variant: string; padding: Side; expected: Side }> = [];
+      for (const kind of ["factory", "element"] as const) {
+        for (const slot of ["leading", "trailing"] as const) {
+          for (const variant of variants) {
+            const button = document.querySelector<HTMLButtonElement>(`[data-probe="${kind}-${slot}-${variant}"]`)!;
+            library.push({ kind, slot, variant, padding: side(button), expected: reference[variant]! });
+          }
+        }
+      }
+      return {
+        library,
+        bare: side(document.querySelector('[data-probe="factory-bare"]')!),
+        author: side(document.querySelector('[data-probe="factory-author"]')!),
+        appPadding: side(document.querySelector('[data-probe="factory-app-padding"]')!),
+        narrow: side(document.querySelector('[data-probe="factory-narrow"]')!),
+        outsideBare,
+        outsideNarrow,
+      };
+    });
+    rows.push(...sample.library.map((row) => ({ viewport, ...row })));
+    const compact = { top: "8px", right: "8px", bottom: "8px", left: "8px" };
+    bareRows.push(
+      { viewport, name: "bare", padding: sample.bare, expected: viewport === 400 ? compact : sample.outsideBare },
+      { viewport, name: "author class", padding: sample.author, expected: viewport === 400 ? compact : sample.outsideBare },
+      { viewport, name: "app padding", padding: sample.appPadding, expected: { top: "4px", right: "9px", bottom: "4px", left: "9px" } },
+      { viewport, name: "narrow icon button", padding: sample.narrow, expected: sample.outsideNarrow },
+    );
+  }
+
+  console.log(`PADDING ${JSON.stringify(rows)}`);
+  console.log(`BARE ${JSON.stringify(bareRows)}`);
+  for (const row of rows) {
+    assert.deepEqual(row.padding, row.expected, `${row.kind} ${row.slot} ${row.variant} at ${row.viewport}px: ${JSON.stringify(row.padding)} !== ${JSON.stringify(row.expected)}`);
+  }
+  for (const row of bareRows) {
+    assert.deepEqual(row.padding, row.expected, `${row.name} at ${row.viewport}px: ${JSON.stringify(row.padding)} !== ${JSON.stringify(row.expected)}`);
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
+  console.log(`Passed top app bar library button paddings: ${rows.length} buttons in Chromium.`);
 });

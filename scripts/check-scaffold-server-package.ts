@@ -62,7 +62,7 @@ const { renderScaffold, scaffoldRoot, scaffoldTemplate, scaffoldPageStyle } = aw
   }) => string;
   scaffoldRoot: (attributes?: Record<string, unknown>, options?: { prefix?: string }) => string;
   scaffoldTemplate: (attributes?: Record<string, unknown>, options?: { prefix?: string }) => string;
-  scaffoldPageStyle: (prefix?: string) => string;
+  scaffoldPageStyle: (prefix?: string, paneBars?: string, options?: { prefix?: string }, auto?: boolean) => string;
 }>("components/scaffold/server.js");
 const served = renderScaffold({ layout: "list-detail", pane: "detail" }, '<div slot="list">List</div>');
 assert(served.startsWith('<m-scaffold layout="list-detail" pane="detail">'), `the host carries what the app gave: ${served.slice(0, 80)}`);
@@ -87,7 +87,9 @@ for (const [what, run] of [
   assert.throws(run, TypeError, `refused: ${what}`);
 }
 assert.equal(scaffoldPageStyle(), scaffoldPageStyle("m"), "the default prefix is the library's");
-assert.equal(`<style>${read("elements/css/scaffold-page.css")}</style>`, scaffoldPageStyle(), "the linked page sheet contains the inline page rule");
+assert.equal(`<style>${read("elements/css/scaffold-page.css")}</style>`, scaffoldPageStyle(undefined, undefined, {}, true),
+  "the linked page sheet matches the inline style with automatic navigation");
+assert(!scaffoldPageStyle().includes("--mtrl-navigation-rail-pair"), "the plain inline style has no rail pair rule");
 const linked = renderScaffold({ layout: "list-detail", "fixed-pane-width": 260 }, "", {
   styles: "link", cssBase: "/css", stylesheetUrl: () => "/custom-width.css",
 });

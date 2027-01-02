@@ -56,7 +56,7 @@ export const Scaffold: ScaffoldComponent = <Name extends string = ScaffoldPane, 
     }
     root = ssr(`<template shadowrootmode="open">${writer.root(attributes)}</template>`);
   }
-  const rules = scaffoldPageRules(prefix, input.paneBars);
+  const rules = scaffoldPageRules(prefix, input.paneBars, input.navigation === "auto");
   const pageStyle = component(Dynamic, { component: "style", children: rules });
   const node = component(Base, mergeProps(rest, snapshot, {
     get layout() {

@@ -84,6 +84,19 @@ describe('slider handle', () => {
     expect(slider.getLabel()).toBe('Visible label');
   });
 
+  test('controlLabelOnly keeps ariaLabel on the handle and removes it from the root', async () => {
+    for (const controlLabelOnly of [undefined, false, true]) {
+      const slider = await mount({
+        label: 'Volume',
+        ariaLabel: 'Speaker level',
+        ...(controlLabelOnly === undefined ? {} : { controlLabelOnly }),
+      });
+      expect(slider.element.getAttribute('aria-label')).toBe(controlLabelOnly ? null : 'Speaker level');
+      expect(handles(slider)[0].getAttribute('aria-label')).toBe('Speaker level');
+      slider.destroy();
+    }
+  });
+
   test('keeps range label references distinct across slider instances', async () => {
     const first = await mount({ ariaLabelledBy: 'external-name', range: true });
     const second = await mount({ ariaLabelledBy: 'external-name', range: true });
