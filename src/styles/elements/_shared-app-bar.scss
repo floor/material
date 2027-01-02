@@ -133,7 +133,8 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
     }
 
     &::after, > #{$title} {
-      overflow: hidden;
+      // A scrolling grid item loses its automatic minimum height.
+      overflow: clip;
       text-overflow: ellipsis;
     }
 
@@ -210,6 +211,9 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
     // containing block or cutting off anything above or below the bar.
     overflow-x: clip;
     > [slot='image'] { display: none; }
+    // The upgraded headline uses a flex row for an element in the slot.
+    // Its inline text clips at the edge instead of reserving an ellipsis.
+    > #{$title} { display: flex; }
     grid-template-rows: auto 1fr auto;
     padding-block-start: 20px;
     padding-inline: 32px 16px;
@@ -224,7 +228,7 @@ $app-bar-48px-size: ":is(:not([size]), [size='s']):is(:not([width]), [width='def
       height: auto;
       min-block-size: 112px;
       &::before {
-        overflow: hidden;
+        overflow: clip;
         text-overflow: ellipsis;
       }
     }
