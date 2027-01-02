@@ -5,21 +5,22 @@ import { withLifecycle } from "../../compose/features/lifecycle";
 import { createElementConfig } from "../../config/component";
 import { PREFIX } from "../../config";
 import { profileKey, watchBreakpointProfile, type BreakpointProfile } from "../breakpoints";
-import { createController, paneLabel, updateGeometryOf } from "./controller";
-import { createDragHandle, type DragHandleController } from "./drag-handle";
+import { updateGeometryOf } from "./controller";
 import { planLayout } from "./geometry";
 import { layoutRules } from "./layout-rules";
 import { notifyBreakpointProfileChange } from "./profile-events";
 import { type LayoutDefinition, type PresetLayoutDefinition } from "./layouts";
-import { followLayoutRules, followPaneWidths } from "./width-sheets";
 import type {
-  ScaffoldComponent, ScaffoldConfig, ScaffoldPane, ScaffoldPaneRequest,
+  ScaffoldComponent, ScaffoldConfig, ScaffoldPane,
 } from "./types";
 
-import { own, prepareScaffold, readProfileFrom } from "./config";
+import { prepareScaffold, readProfileFrom } from "./config";
 import { withPanes } from "./features/panes";
 import { withPaneBars } from "./features/bars";
 import { withRegions } from "./features/regions";
+import { withWidths } from "./features/widths";
+import { withController } from "./features/control";
+import { withResize } from "./features/resize";
 
 type ExtraFor<Layout> = Layout extends LayoutDefinition
   ? Layout extends PresetLayoutDefinition ? "extra" : never
@@ -45,78 +46,22 @@ export default function createScaffold<const Name extends string = ScaffoldPane>
     withPanes(layout),
     withPaneBars,
     withRegions,
+    withWidths,
+    withController,
+    withResize,
   )(options);
-  const { root, getClass, emitter, panes, grid, state, cells, handleNode, regions, place, placePaneBar, def, widths, geometry, rules } = frame;
-
-  const legacyWidths = geometry.preset && geometry.resize ? widths : undefined;
-  // Connect early only when the width rules need a root before the controller observes it.
-  if (rules || legacyWidths) options.container?.append(root);
-  type WidthAttachment = { sync: () => void; destroy: () => void };
-  let widthAttachment: WidthAttachment | undefined;
-  const attachWidthRules = (): void => {
-    widthAttachment?.destroy();
-    const { geometry, rules, breakpoints } = frame;
-    const currentLegacy = geometry.preset && geometry.resize ? widths : undefined;
-    widthAttachment = rules ? followLayoutRules(root, state, rules) : currentLegacy ? followPaneWidths(root, state, currentLegacy, breakpoints) : undefined;
-  };
-  attachWidthRules();
-
-  const controller = createController(
-    { root, panes, grid, state, cells, regions: Object.fromEntries(regions) },
-    geometry,
-    { pane: options.pane, supporting: options.supportingPosition, measureRulers: options.measureRulers },
-    {
-    filled: (name) => !!(cells.get(name) as HTMLElement).firstChild,
-    beside: () => regions.has("leading") || regions.has("trailing"),
-    ask(pane, from) {
-      const asked: ScaffoldPaneRequest<Name> = {
-        pane,
-        from,
-        defaultPrevented: false,
-        preventDefault: () => {
-          asked.defaultPrevented = true;
-        },
-      };
-      emitter.emit("panerequest", asked);
-      return !asked.defaultPrevented;
-    },
-    changed: (pane, visible) => emitter.emit("panechange", { pane, visible }),
-    resized: (size) => emitter.emit("sizechange", { size }),
-  });
-  frame.regionObserver = controller.observeRegion;
-
-  let dragHandle: DragHandleController | null = null;
-  if (handleNode) {
-    const controlled = geometry.controlledPane;
-    const controlledPaneLabel = controlled ? paneLabel(geometry, controlled, own(options.labels, controlled)) : null;
-    dragHandle = createDragHandle(
-      { root, panes, grid, state, cells, handle: handleNode },
-      geometry,
-      {
-        resizable: options.resizable,
-        resizeMode: options.resizeMode,
-        paneWidth: options.paneWidth,
-        snapAnchors: options.snapAnchors,
-        resizeToggle: options.resizeToggle,
-        handleLabel: options.handleLabel,
-        controlledPaneLabel,
-        breakpoints: () => frame.breakpoints,
-      },
-      (detail) => emitter.emit("paneresize", detail),
-    );
-  }
-
-  if (!rules && !legacyWidths) options.container?.append(root);
+  const { root, emitter, controller, dragHandle } = frame;
+  if (!frame.early) options.container?.append(root);
 
   const refreshBreakpoints = (next?: BreakpointProfile): void => {
     if (frame.destroyed) return;
     const resolved = next ?? (root.isConnected ? readProfileFrom(root) : frame.breakpoints);
     if (profileKey(resolved) === profileKey(frame.breakpoints)) return;
     frame.breakpoints = resolved;
-    frame.geometry = planLayout(def, widths, frame.breakpoints);
+    frame.geometry = planLayout(frame.def, frame.widths, frame.breakpoints);
     updateGeometryOf(root, frame.geometry);
     frame.rules = frame.geometry.preset ? undefined : layoutRules(frame.geometry);
-    attachWidthRules();
+    frame.attachWidthRules();
     dragHandle?.syncLayout();
     notifyBreakpointProfileChange(root);
   };
@@ -131,7 +76,7 @@ export default function createScaffold<const Name extends string = ScaffoldPane>
     dragHandle?.destroy();
     controller.destroy();
     frame.destroyBars();
-    widthAttachment?.destroy();
+    frame.widthAttachment?.destroy();
     emitter.clear();
     root.remove();
     originalDestroy();
@@ -142,13 +87,13 @@ export default function createScaffold<const Name extends string = ScaffoldPane>
   const synced = <Args extends unknown[], Result>(read: (...args: Args) => Result) =>
     (...args: Args): Result => {
       refreshBreakpoints();
-      widthAttachment?.sync();
+      frame.widthAttachment?.sync();
       return read(...args);
     };
 
   const api: ScaffoldComponent<Name> = {
     element: root,
-    getClass,
+    getClass: frame.getClass,
     lifecycle: frame.lifecycle,
     destroy,
     getPane: controller.getPane,
@@ -167,11 +112,11 @@ export default function createScaffold<const Name extends string = ScaffoldPane>
       return api;
     },
     setRegion(region, element) {
-      if (!frame.destroyed) place(region, element);
+      if (!frame.destroyed) frame.place(region, element);
       return api;
     },
     setPaneBar(pane, edge, element) {
-      if (!frame.destroyed) placePaneBar(pane, edge, element);
+      if (!frame.destroyed) frame.placePaneBar(pane, edge, element);
       return api;
     },
     setSupportingPosition(next) {

@@ -2,6 +2,8 @@ import type { ElementComponent } from "../../../compose/component";
 import type { LifecycleComponent } from "../../../compose/features/lifecycle";
 import type { Emitter } from "../../../state/emitter";
 import type { ScaffoldPaneBarEdge, ScaffoldRegion } from "../types";
+import type { ScaffoldController } from "../controller";
+import type { DragHandleController } from "../drag-handle";
 import type { prepareScaffold } from "../config";
 
 export type PreparedLayout<Name extends string> = ReturnType<typeof prepareScaffold<Name>>;
@@ -34,4 +36,18 @@ export type RegionsFrame<Name extends string> = BarsFrame<Name> & {
   regions: Map<ScaffoldRegion, HTMLElement>;
   place: (region: ScaffoldRegion, element: HTMLElement | null) => void;
   regionObserver: ((region: ScaffoldRegion, element: HTMLElement | null) => void) | null;
+};
+
+export type WidthsFrame<Name extends string> = RegionsFrame<Name> & {
+  early: boolean;
+  widthAttachment: { sync: () => void; destroy: () => void } | undefined;
+  attachWidthRules: () => void;
+};
+
+export type ControlFrame<Name extends string> = WidthsFrame<Name> & {
+  controller: ScaffoldController<Name>;
+};
+
+export type ResizeFrame<Name extends string> = ControlFrame<Name> & {
+  dragHandle: DragHandleController | null;
 };
