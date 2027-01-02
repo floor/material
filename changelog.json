@@ -1,18 +1,18 @@
 {
-  "version": "3.23.31",
+  "version": "3.23.32",
   "date": "2027-01-02",
   "entries": [
     {
       "type": "Fixed",
-      "component": "FAB",
-      "summary": "Creating a FAB with an empty `aria-label` now omits `aria-label` on the inner button instead of writing `aria-label=\"\"`.",
-      "pr": 2430
+      "component": "Button",
+      "summary": "The hover layer stays visible beneath the ripple while you press a button with a mouse.",
+      "pr": 2740
     },
     {
       "type": "Fixed",
-      "component": "FAB menu",
-      "summary": "Clearing `aria-label` on `<m-fab-menu>` removes it from the inner FAB instead of leaving it empty.",
-      "pr": 2423
+      "component": "Slider",
+      "summary": "A vertical slider's handle keeps its full length when you press the track.",
+      "pr": 2741
     }
   ]
 }

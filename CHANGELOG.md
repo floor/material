@@ -31,6 +31,13 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.23.32] - 2027-01-02
+
+### Fixed
+
+- **Button**: The hover layer stays visible beneath the ripple while you press a button with a mouse. (#2740)
+- **Slider**: A vertical slider's handle keeps its full length when you press the track. (#2741)
+
 ## [3.23.31] - 2027-01-02
 
 #### Thanks again, everyone!
@@ -1040,7 +1047,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.23.31...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.23.32...HEAD
+[3.23.32]: https://github.com/floor/material/compare/v3.23.31...v3.23.32
 [3.23.31]: https://github.com/floor/material/compare/v3.23.30...v3.23.31
 [3.23.30]: https://github.com/floor/material/compare/v3.23.29...v3.23.30
 [3.23.29]: https://github.com/floor/material/compare/v3.23.28...v3.23.29

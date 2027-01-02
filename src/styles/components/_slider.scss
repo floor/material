@@ -384,7 +384,9 @@ $component: '#{base.$prefix}-slider';
     &.#{$component}--dragging .#{$component}__handle::before,
     .#{$component}__handle:active::before,
     .#{$component}__handle:focus-visible::before,
-    .#{$component}__handle--focused::before {
+    .#{$component}__handle--focused::before,
+    .#{$component}__handle--pressed::before,
+    .#{$component}__container:active .#{$component}__handle::before {
       width: 100%;
       height: 2px;
     }
