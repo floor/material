@@ -3,11 +3,43 @@ import { expect, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 import { elements } from "../../src/elements";
 import { declarationModules, elementModules, optInElements } from "../../scripts/element-modules";
-import { describe, writeLive, writeOrdinaryLive } from "../../src/elements/adapter";
-import { adapter } from "../../src/svelte/runtime";
+import { describe, writeLive, writeOrdinaryLive, type ComponentSpec } from "../../src/elements/adapter";
+import { adapter, generatedDescription } from "../../src/svelte/runtime";
 import { componentSource, declarationSource } from "../../scripts/svelte-package";
 
 const branch = "{#if shadow}{@html shadow}{/if}";
+
+test("every generated Svelte plan matches the element description, including opt-ins", () => {
+  const check = (name: string, source: string, spec: ComponentSpec) => {
+    const json = source.match(/generatedDescription\(spec, (\{.*?\})\)/)?.[1];
+    if (!json) throw new Error(`${name}: missing generated plan`);
+    const plan = JSON.parse(json);
+    const expected = describe(spec);
+    const actual = generatedDescription(spec, plan);
+    expect(plan.defaults, name).toEqual(Object.fromEntries(
+      [...expected.shadowedBy].map(([key, attribute]) => [attribute.name, key]),
+    ));
+    expect(actual.properties, name).toEqual(expected.properties);
+    expect(actual.writeOrder, name).toEqual(expected.writeOrder);
+    expect(actual.events, name).toEqual(expected.events);
+    expect(actual.form, name).toBe(expected.form);
+    // Each instance owns its WeakMaps. Compare which attributes get one.
+    const attributes = (description: typeof actual) => [...description.attributes].map(
+      ([key, attribute]) => [key, { ...attribute, written: attribute.written instanceof WeakMap }],
+    );
+    expect(attributes(actual), name).toEqual(attributes(expected));
+    expect([...actual.shadowedBy], name).toEqual([...expected.shadowedBy]);
+  };
+  for (const { name, module, styles } of elementModules) {
+    const spec = elements[name as keyof typeof elements].spec;
+    check(name, componentSource(name, module, styles, spec), spec);
+  }
+  for (const { name, generated, styles, spec } of optInElements) {
+    if (!generated) continue;
+    if (!spec) throw new Error(name);
+    check(name, componentSource(name, `components/${name}/element`, styles, spec), spec);
+  }
+});
 
 test("every generated Svelte element emits the server shadow branch, and declarations do not", () => {
   for (const { name, module, styles } of elementModules) {
