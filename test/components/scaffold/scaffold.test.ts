@@ -41,6 +41,43 @@ const record = (scaffold: ReturnType<typeof createScaffold>): string[] => {
 
 beforeEach(() => document.body.replaceChildren());
 
+describe('the factory contract', () => {
+  test('the API keeps its key order and fluent identity', () => {
+    const scaffold = listDetail();
+    expect(Object.keys(scaffold)).toEqual([
+      'element', 'getClass', 'lifecycle', 'destroy', 'getPane', 'getVisible', 'getSize', 'getRulers',
+      'show', 'dismiss', 'setPane', 'setExtraOpen', 'setRegion', 'setPaneBar', 'setSupportingPosition',
+      'getPaneWidth', 'setPaneWidth', 'on', 'off',
+    ]);
+    const handler = () => {};
+    for (const result of [
+      scaffold.setPane('detail'), scaffold.setExtraOpen(true), scaffold.setRegion('top', el('header')),
+      scaffold.setPaneBar('list', 'top', el('nav')), scaffold.setSupportingPosition('leading'),
+      scaffold.setPaneWidth(240), scaffold.on('panechange', handler), scaffold.off('panechange', handler),
+    ]) expect(result).toBe(scaffold);
+    scaffold.destroy();
+  });
+
+  for (const path of ['api', 'lifecycle'] as const) {
+    test(`destroy through ${path} during a request cancels the change exactly once`, () => {
+      const scaffold = listDetail({ container: document.body });
+      const seen = record(scaffold);
+      expect(scaffold.lifecycle.destroy).toBe(scaffold.destroy);
+      scaffold.on('panerequest', () => {
+        if (path === 'api') scaffold.destroy();
+        else scaffold.lifecycle.destroy();
+      });
+      expect(scaffold.show('detail')).toBe(false);
+      expect(scaffold.getPane()).toBe('list');
+      expect(scaffold.element.isConnected).toBe(false);
+      scaffold.lifecycle.destroy();
+      scaffold.destroy();
+      expect(scaffold.show('detail')).toBe(false);
+      expect(seen).toEqual(['panerequest:list>detail']);
+    });
+  }
+});
+
 describe('the tree', () => {
   test('the root names its layout and its selected pane', () => {
     const scaffold = listDetail();

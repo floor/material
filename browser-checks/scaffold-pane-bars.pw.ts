@@ -1064,15 +1064,20 @@ test("scaffold single-pane bars", async ({ page, browserName: engineName }) => {
       sc.setPaneBar("list", "top", bar);
       const role = () => (bar as HTMLElement).getAttribute("role");
       const banners = () => [...sc.element.querySelectorAll('[role="banner"]')].length;
-      const states: Record<string, { role: string | null; banners: number }> = {};
-      states.paneLocal = { role: role(), banners: banners() };
-      sc.setPaneBar("list", "top", null);
+      const paneLocal = { role: role(), banners: banners() };
       sc.setRegion("top", bar);
-      states.region = { role: role(), banners: banners() };
+      const region = { role: role(), banners: banners() };
+      const declared = sc.element.querySelector(".mtrl-scaffold__pane-bar--top");
+      const kept = !!declared && !declared.firstChild;
+      sc.setPaneBar("detail", "bottom", bar);
+      const temporary = bar.parentElement!;
+      sc.setRegion("top", bar);
+      const directMove = { kept, pruned: !temporary.isConnected, role: role() };
       sc.setPaneBar("list", "top", bar);
-      states.paneAgain = { role: role(), banners: banners() };
-      return states;
+      const paneAgain = { role: role(), banners: banners() };
+      return { paneLocal, region, paneAgain, directMove };
     });
+    assert.deepEqual(factory.directMove, { kept: true, pruned: true, role: "banner" });
     assert.equal(factory.paneLocal.role, "group", `factory: pane-local bar starts demoted: ${JSON.stringify(factory.paneLocal)}`);
     assert.equal(
       factory.region.role,

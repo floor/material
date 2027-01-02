@@ -50,6 +50,8 @@ declare global {
     __bp: {
       createScaffold: typeof import("../src/components/scaffold").createScaffold;
       defineLayout: typeof import("../src/components/scaffold").defineLayout;
+      geometryOf: typeof import("../src/core/layout/scaffold/controller").geometryOf;
+      onBreakpointProfileChange: typeof import("../src/core/layout/scaffold/profile-events").onBreakpointProfileChange;
       defineScaffold: typeof import("../src/components/scaffold/element").defineScaffold;
       createAdaptiveNavigation: typeof import("../src/components/scaffold/navigation").createAdaptiveNavigation;
       registerStyles: typeof registerStyles;
@@ -137,6 +139,8 @@ test.beforeAll(async () => {
         plugin.onLoad({ filter: /scaffold-breakpoints-entry\.ts$/ }, () => ({
           contents: `
 import { createScaffold, defineLayout } from ${JSON.stringify(resolve(root, "src/core/layout/scaffold/index.ts"))};
+import { geometryOf } from ${JSON.stringify(resolve(root, "src/core/layout/scaffold/controller.ts"))};
+import { onBreakpointProfileChange } from ${JSON.stringify(resolve(root, "src/core/layout/scaffold/profile-events.ts"))};
 import { defineScaffold } from ${JSON.stringify(resolve(root, "src/components/scaffold/element.ts"))};
 import { createAdaptiveNavigation } from ${JSON.stringify(resolve(root, "src/components/scaffold/navigation.ts"))};
 import { registerStyles } from ${JSON.stringify(resolve(root, "src/elements/styles.ts"))};
@@ -149,7 +153,7 @@ const pane = (name) => {
   return node;
 };
 const bp = {
-  createScaffold, defineLayout, defineScaffold, createAdaptiveNavigation, registerStyles, setPrefix, getPrefix,
+  createScaffold, defineLayout, geometryOf, onBreakpointProfileChange, defineScaffold, createAdaptiveNavigation, registerStyles, setPrefix, getPrefix,
   mounts: {}, elements: {}, wraps: {}, navs: {},
   mountPreset(id, wrapId, width, options = {}) {
     const wrap = document.getElementById(wrapId);
@@ -335,6 +339,85 @@ test("custom 640/900/1280/1920 profile drives presets, drag and resize across th
     assert.deepEqual(state.visible, panes.detail === null ? ["list"] : ["list", "detail"], `${width}px visible`);
     if (panes.detail !== null) assert.equal(Number(state.handle), panes.list, `${width}px handle width follows the custom large threshold`);
   }
+});
+
+test("a named threshold updates the whole frame before notification and releases it before disconnection", async ({ page }) => {
+  await page.setContent(pageHtml(
+    `<style>${customCss}</style>`, '<div id="wrap" style="width:870px;height:300px"></div>',
+  ));
+  await attachBundle(page);
+  const result = await page.evaluate(async () => {
+    const { createScaffold, defineLayout, geometryOf, onBreakpointProfileChange } = window.__bp;
+    const live = new Set<ResizeObserver | MutationObserver>();
+    window.ResizeObserver = class extends ResizeObserver {
+      observe(target: Element, options?: ResizeObserverOptions) {
+        live.add(this);
+        super.observe(target, options);
+      }
+      disconnect() { live.delete(this); super.disconnect(); }
+    };
+    window.MutationObserver = class extends MutationObserver {
+      observe(target: Node, options?: MutationObserverInit) {
+        live.add(this);
+        super.observe(target, options);
+      }
+      disconnect() { live.delete(this); super.disconnect(); }
+    };
+    const sheets = () => document.adoptedStyleSheets;
+    const initialSheets = sheets().length;
+    const disconnected: unknown[] = [];
+    customElements.define("trace-bar", class extends HTMLElement {
+      disconnectedCallback() {
+        disconnected.push({ role: this.getAttribute("role"), sheets: sheets().length - initialSheets, observers: live.size });
+      }
+    });
+    const layout = defineLayout({
+      panes: [{ name: "detail", width: 360 }, { name: "results", width: "flex" }],
+      home: "results", shows: { two: "expanded" },
+    });
+    const frame = createScaffold({
+      layout, resizable: true, container: document.getElementById("wrap")!,
+      panes: { detail: document.createElement("div"), results: document.createElement("div") },
+    });
+    const root = frame.element;
+    const before = frame.getVisible();
+    const previous = sheets().at(-1);
+    const handle = root.querySelector('[role="separator"]')!;
+    const events: string[] = [];
+    frame.on("sizechange", () => events.push("size")).on("panechange", () => events.push("pane"));
+    const notifications: unknown[] = [];
+    const stop = onBreakpointProfileChange(root, () => {
+      notifications.push({
+        threshold: geometryOf(root)?.twoPaneMin,
+        replaced: !!previous && !sheets().includes(previous) && sheets().length === initialSheets + 1,
+        handle: handle.getAttribute("aria-valuenow"),
+        visible: root.querySelector('.mtrl-scaffold__pane[data-scaffold-pane="detail"]')!.getClientRects().length > 0,
+      });
+    });
+    // A stale value distinguishes synchronous handle updates from a later resize callback.
+    handle.setAttribute("aria-valuenow", "1");
+    root.style.setProperty("--mtrl-breakpoint-expanded", "840px");
+    const after = frame.getVisible();
+    const bar = document.createElement("trace-bar");
+    bar.setAttribute("role", "banner");
+    frame.setPaneBar("results", "top", bar);
+    const demoted = bar.getAttribute("role");
+    bar.append(document.createElement("span"));
+    const observers = live.size;
+    frame.destroy();
+    frame.lifecycle.destroy();
+    await new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+    stop();
+    return { before, after, notifications, demoted, observers, disconnected, events, attached: root.isConnected };
+  });
+  assert.deepEqual(result.before, ["results"]);
+  assert.deepEqual(result.after, ["detail", "results"]);
+  assert.deepEqual(result.notifications, [{ threshold: 840, replaced: true, handle: "360", visible: true }]);
+  assert.equal(result.demoted, "group");
+  assert(result.observers > 0);
+  assert.deepEqual(result.disconnected, [{ role: "banner", sheets: 0, observers: 0 }]);
+  assert.deepEqual(result.events, []);
+  assert.equal(result.attached, false);
 });
 
 test("named and numeric defineLayout thresholds follow the profile, including root and sheet replacement", async ({ page }) => {

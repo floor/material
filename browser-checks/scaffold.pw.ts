@@ -46,7 +46,7 @@ test.beforeAll(async () => {
         setup(plugin) {
           plugin.onResolve({ filter: /^scaffold-check-entry\.ts$/ }, () => ({ path: resolve(root, "scaffold-check-entry.ts") }));
           plugin.onLoad({ filter: /scaffold-check-entry\.ts$/ }, () => ({
-            contents: `import { createScaffold } from ${JSON.stringify(resolve(root, "src/core/layout/scaffold/index.ts"))};\nwindow.createScaffold = createScaffold;\n`,
+            contents: `import { createScaffold, defineLayout } from ${JSON.stringify(resolve(root, "src/core/layout/scaffold/index.ts"))};\nObject.assign(window, { createScaffold, defineLayout });\n`,
             loader: "ts",
           }));
         },
@@ -166,6 +166,60 @@ test("scaffold layout", async ({ launchBrowser, browserName: requested }) => {
       checked += 1;
       await page.close();
     };
+
+    // A custom sheet needs a connected root before selection. Invalid widths need no sheet.
+    {
+      const { page, settle } = await open({ frame: 900 });
+      for (const custom of [true, false]) {
+        const trace = await page.evaluate((custom) => {
+          const { createScaffold, defineLayout } = window as unknown as typeof Scaffold;
+          const holder = document.createElement("div");
+          holder.style.cssText = "width:900px;height:300px";
+          document.body.append(holder);
+          const connections: (string | null)[][] = [];
+          const name = custom ? "trace-custom" : "trace-invalid";
+          customElements.define(name, class extends HTMLElement {
+            connectedCallback() {
+              const root = this.closest(".mtrl-scaffold")!;
+              connections.push(["data-layout", "data-pane", "data-scaffold-selected"].map(key => root.getAttribute(key)));
+            }
+          });
+          const top = document.createElement("header");
+          top.style.height = "32px";
+          const scaffold = createScaffold({
+            container: holder, top, measureRulers: true,
+            panes: { list: document.createElement(name), detail: document.createElement("div") },
+            ...(custom ? { layout: defineLayout({ panes: [{ name: "list", width: 240 }, { name: "detail", width: "flex" }] }) }
+              : { twoPaneMinWidth: 0, fixedPaneWidth: -1 }),
+          });
+          Object.assign(window, { traceFrame: scaffold });
+          return { connections, selected: scaffold.getPane(), ordinal: scaffold.element.getAttribute("data-scaffold-selected") };
+        }, custom);
+        assert.deepEqual(trace, {
+          connections: [custom ? [null, null, null] : ["list-detail", "list", null]],
+          selected: "list", ordinal: custom ? "0" : null,
+        });
+        const ruler = () => page.evaluate(() => (window as unknown as { traceFrame: Scaffold.ScaffoldComponent }).traceFrame.getRulers().barTop);
+        await settle();
+        assert.equal(await ruler(), 32);
+        await page.evaluate(() => {
+          const frame = (window as unknown as { traceFrame: Scaffold.ScaffoldComponent }).traceFrame;
+          const next = document.createElement("header");
+          next.style.height = "48px";
+          frame.setRegion("top", next);
+        });
+        await settle();
+        assert.equal(await ruler(), 48);
+        await page.evaluate(() => {
+          const frame = (window as unknown as { traceFrame: Scaffold.ScaffoldComponent }).traceFrame;
+          frame.setRegion("top", null);
+        });
+        assert.equal(await ruler(), 0);
+        await page.evaluate(() => (window as unknown as { traceFrame: Scaffold.ScaffoldComponent }).traceFrame.destroy());
+        checked++;
+      }
+      await page.close();
+    }
 
     // Container events and initial setup
     {
