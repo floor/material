@@ -13,8 +13,10 @@ async function probe(source: string): Promise<(page: Page) => Promise<void>> {
   if (source.split(marker).length !== 2) throw new Error("Missing touch read");
   const instrumented = source.replace(marker, `assert.deepEqual(await first.evaluate(node => ({
     ...(() => {
+      const corner = document.elementFromPoint(0, 0);
       console.log("touch-read " + JSON.stringify({
         hover: node.matches(":hover"), focusVisible: node.matches(":focus-visible"),
+        corner: corner && { tag: corner.tagName, id: corner.id, classes: corner.className, first: corner === node },
         active: node.matches(":active"), focus: node.matches(":focus"),
         layer: Number(getComputedStyle(node, "::before").opacity),
         wave: Number(getComputedStyle(node.querySelector(".mtrl-ripple-wave.active")!).opacity),
