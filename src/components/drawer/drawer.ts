@@ -66,7 +66,7 @@ import { DRAWER_DEFAULTS } from "./constants";
  *
  * @category Components
  * @deprecated use {@link createNavigationDrawer}. Material Design 3 names the
- * component the navigation drawer. Removal in 4.0.
+ * component the navigation drawer. It keeps working throughout 3.x.
  */
 export default function createDrawer(config: DrawerConfig = {}): DrawerComponent {
   return buildDrawer(config, false);

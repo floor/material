@@ -193,7 +193,7 @@ const carouselSpec = {
   attributes: {
     wheel: { type: "boolean", config: "wheel", update: (c, v) => void c.setWheel(!!v) },
     variant: { type: "string", config: "variant" },
-    /** @deprecated next.8's engine name: accepted, and changes nothing. Removal in 4.0. */
+    /** @deprecated next.8's engine name: accepted, and changes nothing. It keeps working throughout 3.x. */
     engine: { type: "string", config: "engine", update: () => {} },
     loop: { type: "boolean", config: "loop" },
     /** Snap to a slide on release. Omit to use the variant's default. */

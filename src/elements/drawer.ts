@@ -5,7 +5,7 @@
  * `<m-navigation-drawer>`.
  *
  * @deprecated use `<m-navigation-drawer>`. Material Design 3 names the
- * component the navigation drawer. Removal in 4.0.
+ * component the navigation drawer. It keeps working throughout 3.x.
  *
  * @module elements
  */
@@ -16,11 +16,11 @@ import { createDeclarationClass, defineElement, type DefineOptions, type Element
 import { DEFAULT_PREFIX } from "./define";
 
 const drawerSpec = createDrawerSpec("drawer");
-/** @deprecated use `navigationDrawerElement`. Removal in 4.0. */
+/** @deprecated use `navigationDrawerElement`. It keeps working throughout 3.x. */
 export const drawerElement = defineElement<NavigationDrawerComponent>(drawerSpec);
-/** @deprecated use `NavigationDrawerSpec`. Removal in 4.0. */
+/** @deprecated use `NavigationDrawerSpec`. It keeps working throughout 3.x. */
 export type DrawerSpec = typeof drawerSpec;
-/** @deprecated use `NavigationDrawerElement`. Removal in 4.0. */
+/** @deprecated use `NavigationDrawerElement`. It keeps working throughout 3.x. */
 export interface DrawerElement extends ElementInstance<DrawerSpec, NavigationDrawerComponent> {
   expandSection(id: string): this;
   collapseSection(id: string): this;
@@ -30,7 +30,7 @@ export interface DrawerElement extends ElementInstance<DrawerSpec, NavigationDra
 }
 
 /**
- * @deprecated use `navigationDrawerItemDeclaration`. Removal in 4.0.
+ * @deprecated use `navigationDrawerItemDeclaration`. It keeps working throughout 3.x.
  *
  * `<m-drawer-item>` declares one destination, section headline or divider,
  * and renders nothing. Its text content is the label unless `label` is set.
@@ -57,12 +57,12 @@ export const drawerItemDeclaration = {
     disabled: { type: "boolean" },
   },
 } as const;
-/** @deprecated use `NavigationDrawerItemAttributes`. Removal in 4.0. */
+/** @deprecated use `NavigationDrawerItemAttributes`. It keeps working throughout 3.x. */
 export type DrawerItemAttributes = ElementAttributes<typeof drawerItemDeclaration>;
 
 /**
  * @deprecated use `defineNavigationDrawer`. Registers `<m-drawer>` and
- * `<m-drawer-item>` (or with another prefix). Removal in 4.0.
+ * `<m-drawer-item>` (or with another prefix). It keeps working throughout 3.x.
  */
 export const defineDrawer = (options?: DefineOptions): string => {
   const itemTag = `${options?.prefix ?? DEFAULT_PREFIX}-${drawerItemDeclaration.name}`;
@@ -73,9 +73,9 @@ export const defineDrawer = (options?: DefineOptions): string => {
 declare global {
   /** `document.querySelector("m-…")` and `createElement` return the element's type (the default prefix). */
   interface HTMLElementTagNameMap {
-    /** @deprecated use `m-navigation-drawer`. Removal in 4.0. */
+    /** @deprecated use `m-navigation-drawer`. It keeps working throughout 3.x. */
     "m-drawer": DrawerElement;
-    /** @deprecated use `m-navigation-drawer-item`. Removal in 4.0. */
+    /** @deprecated use `m-navigation-drawer-item`. It keeps working throughout 3.x. */
     "m-drawer-item": HTMLElement & DrawerItemAttributes;
   }
 }

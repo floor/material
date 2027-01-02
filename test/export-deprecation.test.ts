@@ -99,10 +99,10 @@ describe("notices on unused public core exports", () => {
     return new Map(checker.getExportsOfModule(checker.getSymbolAtLocation(source)!).map(symbol => [symbol.name, symbol]));
   };
   const notice = (symbol: ts.Symbol | undefined) => symbol && deprecationOf(checker, symbol);
-  const houseWording = /^(?:use .+\. )?Removal in 4\.0\.$/;
+  const houseWording = /^(?:use .+\. )?It keeps working throughout 3\.x\.$/;
 
   for (const [area, names] of Object.entries(namesByArea)) {
-    test(`material/core/${area} has a 4.0 notice for each unused export`, () => {
+    test(`material/core/${area} has a 3.x compatibility notice for each unused export`, () => {
       const areaExports = exportsAt(area);
       const core = exportsAt("");
       for (const name of names) {

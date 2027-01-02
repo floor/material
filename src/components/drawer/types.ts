@@ -9,7 +9,7 @@ import { BaseComponentConfig } from "../../core/config/component";
  * @remarks
  * - standard: Inline drawer, can be permanently visible or toggled. Best for expanded+ window sizes.
  * - modal: Overlay drawer with scrim. Best for compact/medium window sizes.
- * @deprecated use `NavigationDrawerVariant`. Removal in 4.0.
+ * @deprecated use `NavigationDrawerVariant`. It keeps working throughout 3.x.
  */
 export type DrawerVariant = "standard" | "modal";
 
@@ -17,14 +17,14 @@ export type DrawerVariant = "standard" | "modal";
  * Drawer position — which edge the drawer anchors to; `bottom` docks the
  * drawer to the bottom edge with large top corners (the bottom drawer variant).
  * @category Components
- * @deprecated use `NavigationDrawerPosition`. Removal in 4.0.
+ * @deprecated use `NavigationDrawerPosition`. It keeps working throughout 3.x.
  */
 export type DrawerPosition = "start" | "end" | "bottom";
 
 /**
  * Configuration for a navigation destination item
  * @category Components
- * @deprecated use `NavigationDrawerItemConfig`. Removal in 4.0.
+ * @deprecated use `NavigationDrawerItemConfig`. It keeps working throughout 3.x.
  */
 export interface DrawerItemConfig {
   /** Item type — defaults to 'item' if omitted */
@@ -95,7 +95,7 @@ export interface DrawerItemConfig {
 /**
  * Event detail emitted when a drawer item is selected
  * @category Components
- * @deprecated use `NavigationDrawerSelectEvent`. Removal in 4.0.
+ * @deprecated use `NavigationDrawerSelectEvent`. It keeps working throughout 3.x.
  */
 export interface DrawerSelectEvent {
   /** The selected item's id */
@@ -112,7 +112,7 @@ export interface DrawerSelectEvent {
 
 /**
  * The new state of a drawer disclosure section.
- * @deprecated use `NavigationDrawerSectionEvent`. Removal in 4.0.
+ * @deprecated use `NavigationDrawerSectionEvent`. It keeps working throughout 3.x.
  */
 export interface DrawerSectionEvent {
   id: string;
@@ -124,7 +124,7 @@ export interface DrawerSectionEvent {
 
 /**
  * Events emitted by drawer state, navigation items and root DOM forwarding.
- * @deprecated use `NavigationDrawerEvents`. Removal in 4.0.
+ * @deprecated use `NavigationDrawerEvents`. It keeps working throughout 3.x.
  */
 export interface DrawerEvents {
   open: () => void;
@@ -140,7 +140,7 @@ export interface DrawerEvents {
 /**
  * Configuration interface for the Drawer component
  * @category Components
- * @deprecated use `NavigationDrawerConfig`. Removal in 4.0.
+ * @deprecated use `NavigationDrawerConfig`. It keeps working throughout 3.x.
  */
 export interface DrawerConfig extends BaseComponentConfig {
   /**
@@ -278,7 +278,7 @@ export interface DrawerConfig extends BaseComponentConfig {
 /**
  * Drawer component interface — public API
  * @category Components
- * @deprecated use `NavigationDrawerComponent`. Removal in 4.0.
+ * @deprecated use `NavigationDrawerComponent`. It keeps working throughout 3.x.
  */
 export interface DrawerComponent {
   /** The drawer's root DOM element */
@@ -427,7 +427,7 @@ export type NavigationDrawerEvents = DrawerEvents;
 declare module "../../core/config/global" {
   interface ComponentConfigMap {
     "navigation-drawer"?: Partial<NavigationDrawerConfig>;
-    /** @deprecated Use `navigation-drawer`. Removal in 4.0. */
+    /** @deprecated Use `navigation-drawer`. It keeps working throughout 3.x. */
     drawer?: Partial<NavigationDrawerConfig>;
   }
 }

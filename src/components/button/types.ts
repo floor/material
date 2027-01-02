@@ -242,7 +242,7 @@ export interface ButtonChangePayload {
 
 /**
  * The events a button reports, with separate `lifecycle.onMount` and
- * `lifecycle.onUnmount` callbacks deprecated for removal in 4.0.
+ * `lifecycle.onUnmount` callbacks deprecated.
  *
  * `on` and `off` are generic over these keys, so a misspelled event name is a
  * compile error rather than a listener that never fires, and a handler's
@@ -253,7 +253,7 @@ export interface ButtonChangePayload {
  * The deprecated `lifecycle.onMount` and `lifecycle.onUnmount` use a separate emitter.
  * An `onMount` handler runs only if you call `lifecycle.mount()` yourself.
  * For these callbacks, use explicit setup after inserting the component's
- * element and explicit cleanup when removing it. Removal in 4.0.
+ * element and explicit cleanup when removing it. Both callbacks keep working throughout 3.x.
  */
 export interface ButtonEvents {
   /**

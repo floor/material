@@ -58,7 +58,7 @@ describe("the component subpaths' exports", () => {
   });
 
   // 3.0.0 removed the constants 0.10.0 had deprecated. Since 3.12 a public
-  // name may be deprecated ahead of a 4.0 removal instead: the fixture pins
+  // name may be deprecated and remain available throughout 3.x: the fixture pins
   // which names are deprecated, so the change is deliberate and reviewed.
   test("the constants 0.10.0 deprecated are gone from every subpath", () => {
     const gone = ["checkbox:CHECKBOX_VARIANTS", "radios:RADIO_VARIANTS", "radios:RADIO_LABEL_POSITIONS", "radios:RADIO_SIZES",
@@ -98,7 +98,7 @@ describe("the component subpaths' exports", () => {
       status("tabs", "ResponsiveConfig"), status("tabs", "TabIndicator"), status("datepicker", "CalendarAPI"),
     ]).toEqual(["public", "public", "public", "public", "public", "public", "public"]);
     // The helper an md3.io page still calls keeps working in 3.x; the
-    // `responsive` option on createTabs replaces it, and it goes in 4.0.
+    // `responsive` option on createTabs replaces it, and the old name keeps working throughout 3.x.
     expect(status("tabs", "setupResponsiveBehavior")).toBe("deprecated");
   });
 

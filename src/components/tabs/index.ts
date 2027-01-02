@@ -30,7 +30,7 @@ export type {
 } from "./types";
 
 // Public and documented (md3.io tabs), deprecated in favour of the
-// `responsive` option on createTabs; removal in 4.0
+// `responsive` option on createTabs. The old name keeps working throughout 3.x.
 export { setupResponsiveBehavior };
 // Public: a page that writes its own panels names them with the derived ids
 export { tabIdFor, tabPanelIdFor };

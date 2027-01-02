@@ -15,6 +15,6 @@
 // the default `styles: "inline"` with `m-`.
 // Runtime theming via `applyTheme()` reads `PREFIX` automatically.
 //
-// The default `mtrl-` prefix is deprecated and flips to `m-` in 4.0.
+// The default `mtrl-` prefix is deprecated and keeps working throughout 3.x. Use `m-` instead.
 @use 'abstract/base' with ($prefix: 'm');
 @use 'main';

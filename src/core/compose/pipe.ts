@@ -291,30 +291,30 @@ export function pipe(
  * const double = x => x * 2;
  * const doubleTheAddOne = compose(addOne, double);
  * console.log(doubleTheAddOne(3)); // Output: 7
- * @deprecated use `pipe()` with the functions in reverse order. Removal in 4.0.
+ * @deprecated use `pipe()` with the functions in reverse order. It keeps working throughout 3.x.
  */
 export function compose<A, B>(
   f1: (arg: A) => B
 ): (x: A) => B;
-/** @deprecated use `pipe()` with the functions in reverse order. Removal in 4.0. */
+/** @deprecated use `pipe()` with the functions in reverse order. It keeps working throughout 3.x. */
 export function compose<A, B, C>(
   f2: (arg: B) => C,
   f1: (arg: A) => B
 ): (x: A) => C;
-/** @deprecated use `pipe()` with the functions in reverse order. Removal in 4.0. */
+/** @deprecated use `pipe()` with the functions in reverse order. It keeps working throughout 3.x. */
 export function compose<A, B, C, D>(
   f3: (arg: C) => D,
   f2: (arg: B) => C,
   f1: (arg: A) => B
 ): (x: A) => D;
-/** @deprecated use `pipe()` with the functions in reverse order. Removal in 4.0. */
+/** @deprecated use `pipe()` with the functions in reverse order. It keeps working throughout 3.x. */
 export function compose<A, B, C, D, E>(
   f4: (arg: D) => E,
   f3: (arg: C) => D,
   f2: (arg: B) => C,
   f1: (arg: A) => B
 ): (x: A) => E;
-/** @deprecated use `pipe()` with the functions in reverse order. Removal in 4.0. */
+/** @deprecated use `pipe()` with the functions in reverse order. It keeps working throughout 3.x. */
 export function compose<A, B, C, D, E, F>(
   f5: (arg: E) => F,
   f4: (arg: D) => E,
@@ -322,7 +322,7 @@ export function compose<A, B, C, D, E, F>(
   f2: (arg: B) => C,
   f1: (arg: A) => B
 ): (x: A) => F;
-/** @deprecated use `pipe()` with the functions in reverse order. Removal in 4.0. */
+/** @deprecated use `pipe()` with the functions in reverse order. It keeps working throughout 3.x. */
 export function compose<A, B, C, D, E, F, G>(
   f6: (arg: F) => G,
   f5: (arg: E) => F,
@@ -331,7 +331,7 @@ export function compose<A, B, C, D, E, F, G>(
   f2: (arg: B) => C,
   f1: (arg: A) => B
 ): (x: A) => G;
-/** @deprecated use `pipe()` with the functions in reverse order. Removal in 4.0. */
+/** @deprecated use `pipe()` with the functions in reverse order. It keeps working throughout 3.x. */
 export function compose<A, B, C, D, E, F, G, H>(
   f7: (arg: G) => H,
   f6: (arg: F) => G,
@@ -341,7 +341,7 @@ export function compose<A, B, C, D, E, F, G, H>(
   f2: (arg: B) => C,
   f1: (arg: A) => B
 ): (x: A) => H;
-/** @deprecated use `pipe()` with the functions in reverse order. Removal in 4.0. */
+/** @deprecated use `pipe()` with the functions in reverse order. It keeps working throughout 3.x. */
 export function compose<A, B, C, D, E, F, G, H, I>(
   f8: (arg: H) => I,
   f7: (arg: G) => H,
@@ -352,7 +352,7 @@ export function compose<A, B, C, D, E, F, G, H, I>(
   f2: (arg: B) => C,
   f1: (arg: A) => B
 ): (x: A) => I;
-/** @deprecated use `pipe()` with the functions in reverse order. Removal in 4.0. */
+/** @deprecated use `pipe()` with the functions in reverse order. It keeps working throughout 3.x. */
 export function compose<A, B, C, D, E, F, G, H, I, J>(
   f9: (arg: I) => J,
   f8: (arg: H) => I,
@@ -364,7 +364,7 @@ export function compose<A, B, C, D, E, F, G, H, I, J>(
   f2: (arg: B) => C,
   f1: (arg: A) => B
 ): (x: A) => J;
-/** @deprecated use `pipe()` with the functions in reverse order. Removal in 4.0. */
+/** @deprecated use `pipe()` with the functions in reverse order. It keeps working throughout 3.x. */
 export function compose<A, B, C, D, E, F, G, H, I, J, K>(
   f10: (arg: J) => K,
   f9: (arg: I) => J,
@@ -377,7 +377,7 @@ export function compose<A, B, C, D, E, F, G, H, I, J, K>(
   f2: (arg: B) => C,
   f1: (arg: A) => B
 ): (x: A) => K;
-/** @deprecated use `pipe()` with the functions in reverse order. Removal in 4.0. */
+/** @deprecated use `pipe()` with the functions in reverse order. It keeps working throughout 3.x. */
 export function compose<A, B, C, D, E, F, G, H, I, J, K, L>(
   f11: (arg: K) => L,
   f10: (arg: J) => K,
@@ -391,7 +391,7 @@ export function compose<A, B, C, D, E, F, G, H, I, J, K, L>(
   f2: (arg: B) => C,
   f1: (arg: A) => B
 ): (x: A) => L;
-/** @deprecated use `pipe()` with the functions in reverse order. Removal in 4.0. */
+/** @deprecated use `pipe()` with the functions in reverse order. It keeps working throughout 3.x. */
 export function compose<A, B, C, D, E, F, G, H, I, J, K, L, M>(
   f12: (arg: L) => M,
   f11: (arg: K) => L,
@@ -406,7 +406,7 @@ export function compose<A, B, C, D, E, F, G, H, I, J, K, L, M>(
   f2: (arg: B) => C,
   f1: (arg: A) => B
 ): (x: A) => M;
-/** @deprecated use `pipe()` with the functions in reverse order. Removal in 4.0. */
+/** @deprecated use `pipe()` with the functions in reverse order. It keeps working throughout 3.x. */
 export function compose<A, B, C, D, E, F, G, H, I, J, K, L, M, N>(
   f13: (arg: M) => N,
   f12: (arg: L) => M,
@@ -422,7 +422,7 @@ export function compose<A, B, C, D, E, F, G, H, I, J, K, L, M, N>(
   f2: (arg: B) => C,
   f1: (arg: A) => B
 ): (x: A) => N;
-/** @deprecated use `pipe()` with the functions in reverse order. Removal in 4.0. */
+/** @deprecated use `pipe()` with the functions in reverse order. It keeps working throughout 3.x. */
 export function compose<A, B, C, D, E, F, G, H, I, J, K, L, M, N, O>(
   f14: (arg: N) => O,
   f13: (arg: M) => N,
@@ -439,7 +439,7 @@ export function compose<A, B, C, D, E, F, G, H, I, J, K, L, M, N, O>(
   f2: (arg: B) => C,
   f1: (arg: A) => B
 ): (x: A) => O;
-/** @deprecated use `pipe()` with the functions in reverse order. Removal in 4.0. */
+/** @deprecated use `pipe()` with the functions in reverse order. It keeps working throughout 3.x. */
 export function compose<A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P>(
   f15: (arg: O) => P,
   f14: (arg: N) => O,
@@ -457,7 +457,7 @@ export function compose<A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P>(
   f2: (arg: B) => C,
   f1: (arg: A) => B
 ): (x: A) => P;
-/** @deprecated use `pipe()` with the functions in reverse order. Removal in 4.0. */
+/** @deprecated use `pipe()` with the functions in reverse order. It keeps working throughout 3.x. */
 export function compose<A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q>(
   f16: (arg: P) => Q,
   f15: (arg: O) => P,
@@ -476,7 +476,7 @@ export function compose<A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q>(
   f2: (arg: B) => C,
   f1: (arg: A) => B
 ): (x: A) => Q;
-/** @deprecated use `pipe()` with the functions in reverse order. Removal in 4.0. */
+/** @deprecated use `pipe()` with the functions in reverse order. It keeps working throughout 3.x. */
 export function compose<A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R>(
   f17: (arg: Q) => R,
   f16: (arg: P) => Q,
@@ -496,7 +496,7 @@ export function compose<A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R>(
   f2: (arg: B) => C,
   f1: (arg: A) => B
 ): (x: A) => R;
-/** @deprecated use `pipe()` with the functions in reverse order. Removal in 4.0. */
+/** @deprecated use `pipe()` with the functions in reverse order. It keeps working throughout 3.x. */
 export function compose<A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S>(
   f18: (arg: R) => S,
   f17: (arg: Q) => R,
@@ -517,7 +517,7 @@ export function compose<A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S>
   f2: (arg: B) => C,
   f1: (arg: A) => B
 ): (x: A) => S;
-/** @deprecated use `pipe()` with the functions in reverse order. Removal in 4.0. */
+/** @deprecated use `pipe()` with the functions in reverse order. It keeps working throughout 3.x. */
 export function compose<A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T>(
   f19: (arg: S) => T,
   f18: (arg: R) => S,
@@ -539,7 +539,7 @@ export function compose<A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S,
   f2: (arg: B) => C,
   f1: (arg: A) => B
 ): (x: A) => T;
-/** @deprecated use `pipe()` with the functions in reverse order. Removal in 4.0. */
+/** @deprecated use `pipe()` with the functions in reverse order. It keeps working throughout 3.x. */
 export function compose<A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U>(
   f20: (arg: T) => U,
   f19: (arg: S) => T,
@@ -563,9 +563,9 @@ export function compose<A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S,
   f1: (arg: A) => B
 ): (x: A) => U;
 // A runtime-built array of enhancers that each take and return the same shape
-/** @deprecated use `pipe()` with the functions in reverse order. Removal in 4.0. */
+/** @deprecated use `pipe()` with the functions in reverse order. It keeps working throughout 3.x. */
 export function compose<T>(...fns: Array<(arg: T) => T>): (x: T) => T;
-/** @deprecated use `pipe()` with the functions in reverse order. Removal in 4.0. */
+/** @deprecated use `pipe()` with the functions in reverse order. It keeps working throughout 3.x. */
 export function compose(
   ...fns: Array<(arg: unknown) => unknown>
 ): (x: unknown) => unknown {
@@ -588,7 +588,7 @@ export function compose(
  *
  * const person = createPerson({}, { name: 'John', age: 30 });
  * // Result: { name: 'John', age: 30 }
- * @deprecated use explicit functions to apply updates with shared context. Removal in 4.0.
+ * @deprecated use explicit functions to apply updates with shared context. It keeps working throughout 3.x.
  */
 export const transform = <T, C = Record<string, unknown>>(
   ...transformers: Array<(obj: T, context: C) => Partial<T>>

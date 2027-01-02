@@ -909,7 +909,7 @@
       "name": "AnimationFrameManager",
       "kind": "class",
       "status": "deprecated",
-      "note": "use `requestAnimationFrame()` and `cancelAnimationFrame()`. Removal in 4.0."
+      "note": "use `requestAnimationFrame()` and `cancelAnimationFrame()`. It keeps working throughout 3.x."
     },
     {
       "name": "BaseComponent",
@@ -925,13 +925,13 @@
       "name": "batchAttributes",
       "kind": "value",
       "status": "deprecated",
-      "note": "use `setAttributes()` to set and `Element.removeAttribute()` to remove attributes. Removal in 4.0."
+      "note": "use `setAttributes()` to set and `Element.removeAttribute()` to remove attributes. It keeps working throughout 3.x."
     },
     {
       "name": "byString",
       "kind": "value",
       "status": "deprecated",
-      "note": "use property access or explicit traversal of the path. Removal in 4.0."
+      "note": "use property access or explicit traversal of the path. It keeps working throughout 3.x."
     },
     {
       "name": "CanvasContext",
@@ -957,7 +957,7 @@
       "name": "CleanupManager",
       "kind": "class",
       "status": "deprecated",
-      "note": "use explicit disposal callbacks. Removal in 4.0."
+      "note": "use explicit disposal callbacks. It keeps working throughout 3.x."
     },
     {
       "name": "clearCanvas",
@@ -1003,7 +1003,7 @@
       "name": "compose",
       "kind": "value",
       "status": "deprecated",
-      "note": "use `pipe()` with the functions in reverse order. Removal in 4.0."
+      "note": "use `pipe()` with the functions in reverse order. It keeps working throughout 3.x."
     },
     {
       "name": "Computation",
@@ -1034,7 +1034,7 @@
       "name": "createComponent",
       "kind": "value",
       "status": "deprecated",
-      "note": "use `createBase()` to start a component composition. Removal in 4.0."
+      "note": "use `createBase()` to start a component composition. It keeps working throughout 3.x."
     },
     {
       "name": "createComponentConfig",
@@ -1065,7 +1065,7 @@
       "name": "createEventManager",
       "kind": "value",
       "status": "deprecated",
-      "note": "use `addEventListener()` and `removeEventListener()` on the event target. Removal in 4.0."
+      "note": "use `addEventListener()` and `removeEventListener()` on the event target. It keeps working throughout 3.x."
     },
     {
       "name": "createRoundedRectPath",
@@ -1086,7 +1086,7 @@
       "name": "createStore",
       "kind": "value",
       "status": "deprecated",
-      "note": "use application-owned state. Removal in 4.0."
+      "note": "use application-owned state. It keeps working throughout 3.x."
     },
     {
       "name": "createStyledCanvas",
@@ -1097,7 +1097,7 @@
       "name": "createSVGElement",
       "kind": "value",
       "status": "deprecated",
-      "note": "use `document.createElementNS()` to create SVG elements. Removal in 4.0."
+      "note": "use `document.createElementNS()` to create SVG elements. It keeps working throughout 3.x."
     },
     {
       "name": "debounce",
@@ -1123,7 +1123,7 @@
       "name": "deriveFiltered",
       "kind": "value",
       "status": "deprecated",
-      "note": "use explicit filtering when reading application state. Removal in 4.0."
+      "note": "use explicit filtering when reading application state. It keeps working throughout 3.x."
     },
     {
       "name": "DisabledComponent",
@@ -1234,7 +1234,7 @@
       "name": "getInheritedBackground",
       "kind": "value",
       "status": "deprecated",
-      "note": "use `getComputedStyle()` to read background colors up the ancestor chain. Removal in 4.0."
+      "note": "use `getComputedStyle()` to read background colors up the ancestor chain. It keeps working throughout 3.x."
     },
     {
       "name": "getModifierClass",
@@ -1320,7 +1320,7 @@
       "name": "isObject",
       "kind": "value",
       "status": "deprecated",
-      "note": "use a null and type check with `Object.getPrototypeOf()` to test for a plain object. Removal in 4.0."
+      "note": "use a null and type check with `Object.getPrototypeOf()` to test for a plain object. It keeps working throughout 3.x."
     },
     {
       "name": "isTextEditable",
@@ -1356,7 +1356,7 @@
       "name": "loggingMiddleware",
       "kind": "value",
       "status": "deprecated",
-      "note": "use logging around application state updates. Removal in 4.0."
+      "note": "use logging around application state updates. It keeps working throughout 3.x."
     },
     {
       "name": "normalizeClasses",
@@ -1382,7 +1382,7 @@
       "name": "once",
       "kind": "value",
       "status": "deprecated",
-      "note": "use a function that records its first call and result. Removal in 4.0."
+      "note": "use a function that records its first call and result. It keeps working throughout 3.x."
     },
     {
       "name": "onTopLayerClose",
@@ -1403,7 +1403,7 @@
       "name": "removeAttributes",
       "kind": "value",
       "status": "deprecated",
-      "note": "use `Element.removeAttribute()` for each attribute. Removal in 4.0."
+      "note": "use `Element.removeAttribute()` for each attribute. It keeps working throughout 3.x."
     },
     {
       "name": "removeClass",
@@ -1579,7 +1579,7 @@
       "name": "transform",
       "kind": "value",
       "status": "deprecated",
-      "note": "use explicit functions to apply updates with shared context. Removal in 4.0."
+      "note": "use explicit functions to apply updates with shared context. It keeps working throughout 3.x."
     },
     {
       "name": "TrustedHTMLLike",
@@ -1615,7 +1615,7 @@
       "name": "withDebounce",
       "kind": "value",
       "status": "deprecated",
-      "note": "use `setTimeout()` and `clearTimeout()` to delay event handling. Removal in 4.0."
+      "note": "use `setTimeout()` and `clearTimeout()` to delay event handling. It keeps working throughout 3.x."
     },
     {
       "name": "withDisabled",
@@ -1636,7 +1636,7 @@
       "name": "withEnhancedEvents",
       "kind": "value",
       "status": "deprecated",
-      "note": "use `withEvents()` from `material/core/compose` for component events and DOM listeners for native events. Removal in 4.0."
+      "note": "use `withEvents()` from `material/core/compose` for component events and DOM listeners for native events. It keeps working throughout 3.x."
     },
     {
       "name": "withEvents",
@@ -1662,7 +1662,7 @@
       "name": "withPosition",
       "kind": "value",
       "status": "deprecated",
-      "note": "use CSS or `element.style` to position the component. Removal in 4.0."
+      "note": "use CSS or `element.style` to position the component. It keeps working throughout 3.x."
     },
     {
       "name": "withRipple",
@@ -1698,7 +1698,7 @@
       "name": "withThrottle",
       "kind": "value",
       "status": "deprecated",
-      "note": "use a timer to limit how often an event handler runs. Removal in 4.0."
+      "note": "use a timer to limit how often an event handler runs. It keeps working throughout 3.x."
     },
     {
       "name": "withTrack",
@@ -1738,7 +1738,7 @@
       "name": "AnimationFrameManager",
       "kind": "class",
       "status": "deprecated",
-      "note": "use `requestAnimationFrame()` and `cancelAnimationFrame()`. Removal in 4.0."
+      "note": "use `requestAnimationFrame()` and `cancelAnimationFrame()`. It keeps working throughout 3.x."
     },
     {
       "name": "CanvasContext",
@@ -1749,7 +1749,7 @@
       "name": "CleanupManager",
       "kind": "class",
       "status": "deprecated",
-      "note": "use explicit disposal callbacks. Removal in 4.0."
+      "note": "use explicit disposal callbacks. It keeps working throughout 3.x."
     },
     {
       "name": "clearCanvas",
@@ -1857,7 +1857,7 @@
       "name": "compose",
       "kind": "value",
       "status": "deprecated",
-      "note": "use `pipe()` with the functions in reverse order. Removal in 4.0."
+      "note": "use `pipe()` with the functions in reverse order. It keeps working throughout 3.x."
     },
     {
       "name": "createBase",
@@ -1868,7 +1868,7 @@
       "name": "createComponent",
       "kind": "value",
       "status": "deprecated",
-      "note": "use `createBase()` to start a component composition. Removal in 4.0."
+      "note": "use `createBase()` to start a component composition. It keeps working throughout 3.x."
     },
     {
       "name": "DebounceComponent",
@@ -1989,7 +1989,7 @@
       "name": "transform",
       "kind": "value",
       "status": "deprecated",
-      "note": "use explicit functions to apply updates with shared context. Removal in 4.0."
+      "note": "use explicit functions to apply updates with shared context. It keeps working throughout 3.x."
     },
     {
       "name": "withCheckable",
@@ -2000,7 +2000,7 @@
       "name": "withDebounce",
       "kind": "value",
       "status": "deprecated",
-      "note": "use `setTimeout()` and `clearTimeout()` to delay event handling. Removal in 4.0."
+      "note": "use `setTimeout()` and `clearTimeout()` to delay event handling. It keeps working throughout 3.x."
     },
     {
       "name": "withDisabled",
@@ -2021,7 +2021,7 @@
       "name": "withEnhancedEvents",
       "kind": "value",
       "status": "deprecated",
-      "note": "use `withEvents()` from `material/core/compose` for component events and DOM listeners for native events. Removal in 4.0."
+      "note": "use `withEvents()` from `material/core/compose` for component events and DOM listeners for native events. It keeps working throughout 3.x."
     },
     {
       "name": "withEvents",
@@ -2047,7 +2047,7 @@
       "name": "withPosition",
       "kind": "value",
       "status": "deprecated",
-      "note": "use CSS or `element.style` to position the component. Removal in 4.0."
+      "note": "use CSS or `element.style` to position the component. It keeps working throughout 3.x."
     },
     {
       "name": "withRipple",
@@ -2083,7 +2083,7 @@
       "name": "withThrottle",
       "kind": "value",
       "status": "deprecated",
-      "note": "use a timer to limit how often an event handler runs. Removal in 4.0."
+      "note": "use a timer to limit how often an event handler runs. It keeps working throughout 3.x."
     },
     {
       "name": "withTrack",
@@ -2111,7 +2111,7 @@
       "name": "batchAttributes",
       "kind": "value",
       "status": "deprecated",
-      "note": "use `setAttributes()` to set and `Element.removeAttribute()` to remove attributes. Removal in 4.0."
+      "note": "use `setAttributes()` to set and `Element.removeAttribute()` to remove attributes. It keeps working throughout 3.x."
     },
     {
       "name": "configureHTML",
@@ -2132,7 +2132,7 @@
       "name": "createEventManager",
       "kind": "value",
       "status": "deprecated",
-      "note": "use `addEventListener()` and `removeEventListener()` on the event target. Removal in 4.0."
+      "note": "use `addEventListener()` and `removeEventListener()` on the event target. It keeps working throughout 3.x."
     },
     {
       "name": "createRoving",
@@ -2143,7 +2143,7 @@
       "name": "createSVGElement",
       "kind": "value",
       "status": "deprecated",
-      "note": "use `document.createElementNS()` to create SVG elements. Removal in 4.0."
+      "note": "use `document.createElementNS()` to create SVG elements. It keeps working throughout 3.x."
     },
     {
       "name": "deepActiveElement",
@@ -2219,7 +2219,7 @@
       "name": "removeAttributes",
       "kind": "value",
       "status": "deprecated",
-      "note": "use `Element.removeAttribute()` for each attribute. Removal in 4.0."
+      "note": "use `Element.removeAttribute()` for each attribute. It keeps working throughout 3.x."
     },
     {
       "name": "removeClass",
@@ -2334,19 +2334,19 @@
       "name": "materialShape",
       "kind": "value",
       "status": "deprecated",
-      "note": "use `shape`. Removal in 4.0."
+      "note": "use `shape`. It keeps working throughout 3.x."
     },
     {
       "name": "MaterialShapeName",
       "kind": "type",
       "status": "deprecated",
-      "note": "use `ShapeName`. Removal in 4.0."
+      "note": "use `ShapeName`. It keeps working throughout 3.x."
     },
     {
       "name": "materialShapePath",
       "kind": "value",
       "status": "deprecated",
-      "note": "use `shapePath`. Removal in 4.0."
+      "note": "use `shapePath`. It keeps working throughout 3.x."
     },
     {
       "name": "morph",
@@ -2684,7 +2684,7 @@
       "name": "createStore",
       "kind": "value",
       "status": "deprecated",
-      "note": "use application-owned state. Removal in 4.0."
+      "note": "use application-owned state. It keeps working throughout 3.x."
     },
     {
       "name": "DerivedState",
@@ -2695,7 +2695,7 @@
       "name": "deriveFiltered",
       "kind": "value",
       "status": "deprecated",
-      "note": "use explicit filtering when reading application state. Removal in 4.0."
+      "note": "use explicit filtering when reading application state. It keeps working throughout 3.x."
     },
     {
       "name": "Emitter",
@@ -2716,7 +2716,7 @@
       "name": "loggingMiddleware",
       "kind": "value",
       "status": "deprecated",
-      "note": "use logging around application state updates. Removal in 4.0."
+      "note": "use logging around application state updates. It keeps working throughout 3.x."
     },
     {
       "name": "Selector",
@@ -2826,7 +2826,7 @@
       "name": "byString",
       "kind": "value",
       "status": "deprecated",
-      "note": "use property access or explicit traversal of the path. Removal in 4.0."
+      "note": "use property access or explicit traversal of the path. It keeps working throughout 3.x."
     },
     {
       "name": "classNames",
@@ -2837,7 +2837,7 @@
       "name": "colorToRGBA",
       "kind": "value",
       "status": "deprecated",
-      "note": "Removal in 4.0."
+      "note": "It keeps working throughout 3.x."
     },
     {
       "name": "debounce",
@@ -2848,7 +2848,7 @@
       "name": "getInheritedBackground",
       "kind": "value",
       "status": "deprecated",
-      "note": "use `getComputedStyle()` to read background colors up the ancestor chain. Removal in 4.0."
+      "note": "use `getComputedStyle()` to read background colors up the ancestor chain. It keeps working throughout 3.x."
     },
     {
       "name": "getThemeColor",
@@ -2864,7 +2864,7 @@
       "name": "isObject",
       "kind": "value",
       "status": "deprecated",
-      "note": "use a null and type check with `Object.getPrototypeOf()` to test for a plain object. Removal in 4.0."
+      "note": "use a null and type check with `Object.getPrototypeOf()` to test for a plain object. It keeps working throughout 3.x."
     },
     {
       "name": "isSafeUrl",
@@ -2880,7 +2880,7 @@
       "name": "once",
       "kind": "value",
       "status": "deprecated",
-      "note": "use a function that records its first call and result. Removal in 4.0."
+      "note": "use a function that records its first call and result. It keeps working throughout 3.x."
     },
     {
       "name": "PASSIVE_EVENTS",

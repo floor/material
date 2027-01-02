@@ -33,7 +33,7 @@ export declare const documented: (amount: number) => number;
  * The old constant.
  *
  * @deprecated Use documented.
- * Removal in 4.0.
+ * It keeps working throughout 3.x.
  */
 export declare const old: number;
 
@@ -43,7 +43,7 @@ export declare const old: number;
 export declare function make(config: {
     /** Plain documentation for an option. */
     first?: string;
-    /** @deprecated Use first. Removal in 4.0. */
+    /** @deprecated Use first. It keeps working throughout 3.x. */
     second?: string;
     /** Button type attribute */
     third?: string;
@@ -67,10 +67,10 @@ test("a @deprecated note stays whole, on the declaration it documents", () => {
   const output = printDeclarationModule("fixture.d.ts", text);
   // Whole: the prose above the tag and the tag's continuation lines are part of
   // the note the consumer reads.
-  expect(output).toMatch(/\/\*\*\n \* The old constant\.\n \* @deprecated Use documented\.\n \* Removal in 4\.0\.\n \*\/\s*export declare const old: number;/);
-  expect(output).toContain("/** @deprecated Use first. Removal in 4.0. */");
+  expect(output).toMatch(/\/\*\*\n \* The old constant\.\n \* @deprecated Use documented\.\n \* It keeps working throughout 3\.x\.\n \*\/\s*export declare const old: number;/);
+  expect(output).toContain("/** @deprecated Use first. It keeps working throughout 3.x. */");
   // The tag stays on its own declaration, not moved to the file or the next one.
-  expect(output).toMatch(/\/\*\* @deprecated Use first\. Removal in 4\.0\. \*\/\s*second\?: string;/);
+  expect(output).toMatch(/\/\*\* @deprecated Use first\. It keeps working throughout 3\.x\. \*\/\s*second\?: string;/);
   expect(output.match(/@deprecated/g)).toHaveLength(2);
 });
 
@@ -180,7 +180,7 @@ declare function computeInternalOffset(): number;
 
 /**
  * Legacy internal state.
- * @deprecated Use WidgetConfig instead. Removal in 4.0.
+ * @deprecated Use WidgetConfig instead. It keeps working throughout 3.x.
  */
 export interface LegacyInternalState {
     /** @deprecated Old active flag. */
@@ -222,7 +222,7 @@ test("stripInternalDeclarationDocs keeps JSDoc on direct exports, re-exports, he
       "Public widget instance.",
       "Destroys the widget.",
       "Creates a widget instance.",
-      "Use WidgetConfig instead. Removal in 4.0.",
+      "Use WidgetConfig instead. It keeps working throughout 3.x.",
       "Old active flag.",
     ]) {
       expect(stripped).toContain(kept);
@@ -318,7 +318,7 @@ test("folded stripping retains the public hover cut and every internal deprecate
     expect(stripped).toContain("@default undefined");
     expect(stripped).toContain("Shows the widget.");
     expect(stripped).toContain("Item numeric value.");
-    expect(stripped).toContain("@deprecated Use WidgetConfig instead. Removal in 4.0.");
+    expect(stripped).toContain("@deprecated Use WidgetConfig instead. It keeps working throughout 3.x.");
     expect(stripped).toContain("@deprecated Old active flag.");
     expect(stripped).not.toContain("Internal DOM structure not reachable from exports.");
     expect(stripped).not.toContain("Internal helper not reachable from exports.");

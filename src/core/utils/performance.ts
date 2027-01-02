@@ -220,7 +220,7 @@ export const debounce = <T extends (...args: never[]) => unknown>(
  * // Can be called multiple times, but executes only once
  * button1.addEventListener('click', initApp);
  * button2.addEventListener('click', initApp);
- * @deprecated use a function that records its first call and result. Removal in 4.0.
+ * @deprecated use a function that records its first call and result. It keeps working throughout 3.x.
  */
 export const once = <T extends (...args: never[]) => unknown>(
   fn: T

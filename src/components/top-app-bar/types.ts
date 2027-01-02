@@ -16,7 +16,7 @@ export type TopAppBarType = 'small' | 'medium' | 'large' | 'center' | 'medium-fl
  * Configuration options for Top App Bar component
  * @category Components
  * @deprecated use `AppBarConfig`. Material Design 3 names the component the
- * app bar. Removal in 4.0.
+ * app bar. It keeps working throughout 3.x.
  */
 export interface TopAppBarConfig {
   /**
@@ -131,7 +131,7 @@ export interface TopAppBarConfig {
 /**
  * Top App Bar component interface
  * @category Components
- * @deprecated use `AppBarComponent`. Removal in 4.0.
+ * @deprecated use `AppBarComponent`. It keeps working throughout 3.x.
  */
 export interface TopAppBarComponent extends ElementComponent {
   /**

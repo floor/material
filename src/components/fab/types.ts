@@ -234,7 +234,7 @@ export interface FabConfig {
    * });
    * ```
    */
-  /** @deprecated Use placement. Physical left/right do not mirror in RTL; removal in 4.0. */
+  /** @deprecated Use placement. The physical alias keeps working throughout 3.x and does not mirror in RTL. */
   position?: FabPosition | string;
 
   /** Logical corner, fixed with 16px margins; none stays in flow. Wins over position. */
@@ -378,7 +378,7 @@ export interface FabConfig {
  */
 /**
  * The events a FAB reports, with separate `lifecycle.onMount` and
- * `lifecycle.onUnmount` callbacks deprecated for removal in 4.0.
+ * `lifecycle.onUnmount` callbacks deprecated.
  *
  * The `forwardEvents` config forwards `click`, `focus` and `blur` through `on`
  * (see config.ts).
@@ -386,7 +386,7 @@ export interface FabConfig {
  * The deprecated `lifecycle.onMount` and `lifecycle.onUnmount` use a separate emitter.
  * An `onMount` handler runs only if you call `lifecycle.mount()` yourself.
  * For these callbacks, use explicit setup after inserting the component's
- * element and explicit cleanup when removing it. Removal in 4.0.
+ * element and explicit cleanup when removing it. Both callbacks keep working throughout 3.x.
  *
  * `on` and `off` are generic over these keys, so a misspelled event name is a
  * compile error rather than a listener that never fires, and the handler's
@@ -569,7 +569,7 @@ export interface FabComponent {
    * fab.setPosition('bottom-left');
    * ```
    */
-  /** @deprecated Physical position alias; use the placement option/attribute. Removal in 4.0. */
+  /** @deprecated Physical position alias; use the placement option/attribute. It keeps working throughout 3.x. */
   setPosition: (position: string) => FabComponent;
 
   /**
@@ -582,7 +582,7 @@ export interface FabComponent {
    * const position = fab.getPosition(); // Returns 'bottom-right', 'top-left', etc.
    * ```
    */
-  /** @deprecated Reads only the physical position alias. Removal in 4.0. */
+  /** @deprecated Reads only the physical position alias. It keeps working throughout 3.x. */
   getPosition: () => string | null;
 
   /**

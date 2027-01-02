@@ -51,7 +51,7 @@ declare module "react" {
       "m-navigation-bar": Tag<import("../elements/navigation-bar").NavigationBarSpec, import("../elements/navigation-bar").NavigationBarElement>;
       "m-navigation-rail": Tag<import("../elements/navigation-rail").NavigationRailSpec, import("../elements/navigation-rail").NavigationRailElement>;
       "m-navigation-drawer": Tag<import("../elements/navigation-drawer").NavigationDrawerSpec, import("../elements/navigation-drawer").NavigationDrawerElement>;
-      /** @deprecated Material Design 3 names this the navigation drawer. Use NavigationDrawer instead. Removal in 4.0. */
+      /** @deprecated Material Design 3 names this the navigation drawer. Use NavigationDrawer instead. It keeps working throughout 3.x. */
       "m-drawer": Tag<import("../elements/drawer").DrawerSpec, import("../elements/drawer").DrawerElement>;
       "m-app-bar": Tag<import("../elements/app-bar").AppBarSpec, import("../elements/app-bar").AppBarElement>;
       /** @deprecated Material Design 3 names this the app bar. Use AppBar instead. */
@@ -82,7 +82,7 @@ declare module "react" {
       "m-navigation-bar-item": Tag<typeof import("../elements/navigation-bar").navigationBarItemDeclaration, HTMLElement>;
       "m-navigation-rail-item": Tag<typeof import("../elements/navigation-rail").navigationRailItemDeclaration, HTMLElement>;
       "m-navigation-drawer-item": Tag<typeof import("../elements/navigation-drawer").navigationDrawerItemDeclaration, HTMLElement>;
-      /** @deprecated Material Design 3 names this the navigation drawer. Use NavigationDrawerItem instead. Removal in 4.0. */
+      /** @deprecated Material Design 3 names this the navigation drawer. Use NavigationDrawerItem instead. It keeps working throughout 3.x. */
       "m-drawer-item": Tag<typeof import("../elements/drawer").drawerItemDeclaration, HTMLElement>;
       "m-button-group-item": Tag<typeof import("../elements/button-group").buttonGroupItemDeclaration, HTMLElement>;
       "m-chip": Tag<typeof import("../elements/chips").chipDeclaration, HTMLElement>;

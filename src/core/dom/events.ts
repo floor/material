@@ -74,7 +74,7 @@ interface HandlerInfo {
  *
  * @param element - DOM element to attach events to
  * @returns Event manager interface
- * @deprecated use `addEventListener()` and `removeEventListener()` on the event target. Removal in 4.0.
+ * @deprecated use `addEventListener()` and `removeEventListener()` on the event target. It keeps working throughout 3.x.
  */
 export const createEventManager = (element: HTMLElement): EventManager => {
   // Store handlers with their metadata

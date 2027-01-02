@@ -220,7 +220,7 @@ In Sass, pass `$of: pane` or the name of an inline-size container to change the 
 
 ### Opt-in `m-` prefix
 
-The default `mtrl-` prefix is deprecated and flips to `m-` in 4.0. For custom elements, import `material/elements/styles-m` before creating any component or element. It loads the element stylesheets itself and calls `setPrefix("m")`, so import order relative to element stylesheets does not matter. Changing the prefix after the first component is created throws.
+The default `mtrl-` prefix is deprecated and keeps working throughout 3.x. Use `m-` instead. For custom elements, import `material/elements/styles-m` before creating any component or element. It loads the element stylesheets itself and calls `setPrefix("m")`, so import order relative to element stylesheets does not matter. Changing the prefix after the first component is created throws.
 
 With the factories, call `setPrefix("m")` from `material/core` before creating any component. Pair it with the `material/styles/m` Sass entry, or factory CSS keeps the `mtrl-` prefix. It compiles the base, utilities, baseline and highcontrast themes, and component stylesheets under `.m-*` and `--m-*`.
 

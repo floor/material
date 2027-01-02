@@ -12,7 +12,7 @@
  * `placement` takes `none` (default), `top-start`, `top-end`, `bottom-start`
  * or `bottom-end`. Corners are fixed to the viewport with 16px margins and
  * follow text direction, including direction changes after upgrade. Changing
- * the attribute recreates the component. `position` is deprecated until 4.0:
+ * the attribute recreates the component. `position` is deprecated but keeps working throughout 3.x:
  * its left/right values stay physical in RTL. `placement` wins, including
  * `none`; removing it restores `position` when present.
  *
@@ -40,7 +40,7 @@ const fabSpec = {
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     icon: { type: "string", config: "icon", update: (c, v) => void c.setIcon(String(v ?? "")) },
     "icon-directional": { type: "boolean", config: "iconDirectional" },
-    /** @deprecated Physical alias, does not mirror in RTL; removal in 4.0. */
+    /** @deprecated Use placement. The physical alias does not mirror in RTL and keeps working throughout 3.x. */
     position: {
       type: "string",
       config: "position",

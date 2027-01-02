@@ -70,7 +70,7 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
       // only an explicit baseline row keeps the select token set's 4px corner.
       const expressive = !baseline;
       // One row still asks for "expressive" by name: the value stays accepted
-      // until 4.0 even though it is no longer needed to get that look.
+      // throughout 3.x even though it is no longer needed to get that look.
       const explicitExpressive = expressive && width === 280;
       const cell = document.createElement("div");
       cell.dir = dir;

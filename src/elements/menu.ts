@@ -286,7 +286,7 @@ const menuSpec = {
     "no-close-on-select": { type: "boolean" },
     ripple: { type: "boolean-value", config: "ripple", default: true },
     "no-ripple": { type: "boolean" },
-    /** @deprecated See MenuConfig.dense; the dense variant is removed in 4.0. */
+    /** @deprecated See MenuConfig.dense; the dense variant keeps working throughout 3.x. */
     dense: { type: "boolean", config: "dense" },
     "selected-indicator": { type: "string", config: "selectedIndicator" },
     density: { type: "string", config: "density" },

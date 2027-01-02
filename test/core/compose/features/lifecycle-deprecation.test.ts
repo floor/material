@@ -18,14 +18,14 @@ const notice = (member: ts.TypeElement) =>
     .map(tag => ts.getTextOfJSDocComment(tag.comment));
 
 const notices = [
-  ["mount", "use `parent.append(component.element)` to attach the component. Removal in 4.0."],
-  ["unmount", "use `component.element.remove()` to detach the component. Removal in 4.0."],
-  ["onMount", "use explicit setup after inserting the component's element. Removal in 4.0."],
-  ["onUnmount", "use explicit cleanup when removing the component's element. Removal in 4.0."],
-  ["isMounted", "use `component.element.isConnected` to check DOM attachment. Removal in 4.0."],
+  ["mount", "use `parent.append(component.element)` to attach the component. It keeps working throughout 3.x."],
+  ["unmount", "use `component.element.remove()` to detach the component. It keeps working throughout 3.x."],
+  ["onMount", "use explicit setup after inserting the component's element. It keeps working throughout 3.x."],
+  ["onUnmount", "use explicit cleanup when removing the component's element. It keeps working throughout 3.x."],
+  ["isMounted", "use `component.element.isConnected` to check DOM attachment. It keeps working throughout 3.x."],
 ] as const;
 
-test.each(notices)("Lifecycle.%s has its migration and removal notice", (name, note) => {
+test.each(notices)("Lifecycle.%s has its migration and compatibility notice", (name, note) => {
   const member = lifecycle.members.find(member => member.name?.getText() === name);
   expect(member).toBeDefined();
   expect(notice(member!)).toEqual([note]);
@@ -55,6 +55,6 @@ test.each([["button", "ButtonEvents"], ["fab", "FabEvents"]])(
     expect(docs).toContain("The deprecated `lifecycle.onMount` and `lifecycle.onUnmount` use a separate emitter.");
     expect(docs).toContain("An `onMount` handler runs only if you call `lifecycle.mount()` yourself.");
     expect(docs).toContain("use explicit setup after inserting the component's element");
-    expect(docs).toContain("explicit cleanup when removing it. Removal in 4.0.");
+    expect(docs).toContain("explicit cleanup when removing it. Both callbacks keep working throughout 3.x.");
   },
 );

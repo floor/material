@@ -84,7 +84,7 @@ export interface Store<T> {
  * @param initialState - Initial state object
  * @param options - Store options
  * @returns State store interface
- * @deprecated use application-owned state. Removal in 4.0.
+ * @deprecated use application-owned state. It keeps working throughout 3.x.
  */
 export const createStore = <T extends object>(
   initialState: T = {} as T, 
@@ -175,7 +175,7 @@ export const createStore = <T extends object>(
  * @param newState - New state after change
  * @param oldState - Previous state before change
  * @returns Processed state (unchanged in this middleware)
- * @deprecated use logging around application state updates. Removal in 4.0.
+ * @deprecated use logging around application state updates. It keeps working throughout 3.x.
  */
 export const loggingMiddleware = <T extends object>(newState: T, oldState: T): T => {
   console.log('State change:', { 
@@ -196,7 +196,7 @@ export const loggingMiddleware = <T extends object>(newState: T, oldState: T): T
  * 
  * @param predicate - Filter predicate function
  * @returns Computation function for derived state
- * @deprecated use explicit filtering when reading application state. Removal in 4.0.
+ * @deprecated use explicit filtering when reading application state. It keeps working throughout 3.x.
  */
 export const deriveFiltered = <T>(predicate: (value: T, key: string) => boolean) => 
   (state: Record<string, T>): Record<string, T> => 

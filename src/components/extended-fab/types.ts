@@ -260,7 +260,7 @@ export interface ExtendedFabConfig {
    * });
    * ```
    */
-  /** @deprecated Use placement. Physical left/right do not mirror in RTL; removal in 4.0. */
+  /** @deprecated Use placement. The physical alias keeps working throughout 3.x and does not mirror in RTL. */
   position?: ExtendedFabPosition | string;
 
   /** Logical corner, fixed with 16px margins; none stays in flow. Wins over position. */
@@ -668,7 +668,7 @@ export interface ExtendedFabComponent {
    * fab.setPosition('bottom-left');
    * ```
    */
-  /** @deprecated Physical position alias; use the placement option/attribute. Removal in 4.0. */
+  /** @deprecated Physical position alias; use the placement option/attribute. It keeps working throughout 3.x. */
   setPosition: (position: string) => ExtendedFabComponent;
 
   /**
@@ -681,7 +681,7 @@ export interface ExtendedFabComponent {
    * const position = fab.getPosition(); // Returns 'bottom-right', 'top-left', etc.
    * ```
    */
-  /** @deprecated Reads only the physical position alias. Removal in 4.0. */
+  /** @deprecated Reads only the physical position alias. It keeps working throughout 3.x. */
   getPosition: () => string | null;
 
   /**

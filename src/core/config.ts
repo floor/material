@@ -3,7 +3,7 @@
 /**
  * Default class and CSS custom-property prefix shipped in 3.x.
  *
- * The default `'mtrl'` prefix is deprecated and flips to `'m'` in 4.0.
+ * The default `'mtrl'` prefix is deprecated and keeps working throughout 3.x.
  * Use the `m-` prefix instead.
  */
 export const DEFAULT_CLASS_PREFIX = 'mtrl';
@@ -14,7 +14,7 @@ export const DEFAULT_CLASS_PREFIX = 'mtrl';
  * Call {@link setPrefix} once before creating any component or element to
  * switch to the `m` prefix alongside `material/styles/m` and
  * `material/elements/styles-m`. The default `'mtrl'` value is deprecated and
- * flips to `'m'` in 4.0. Use the `m-` prefix instead.
+ * keeps working throughout 3.x. Use the `m-` prefix instead.
  */
 export let PREFIX: string = DEFAULT_CLASS_PREFIX;
 

@@ -72,7 +72,7 @@ export { built };
     hover: [
       { name: "type", at: 'type: "button"', documentation: "Button type attribute" },
       { name: "setPosition", at: "setPosition(", tags: { deprecated: "placement option/attribute" } },
-      { name: "getPosition", at: "getPosition()", tags: { deprecated: "Removal in 4.0." } },
+      { name: "getPosition", at: "getPosition()", tags: { deprecated: "It keeps working throughout 3.x." } },
     ],
   },
   {
@@ -94,7 +94,7 @@ attributes.position;
 export {};
 `,
     deprecated: ["position"],
-    hover: [{ name: "position", at: "position;", tags: { deprecated: "Physical alias, does not mirror in RTL; removal in 4.0." } }],
+    hover: [{ name: "position", at: "position;", tags: { deprecated: "Use placement. The physical alias does not mirror in RTL and keeps working throughout 3.x." } }],
   },
 ];
 

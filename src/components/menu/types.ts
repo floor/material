@@ -400,8 +400,8 @@ export interface MenuConfig {
    * @deprecated The library moves to one density scale
    * (`--mtrl-density`) in 3.10.0, which leaves menus at their default
    * density: M3 advises against densifying focused tasks such as selecting
-   * from a menu. This option still renders the dense variant and is removed
-   * in 4.0.
+   * from a menu. This option still renders the dense variant
+   * throughout 3.x.
    * @default false
    */
   dense?: boolean;

@@ -24,7 +24,7 @@ export type FabPosition = 'center' | 'end';
  * { variant: 'docked', placement: 'bottom' }; each option here names its
  * toolbar replacement. A centred FAB, adding a FAB after creation, a custom
  * transition duration and a custom tag are not yet available on the docked
- * toolbar. Removal is parked until Material Design v4.
+ * toolbar. It keeps working throughout 3.x.
  * @category Components
  */
 export interface BottomAppBarConfig {
@@ -106,7 +106,7 @@ export interface BottomAppBarConfig {
  * @deprecated Material Design 3 Expressive replaces the bottom app bar with
  * the docked toolbar. Use ToolbarComponent from createToolbar with
  * { variant: 'docked', placement: 'bottom' }; each method names its toolbar
- * replacement. Removal is parked until Material Design v4.
+ * replacement. It keeps working throughout 3.x.
  * @category Components
  */
 export interface BottomAppBarComponent extends ElementComponent {

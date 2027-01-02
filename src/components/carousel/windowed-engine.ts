@@ -12,6 +12,6 @@ export { registerCarouselEngine } from "./engines";
 /**
  * The engine every carousel uses. Passing it as `engine` changes nothing.
  *
- * @deprecated `createCarousel` and `<m-carousel>` always use it. Removal in 4.0.
+ * @deprecated `createCarousel` and `<m-carousel>` always use it. It keeps working throughout 3.x.
  */
 export const windowedEngine: CarouselEngineFactory = windowed;

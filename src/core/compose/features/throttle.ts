@@ -81,7 +81,7 @@ export interface ThrottleComponent extends BaseComponent {
  *   })
  * )(config);
  * ```
- * @deprecated use a timer to limit how often an event handler runs. Removal in 4.0.
+ * @deprecated use a timer to limit how often an event handler runs. It keeps working throughout 3.x.
  */
 export const withThrottle =
   // `& object` lets a component config that shares no key with ThrottleConfig through.

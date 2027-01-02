@@ -264,13 +264,13 @@ const byName = {
  */
 export type ShapeName = keyof typeof byName;
 
-/** @deprecated use `ShapeName`. Removal in 4.0. */
+/** @deprecated use `ShapeName`. It keeps working throughout 3.x. */
 export type MaterialShapeName = ShapeName;
 
 /** A Material shape by name, normalised into the unit square. Carries every shape; import `shapeX` to carry one. */
 export const shape = (name: ShapeName): RoundedPolygon => byName[name]();
 
-/** @deprecated use `shape`. Removal in 4.0. */
+/** @deprecated use `shape`. It keeps working throughout 3.x. */
 export const materialShape = shape;
 
 const num = (value: number): string => {
@@ -294,7 +294,7 @@ export const polygonPath = (polygon: RoundedPolygon, size = 1): string => {
 /** A Material shape as an SVG path in a `size` × `size` box. Carries every shape, as `shape` does. */
 export const shapePath = (name: ShapeName, size = 1): string => polygonPath(shape(name), size);
 
-/** @deprecated use `shapePath`. Removal in 4.0. */
+/** @deprecated use `shapePath`. It keeps working throughout 3.x. */
 export const materialShapePath = shapePath;
 
 const percentage = (value: number): string => `${num(value * 100)}%`;

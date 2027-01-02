@@ -144,11 +144,11 @@ FAB and extended FAB now accept `placement` in their factory configuration and o
 
 Logical sides follow the page's direction; physical sides do not. Use `placement="bottom-end"` for the trailing corner across languages. `placement` takes precedence over `position`, and `placement="none"` suppresses a supplied physical position. Removing the element's `placement` attribute restores `position` if present. Both absent leaves the component in normal flow.
 
-`position`, its physical values and the legacy `setPosition` / `getPosition` methods are deprecated for removal in 4.0. They remain available in 3.x; existing physical placement is preserved. For live logical placement on an element, change its `placement` attribute.
+`position`, its physical values and the legacy `setPosition` / `getPosition` methods are deprecated. They keep working throughout 3.x; existing physical placement is preserved. For live logical placement on an element, change its `placement` attribute.
 
 ## Deprecations in 3.10.0
 
-Two names are deprecated for removal in 4.0; both keep working throughout 3.x.
+Two names are deprecated; both keep working throughout 3.x.
 
 The menu's `dense` option and the `<m-menu dense>` attribute are deprecated. The library moved to one density scale, `--mtrl-density`, which leaves menus at their default density: M3 advises against densifying focused tasks such as selecting from a menu. Remove the option; there is no replacement to set.
 
@@ -156,7 +156,7 @@ The menu's `dense` option and the `<m-menu dense>` attribute are deprecated. The
 
 ## Bottom app bar in 3.x
 
-`createBottomAppBar` is deprecated in 3.x in favour of the docked toolbar. The factory, its types, elements and framework adapters remain available with their existing behaviour. This is a deprecation only: nothing is removed, and removal is parked until Material Design v4.
+`createBottomAppBar` is deprecated in 3.x in favour of the docked toolbar. The factory, its types, elements and framework adapters remain available with their existing behaviour. Nothing is removed in 3.x.
 
 For a new screen, use the toolbar API:
 
@@ -307,7 +307,7 @@ At desktop widths, `small` is capped at 360 px. Both `medium` and `large` are ca
 Three names change, additively:
 
 - **App bar.** The primary factory is `createAppBar`. The element is `<m-app-bar>` and the adapters are `AppBar`. The old factory `createTopAppBar` stays exported and working, marked deprecated. So do the old types, the `<m-top-app-bar>` element and the `TopAppBar` adapters. No CSS class or token is renamed.
-- **Navigation drawer.** The primary factory is `createNavigationDrawer`. The elements are `<m-navigation-drawer>` and `<m-navigation-drawer-item>`. The adapters are `NavigationDrawer` and `NavigationDrawerItem`. The old factory `createDrawer`, the old types, the `<m-drawer>` elements and the old adapters stay exported and working, marked deprecated. The deprecated names and the `drawer` defaults key will be removed in 4.0, so use `navigation-drawer` for defaults and `material/components/navigation-drawer` for imports.
+- **Navigation drawer.** The primary factory is `createNavigationDrawer`. The elements are `<m-navigation-drawer>` and `<m-navigation-drawer-item>`. The adapters are `NavigationDrawer` and `NavigationDrawerItem`. The old factory `createDrawer`, the old types, the `<m-drawer>` elements and the old adapters stay exported and working, marked deprecated. The deprecated names and the `drawer` defaults key keep working throughout 3.x. Use `navigation-drawer` for defaults and `material/components/navigation-drawer` for imports.
 - **Bottom app bar.** It is deprecated: Material Design 3 Expressive replaces it with the docked toolbar. Use `createToolbar` with `placement="bottom"`. A centred FAB, adding a FAB after creation, a custom transition duration and a custom tag are not yet available there. The bottom app bar's code does not change.
 
 The segmented button is an opt-in entry, deprecated from the start: Material 3 Expressive no longer recommends segmented buttons. New code uses the connected button group, `<m-button-group kind="connected">`. The segmented button logs no warning.

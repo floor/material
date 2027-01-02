@@ -63,7 +63,7 @@ export type DefaultProps<S> = {
  * type is a sentence, so the compiler's error says what to do. It would
  * otherwise fall through to the host's native handler of that name, compile,
  * and never fire when the button toggles. A 3.x migration guard, with no
- * run-time code: drop it in 4.0.
+ * run-time code. The guard stays in place throughout 3.x.
  */
 export type RetiredEvents<S> = [S] extends [import("./icon-button").IconButtonSpec]
   ? [import("./icon-button").IconButtonSpec] extends [S] ? "toggle" : never

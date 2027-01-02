@@ -85,7 +85,7 @@ describe("core subpaths in the export pins", () => {
   test("the release pin distinguishes announced and unannounced core removals", async () => {
     const { "core/utils": released = [] } = pinnedExports;
     expect(released.find(entry => entry.name === "once")).toMatchObject({
-      status: "deprecated", note: expect.stringMatching(/Removal in 4\.0\.$/),
+      status: "deprecated", note: expect.stringMatching(/It keeps working throughout 3\.x\.$/),
     });
     expect(released.find(entry => entry.name === "throttle")?.status).toBe("public");
     const now = released.filter(entry => entry.name !== "once" && entry.name !== "throttle");

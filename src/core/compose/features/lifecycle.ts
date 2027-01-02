@@ -82,7 +82,7 @@ export interface Lifecycle {
    * The handler runs only if you call `lifecycle.mount()` yourself.
    * @param handler - Function to call on mount
    * @returns Unsubscribe function
-   * @deprecated use explicit setup after inserting the component's element. Removal in 4.0.
+   * @deprecated use explicit setup after inserting the component's element. It keeps working throughout 3.x.
    */
   onMount: (handler: () => void) => () => void;
   
@@ -90,25 +90,25 @@ export interface Lifecycle {
    * Registers a handler for the unmount event.
    * @param handler - Function to call on unmount
    * @returns Unsubscribe function
-   * @deprecated use explicit cleanup when removing the component's element. Removal in 4.0.
+   * @deprecated use explicit cleanup when removing the component's element. It keeps working throughout 3.x.
    */
   onUnmount: (handler: () => void) => () => void;
   
   /**
    * Sets the mount flag and emits the mount event.
-   * @deprecated use `parent.append(component.element)` to attach the component. Removal in 4.0.
+   * @deprecated use `parent.append(component.element)` to attach the component. It keeps working throughout 3.x.
    */
   mount: () => void;
   
   /**
    * Clears the mount flag and emits the unmount event. Call `destroy()` to release component resources.
-   * @deprecated use `component.element.remove()` to detach the component. Removal in 4.0.
+   * @deprecated use `component.element.remove()` to detach the component. It keeps working throughout 3.x.
    */
   unmount: () => void;
   
   /**
    * Checks the flag set by `mount()`.
-   * @deprecated use `component.element.isConnected` to check DOM attachment. Removal in 4.0.
+   * @deprecated use `component.element.isConnected` to check DOM attachment. It keeps working throughout 3.x.
    */
   isMounted: () => boolean;
   

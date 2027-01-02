@@ -338,7 +338,7 @@ export const createElement = (
  * Create an SVG element
  * @param options - SVG element creation options
  * @returns Created SVG element
- * @deprecated use `document.createElementNS()` to create SVG elements. Removal in 4.0.
+ * @deprecated use `document.createElementNS()` to create SVG elements. It keeps working throughout 3.x.
  */
 export const createSVGElement = (
   options: CreateSVGElementOptions = {},

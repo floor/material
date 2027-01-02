@@ -126,7 +126,7 @@ export interface CarouselConfig extends Omit<BaseComponentConfig, "class"> {
    * scroller has no scroll position and fires no scroll events: `change` tells
    * where the carousel is.
    *
-   * @deprecated The carousel always uses its own engine. Removal in 4.0.
+   * @deprecated The carousel always uses its own engine. It keeps working throughout 3.x.
    */
   engine?: CarouselEngineFactory;
   /**
@@ -159,7 +159,7 @@ export type CarouselEngine = (config: CarouselConfig) => (component: CarouselEng
 /**
  * The type of next.8's `engine` option.
  *
- * @deprecated The carousel always uses its own engine. Removal in 4.0.
+ * @deprecated The carousel always uses its own engine. It keeps working throughout 3.x.
  */
 export type CarouselEngineFactory = CarouselEngine;
 

@@ -62,7 +62,7 @@ const naturalLayout = (tab: TabComponent): Layout =>
  * @deprecated Pass `tabsResponsive(config)` from
  * `material/components/tabs/responsive` as createTabs's `responsive` option
  * instead: it takes this configuration and applies this behaviour. This
- * function keeps working in 3.x and is removed in 4.0.
+ * function keeps working throughout 3.x.
  * @param tabs - The tabs component to enhance
  * @param config - Responsive configuration
  */

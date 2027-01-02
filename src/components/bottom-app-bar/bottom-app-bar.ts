@@ -20,7 +20,7 @@ import { BottomAppBarComponent, BottomAppBarConfig } from "./types";
  * { variant: 'docked', placement: 'bottom' } from material/components/toolbar
  * instead. A centred FAB, adding a FAB after creation, a custom
  * transitionDuration and a custom tag are not yet available on the docked
- * toolbar. Removal is parked until Material Design v4.
+ * toolbar. It keeps working throughout 3.x.
  *
  * @param {BottomAppBarConfig} config - Configuration options
  * @returns {BottomAppBarComponent} Bottom app bar component instance

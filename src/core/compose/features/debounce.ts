@@ -89,7 +89,7 @@ export interface DebounceComponent extends BaseComponent {
  * ```
  */
 // `& object` lets a component config that shares no key with DebounceConfig through.
-/** @deprecated use `setTimeout()` and `clearTimeout()` to delay event handling. Removal in 4.0. */
+/** @deprecated use `setTimeout()` and `clearTimeout()` to delay event handling. It keeps working throughout 3.x. */
 export const withDebounce = <T extends DebounceConfig & object>(config: T = {} as T) => 
   <C extends ElementComponent>(component: C): C & DebounceComponent => {
     // Store debounced handlers for cleanup
