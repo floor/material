@@ -1,24 +1,18 @@
 {
-  "version": "3.23.30",
+  "version": "3.23.31",
   "date": "2027-01-02",
   "entries": [
     {
       "type": "Fixed",
-      "component": "Menu",
-      "summary": "A keyboard shortcut moves focus into an open context menu and waits for a hidden or inert menu to become interactive.",
-      "pr": 2666
+      "component": "FAB",
+      "summary": "Creating a FAB with an empty `aria-label` now omits `aria-label` on the inner button instead of writing `aria-label=\"\"`.",
+      "pr": 2430
     },
     {
       "type": "Fixed",
-      "component": "Menu",
-      "summary": "When a close listener replaces the items and reopens the menu, focus returns to the menu unless the app moved it elsewhere.",
-      "pr": 2687
-    },
-    {
-      "type": "Fixed",
-      "component": "Menu",
-      "summary": "Closing and reopening a menu quickly no longer lets a delayed focus frame steal focus back to the opener or a stale blur timer close it.",
-      "pr": 2458
+      "component": "FAB menu",
+      "summary": "Clearing `aria-label` on `<m-fab-menu>` removes it from the inner FAB instead of leaving it empty.",
+      "pr": 2423
     }
   ]
 }
