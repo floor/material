@@ -95,7 +95,6 @@ const specs = new Map<string, ElementSpec<ElementComponent>>(
 const reservedNames = new Set<string>([
   ...specs.keys(),
   ...Object.values(declarations).map(declaration => declaration.name),
-  "scaffold",
   segmentedButtonElement.spec.name,
   segmentDeclaration.name,
 ]);
@@ -148,6 +147,7 @@ const validateAttributes = (attributes: RenderAttributes, spec: ElementSpec<Elem
 const validateForeignElements = (
   entries: unknown,
   prefix: string,
+  scaffoldTag: string,
   styles: RenderOptions["styles"],
 ): Map<string, ResolvedForeign> | undefined => {
   if (entries === undefined) return undefined;
@@ -167,7 +167,7 @@ const validateForeignElements = (
       throw new TypeError(`Invalid server element name: ${label}`);
     }
     const tag = `${prefix}-${rawName}`;
-    if (reservedNames.has(rawName) || forbiddenTags.has(tag)) {
+    if (reservedNames.has(rawName) || tag === scaffoldTag || forbiddenTags.has(tag)) {
       throw new TypeError(`Reserved server element tag: <${tag}>`);
     }
     if (typeof (spec as { create?: unknown }).create !== "function") {
@@ -206,7 +206,7 @@ const validateForeignElements = (
   return resolved;
 };
 
-const validateOptions = (options: RenderOptions): { prefix: string; foreign: Map<string, ResolvedForeign> | undefined } => {
+const validateOptions = (options: RenderOptions): { prefix: string; scaffoldTag: string; foreign: Map<string, ResolvedForeign> | undefined } => {
   if (!options || typeof options !== "object" || Array.isArray(options)) throw new TypeError("Invalid render options");
   const prefix = options.prefix ?? "m";
   if (typeof prefix !== "string" || !TAG_SEGMENT.test(prefix)) throw new TypeError("Invalid tag prefix");
@@ -223,8 +223,9 @@ const validateOptions = (options: RenderOptions): { prefix: string; foreign: Map
   if (options.scaffoldStylesheetUrl !== undefined && (options.styles !== "link" || typeof options.scaffoldStylesheetUrl !== "function")) {
     throw new TypeError("scaffoldStylesheetUrl must be a function used with styles: link");
   }
-  const foreign = validateForeignElements(options.elements, prefix, options.styles);
-  return { prefix, foreign };
+  const scaffoldTag = `${prefix}-scaffold`;
+  const foreign = validateForeignElements(options.elements, prefix, scaffoldTag, options.styles);
+  return { prefix, scaffoldTag, foreign };
 };
 
 /**
@@ -329,9 +330,8 @@ const scaffoldWriter = (): ScaffoldWriter | undefined => {
 };
 
 function render(tag: string, attributes: RenderAttributes, children: string, options: RenderOptions, shadowOnly = false): { html: string; shadow: string } {
-  const { prefix, foreign } = validateOptions(options);
+  const { prefix, scaffoldTag, foreign } = validateOptions(options);
   const scaffold = scaffoldWriter();
-  const scaffoldTag = `${prefix}-scaffold`;
   // Global defaults also reach factories created inside another component.
   // These paths start native promises/imports, outside the inert scheduler.
   const defaultsFor = getComponentDefaults as (name: string) => {
