@@ -237,7 +237,7 @@
         "id": "text-field/active-indicator-colour/filled/hover",
         "property": "Active indicator colour",
         "aspect": "colour",
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "hover",
         "density": 0,
         "spec": {
@@ -264,17 +264,17 @@
           }
         },
         "material": {
-          "value": "transparent",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#00000000",
-            "dark": "#00000000",
-            "seed": "#00000000"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -283,7 +283,7 @@
         "id": "text-field/active-indicator-colour/filled/rest",
         "property": "Active indicator colour",
         "aspect": "colour",
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -310,17 +310,17 @@
           }
         },
         "material": {
-          "value": "transparent",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#00000000",
-            "dark": "#00000000",
-            "seed": "#00000000"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -329,7 +329,7 @@
         "id": "text-field/active-indicator-height/filled/disabled",
         "property": "Active indicator height",
         "aspect": "size",
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "disabled",
         "density": 0,
         "spec": {
@@ -346,12 +346,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTextFieldTokens.kt#L42"
         },
         "material": {
-          "value": "0px",
+          "value": "1px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -360,7 +360,7 @@
         "id": "text-field/active-indicator-height/filled/focus",
         "property": "Active indicator height",
         "aspect": "size",
-        "variant": "filled",
+        "variant": "filled · Baseline",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -377,12 +377,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTextFieldTokens.kt#L130"
         },
         "material": {
-          "value": "0px",
+          "value": "2px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "Material 3 pins both md.comp.filled-text-field.focus.active-indicator.thickness (3dp, md.sys.state.focus-indicator.thickness) and md.comp.filled-text-field.focus.active-indicator.height (2dp, matching Compose 1.5.0) in the same focused token set. The default underline follows the 2dp height token and Compose. The 3.16 compatibility stylesheet retains the previous 3px underline (#1791).",
         "issue": null
@@ -391,7 +391,7 @@
         "id": "text-field/active-indicator-height/filled/hover",
         "property": "Active indicator height",
         "aspect": "size",
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "hover",
         "density": 0,
         "spec": {
@@ -408,12 +408,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTextFieldTokens.kt#L151"
         },
         "material": {
-          "value": "0px",
+          "value": "1px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -422,7 +422,7 @@
         "id": "text-field/active-indicator-height/filled/rest",
         "property": "Active indicator height",
         "aspect": "size",
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -439,12 +439,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTextFieldTokens.kt#L27"
         },
         "material": {
-          "value": "0px",
+          "value": "1px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -1924,7 +1924,7 @@
         "id": "text-field/label-colour/filled/focus",
         "property": "Label colour",
         "aspect": "colour",
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -1951,17 +1951,17 @@
           }
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "Primary",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -2246,7 +2246,7 @@
         "id": "text-field/label-colour/outlined/focus",
         "property": "Label colour",
         "aspect": "colour",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -2273,17 +2273,17 @@
           }
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "Primary",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -2292,7 +2292,7 @@
         "id": "text-field/label-colour/outlined/hover",
         "property": "Label colour",
         "aspect": "colour",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "hover",
         "density": 0,
         "spec": {
@@ -2319,17 +2319,17 @@
           }
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -7928,9 +7928,9 @@
         "property": "Supporting text line height",
         "aspect": "typography",
         "m3Token": "md.comp.filled-text-field.supporting-text.line-height",
-        "case": "filled/coverage/rest",
+        "case": "filled/coverage/rest/baseline-3.16",
         "element": "helper",
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -7947,22 +7947,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "12px",
+          "value": "16px",
           "engines": null,
           "resolved": {
-            "size": "11px",
-            "weight": "500",
-            "lineHeight": "12px",
-            "tracking": "0.5px"
+            "size": "12px",
+            "weight": "400",
+            "lineHeight": "16px",
+            "tracking": "0.4px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "text-field/m3/filled-text-field/supporting-text/size",
@@ -12264,9 +12263,9 @@
         "property": "Supporting text line height",
         "aspect": "typography",
         "m3Token": "md.comp.outlined-text-field.supporting-text.line-height",
-        "case": "outlined/coverage/rest",
+        "case": "outlined/coverage/rest/baseline-3.16",
         "element": "helper",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -12283,22 +12282,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "12px",
+          "value": "16px",
           "engines": null,
           "resolved": {
-            "size": "11px",
-            "weight": "500",
-            "lineHeight": "12px",
-            "tracking": "0.5px"
+            "size": "12px",
+            "weight": "400",
+            "lineHeight": "16px",
+            "tracking": "0.4px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "text-field/m3/outlined-text-field/supporting-text/size",
@@ -17326,5 +17324,5 @@
       }
     ]
   },
-  "measured": "2026-12-25"
+  "measured": "2026-12-27"
 }

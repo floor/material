@@ -5,7 +5,10 @@ import { settle } from "../../scripts/browser-settle";
 
 // Run the actual page callback against a virtual clock where the deadline
 // fires before the next frame. The scroll and paint steps after it are settled.
-function lateFrame(atDeadline: "finished" | "captured" | "replacement" | "infinite" | "confirmation" | "late" | "no-frame" | "no-frame-confirmation" | "pending" | "pending-stuck" | "pending-no-frame") {
+function lateFrame(
+  atDeadline: "finished" | "captured" | "replacement" | "infinite" | "confirmation" | "late" | "no-frame" | "no-frame-confirmation" | "pending" | "pending-stuck" | "pending-no-frame",
+  verifyAnimationEnd?: () => Promise<boolean>,
+) {
   let now = 0;
   let step = 0;
   let frameRan = false;
@@ -101,7 +104,7 @@ function lateFrame(atDeadline: "finished" | "captured" | "replacement" | "infini
       return value;
     },
   } as unknown as Page;
-  return settle(page);
+  return settle(page, verifyAnimationEnd ? { verifyAnimationEnd } : undefined);
 }
 
 describe("animation deadline before the next frame", () => {
@@ -137,6 +140,26 @@ describe("animation deadline before the next frame", () => {
 
   test("rejects with the deadline error when no frame ever arrives", async () => {
     await expect(lateFrame("no-frame")).rejects.toThrow(/2000 ms .*running animations: ripple/);
+  });
+
+  // Each timeout names the wait it was on (#1632), so an empty running list
+  // can never be mysterious again.
+  test("names a hidden document as the timeout's cause", async () => {
+    await expect(lateFrame("no-frame")).rejects.toThrow(
+      /the document reported itself hidden while animations were awaited/,
+    );
+  });
+
+  test("names the deadline beating the ending frame as the timeout's cause", async () => {
+    await expect(lateFrame("captured")).rejects.toThrow(
+      /the animation deadline expired before the frame that would end them arrived/,
+    );
+  });
+
+  test("names the missing confirmation frame as the timeout's cause", async () => {
+    await expect(lateFrame("no-frame-confirmation", async () => false)).rejects.toThrow(
+      /the confirmation frame did not arrive before the animation cap/,
+    );
   });
 
   test("settles an empty document when the confirmation frame never arrives", async () => {

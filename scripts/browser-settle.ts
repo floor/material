@@ -186,8 +186,16 @@ export const settle = async <T = void>(page: Page, options: SettleOptions<T> = {
       let pending = running();
       // The timer can win after the last animation ended but before its frame
       // callback. A fresh scan also catches a child transition that just began.
-      const atDeadline = (wait: "animation completion" | "animation confirmation frame") => ({
+      // What a timeout waited on, so an empty running list can never be
+      // mysterious again (#1632: the pre-observation code awaited the
+      // finished promises, and WebKit resolves those after the animation is
+      // already done, so the cap expired with nothing running to name).
+      const atDeadline = (
+        wait: "animation completion" | "animation confirmation frame",
+        why: string,
+      ) => ({
         wait,
+        why,
         running: [...new Set([...running(), ...pending.filter(isRunning)])].map(animation => {
           const effect = animation.effect instanceof KeyframeEffect ? animation.effect : null;
           const element = effect?.target;
@@ -208,7 +216,9 @@ export const settle = async <T = void>(page: Page, options: SettleOptions<T> = {
         // is still pending. Check only the captured animations between scans.
         while (pending.some(animation => animation.playState === "running")) {
           const outcome = await nextFrame(left());
-          if (outcome === "hidden") return atDeadline("animation completion");
+          if (outcome === "hidden") {
+            return atDeadline("animation completion", "the document reported itself hidden while animations were awaited");
+          }
           if (outcome === "frame") {
             framesSinceStart++;
             continue;
@@ -221,12 +231,12 @@ export const settle = async <T = void>(page: Page, options: SettleOptions<T> = {
             framesSinceStart = 1;
             continue;
           }
-          return atDeadline("animation completion");
+          return atDeadline("animation completion", "the animation deadline expired before the frame that would end them arrived");
         }
         // Confirm on the next frame so a later transition joins the next batch.
         const confirm = await nextFrame(left());
         if (confirm === "hidden" || confirm === "late" || left() <= 0) {
-          return atDeadline("animation confirmation frame");
+          return atDeadline("animation confirmation frame", "the confirmation frame did not arrive before the animation cap");
         }
         framesSinceStart++;
         pending = running();
@@ -237,10 +247,10 @@ export const settle = async <T = void>(page: Page, options: SettleOptions<T> = {
   );
   if (animations === "missing") throw new Error(`settle: ${target} is not in the page`);
   if (typeof animations === "object") {
-    const { wait, running } = animations;
+    const { wait, why, running } = animations;
     if (running.length || (verifyAnimationEnd && !await verifyAnimationEnd())) {
       throw new Error(
-        `settle: ${target ?? "the document"} timed out waiting for ${wait} after ${animationCapMs} ms (running animations: ${running.join(", ") || "none"})`,
+        `settle: ${target ?? "the document"} timed out waiting for ${wait} after ${animationCapMs} ms (${why}; running animations: ${running.join(", ") || "none"})`,
       );
     }
   }

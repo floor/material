@@ -64,3 +64,121 @@ test("the site manifest binds every exported file and the unique-key counts to H
     rmSync(out, { recursive: true, force: true });
   }
 }, 30_000);
+
+test("text-fields parity rows are counted from select-field-parity with parity as the source", async () => {
+  const out = mkdtempSync(join(tmpdir(), "conformance-export-parity-"));
+  try {
+    const proc = Bun.spawnSync(command.split(" "), {
+      stderr: "pipe",
+      stdout: "pipe",
+      env: { ...process.env, M3_EXPORT_OUT: out, M3_MATRIX_REF: "HEAD", M3_MATERIAL_BRANCH: "next" },
+    });
+    expect(proc.exitCode, proc.stderr.toString()).toBe(0);
+    const totals = await Bun.file(join(out, "totals.json")).json();
+    const textFields = await Bun.file(join(out, "text-fields-family.json")).json();
+    const tokens = new Map<string, { implementations: { material: Record<string, unknown> & { status: string; method?: string; reason?: string; value?: unknown } } }>(
+      textFields.tokens.map((token: { key: string }) => [token.key, token]),
+    );
+    const material = (key: string) => {
+      const token = tokens.get(key);
+      expect(token, key).toBeDefined();
+      return token!.implementations.material;
+    };
+    // 173 of the 203 pending text-fields rows are compared by the parity check or a direct
+    // assertion against a green matrix row; 18 are not-implemented, 4 not-applicable, 2
+    // measured differs (outlined error-hover state layer), and 6 stay notYetMeasured.
+    expect(totals.totals.parity).toBe(173);
+    expect(totals.families["text-fields"].parity).toBe(173);
+    expect(totals.totals.match).toBe(4270);
+    expect(totals.totals.measured).toBe(4297);
+    expect(totals.totals.notYetMeasured).toBe(6);
+    expect(totals.totals.differs).toBe(5);
+    expect(textFields.counts).toMatchObject({ match: 556, measured: 574, notYetMeasured: 6, parity: 173, denominator: 621 });
+
+    expect(material("md.comp.filled-select.text-field.input-text.color")).toMatchObject({
+      status: "match", method: "parity", value: "OnSurface",
+    });
+    expect(material("md.comp.filled-select.text-field.input-text.color").reason).toContain("select-field-parity:check");
+    expect(material("md.comp.filled-select.text-field.container.shape")).toMatchObject({
+      status: "match", method: "parity", value: "CornerExtraSmallTop",
+    });
+    expect(material("md.comp.outlined-select.text-field.outline.width")).toMatchObject({
+      status: "match", method: "parity",
+    });
+    expect(material("md.comp.filled-select.menu.list-item.selected.container.color")).toMatchObject({
+      status: "match", method: "parity", value: "SurfaceContainerHighest",
+    });
+    expect(material("md.comp.outlined-select.menu.list-item.selected.container.color")).toMatchObject({
+      status: "match", method: "parity", value: "SurfaceContainerHighest",
+    });
+    expect(material("md.comp.filled-select.text-field.focus.trailing-icon.color")).toMatchObject({
+      status: "match", method: "parity", value: "Primary",
+    });
+    expect(material("md.comp.outlined-select.text-field.focus.trailing-icon.color")).toMatchObject({
+      status: "match", method: "parity", value: "Primary",
+    });
+    expect(material("md.comp.filled-select.text-field.hover.label-text.color")).toMatchObject({
+      status: "match", method: "parity", value: "OnSurface",
+    });
+    expect(material("md.comp.filled-select.menu.list-item.with-leading-icon.leading-icon.color")).toMatchObject({
+      status: "match", method: "parity", value: "OnSurfaceVariant",
+    });
+    expect(material("md.comp.filled-select.text-field.error.hover.input-text.color")).toMatchObject({
+      status: "match", method: "parity", value: "OnSurface",
+    });
+    expect(material("md.comp.filled-select.text-field.error.hover.state-layer.color")).toMatchObject({
+      status: "match", method: "parity", value: "OnSurface",
+    });
+    expect(material("md.comp.outlined-select.text-field.error.hover.state-layer.color")).toMatchObject({
+      status: "differs",
+    });
+    expect(String(material("md.comp.outlined-select.text-field.error.hover.state-layer.color").reason)).toContain("m3.material.io");
+    expect(String(material("md.comp.outlined-select.text-field.error.hover.state-layer.color").reason)).toContain("background-image none");
+    expect(String(material("md.comp.outlined-select.text-field.error.hover.state-layer.color").reason)).toContain("#2311");
+    expect(material("md.comp.outlined-select.text-field.error.hover.state-layer.opacity")).toMatchObject({
+      status: "differs",
+    });
+    expect(String(material("md.comp.outlined-select.text-field.error.hover.state-layer.opacity").reason)).toContain("0.08");
+    expect(String(material("md.comp.outlined-select.text-field.error.hover.state-layer.opacity").reason)).toContain("#2311");
+    expect(material("md.comp.outlined-select.text-field.hover.state-layer.color")).toMatchObject({
+      status: "match", method: "parity", value: "OnSurface",
+    });
+    expect(material("md.comp.filled-select.text-field.label-text.populated.size")).toMatchObject({
+      status: "match", method: "parity", value: "12px",
+    });
+    expect(material("md.comp.outlined-select.text-field.outline.color")).toMatchObject({
+      status: "match", method: "parity", value: "Outline",
+    });
+    expect(material("md.comp.filled-select.text-field.trailing-icon.size")).toMatchObject({
+      status: "match", method: "parity", value: "24px",
+    });
+    expect(material("md.comp.filled-select.text-field.active-indicator.color")).toMatchObject({
+      status: "match", method: "parity", value: "OnSurfaceVariant",
+    });
+    expect(material("md.comp.filled-select.text-field.focus.active-indicator.height")).toMatchObject({
+      status: "match", method: "parity", value: "2px",
+    });
+
+    expect(material("md.comp.filled-select.text-field.leading-icon.color")).toMatchObject({
+      status: "not-implemented", method: "declared",
+    });
+    expect(String(material("md.comp.filled-select.text-field.leading-icon.color").reason)).toContain("leading icon");
+    expect(material("md.comp.filled-select.text-field.caret.color")).toMatchObject({
+      status: "not-applicable", method: "declared",
+    });
+    expect(String(material("md.comp.filled-select.text-field.caret.color").reason)).toContain("non-editable");
+
+    const left = [
+      ["md.comp.filled-select.menu.list-item.with-trailing-icon.trailing-icon.color", "trailing icon"],
+      ["md.comp.outlined-select.text-field.container.color", "no analogous"],
+      ["md.comp.text-fields.supporting-text.type", "supporting-text.type"],
+    ] as const;
+    for (const [key, needle] of left) {
+      const entry = material(key);
+      expect(entry.status, key).toBe("not-yet-measured");
+      expect(String(entry.reason), key).toContain(needle);
+    }
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+}, 30_000);

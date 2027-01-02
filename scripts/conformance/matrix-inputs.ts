@@ -15,7 +15,11 @@ const aliases: Record<string, string> = {
 };
 const componentName = (id: string): string => aliases[id] ?? id;
 const words = /(?:mtrl-|\}-)([\w-]+)/g;
-const imports = /(?:\bfrom\s*|\bimport\s*(?:\(\s*)?|\brequire\(\s*|@(?:use|forward|import)\s+)["']([^"']+)["']/g;
+const imports = /(?:\bfrom\s*|\bimport\s*(?:\(\s*)?|\brequire\(\s*|@(?:use|forward|import)\s+|\bmeta\.load-css\(\s*)["']([^"']+)["']/g;
+// Framework adapters wrap the custom elements for consumer frameworks and are
+// not imported by the conformance fixtures, so adapter-only edits do not change
+// any measured page.
+const frameworkAdapter = /^src\/(?:react|solid|vue|svelte)\//;
 const buildInputs = ["bun.lock", "tsconfig.json", "scripts/build.ts", "scripts/style-manifest.ts"];
 const reportOnly = new Set([
   "check.ts", "coverage.ts", "determinism.ts", "firefox.ts", "rtl.ts", "rtl-bindings.ts",
@@ -111,7 +115,7 @@ export async function scriptValueImportClosure(root: string, starts: readonly st
 
 /** Every file whose bytes enter a component's computed matrix input hash. */
 export async function matrixHashedPaths(root: string, reader: BindingReader): Promise<Set<string>> {
-  const paths = new Set(await sourceFiles(root));
+  const paths = new Set((await sourceFiles(root)).filter(path => !frameworkAdapter.test(path)));
   const build = await matrixBuildInputs(async path => {
     const file = Bun.file(join(root, path));
     return await file.exists() ? Buffer.from(await file.arrayBuffer()) : null;
@@ -495,29 +499,58 @@ async function pageModules(
   return modules;
 }
 
-/** Hash each page by the modules it uses. Build inputs, reference pins and unowned source stay common. */
+/** Hash each page by the modules it uses. Build inputs, reference pins and unowned shared source stay common. */
 export async function matrixInputs(root: string, reader: BindingReader): Promise<Map<string, string>> {
   const members = new Set(reader.bindings.map(binding => componentName(binding.id)));
-  const longest = [...members].sort((a, b) => b.length - a.length);
+  const files = await sourceFiles(root);
+  const components = new Set(members);
+  const elementModules = new Set<string>();
+  const elementSheets = new Set<string>();
+  for (const path of files) {
+    const dir = /^src\/components\/([^/]+)\//.exec(path)?.[1];
+    if (dir) { components.add(componentName(dir)); continue; }
+    const element = /^src\/elements\/([^/.]+)\.ts$/.exec(path)?.[1];
+    if (element && element !== "index") { elementModules.add(element); continue; }
+    const sheet = /^src\/styles\/elements\/_([^/.]+)\.scss$/.exec(path)?.[1];
+    if (sheet && sheet !== "index") elementSheets.add(sheet);
+  }
+  // An element wrapper with its own pre-upgrade stylesheet (such as
+  // text-field-group) is a component rather than shared element infrastructure.
+  for (const name of elementModules) {
+    if (elementSheets.has(name)) components.add(componentName(name));
+  }
+  const shadowOwners = new Map<string, string>();
+  for (const [name, style] of Object.entries(componentStyles)) {
+    if (!style.shadowSource?.startsWith("components/")) continue;
+    const owner = componentName(name);
+    if (components.has(owner)) {
+      shadowOwners.set(`src/styles/components/_${style.shadowSource.slice("components/".length)}.scss`, owner);
+    }
+  }
+  const longest = [...components].sort((a, b) => b.length - a.length);
   const owners = new Map<string, string>();
-  const dependencies = new Map([...members].map(owner => [owner, new Set<string>()]));
+  const dependencies = new Map([...components].map(owner => [owner, new Set<string>()]));
   const shared: [string, string][] = [];
   const owned = new Map<string, [string, string][]>();
-  const files = await sourceFiles(root);
   for (const path of files) {
+    if (frameworkAdapter.test(path)) continue;
+    const shadowOwner = shadowOwners.get(path);
+    if (shadowOwner) { owners.set(path, shadowOwner); continue; }
     const raw = /^src\/components\/([^/]+)\//.exec(path)?.[1] ??
       /^src\/(?:styles\/)?elements\/_?([^/.]+)\.(?:scss|ts)$/.exec(path)?.[1] ??
       /^src\/styles\/components\/_([^/.]+)\.scss$/.exec(path)?.[1];
-    if (raw && members.has(componentName(raw))) owners.set(path, componentName(raw));
+    if (raw && components.has(componentName(raw))) owners.set(path, componentName(raw));
   }
 
-  for (const owner of members) {
-    for (const dep of componentStyles[owner]?.dependencies ?? []) {
-      if (members.has(dep)) dependencies.get(owner)!.add(dep);
+  for (const owner of components) {
+    const style = componentStyles[owner];
+    for (const dep of [...(style?.dependencies ?? []), ...(style?.embedded ?? [])]) {
+      if (components.has(dep) && owner !== dep) dependencies.get(owner)!.add(dep);
     }
   }
 
   for (const path of files) {
+    if (frameworkAdapter.test(path)) continue;
     const bytes = await readFile(join(root, path));
     const input: [string, string] = [path, sha256(bytes)];
     const owner = owners.get(path);
@@ -532,7 +565,7 @@ export async function matrixInputs(root: string, reader: BindingReader): Promise
     // Literal imports identify components across TS and Sass folders, including
     // element wrappers. Nonliteral imports and barrels are conservative fan-outs.
     const add = (dep: string) => {
-      if (members.has(dep) && owner !== dep) dependencies.get(owner)!.add(dep);
+      if (components.has(dep) && owner !== dep) dependencies.get(owner)!.add(dep);
     };
     for (const [, target] of text.matchAll(imports)) {
       if (!target!.startsWith(".")) {
@@ -547,20 +580,23 @@ export async function matrixInputs(root: string, reader: BindingReader): Promise
       const dependency = match?.[1] ?? match?.[2];
       if (dependency && dependency !== "index") add(componentName(dependency));
       else if (/^src(?:\/index(?:\.ts)?|\/(?:components|elements)(?:\/index(?:\.ts)?)?)?$/.test(pathTo)) {
-        for (const member of members) add(member);
+        for (const component of components) add(component);
       }
     }
     if (/\b(?:import|require)\(\s*(?!["'\s])/.test(text)) {
-      for (const member of members) add(member);
+      for (const component of components) add(component);
     }
     // A cross-component class in a Sass rule can change either component's
-    // paint, even if neither stylesheet imports the other.
+    // paint, even if neither stylesheet imports the other. An opt-in sheet stays
+    // out of main.scss, so naming another component's class there cannot affect
+    // that component unless that component imports or embeds the opt-in sheet.
     if (path.endsWith(".scss")) {
+      const optIn = componentStyles[owner]?.optIn === true;
       for (const [, name] of text.matchAll(words)) {
-        const dep = longest.find(member => name === member || name!.startsWith(`${member}-`) || name!.startsWith(`${member}__`));
+        const dep = longest.find(component => name === component || name!.startsWith(`${component}-`) || name!.startsWith(`${component}__`));
         if (dep && dep !== owner) {
-          add(dep);
-          dependencies.get(dep)!.add(owner);
+          if (!componentStyles[dep]?.optIn) add(dep);
+          if (!optIn) dependencies.get(dep)!.add(owner);
         }
       }
     }
