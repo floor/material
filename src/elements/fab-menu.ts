@@ -124,7 +124,8 @@ const fabMenuSpec = {
     "aria-label": {
       type: "string",
       config: "ariaLabel",
-      update: (c, v) => c.fab.setAttribute("aria-label", v === null ? "" : String(v)),
+      // A removed or empty name leaves the FAB without the attribute, as at creation without it
+      update: (c, v) => (v === null || v === "" ? c.fab.removeAttribute("aria-label") : c.fab.setAttribute("aria-label", String(v))),
     },
     color: { type: "string", config: "color" },
     size: { type: "string", config: "size" },
