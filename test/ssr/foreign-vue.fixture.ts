@@ -713,10 +713,16 @@ test("propagates sync and async throwing children like a plain element and leave
       throw new Error("child failed");
     },
   });
-  const AsyncBoom = defineComponent({
+  const RejectedSetup = defineComponent({
     async setup() {
       await new Promise((resolve) => setTimeout(resolve, 5));
       throw new Error("child failed");
+    },
+  });
+  const AsyncBoom = defineComponent({
+    async setup() {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      return () => { throw new Error("child failed"); };
     },
   });
   const captureReject = async (fn: () => Promise<unknown>): Promise<unknown> => {
@@ -743,7 +749,18 @@ test("propagates sync and async throwing children like a plain element and leave
       renderToString(createSSRApp({ render: () => h(Skeleton, { variant: "card", lines: 2 }, () => h(SyncBoom)) })),
     );
 
-    // 1b. Child rejecting in async setup (through `pending`): same error as a plain <section>.
+    // Vue handles a rejected setup before rendering the subtree. Its empty
+    // comment must survive the same pending path as a successful child.
+    const plain = await renderToString(createSSRApp({
+      render: () => h("section", null, [h(RejectedSetup)]),
+    }));
+    const foreign = await renderToString(createSSRApp({
+      render: () => h(Skeleton, { variant: "card", lines: 2 }, () => h(RejectedSetup)),
+    }));
+    expect(plain).toBe("<section><!----></section>");
+    expect(foreign).toContain("</template><!----></m-skeleton>");
+
+    // 1b. A throw during render after async setup rejects through `pending`.
     plainAsyncErr = await captureReject(() =>
       renderToString(createSSRApp({
         render: () => h(Suspense, null, {
