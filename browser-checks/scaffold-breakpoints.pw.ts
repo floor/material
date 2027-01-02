@@ -358,7 +358,9 @@ test("a named threshold updates the whole frame before notification and releases
     };
     window.MutationObserver = class extends MutationObserver {
       observe(target: Node, options?: MutationObserverInit) {
-        live.add(this);
+        // The shared direction watcher outlives individual frames. The frame's
+        // profile watcher observes the document itself and must disconnect.
+        if (target !== document.documentElement || options?.attributeFilter?.[0] !== "dir") live.add(this);
         super.observe(target, options);
       }
       disconnect() { live.delete(this); super.disconnect(); }
