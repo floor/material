@@ -80,6 +80,13 @@ async function check(page: Page, engine: string): Promise<number> {
   };
   await mount("ltr");
 
+  const surfaceHeight = async (selector: string): Promise<number> =>
+    ((await page.locator(`${selector} .mtrl-bottom-app-bar`).boundingBox())!).height;
+  for (const selector of ["#element", "#factory", "#element-plain", "#factory-plain"]) {
+    const height = await surfaceHeight(selector);
+    assert.ok(Math.abs(height - 80) <= 0.5, `${engine} ${selector}: bar height ${height}px, expected 80px`);
+  }
+
   for (const kind of ["element", "factory"]) {
     for (const slot of ["action", "fab"]) {
       const button = page.locator(`#${kind} .${slot}`);
