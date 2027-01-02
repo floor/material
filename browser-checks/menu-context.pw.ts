@@ -8,7 +8,8 @@ import { engines, test, type Page } from "./fixtures";
 
 type Lab = Window & { mountRow(mode?: string): void; rowMenu: MenuComponent; rowOutcomes: string[]; menu: MenuComponent; deferred: DeferredMenuComponent; clicks: number; selections: number; openings: number; ready: boolean;
   mountDelayedMenu(): void;
-  focusTrace: { keys: string[]; targets: string[]; elapsed: number | null; attempts: string[] };
+  releasePendingTimers?: () => void;
+  focusTrace: { keys: string[]; targets: string[]; elapsed: number | null; attempts: string[]; late: boolean };
 };
 engines("chromium", "firefox", "webkit");
 test.describe.configure({ timeout: 25_000 });
@@ -129,10 +130,61 @@ for (const [scenario, key] of [
         lab.rowMenu.element.addEventListener("focusin", () => document.getElementById("rowAction")!.focus(), { once: true });
       }
       const menu = scenario === "row retains focus" ? lab.rowMenu : lab.menu;
-      lab.focusTrace = { keys: [], targets: [], elapsed: null, attempts: [] };
+      lab.focusTrace = { keys: [], targets: [], elapsed: null, attempts: [], late: false };
       const trace = lab.focusTrace;
       let openedAt: number | undefined;
       menu.on("open", () => { openedAt = performance.now(); });
+      if (scenario === "pointer pending") {
+        // Hold the menu's focus timer (controller.ts: 20 ms showTimer + 100 ms
+        // focusTimer) until the real keyboard shortcut arrives, so slow machines
+        // cannot let the menu take surface focus before the key lands.
+        const origSetTimeout = window.setTimeout.bind(window);
+        const origClearTimeout = window.clearTimeout.bind(window);
+        const held = new Map<number, { cb: (...args: unknown[]) => void; delay?: number; args: unknown[] }>();
+        const forwarded = new Map<number, number>();
+        let nextId = 1_000_000;
+        let armed = false;
+        let holding = false;
+        menu.on("open", () => {
+          if (!armed) {
+            armed = true;
+            holding = true;
+          }
+        });
+        window.setTimeout = ((handler: TimerHandler, delay?: number, ...args: unknown[]): number => {
+          if (holding && typeof handler === "function") {
+            const id = nextId++;
+            held.set(id, { cb: handler as (...a: unknown[]) => void, delay, args });
+            return id;
+          }
+          return origSetTimeout(handler, delay, ...args);
+        }) as typeof window.setTimeout;
+        window.clearTimeout = ((id?: number) => {
+          if (id !== undefined && held.delete(id)) return;
+          if (id !== undefined && forwarded.has(id)) {
+            const real = forwarded.get(id)!;
+            forwarded.delete(id);
+            origClearTimeout(real);
+            return;
+          }
+          origClearTimeout(id);
+        }) as typeof window.clearTimeout;
+        lab.releasePendingTimers = () => {
+          if (!holding) return;
+          holding = false;
+          window.setTimeout = origSetTimeout;
+          const entries = [...held];
+          held.clear();
+          for (const [id, entry] of entries) {
+            const real = origSetTimeout(() => {
+              forwarded.delete(id);
+              entry.cb(...entry.args);
+            }, entry.delay);
+            forwarded.set(id, real);
+          }
+          if (forwarded.size === 0) window.clearTimeout = origClearTimeout;
+        };
+      }
       const name = (target: EventTarget | null) => {
         const node = target as HTMLElement | null;
         return node === menu.element ? "surface" : node?.dataset.id ?? node?.id ?? "none";
@@ -140,6 +192,14 @@ for (const [scenario, key] of [
       document.addEventListener("keydown", event => {
         trace.keys.push(name(event.target));
         if (openedAt !== undefined) trace.elapsed = Math.round(performance.now() - openedAt);
+        if (
+          scenario === "pointer pending" &&
+          openedAt !== undefined &&
+          (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) &&
+          menu.element.contains(document.activeElement)
+        ) {
+          trace.late = true;
+        }
       }, true);
       document.addEventListener("focusin", event => trace.targets.push(name(event.target)), true);
     }, scenario);
@@ -154,6 +214,9 @@ for (const [scenario, key] of [
       }
     }
     await page.keyboard.press(key);
+    if (scenario === "pointer pending") {
+      await page.evaluate(() => (window as unknown as Lab).releasePendingTimers?.());
+    }
     await page.waitForTimeout(400);
     const result = await page.evaluate(row => {
       const lab = window as unknown as Lab;
@@ -167,6 +230,9 @@ for (const [scenario, key] of [
       };
     }, row);
     console.log(browserName, scenario, key, JSON.stringify(result));
+    if (scenario === "pointer pending" && result.late) {
+      throw new Error(`the key came too late, ${result.elapsed} ms: menu already took focus before ${key} arrived`);
+    }
     assert.equal(result.open, true);
     assert.equal(result.visible, true);
     assert.equal(result.inert, false);
