@@ -114,6 +114,7 @@ export async function checkRippleIsThePress(page: Page): Promise<void> {
     await button.hover();
     await button.evaluate(node => {
       const samples: Layers[] = [];
+      Object.assign(node, { samples });
       const sample = () => {
         const waves = [...node.querySelectorAll(".mtrl-ripple-wave.active:not(.fade-out)")];
         samples.push({
@@ -129,16 +130,20 @@ export async function checkRippleIsThePress(page: Page): Promise<void> {
         window.addEventListener("pointerup", () => {
           cancelAnimationFrame(frame);
           sample();
-          Object.assign(node, { samples });
         }, { capture: true, once: true });
       }, { capture: true, once: true });
     });
     await page.waitForFunction(node => getComputedStyle(node, "::before").opacity === "0.08", await button.elementHandle());
     await page.mouse.down();
-    await page.waitForFunction(node => node.getAnimations({ subtree: true }).length === 0, await button.elementHandle());
-    await page.mouse.up();
+    try {
+      await page.waitForFunction(node =>
+        (node as HTMLElement & { samples: Layers[] }).samples.length >= 3 &&
+        node.getAnimations({ subtree: true }).length === 0, await button.elementHandle());
+    } finally {
+      await page.mouse.up();
+    }
     const samples = await button.evaluate(node => (node as HTMLElement & { samples: Layers[] }).samples);
-    assert(samples.length >= 2, `${name}: sampled the press before release`);
+    assert(samples.length >= 4, `${name}: three held frames and the release sample`);
     for (const sample of samples) {
       assert.deepEqual(sample, { layer: hover, waves: [press] }, `${name}: hover stays under the wave`);
     }
