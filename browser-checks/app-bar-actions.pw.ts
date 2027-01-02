@@ -26,7 +26,7 @@ const directions = [
 
 // `plain` is a short title given as plain text, which no selector can place.
 // `headline` is the attribute, with a subtitle.
-type Title = "single" | "wrapped" | "text" | "plain" | "headline" | "subtitle" | "two-line" | "long-slot" | "long-headline";
+type Title = "single" | "wrapped" | "text" | "plain" | "headline" | "subtitle" | "two-line" | "long-slot" | "long-headline" | "long-plain";
 // A plain button after the actions: a text one, 24px high, or one that holds an
 // svg, which the upgrade makes 48px high unless it has the library's classes.
 // `hidden` is an icon button nobody sees; `link` and `count` are no buttons.
@@ -194,18 +194,19 @@ const expandedActions = ["none", "leading", "trailing", "three", "two"] as const
 
 test("expanded app bars keep their painted title and height through upgrade", async ({ page, browserName }, testInfo) => {
   const errors: string[] = [];
-  const failed = { title: 0, buttons: 0, image: 0, longSlot: 0, longHeadline: 0 };
+  const failed = { title: 0, buttons: 0, image: 0, longSlot: 0, longHeadline: 0, longPlain: 0 };
   let count = 0;
   // Cross every layout, title and action. Rotate the other axes through
   // each group so each pair occurs without taking the full product.
   for (const [i, [type, inset]] of expandedBars.entries()) {
     const flexible = type.endsWith("-flexible");
     const titles = flexible ? [...expandedTitles, "headline", "plain", "long-slot", "long-headline"] as const
-      : [...expandedTitles, "long-slot", "long-headline"] as const;
+      : [...expandedTitles, "long-slot", "long-headline", "long-plain"] as const;
     for (const [j, title] of titles.entries()) {
-      const long = title === "long-slot" || title === "long-headline";
+      const bare = title === "long-plain";
+      const long = bare || title === "long-slot" || title === "long-headline";
       const image = !long && j >= expandedTitles.length;
-      const kind = image ? "image" : title === "long-slot" ? "longSlot" : title === "long-headline" ? "longHeadline" : "title";
+      const kind = image ? "image" : bare ? "longPlain" : title === "long-slot" ? "longSlot" : title === "long-headline" ? "longHeadline" : "title";
       for (const [k, action] of expandedActions.entries()) {
         // Two image cases per flexible layout, each in both directions.
         if (image && k > 1) continue;
@@ -229,14 +230,16 @@ test("expanded app bars keep their painted title and height through upgrade", as
           await page.addScriptTag({ url: "/elements.js", type: "module" });
           await page.waitForFunction(() => document.querySelector("m-app-bar, m-top-app-bar")?.shadowRoot?.querySelector(".mtrl-top-app-bar__headline"));
           const after = await paintedTitle(page, "after");
-          const failures = [before.error, after.error].filter(Boolean);
-          if (!failures.length) {
+          // Bare text has no selector for an ellipsis before upgrade. Only
+          // compare page width and action positions for that case.
+          const failures = bare ? [] : [before.error, after.error].filter(Boolean);
+          if (!bare && !failures.length) {
             for (const axis of ["left", "top", "right", "bottom", "height"] as const) {
               const a = before.box[axis], b = after.box[axis];
               if (Math.abs(a - b) > LIMIT) failures.push(`${axis} ${a} → ${b}`);
             }
           }
-          if (long) {
+          if (long && !bare) {
             const prior = title === "long-headline" ? before.details.after : before.details.title;
             for (const axis of ["width", "height"] as const) {
               const a = prior[axis], b = after.details.title[axis];
@@ -244,6 +247,8 @@ test("expanded app bars keep their painted title and height through upgrade", as
                 failures.push(`title ${axis} ${a} → ${b}`);
               }
             }
+          }
+          if (long) {
             for (const [phase, { details }] of [["before", before], ["after", after]] as const) {
               if (details.scrollWidth > details.clientWidth) {
                 failures.push(`${phase} page width ${details.scrollWidth} > ${details.clientWidth}`);
@@ -278,7 +283,7 @@ test("expanded app bars keep their painted title and height through upgrade", as
       }
     }
   }
-  const counts = `Failed rows: title ${failed.title}, buttons ${failed.buttons}, image ${failed.image}, long slot ${failed.longSlot}, long headline ${failed.longHeadline}`;
+  const counts = `Failed rows: title ${failed.title}, buttons ${failed.buttons}, image ${failed.image}, long slot ${failed.longSlot}, long headline ${failed.longHeadline}, long plain ${failed.longPlain}`;
   assert.equal(errors.length, 0, [counts, ...errors.slice(0, 20)].join("\n"));
   console.log(`${browserName}: ${count} expanded app bars held their painted title and height.`);
 });
