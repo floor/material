@@ -390,14 +390,35 @@ try {
     assert.match(adapterBundle, new RegExp(peer), `adapterBundle retains external ${peer}`);
   }
 
+  const hostStubBundle = await bundleSsr(
+    "webworker-default-host",
+    'export { renderReactHost } from "material/ssr/host";',
+    { "material/ssr/host": "host-browser.js" },
+    undefined,
+  );
+  assert.doesNotMatch(hostStubBundle, /linkedom|data-mtrl-ssr|mtrl\.ssr/);
+
+  const hostWorkerBundle = await bundleSsr(
+    "workerd-host",
+    'export { renderReactHost } from "material/ssr/host";',
+    { "material/ssr/host": "host.js" },
+    ["workerd", "worker", "browser"],
+  );
+  assert.match(hostWorkerBundle, /data-mtrl-ssr/);
+  assert.match(hostWorkerBundle, /mtrl\.ssr/);
+  assert.doesNotMatch(hostWorkerBundle, /linkedom|material\/ssr is server-only/);
+
   // An unknown condition falls through to default, which is the server entry.
+  const matrixEntries = { ...allEntries, "material/ssr/host": "host.js" };
+  const matrixImports = `${allImports}\nexport { renderReactHost } from "material/ssr/host";`;
   for (const condition of ["workerd", "worker", "not-a-real-runtime"]) {
     const fallbackBundle = await bundleSsr(
-      `matrix-${condition}`, allImports, allEntries,
+      `matrix-${condition}`, matrixImports, matrixEntries,
       condition === "not-a-real-runtime" ? [condition] : [condition, "browser"],
     );
     assert.doesNotMatch(fallbackBundle, /material\/ssr is server-only/);
     assert.match(fallbackBundle, /linkedom|shadowrootmode/);
+    assert.match(fallbackBundle, /data-mtrl-ssr/);
   }
   console.log("ssr-consumer: packed Node/Bun rendering, declarations, browser isolation and worker conditions passed");
 } finally {

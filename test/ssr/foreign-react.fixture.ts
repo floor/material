@@ -436,8 +436,15 @@ test("keeps two interleaved requests with different definitions of the same name
 });
 
 test("library React components keep byte-for-byte identical server output", () => {
+  // Card numbers generated header title ids per render (`card-header-1-title`,
+  // `card-header-2-title`); strip only that running number on both sides.
+  const normalizeCardHeaderId = (html: string): string =>
+    html.replace(/\bcard-header-\d+-title\b/g, "card-header-N-title");
+
   expect(ReactDOMServer.renderToString(React.createElement(Button, { label: "Save", variant: "filled" }))).toBe(coreBaseline.button);
-  expect(ReactDOMServer.renderToString(React.createElement(Card, { headline: "Title" }, "Body"))).toBe(coreBaseline.card);
+  expect(normalizeCardHeaderId(
+    ReactDOMServer.renderToString(React.createElement(Card, { headline: "Title" }, "Body")),
+  )).toBe(normalizeCardHeaderId(coreBaseline.card));
   expect(ReactDOMServer.renderToString(React.createElement(Switch, { checked: true }))).toBe(coreBaseline.switch);
   expect(ReactDOMServer.renderToString(React.createElement(Checkbox, { checked: true }))).toBe(coreBaseline.checkbox);
   expect(ReactDOMServer.renderToString(React.createElement(Badge, { label: "4" }))).toBe(coreBaseline.badge);
@@ -491,8 +498,14 @@ test("hydrates cleanly with identical child nodes and still warns on an added ap
 
   const originalError = console.error;
   const originalEnv = process.env.NODE_ENV;
+  const actGlobal = globalThis as { IS_REACT_ACT_ENVIRONMENT?: unknown };
+  const hadActEnv = "IS_REACT_ACT_ENVIRONMENT" in actGlobal;
+  const previousActEnv = actGlobal.IS_REACT_ACT_ENVIRONMENT;
+  let cleanRoot: { unmount: () => void } | undefined;
+  let mismatchRoot: { unmount: () => void } | undefined;
   try {
     process.env.NODE_ENV = "development";
+    actGlobal.IS_REACT_ACT_ENVIRONMENT = true;
     const { hydrateRoot } = await import("react-dom/client");
 
     // 1. Clean hydration: zero warnings, same DOM nodes before and after, attributes preserved.
@@ -506,16 +519,17 @@ test("hydrates cleanly with identical child nodes and still warns on an added ap
     const cleanErrors: string[] = [];
     const cleanRecoverable: unknown[] = [];
     console.error = (...args: unknown[]) => { cleanErrors.push(args.map(String).join(" ")); };
-    const cleanRoot = hydrateRoot(
-      cleanContainer,
-      React.createElement(
-        ClientSkeleton,
-        { variant: "card", lines: 2 },
-        React.createElement("span", { id: "child", "data-app": "ok" }, "Hello"),
-      ),
-      { onRecoverableError: (error) => { cleanRecoverable.push(error); } },
-    );
-    await new Promise(resolve => setTimeout(resolve, 60));
+    await React.act(async () => {
+      cleanRoot = hydrateRoot(
+        cleanContainer,
+        React.createElement(
+          ClientSkeleton,
+          { variant: "card", lines: 2 },
+          React.createElement("span", { id: "child", "data-app": "ok" }, "Hello"),
+        ),
+        { onRecoverableError: (error) => { cleanRecoverable.push(error); } },
+      );
+    });
     expect(cleanErrors, "clean hydration logs no console errors").toEqual([]);
     expect(cleanRecoverable, "clean hydration reports no recoverable errors").toEqual([]);
     expect(cleanContainer.querySelector("m-skeleton"), "host DOM node preserved").toBe(hostBefore);
@@ -523,7 +537,10 @@ test("hydrates cleanly with identical child nodes and still warns on an added ap
     expect(hostBefore.hasAttribute("data-mtrl-ssr"), "server mark kept through hydration").toBe(true);
     expect(hostBefore.getAttribute("variant"), "host variant matches").toBe("card");
     expect(hostBefore.getAttribute("lines"), "host lines matches").toBe("2");
-    cleanRoot.unmount();
+    await React.act(async () => {
+      cleanRoot?.unmount();
+      cleanRoot = undefined;
+    });
 
     // 2. Mismatch: an added attribute from the app on the child still triggers a hydration warning.
     const mismatchContainer = dom.window.document.getElementById("mismatch")!;
@@ -533,22 +550,36 @@ test("hydrates cleanly with identical child nodes and still warns on an added ap
     const mismatchErrors: string[] = [];
     const mismatchRecoverable: unknown[] = [];
     console.error = (...args: unknown[]) => { mismatchErrors.push(args.map(String).join(" ")); };
-    const mismatchRoot = hydrateRoot(
-      mismatchContainer,
-      React.createElement(
-        ClientSkeleton,
-        { variant: "card", lines: 2 },
-        React.createElement("span", { id: "child", "data-app": "ok", "data-client-only": "added" }, "Hello"),
-      ),
-      { onRecoverableError: (error) => { mismatchRecoverable.push(error); } },
-    );
-    await new Promise(resolve => setTimeout(resolve, 60));
+    await React.act(async () => {
+      mismatchRoot = hydrateRoot(
+        mismatchContainer,
+        React.createElement(
+          ClientSkeleton,
+          { variant: "card", lines: 2 },
+          React.createElement("span", { id: "child", "data-app": "ok", "data-client-only": "added" }, "Hello"),
+        ),
+        { onRecoverableError: (error) => { mismatchRecoverable.push(error); } },
+      );
+    });
     expect(
       mismatchErrors.length + mismatchRecoverable.length,
       "added app attribute on child must still trigger a React hydration warning",
     ).toBeGreaterThan(0);
-    mismatchRoot.unmount();
+    await React.act(async () => {
+      mismatchRoot?.unmount();
+      mismatchRoot = undefined;
+    });
   } finally {
+    if (cleanRoot || mismatchRoot) {
+      await React.act(async () => {
+        cleanRoot?.unmount();
+        mismatchRoot?.unmount();
+      });
+    }
+    // Wait one scheduler turn so React finishes teardown work while globals are still present.
+    await new Promise<void>(resolve => setTimeout(resolve, 0));
+    if (hadActEnv) actGlobal.IS_REACT_ACT_ENVIRONMENT = previousActEnv;
+    else delete actGlobal.IS_REACT_ACT_ENVIRONMENT;
     console.error = originalError;
     process.env.NODE_ENV = originalEnv;
     teardown();
