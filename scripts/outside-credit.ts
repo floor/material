@@ -9,6 +9,10 @@
 import { isTeamLogin } from "./main-ci-proof";
 
 const loginPattern = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
+// Confirmed authors whose recorded address names an unrelated account.
+const authorAccounts = new Map([
+  ["pr-ai@users.noreply.github.com", "jay23606"], // #2425, #2428
+]);
 const noreplyPattern = /^(?:\d+\+)?([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))@users\.noreply\.github\.com$/i;
 
 export interface CommitRecord {
@@ -28,11 +32,11 @@ export interface CreditApi {
 
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** GitHub's noreply address carries the account login. */
+/** Use a confirmed address first, otherwise read the login from GitHub's noreply address. */
 export function loginFromNoreply(email: string | null | undefined): string | null {
   if (typeof email !== "string") return null;
-  const match = noreplyPattern.exec(email.trim());
-  return match?.[1] ?? null;
+  const address = email.trim();
+  return authorAccounts.get(address.toLowerCase()) ?? noreplyPattern.exec(address)?.[1] ?? null;
 }
 
 export function isOutsideCommitHandle(
